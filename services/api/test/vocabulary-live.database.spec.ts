@@ -65,6 +65,8 @@ const request={id:'test-vocabulary-request',opsStaff:{role:'admin'}} as OpsAuthe
 function fixture(){const db={db:database} as unknown as DatabaseService;const live=new VocabularyLiveService(db);const audit={record:vi.fn(async()=>undefined)} as unknown as AdminAuditService;return {db,live,audit,service:new VocabularyAdminService(db,live,audit)};}
 it('publishes atomically with version fencing, immutable history and audio readiness',async()=>{
   const f=fixture(),baseline=f.live.baseline();
+  // Capture the immutable seed before publication; the bundled release advances independently of this test.
+  const seed=structuredClone(baseline),baseVersion=seed.version;
   const first=baseline.dataset.books[0]!.words[0]!;
   const edits=[{type:'upsert' as const,word:{...first,bookId:'icao5' as const,level:3 as const,meaning:'后台修改释义'}}];
   const missing=await f.service.preview(baseline.version,edits);
@@ -77,9 +79,12 @@ it('publishes atomically with version fencing, immutable history and audio readi
   const published=await f.service.publish(baseline.version,edits,planned.checksum,request);
   expect(published.checksum).toBe(createHash('sha256').update(canonicalVocabularyJson(vocabularyLivePayload(published))).digest('hex'));
   const [activePayload]=await database.select().from(schema.vocabularyReleases).where(eq(schema.vocabularyReleases.active,true));expect(activePayload!.payload).not.toHaveProperty('checksum');
-  expect(published.version).toBe(5);expect(published.dataset.books[2]!.words.find(word=>word.id===first.id)?.frequency).toEqual(first.frequency);
+  expect(published.version).toBe(baseVersion+1);expect(published.dataset.books[2]!.words.find(word=>word.id===first.id)?.frequency).toEqual(first.frequency);
+  expect(f.live.baseline()).toEqual(seed);
   expect((await f.live.get()).checksum).toBe(published.checksum);
-  expect(await database.select().from(schema.vocabularyReleases)).toHaveLength(2);
+  const history=await database.select().from(schema.vocabularyReleases);
+  expect(history.map(row=>row.version).sort((left,right)=>left-right)).toEqual([baseVersion,baseVersion+1]);
+  expect(history.find(row=>row.version===baseVersion)?.payload).toEqual(vocabularyLivePayload(seed));
   expect(f.audit.record).toHaveBeenCalledOnce();
   await expect(f.service.publish(baseline.version,edits,planned.checksum,request)).rejects.toThrow('vocabulary_version_changed_reload');
   expect(await database.select().from(schema.vocabularyReleases).where(eq(schema.vocabularyReleases.active,true))).toHaveLength(1);

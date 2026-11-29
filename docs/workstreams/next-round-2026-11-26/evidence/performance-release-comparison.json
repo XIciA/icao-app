@@ -1,0 +1,50 @@
+[
+  {
+    "tag": "release/ios-testflight/v1.3.2-b3574504",
+    "commit": "ef6d16cb97dd444e16ad45b1c1c61deec8120e6f",
+    "src/features/sync/learning-sync.native.ts": {
+      "sha256": "31213b4ede0e658c8b5f244f22aabf0b057a477586eff2a07546a1a5d1067cdc",
+      "workspaceWaitsRunning": true
+    },
+    "src/features/question-bank/components/InteractiveStudyText.tsx": {
+      "sha256": "96ecedb36b8c6024d54c1704409f6444d2b9ed757574d63d3f9fc810ab14a5e3",
+      "clearsOnFinalize": true
+    },
+    "src/features/question-bank/components/QuestionBankStudyScreen.native.tsx": {
+      "sha256": "6ba5c07fb82cce885cb954a181a34ab58a13d263ff78fee27ccb1a4a9093dc62",
+      "navigationWaitsAnnotations": true
+    }
+  },
+  {
+    "tag": "release/ios-testflight/v1.3.2-b3596175",
+    "commit": "2964376be310ff488b7107e7580e5ef313de1d70",
+    "src/features/sync/learning-sync.native.ts": {
+      "sha256": "b29e944954b9fd62dd63735bb9b4716e099a2776580eec35c3fae39f1898bae7",
+      "workspaceWaitsRunning": true
+    },
+    "src/features/question-bank/components/InteractiveStudyText.tsx": {
+      "sha256": "3d6a01eb01a89ffa6b153c4de07fb630a1a2ef348eb68efca23d46fcdf48fcbf",
+      "clearsOnFinalize": true
+    },
+    "src/features/question-bank/components/QuestionBankStudyScreen.native.tsx": {
+      "sha256": "0fb5e6f5af388a44166e7c8f97b10bc85b3c16cb880bd0ff6b5b836346ed803d",
+      "navigationWaitsAnnotations": true
+    }
+  },
+  {
+    "tag": "release/ios-testflight/v1.3.2-b3596176",
+    "commit": "ce6092ecca8a0f37bf95e648d5620881c5a5052d",
+    "src/features/sync/learning-sync.native.ts": {
+      "sha256": "d75ca865a55427eba5067a29512e4015835ce28a7291d6e64f055e4df63b13ae",
+      "workspaceWaitsRunning": true
+    },
+    "src/features/question-bank/components/InteractiveStudyText.tsx": {
+      "sha256": "3d6a01eb01a89ffa6b153c4de07fb630a1a2ef348eb68efca23d46fcdf48fcbf",
+      "clearsOnFinalize": true
+    },
+    "src/features/question-bank/components/QuestionBankStudyScreen.native.tsx": {
+      "sha256": "21f09c02d4a45bd920fcd87a3382f99d74ed16892ef814b881ba20f62f1edd09",
+      "navigationWaitsAnnotations": true
+    }
+  }
+]

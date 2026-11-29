@@ -1,0 +1,7475 @@
+{
+  "schemaVersion": 1,
+  "source": "Princeton WordNet 3.0",
+  "url": "https://wordnet.princeton.edu/",
+  "license": "WordNet-3.0-LICENSE.txt",
+  "archiveUrl": "https://wordnetcode.princeton.edu/3.0/WNdb-3.0.tar.gz",
+  "inputChecksums": {
+    "data.noun": "489f145e0f68877c0be5bd0eb4117adaaac52f38f6204eb8d85dbe2158b614cc",
+    "data.verb": "7fff397e93b4fb152fdaee116747cf1c40d7badedccb4b63f5503e8e962d9102",
+    "data.adj": "f24b635368be441501c9b8001e9271fd3b30b203f00d91e332979e6f8fe35646",
+    "data.adv": "e66dbbda0e0359e41b7f225bff71dd0c263dc7c66c1b61abc9ba334973d92979"
+  },
+  "relations": [
+    {
+      "fromId": "icao4-0011",
+      "toId": "qbcore-934a426989f7",
+      "fromTerm": "affirmative",
+      "toTerm": "affirm",
+      "evidence": [
+        {
+          "fromSynset": "00075135a",
+          "toSynset": "01011725v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0143",
+      "toId": "lookup-1ce3d22a95212b73",
+      "fromTerm": "circumnavigate",
+      "toTerm": "circumnavigation",
+      "evidence": [
+        {
+          "fromSynset": "01911526v",
+          "toSynset": "00296263n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0152",
+      "toId": "lookup-7d22d390ec67d1aa",
+      "fromTerm": "communicator",
+      "toTerm": "communicate",
+      "evidence": [
+        {
+          "fromSynset": "09610660n",
+          "toSynset": "01070102v"
+        },
+        {
+          "fromSynset": "09610660n",
+          "toSynset": "00742320v"
+        },
+        {
+          "fromSynset": "09610660n",
+          "toSynset": "00740577v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0204",
+      "toId": "v3-559d264a0385cf31",
+      "fromTerm": "deteriorate",
+      "toTerm": "deterioration",
+      "evidence": [
+        {
+          "fromSynset": "00092293v",
+          "toSynset": "14561618n"
+        },
+        {
+          "fromSynset": "00092293v",
+          "toSynset": "13464204n"
+        },
+        {
+          "fromSynset": "00208497v",
+          "toSynset": "14561618n"
+        },
+        {
+          "fromSynset": "00208497v",
+          "toSynset": "13464204n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0219",
+      "toId": "lookup-cfb6852bdda2e034",
+      "fromTerm": "disembark",
+      "toTerm": "disembarkation",
+      "evidence": [
+        {
+          "fromSynset": "01979241v",
+          "toSynset": "00058002n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0229",
+      "toId": "lookup-caf9f906b16a91cb",
+      "fromTerm": "document",
+      "toTerm": "documentation",
+      "evidence": [
+        {
+          "fromSynset": "00666510v",
+          "toSynset": "06650431n"
+        },
+        {
+          "fromSynset": "00666510v",
+          "toSynset": "00154433n"
+        },
+        {
+          "fromSynset": "01002297v",
+          "toSynset": "06588326n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0291",
+      "toId": "icao4-0292",
+      "fromTerm": "evacuate",
+      "toTerm": "evacuation",
+      "evidence": [
+        {
+          "fromSynset": "00073343v",
+          "toSynset": "13473097n"
+        },
+        {
+          "fromSynset": "00073343v",
+          "toSynset": "00395797n"
+        },
+        {
+          "fromSynset": "00449295v",
+          "toSynset": "00395797n"
+        },
+        {
+          "fromSynset": "01856450v",
+          "toSynset": "00054821n"
+        },
+        {
+          "fromSynset": "02014024v",
+          "toSynset": "00054821n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0292",
+      "toId": "icao4-0291",
+      "fromTerm": "evacuation",
+      "toTerm": "evacuate",
+      "evidence": [
+        {
+          "fromSynset": "00054821n",
+          "toSynset": "01856450v"
+        },
+        {
+          "fromSynset": "00054821n",
+          "toSynset": "02014024v"
+        },
+        {
+          "fromSynset": "00395797n",
+          "toSynset": "00449295v"
+        },
+        {
+          "fromSynset": "00395797n",
+          "toSynset": "00073343v"
+        },
+        {
+          "fromSynset": "13473097n",
+          "toSynset": "00073343v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0301",
+      "toId": "icao4-0322",
+      "fromTerm": "extinguish",
+      "toTerm": "extinguisher",
+      "evidence": [
+        {
+          "fromSynset": "02761897v",
+          "toSynset": "03345837n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0301",
+      "toId": "lookup-052b69eb1d611ac5",
+      "fromTerm": "extinguish",
+      "toTerm": "extinguishing",
+      "evidence": [
+        {
+          "fromSynset": "02761897v",
+          "toSynset": "00229934n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0312",
+      "toId": "lookup-c8bc2586cdd87cd6",
+      "fromTerm": "feeding",
+      "toTerm": "feed",
+      "evidence": [
+        {
+          "fromSynset": "00838367n",
+          "toSynset": "01179865v"
+        },
+        {
+          "fromSynset": "01057759n",
+          "toSynset": "01182021v"
+        },
+        {
+          "fromSynset": "01057759n",
+          "toSynset": "01178565v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0322",
+      "toId": "icao4-0301",
+      "fromTerm": "extinguisher",
+      "toTerm": "extinguish",
+      "evidence": [
+        {
+          "fromSynset": "03345837n",
+          "toSynset": "02761897v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0403",
+      "toId": "lookup-24cacf5004bf68ae",
+      "fromTerm": "generator",
+      "toTerm": "generate",
+      "evidence": [
+        {
+          "fromSynset": "03433877n",
+          "toSynset": "01628197v"
+        },
+        {
+          "fromSynset": "10126177n",
+          "toSynset": "01627355v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0469",
+      "toId": "qbcore-f63a8387f34c",
+      "fromTerm": "illumination",
+      "toTerm": "illuminate",
+      "evidence": [
+        {
+          "fromSynset": "03769397n",
+          "toSynset": "01683758v"
+        },
+        {
+          "fromSynset": "05018542n",
+          "toSynset": "00291873v"
+        },
+        {
+          "fromSynset": "07171206n",
+          "toSynset": "00621058v"
+        },
+        {
+          "fromSynset": "13983147n",
+          "toSynset": "00291873v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0739",
+      "toId": "v3-313fac0832f7f979",
+      "fromTerm": "seizure",
+      "toTerm": "seize",
+      "evidence": [
+        {
+          "fromSynset": "00085219n",
+          "toSynset": "02273293v"
+        },
+        {
+          "fromSynset": "00088481n",
+          "toSynset": "02272549v"
+        },
+        {
+          "fromSynset": "00775286n",
+          "toSynset": "01213614v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0781",
+      "toId": "lookup-a5a2729ffa0eeacc",
+      "fromTerm": "spinner",
+      "toTerm": "spin",
+      "evidence": [
+        {
+          "fromSynset": "04278605n",
+          "toSynset": "02046755v"
+        },
+        {
+          "fromSynset": "04278751n",
+          "toSynset": "02048051v"
+        },
+        {
+          "fromSynset": "10636340n",
+          "toSynset": "01518772v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0783",
+      "toId": "lookup-f4a2dad49487df1f",
+      "fromTerm": "spray",
+      "toTerm": "spraying",
+      "evidence": [
+        {
+          "fromSynset": "01372682v",
+          "toSynset": "13762305n"
+        },
+        {
+          "fromSynset": "01373551v",
+          "toSynset": "00717468n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0800",
+      "toId": "lookup-1219929bd7c1c9f4",
+      "fromTerm": "stretcher",
+      "toTerm": "stretch",
+      "evidence": [
+        {
+          "fromSynset": "04336996n",
+          "toSynset": "00318816v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0876",
+      "toId": "qbcore-30bc67a73501",
+      "fromTerm": "unconsciousness",
+      "toTerm": "unconscious",
+      "evidence": [
+        {
+          "fromSynset": "05678932n",
+          "toSynset": "00571643a"
+        }
+      ]
+    },
+    {
+      "fromId": "icao4-0896",
+      "toId": "v3-3f3b4341e51c3717",
+      "fromTerm": "vibration",
+      "toTerm": "vibrate",
+      "evidence": [
+        {
+          "fromSynset": "00345926n",
+          "toSynset": "01878063v"
+        },
+        {
+          "fromSynset": "07345166n",
+          "toSynset": "01878063v"
+        },
+        {
+          "fromSynset": "14004572n",
+          "toSynset": "01891249v"
+        }
+      ]
+    },
+    {
+      "fromId": "icao5-0221",
+      "toId": "v3-da5b9e84e4b44f7c",
+      "fromTerm": "disintegrate",
+      "toTerm": "disintegration",
+      "evidence": [
+        {
+          "fromSynset": "00397576v",
+          "toSynset": "14561327n"
+        },
+        {
+          "fromSynset": "00397576v",
+          "toSynset": "13467916n"
+        },
+        {
+          "fromSynset": "00399074v",
+          "toSynset": "13456899n"
+        },
+        {
+          "fromSynset": "00399368v",
+          "toSynset": "13456899n"
+        }
+      ]
+    },
+    {
+      "fromId": "icao5-0666",
+      "toId": "lookup-1431179c8c614f71",
+      "fromTerm": "propeller",
+      "toTerm": "propel",
+      "evidence": [
+        {
+          "fromSynset": "04011827n",
+          "toSynset": "01511706v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0033",
+      "toId": "v3-85e9ae4f72c18887",
+      "fromTerm": "alert",
+      "toTerm": "alertness",
+      "evidence": [
+        {
+          "fromSynset": "00091311a",
+          "toSynset": "04664628n"
+        },
+        {
+          "fromSynset": "00190653a",
+          "toSynset": "05705722n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0057",
+      "toId": "lookup-7b0363b65576ead3",
+      "fromTerm": "assistance",
+      "toTerm": "assist",
+      "evidence": [
+        {
+          "fromSynset": "01207609n",
+          "toSynset": "02547586v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0117",
+      "toId": "preview-0864",
+      "fromTerm": "turbulent",
+      "toTerm": "turbulence",
+      "evidence": [
+        {
+          "fromSynset": "00087597a",
+          "toSynset": "11520989n"
+        },
+        {
+          "fromSynset": "01923720a",
+          "toSynset": "13979173n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0132",
+      "toId": "lookup-7f0c68cb87de6c2a",
+      "fromTerm": "caution",
+      "toTerm": "cautious",
+      "evidence": [
+        {
+          "fromSynset": "05615869n",
+          "toSynset": "00325281a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0158",
+      "toId": "lookup-6e2feec83b8ab39c",
+      "fromTerm": "confirm",
+      "toTerm": "confirmatory",
+      "evidence": [
+        {
+          "fromSynset": "00665886v",
+          "toSynset": "02355521a"
+        },
+        {
+          "fromSynset": "01012073v",
+          "toSynset": "02355521a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0158",
+      "toId": "lookup-93cdccc66f8c7f8e",
+      "fromTerm": "confirm",
+      "toTerm": "confirmation",
+      "evidence": [
+        {
+          "fromSynset": "00665886v",
+          "toSynset": "06650070n"
+        },
+        {
+          "fromSynset": "00665886v",
+          "toSynset": "05825245n"
+        },
+        {
+          "fromSynset": "01012073v",
+          "toSynset": "06650070n"
+        },
+        {
+          "fromSynset": "01012073v",
+          "toSynset": "05825245n"
+        },
+        {
+          "fromSynset": "02476518v",
+          "toSynset": "07179943n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0159",
+      "toId": "preview-0160",
+      "fromTerm": "conscious",
+      "toTerm": "consciousness",
+      "evidence": [
+        {
+          "fromSynset": "00570590a",
+          "toSynset": "05675130n"
+        },
+        {
+          "fromSynset": "01337767a",
+          "toSynset": "05675130n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0160",
+      "toId": "preview-0159",
+      "fromTerm": "consciousness",
+      "toTerm": "conscious",
+      "evidence": [
+        {
+          "fromSynset": "05675130n",
+          "toSynset": "01337767a"
+        },
+        {
+          "fromSynset": "05675130n",
+          "toSynset": "00570590a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0170",
+      "toId": "v3-4728b0c37dc84206",
+      "fromTerm": "conveyor",
+      "toTerm": "convey",
+      "evidence": [
+        {
+          "fromSynset": "09962789n",
+          "toSynset": "00928630v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0171",
+      "toId": "lookup-bf24385098410391",
+      "fromTerm": "coordinate",
+      "toTerm": "coordinator",
+      "evidence": [
+        {
+          "fromSynset": "00404642v",
+          "toSynset": "09963914n"
+        },
+        {
+          "fromSynset": "02437905v",
+          "toSynset": "09963914n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0171",
+      "toId": "preview-0172",
+      "fromTerm": "coordinate",
+      "toTerm": "coordination",
+      "evidence": [
+        {
+          "fromSynset": "00466053v",
+          "toSynset": "00807273n"
+        },
+        {
+          "fromSynset": "02437905v",
+          "toSynset": "05641556n"
+        },
+        {
+          "fromSynset": "02437905v",
+          "toSynset": "00807273n"
+        },
+        {
+          "fromSynset": "02438228v",
+          "toSynset": "05641556n"
+        },
+        {
+          "fromSynset": "02438228v",
+          "toSynset": "00807273n"
+        },
+        {
+          "fromSynset": "00890874a",
+          "toSynset": "05641432n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0172",
+      "toId": "preview-0171",
+      "fromTerm": "coordination",
+      "toTerm": "coordinate",
+      "evidence": [
+        {
+          "fromSynset": "00807273n",
+          "toSynset": "02438228v"
+        },
+        {
+          "fromSynset": "00807273n",
+          "toSynset": "02437905v"
+        },
+        {
+          "fromSynset": "00807273n",
+          "toSynset": "00466053v"
+        },
+        {
+          "fromSynset": "05641432n",
+          "toSynset": "00890874a"
+        },
+        {
+          "fromSynset": "05641556n",
+          "toSynset": "02438228v"
+        },
+        {
+          "fromSynset": "05641556n",
+          "toSynset": "02437905v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0175",
+      "toId": "lookup-31fd3a1a741970c8",
+      "fromTerm": "crack",
+      "toTerm": "cracking",
+      "evidence": [
+        {
+          "fromSynset": "00238372v",
+          "toSynset": "13453861n"
+        },
+        {
+          "fromSynset": "00238542v",
+          "toSynset": "13453861n"
+        },
+        {
+          "fromSynset": "01401955v",
+          "toSynset": "00376994n"
+        },
+        {
+          "fromSynset": "02183024v",
+          "toSynset": "07381423n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0186",
+      "toId": "lookup-466e5b9cd57fa444",
+      "fromTerm": "current",
+      "toTerm": "currency",
+      "evidence": [
+        {
+          "fromSynset": "00666058a",
+          "toSynset": "05050379n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0202",
+      "toId": "qbcore-bec4ffaa14c6",
+      "fromTerm": "descend",
+      "toTerm": "descent",
+      "evidence": [
+        {
+          "fromSynset": "01970826v",
+          "toSynset": "07363346n"
+        },
+        {
+          "fromSynset": "02737187v",
+          "toSynset": "13813042n"
+        },
+        {
+          "fromSynset": "02737187v",
+          "toSynset": "08101937n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0206",
+      "toId": "preview-0207",
+      "fromTerm": "deviate",
+      "toTerm": "deviation",
+      "evidence": [
+        {
+          "fromSynset": "02064887v",
+          "toSynset": "00350380n"
+        },
+        {
+          "fromSynset": "02065085v",
+          "toSynset": "00350380n"
+        },
+        {
+          "fromSynset": "02661252v",
+          "toSynset": "07366289n"
+        },
+        {
+          "fromSynset": "02661252v",
+          "toSynset": "06022291n"
+        },
+        {
+          "fromSynset": "02661252v",
+          "toSynset": "04802776n"
+        },
+        {
+          "fromSynset": "02661252v",
+          "toSynset": "00737399n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0207",
+      "toId": "preview-0206",
+      "fromTerm": "deviation",
+      "toTerm": "deviate",
+      "evidence": [
+        {
+          "fromSynset": "00350380n",
+          "toSynset": "02065085v"
+        },
+        {
+          "fromSynset": "00350380n",
+          "toSynset": "02064887v"
+        },
+        {
+          "fromSynset": "00737399n",
+          "toSynset": "02661252v"
+        },
+        {
+          "fromSynset": "04802776n",
+          "toSynset": "02661252v"
+        },
+        {
+          "fromSynset": "06022291n",
+          "toSynset": "02661252v"
+        },
+        {
+          "fromSynset": "07366289n",
+          "toSynset": "02661252v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0217",
+      "toId": "lookup-4bd886b6136beed6",
+      "fromTerm": "disconnect",
+      "toTerm": "disconnection",
+      "evidence": [
+        {
+          "fromSynset": "01356038v",
+          "toSynset": "00385649n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0226",
+      "toId": "preview-0227",
+      "fromTerm": "diversion",
+      "toTerm": "divert",
+      "evidence": [
+        {
+          "fromSynset": "00350380n",
+          "toSynset": "02064887v"
+        },
+        {
+          "fromSynset": "00426928n",
+          "toSynset": "02492362v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0227",
+      "toId": "preview-0226",
+      "fromTerm": "divert",
+      "toTerm": "diversion",
+      "evidence": [
+        {
+          "fromSynset": "02064887v",
+          "toSynset": "00350380n"
+        },
+        {
+          "fromSynset": "02492362v",
+          "toSynset": "00426928n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0293",
+      "toId": "lookup-4d27f25c0e9ca9bc",
+      "fromTerm": "execute",
+      "toTerm": "executing",
+      "evidence": [
+        {
+          "fromSynset": "02483267v",
+          "toSynset": "01163779n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0297",
+      "toId": "preview-0298",
+      "fromTerm": "explode",
+      "toTerm": "explosion",
+      "evidence": [
+        {
+          "fromSynset": "00157623v",
+          "toSynset": "07414068n"
+        },
+        {
+          "fromSynset": "00306017v",
+          "toSynset": "00377364n"
+        },
+        {
+          "fromSynset": "00306539v",
+          "toSynset": "07014854n"
+        },
+        {
+          "fromSynset": "00306723v",
+          "toSynset": "00377364n"
+        },
+        {
+          "fromSynset": "00306723v",
+          "toSynset": "07308563n"
+        },
+        {
+          "fromSynset": "01055661v",
+          "toSynset": "07116443n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0298",
+      "toId": "preview-0297",
+      "fromTerm": "explosion",
+      "toTerm": "explode",
+      "evidence": [
+        {
+          "fromSynset": "00377364n",
+          "toSynset": "00306723v"
+        },
+        {
+          "fromSynset": "00377364n",
+          "toSynset": "00306017v"
+        },
+        {
+          "fromSynset": "07014854n",
+          "toSynset": "00306539v"
+        },
+        {
+          "fromSynset": "07116443n",
+          "toSynset": "01055661v"
+        },
+        {
+          "fromSynset": "07308563n",
+          "toSynset": "00306723v"
+        },
+        {
+          "fromSynset": "07414068n",
+          "toSynset": "00157623v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0310",
+      "toId": "v3-9ec1600e60d2aba3",
+      "fromTerm": "fault",
+      "toTerm": "faulty",
+      "evidence": [
+        {
+          "fromSynset": "00070965n",
+          "toSynset": "00023854a"
+        },
+        {
+          "fromSynset": "14464203n",
+          "toSynset": "01752953a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0368",
+      "toId": "lookup-403b8dc9df0dc3ce",
+      "fromTerm": "frequency",
+      "toTerm": "frequent",
+      "evidence": [
+        {
+          "fromSynset": "13598237n",
+          "toSynset": "00486990a"
+        },
+        {
+          "fromSynset": "13598237n",
+          "toSynset": "01066542a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0414",
+      "toId": "v3-1f31b57b4718ebe0",
+      "fromTerm": "gust",
+      "toTerm": "gusty",
+      "evidence": [
+        {
+          "fromSynset": "11465017n",
+          "toSynset": "00305700a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0420",
+      "toId": "lookup-19ff8761fa648ade",
+      "fromTerm": "handle",
+      "toTerm": "handling",
+      "evidence": [
+        {
+          "fromSynset": "01210737v",
+          "toSynset": "00140652n"
+        },
+        {
+          "fromSynset": "02436349v",
+          "toSynset": "01134861n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0428",
+      "toId": "lookup-9f2e6d33a3717ee8",
+      "fromTerm": "heading",
+      "toTerm": "head",
+      "evidence": [
+        {
+          "fromSynset": "06343971n",
+          "toSynset": "02694287v"
+        },
+        {
+          "fromSynset": "08680888n",
+          "toSynset": "01931768v"
+        },
+        {
+          "fromSynset": "08680888n",
+          "toSynset": "01935233v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0436",
+      "toId": "lookup-02e14eb4bfd2f2c4",
+      "fromTerm": "hijack",
+      "toTerm": "hijacking",
+      "evidence": [
+        {
+          "fromSynset": "01471825v",
+          "toSynset": "00783199n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0436",
+      "toId": "preview-0437",
+      "fromTerm": "hijack",
+      "toTerm": "hijacker",
+      "evidence": [
+        {
+          "fromSynset": "01471825v",
+          "toSynset": "10175507n"
+        },
+        {
+          "fromSynset": "01471825v",
+          "toSynset": "10175725n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0437",
+      "toId": "preview-0436",
+      "fromTerm": "hijacker",
+      "toTerm": "hijack",
+      "evidence": [
+        {
+          "fromSynset": "10175507n",
+          "toSynset": "01471825v"
+        },
+        {
+          "fromSynset": "10175725n",
+          "toSynset": "01471825v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0468",
+      "toId": "lookup-6043397b184b48a8",
+      "fromTerm": "idle",
+      "toTerm": "idling",
+      "evidence": [
+        {
+          "fromSynset": "02417504v",
+          "toSynset": "01065441n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0478",
+      "toId": "lookup-4932c716f725df5e",
+      "fromTerm": "indicator",
+      "toTerm": "indicate",
+      "evidence": [
+        {
+          "fromSynset": "07262579n",
+          "toSynset": "00921300v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0481",
+      "toId": "lookup-dc65c6d5bb4f47f2",
+      "fromTerm": "inform",
+      "toTerm": "informing",
+      "evidence": [
+        {
+          "fromSynset": "00831651v",
+          "toSynset": "07212190n"
+        },
+        {
+          "fromSynset": "00833199v",
+          "toSynset": "07214994n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0481",
+      "toId": "lookup-dea7111a8406e27c",
+      "fromTerm": "inform",
+      "toTerm": "information",
+      "evidence": [
+        {
+          "fromSynset": "00831651v",
+          "toSynset": "08462320n"
+        },
+        {
+          "fromSynset": "00831651v",
+          "toSynset": "06634376n"
+        },
+        {
+          "fromSynset": "00831651v",
+          "toSynset": "05816287n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0488",
+      "toId": "lookup-98fe442255035a14",
+      "fromTerm": "inspect",
+      "toTerm": "inspector",
+      "evidence": [
+        {
+          "fromSynset": "00697062v",
+          "toSynset": "10067968n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0488",
+      "toId": "preview-0489",
+      "fromTerm": "inspect",
+      "toTerm": "inspection",
+      "evidence": [
+        {
+          "fromSynset": "01844048v",
+          "toSynset": "00879271n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0489",
+      "toId": "preview-0488",
+      "fromTerm": "inspection",
+      "toTerm": "inspect",
+      "evidence": [
+        {
+          "fromSynset": "00879271n",
+          "toSynset": "01844048v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0491",
+      "toId": "lookup-5a92f6f089f63f0d",
+      "fromTerm": "instruct",
+      "toTerm": "instruction",
+      "evidence": [
+        {
+          "fromSynset": "00829107v",
+          "toSynset": "00883297n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0491",
+      "toId": "lookup-cf2eb894cc40f5c6",
+      "fromTerm": "instruct",
+      "toTerm": "instructor",
+      "evidence": [
+        {
+          "fromSynset": "00829107v",
+          "toSynset": "10694258n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0494",
+      "toId": "v3-843db2f510567643",
+      "fromTerm": "intercept",
+      "toTerm": "interception",
+      "evidence": [
+        {
+          "fromSynset": "01440378v",
+          "toSynset": "01078279n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0540",
+      "toId": "lookup-91bb720d0df35005",
+      "fromTerm": "maintenance",
+      "toTerm": "maintain",
+      "evidence": [
+        {
+          "fromSynset": "00267522n",
+          "toSynset": "02280132v"
+        },
+        {
+          "fromSynset": "01216191n",
+          "toSynset": "01184625v"
+        },
+        {
+          "fromSynset": "13366311n",
+          "toSynset": "01184625v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0574",
+      "toId": "lookup-14a2326b6bb54f40",
+      "fromTerm": "monitor",
+      "toTerm": "monitoring",
+      "evidence": [
+        {
+          "fromSynset": "02163301v",
+          "toSynset": "00880046n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0614",
+      "toId": "lookup-e44bfea5d02e18ee",
+      "fromTerm": "overheat",
+      "toTerm": "overheating",
+      "evidence": [
+        {
+          "fromSynset": "00370263v",
+          "toSynset": "13530108n"
+        },
+        {
+          "fromSynset": "00372501v",
+          "toSynset": "13530108n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0628",
+      "toId": "lookup-96d61fe343ddf5e0",
+      "fromTerm": "patient",
+      "toTerm": "patience",
+      "evidence": [
+        {
+          "fromSynset": "01735736a",
+          "toSynset": "04640538n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0630",
+      "toId": "lookup-85441a43c7cb9f24",
+      "fromTerm": "permission",
+      "toTerm": "permit",
+      "evidence": [
+        {
+          "fromSynset": "01139194n",
+          "toSynset": "00802318v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0653",
+      "toId": "lookup-472dc7749c49f123",
+      "fromTerm": "preference",
+      "toTerm": "prefer",
+      "evidence": [
+        {
+          "fromSynset": "06200344n",
+          "toSynset": "00679389v"
+        },
+        {
+          "fromSynset": "07498210n",
+          "toSynset": "01826498v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0690",
+      "toId": "lookup-9c49e2bceb8eecb2",
+      "fromTerm": "readability",
+      "toTerm": "readable",
+      "evidence": [
+        {
+          "fromSynset": "04819285n",
+          "toSynset": "01405047a"
+        },
+        {
+          "fromSynset": "04819953n",
+          "toSynset": "01405047a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0698",
+      "toId": "lookup-9fad7c57062b0877",
+      "fromTerm": "remain",
+      "toTerm": "remainder",
+      "evidence": [
+        {
+          "fromSynset": "02637592v",
+          "toSynset": "13810818n"
+        },
+        {
+          "fromSynset": "02637592v",
+          "toSynset": "03286383n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0700",
+      "toId": "lookup-f7fbd5853d11940e",
+      "fromTerm": "resolve",
+      "toTerm": "resolution",
+      "evidence": [
+        {
+          "fromSynset": "00699626v",
+          "toSynset": "00180228n"
+        },
+        {
+          "fromSynset": "00733044v",
+          "toSynset": "00153809n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0701",
+      "toId": "lookup-bbefba5ff6d4eac2",
+      "fromTerm": "respond",
+      "toTerm": "responsive",
+      "evidence": [
+        {
+          "fromSynset": "00717358v",
+          "toSynset": "01999306a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0709",
+      "toId": "lookup-63fbb88660d663c8",
+      "fromTerm": "roll",
+      "toTerm": "rolling",
+      "evidence": [
+        {
+          "fromSynset": "01887020v",
+          "toSynset": "00122530n"
+        },
+        {
+          "fromSynset": "02198014v",
+          "toSynset": "07389330n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0735",
+      "toId": "lookup-257d8188d398175b",
+      "fromTerm": "seal",
+      "toTerm": "sealing",
+      "evidence": [
+        {
+          "fromSynset": "01269008v",
+          "toSynset": "00830099n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0750",
+      "toId": "lookup-08434ba9cdf55a02",
+      "fromTerm": "shut down",
+      "toTerm": "shutdown",
+      "evidence": [
+        {
+          "fromSynset": "02426395v",
+          "toSynset": "00229260n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0752",
+      "toId": "v4-3b04837881bb07b6",
+      "fromTerm": "sickness",
+      "toTerm": "sick",
+      "evidence": [
+        {
+          "fromSynset": "14061805n",
+          "toSynset": "02541302a"
+        },
+        {
+          "fromSynset": "14359952n",
+          "toSynset": "02545689a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0755",
+      "toId": "lookup-104359a9c4144ffb",
+      "fromTerm": "significant",
+      "toTerm": "signify",
+      "evidence": [
+        {
+          "fromSynset": "01497387a",
+          "toSynset": "01039854v"
+        },
+        {
+          "fromSynset": "01497387a",
+          "toSynset": "00932324v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0755",
+      "toId": "lookup-8698fb89e125b92a",
+      "fromTerm": "significant",
+      "toTerm": "significance",
+      "evidence": [
+        {
+          "fromSynset": "01497387a",
+          "toSynset": "06601327n"
+        },
+        {
+          "fromSynset": "01497387a",
+          "toSynset": "05920791n"
+        },
+        {
+          "fromSynset": "02161432a",
+          "toSynset": "05169813n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0789",
+      "toId": "lookup-c112f7699171a184",
+      "fromTerm": "stall",
+      "toTerm": "stalling",
+      "evidence": [
+        {
+          "fromSynset": "00460555v",
+          "toSynset": "01075725n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0810",
+      "toId": "lookup-dfd33796972c3baa",
+      "fromTerm": "sweeper",
+      "toTerm": "sweep",
+      "evidence": [
+        {
+          "fromSynset": "02967782n",
+          "toSynset": "01393996v"
+        },
+        {
+          "fromSynset": "02967782n",
+          "toSynset": "01393714v"
+        },
+        {
+          "fromSynset": "10682713n",
+          "toSynset": "01393996v"
+        },
+        {
+          "fromSynset": "10682713n",
+          "toSynset": "01393714v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0842",
+      "toId": "lookup-ad2015263f339bff",
+      "fromTerm": "tow",
+      "toTerm": "tower",
+      "evidence": [
+        {
+          "fromSynset": "01454431v",
+          "toSynset": "04495843n"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0864",
+      "toId": "preview-0117",
+      "fromTerm": "turbulence",
+      "toTerm": "turbulent",
+      "evidence": [
+        {
+          "fromSynset": "11520989n",
+          "toSynset": "00087597a"
+        },
+        {
+          "fromSynset": "13979173n",
+          "toSynset": "01923720a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0891",
+      "toId": "lookup-365642161684ad29",
+      "fromTerm": "vent",
+      "toTerm": "ventilate",
+      "evidence": [
+        {
+          "fromSynset": "04526241n",
+          "toSynset": "00488770v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0892",
+      "toId": "lookup-a12dd3a7fd3203a4",
+      "fromTerm": "verification",
+      "toTerm": "verify",
+      "evidence": [
+        {
+          "fromSynset": "05825245n",
+          "toSynset": "00664483v"
+        },
+        {
+          "fromSynset": "06736769n",
+          "toSynset": "01012395v"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0899",
+      "toId": "preview-0900",
+      "fromTerm": "visibility",
+      "toTerm": "visible",
+      "evidence": [
+        {
+          "fromSynset": "05017458n",
+          "toSynset": "02515341a"
+        }
+      ]
+    },
+    {
+      "fromId": "preview-0900",
+      "toId": "preview-0899",
+      "fromTerm": "visible",
+      "toTerm": "visibility",
+      "evidence": [
+        {
+          "fromSynset": "01705513a",
+          "toSynset": "05017458n"
+        },
+        {
+          "fromSynset": "02515341a",
+          "toSynset": "05017458n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-01f542f9e3cd",
+      "toId": "lookup-57fce44d7c6df51a",
+      "fromTerm": "steering",
+      "toTerm": "steer",
+      "evidence": [
+        {
+          "fromSynset": "00815173n",
+          "toSynset": "01931768v"
+        },
+        {
+          "fromSynset": "00815320n",
+          "toSynset": "02439732v"
+        },
+        {
+          "fromSynset": "01144876n",
+          "toSynset": "01931768v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-0b7a461fefbb",
+      "toId": "lookup-7062520c5a0ea9de",
+      "fromTerm": "drift",
+      "toTerm": "drive",
+      "evidence": [
+        {
+          "fromSynset": "03239399n",
+          "toSynset": "01310964v"
+        },
+        {
+          "fromSynset": "05922651n",
+          "toSynset": "01026975v"
+        },
+        {
+          "fromSynset": "06197664n",
+          "toSynset": "01026975v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-0b7a461fefbb",
+      "toId": "lookup-b89ebb466be5f909",
+      "fromTerm": "drift",
+      "toTerm": "drifting",
+      "evidence": [
+        {
+          "fromSynset": "01881180v",
+          "toSynset": "00297404n"
+        },
+        {
+          "fromSynset": "01925694v",
+          "toSynset": "00297404n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-0cf67fc72b3c",
+      "toId": "lookup-b4a070a2d341940c",
+      "fromTerm": "load",
+      "toTerm": "loading",
+      "evidence": [
+        {
+          "fromSynset": "01489989v",
+          "toSynset": "00713952n"
+        },
+        {
+          "fromSynset": "01612084v",
+          "toSynset": "00713952n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-0cf67fc72b3c",
+      "toId": "lookup-d47712cceb4c7806",
+      "fromTerm": "load",
+      "toTerm": "loader",
+      "evidence": [
+        {
+          "fromSynset": "01489989v",
+          "toSynset": "10655169n"
+        },
+        {
+          "fromSynset": "01490336v",
+          "toSynset": "10268505n"
+        },
+        {
+          "fromSynset": "01612084v",
+          "toSynset": "10655169n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-1d2cafdb2fba",
+      "toId": "qbcore-d4db189c0eaa",
+      "fromTerm": "transmission",
+      "toTerm": "transmit",
+      "evidence": [
+        {
+          "fromSynset": "00121366n",
+          "toSynset": "01435380v"
+        },
+        {
+          "fromSynset": "06251781n",
+          "toSynset": "02079933v"
+        },
+        {
+          "fromSynset": "06251781n",
+          "toSynset": "00973056v"
+        },
+        {
+          "fromSynset": "07360647n",
+          "toSynset": "02231661v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-1e42752764d3",
+      "toId": "v3-06dff6f95047a3b7",
+      "fromTerm": "precaution",
+      "toTerm": "precautionary",
+      "evidence": [
+        {
+          "fromSynset": "00822970n",
+          "toSynset": "01764895a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-1e5162a3dd79",
+      "toId": "v4-4cb0b250c6250d52",
+      "fromTerm": "icing",
+      "toTerm": "ice",
+      "evidence": [
+        {
+          "fromSynset": "07620822n",
+          "toSynset": "01517175v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-213f67768585",
+      "toId": "qbcore-913a4cb91be2",
+      "fromTerm": "clearance",
+      "toTerm": "clear",
+      "evidence": [
+        {
+          "fromSynset": "01141593n",
+          "toSynset": "00803325v"
+        },
+        {
+          "fromSynset": "05090111n",
+          "toSynset": "02081178v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-26f1de33979d",
+      "toId": "qbcore-bf0bb4ee60e2",
+      "fromTerm": "extension",
+      "toTerm": "extend",
+      "evidence": [
+        {
+          "fromSynset": "00367768n",
+          "toSynset": "00540235v"
+        },
+        {
+          "fromSynset": "00369532n",
+          "toSynset": "00027268v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-299bcf54c044",
+      "toId": "v3-224610f102890bc0",
+      "fromTerm": "rotate",
+      "toTerm": "rotation",
+      "evidence": [
+        {
+          "fromSynset": "00245913v",
+          "toSynset": "05045381n"
+        },
+        {
+          "fromSynset": "01096305v",
+          "toSynset": "05045381n"
+        },
+        {
+          "fromSynset": "02045043v",
+          "toSynset": "00342028n"
+        },
+        {
+          "fromSynset": "02045790v",
+          "toSynset": "00342028n"
+        },
+        {
+          "fromSynset": "02393894v",
+          "toSynset": "05045381n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-2bb8bf7259c4",
+      "toId": "lookup-5a95db2aa8e5d088",
+      "fromTerm": "track",
+      "toTerm": "tracking",
+      "evidence": [
+        {
+          "fromSynset": "02001858v",
+          "toSynset": "00320284n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-2d1d52c3d18e",
+      "toId": "v3-d904d3b531e6e77a",
+      "fromTerm": "accumulate",
+      "toTerm": "accumulation",
+      "evidence": [
+        {
+          "fromSynset": "00158804v",
+          "toSynset": "00372013n"
+        },
+        {
+          "fromSynset": "02304982v",
+          "toSynset": "07951464n"
+        },
+        {
+          "fromSynset": "02304982v",
+          "toSynset": "00372013n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-30bc67a73501",
+      "toId": "icao4-0876",
+      "fromTerm": "unconscious",
+      "toTerm": "unconsciousness",
+      "evidence": [
+        {
+          "fromSynset": "00571643a",
+          "toSynset": "05678932n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-3592f48abb93",
+      "toId": "v3-f717586765ca6d4e",
+      "fromTerm": "exhaust",
+      "toTerm": "exhaustion",
+      "evidence": [
+        {
+          "fromSynset": "00075421v",
+          "toSynset": "00356621n"
+        },
+        {
+          "fromSynset": "00450997v",
+          "toSynset": "00356621n"
+        },
+        {
+          "fromSynset": "01157517v",
+          "toSynset": "00356621n"
+        },
+        {
+          "fromSynset": "02280869v",
+          "toSynset": "00356621n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-3a12b051e041",
+      "toId": "lookup-2f47e627c6b9894b",
+      "fromTerm": "exceed",
+      "toTerm": "excessive",
+      "evidence": [
+        {
+          "fromSynset": "01105639v",
+          "toSynset": "01533974a"
+        },
+        {
+          "fromSynset": "02669081v",
+          "toSynset": "01533974a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-3a12b051e041",
+      "toId": "v3-1c1562cadad1127a",
+      "fromTerm": "exceed",
+      "toTerm": "exceedance",
+      "evidence": [
+        {
+          "fromSynset": "02669081v",
+          "toSynset": "05092635n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-3b325109deb0",
+      "toId": "lookup-8f289b828ab9b83e",
+      "fromTerm": "variable",
+      "toTerm": "vary",
+      "evidence": [
+        {
+          "fromSynset": "02504131a",
+          "toSynset": "00123170v"
+        },
+        {
+          "fromSynset": "02504131a",
+          "toSynset": "02662297v"
+        },
+        {
+          "fromSynset": "02507515a",
+          "toSynset": "02662297v"
+        },
+        {
+          "fromSynset": "02507515a",
+          "toSynset": "00436879v"
+        },
+        {
+          "fromSynset": "02507515a",
+          "toSynset": "00123170v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-3bb61db1bc03",
+      "toId": "lookup-c98f54e5559a9568",
+      "fromTerm": "severe",
+      "toTerm": "severity",
+      "evidence": [
+        {
+          "fromSynset": "01129185a",
+          "toSynset": "05036715n"
+        },
+        {
+          "fromSynset": "01301316a",
+          "toSynset": "04639732n"
+        },
+        {
+          "fromSynset": "01513050a",
+          "toSynset": "05036715n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-4381dc2ab142",
+      "toId": "lookup-68ba9b33ad38d5d4",
+      "fromTerm": "bank",
+      "toTerm": "banking",
+      "evidence": [
+        {
+          "fromSynset": "02310855v",
+          "toSynset": "01100273n"
+        },
+        {
+          "fromSynset": "02343056v",
+          "toSynset": "01100658n"
+        },
+        {
+          "fromSynset": "02343374v",
+          "toSynset": "01100273n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-4502846f2b07",
+      "toId": "lookup-4d1cd7f46b53c5ad",
+      "fromTerm": "pitch",
+      "toTerm": "pitching",
+      "evidence": [
+        {
+          "fromSynset": "01864634v",
+          "toSynset": "00337210n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-453a50a24c7e",
+      "toId": "lookup-4c23c3188b938e59",
+      "fromTerm": "vacate",
+      "toTerm": "vacant",
+      "evidence": [
+        {
+          "fromSynset": "02076676v",
+          "toSynset": "01087977a"
+        },
+        {
+          "fromSynset": "02367032v",
+          "toSynset": "01087977a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-4567408862b4",
+      "toId": "lookup-d6dd4d1935bc98c4",
+      "fromTerm": "aerodynamic",
+      "toTerm": "aerodynamics",
+      "evidence": [
+        {
+          "fromSynset": "02980122a",
+          "toSynset": "06114351n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-4c40acbd0701",
+      "toId": "lookup-79e216f9ba0184b7",
+      "fromTerm": "fatality",
+      "toTerm": "fatal",
+      "evidence": [
+        {
+          "fromSynset": "04791321n",
+          "toSynset": "00993529a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-4ff9961269bf",
+      "toId": "lookup-cced28c6dc3f99c2",
+      "fromTerm": "starter",
+      "toTerm": "start",
+      "evidence": [
+        {
+          "fromSynset": "10355449n",
+          "toSynset": "01628449v"
+        },
+        {
+          "fromSynset": "10355449n",
+          "toSynset": "00345761v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-503eadd046e5",
+      "toId": "qbcore-eaf12a0d794b",
+      "fromTerm": "retract",
+      "toTerm": "retraction",
+      "evidence": [
+        {
+          "fromSynset": "00798717v",
+          "toSynset": "07206096n"
+        },
+        {
+          "fromSynset": "01506583v",
+          "toSynset": "00341695n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-51391bf0ab33",
+      "toId": "lookup-f7ec5c78f6fe4456",
+      "fromTerm": "wake",
+      "toTerm": "waking",
+      "evidence": [
+        {
+          "fromSynset": "00020133v",
+          "toSynset": "05678300n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-54caafa49296",
+      "toId": "lookup-2a6f5821d96de561",
+      "fromTerm": "converge",
+      "toTerm": "converging",
+      "evidence": [
+        {
+          "fromSynset": "00368847v",
+          "toSynset": "00146572n"
+        },
+        {
+          "fromSynset": "02032634v",
+          "toSynset": "00146572n"
+        },
+        {
+          "fromSynset": "02710402v",
+          "toSynset": "00146572n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-56f3117b8c7d",
+      "toId": "qbcore-5f537b80f1f2",
+      "fromTerm": "leakage",
+      "toTerm": "leak",
+      "evidence": [
+        {
+          "fromSynset": "07436661n",
+          "toSynset": "00529759v"
+        },
+        {
+          "fromSynset": "07436661n",
+          "toSynset": "00258109v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-573eb51169cc",
+      "toId": "lookup-3f682e33941614ce",
+      "fromTerm": "refuel",
+      "toTerm": "refueling",
+      "evidence": [
+        {
+          "fromSynset": "02236888v",
+          "toSynset": "01059719n"
+        },
+        {
+          "fromSynset": "02338729v",
+          "toSynset": "01059719n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-5db245816ec8",
+      "toId": "v3-9a87914949c3569b",
+      "fromTerm": "obstruction",
+      "toTerm": "obstruct",
+      "evidence": [
+        {
+          "fromSynset": "01074498n",
+          "toSynset": "02557199v"
+        },
+        {
+          "fromSynset": "01074498n",
+          "toSynset": "01476483v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-5f537b80f1f2",
+      "toId": "qbcore-56f3117b8c7d",
+      "fromTerm": "leak",
+      "toTerm": "leakage",
+      "evidence": [
+        {
+          "fromSynset": "00258109v",
+          "toSynset": "07436661n"
+        },
+        {
+          "fromSynset": "00529759v",
+          "toSynset": "07436661n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-608c5951ca67",
+      "toId": "lookup-b9efe3955cb8a70c",
+      "fromTerm": "simulator",
+      "toTerm": "simulate",
+      "evidence": [
+        {
+          "fromSynset": "04221823n",
+          "toSynset": "01722980v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-644c4a77ffa6",
+      "toId": "qbcore-bac8ab1286b8",
+      "fromTerm": "advisory",
+      "toTerm": "advise",
+      "evidence": [
+        {
+          "fromSynset": "06747008n",
+          "toSynset": "00872886v"
+        },
+        {
+          "fromSynset": "01304802a",
+          "toSynset": "00872886v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-652607e18162",
+      "toId": "qbcore-75c28dd7def9",
+      "fromTerm": "hazard",
+      "toTerm": "hazardous",
+      "evidence": [
+        {
+          "fromSynset": "14541852n",
+          "toSynset": "02059811a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-66af36d5b056",
+      "toId": "lookup-80ed840f94f7d1bd",
+      "fromTerm": "separation",
+      "toTerm": "separate",
+      "evidence": [
+        {
+          "fromSynset": "00383606n",
+          "toSynset": "01556921v"
+        },
+        {
+          "fromSynset": "01201021n",
+          "toSynset": "02030158v"
+        },
+        {
+          "fromSynset": "01201429n",
+          "toSynset": "02431320v"
+        },
+        {
+          "fromSynset": "01254253n",
+          "toSynset": "01458973v"
+        },
+        {
+          "fromSynset": "07331400n",
+          "toSynset": "01557774v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-680f2c08fd03",
+      "toId": "lookup-44660f869e4e519d",
+      "fromTerm": "bleed",
+      "toTerm": "bleeding",
+      "evidence": [
+        {
+          "fromSynset": "00074834v",
+          "toSynset": "14288235n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-6cbdfa006d26",
+      "toId": "v4-b667446e6eb2552f",
+      "fromTerm": "pressurize",
+      "toTerm": "pressure",
+      "evidence": [
+        {
+          "fromSynset": "00403149v",
+          "toSynset": "11495041n"
+        },
+        {
+          "fromSynset": "00403401v",
+          "toSynset": "11495041n"
+        },
+        {
+          "fromSynset": "00403609v",
+          "toSynset": "11495041n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-70430045cb50",
+      "toId": "v3-8da078cc2a03f56a",
+      "fromTerm": "accelerate",
+      "toTerm": "acceleration",
+      "evidence": [
+        {
+          "fromSynset": "00439343v",
+          "toSynset": "05060783n"
+        },
+        {
+          "fromSynset": "00439343v",
+          "toSynset": "00330457n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-75c28dd7def9",
+      "toId": "qbcore-652607e18162",
+      "fromTerm": "hazardous",
+      "toTerm": "hazard",
+      "evidence": [
+        {
+          "fromSynset": "02059811a",
+          "toSynset": "14541852n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-7804094bd2ce",
+      "toId": "v3-aa2c18f05450fefd",
+      "fromTerm": "combustible",
+      "toTerm": "combust",
+      "evidence": [
+        {
+          "fromSynset": "00472992a",
+          "toSynset": "02762468v"
+        },
+        {
+          "fromSynset": "00472992a",
+          "toSynset": "02760622v"
+        },
+        {
+          "fromSynset": "00472992a",
+          "toSynset": "00377002v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-795b02b84fb2",
+      "toId": "v3-bbf7cf0f2758f170",
+      "fromTerm": "stabilizer",
+      "toTerm": "stabilize",
+      "evidence": [
+        {
+          "fromSynset": "04294212n",
+          "toSynset": "00270826v"
+        },
+        {
+          "fromSynset": "04294426n",
+          "toSynset": "00270826v"
+        },
+        {
+          "fromSynset": "15052667n",
+          "toSynset": "00270826v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-81bae876b705",
+      "toId": "lookup-95100519be034221",
+      "fromTerm": "receiver",
+      "toTerm": "receive",
+      "evidence": [
+        {
+          "fromSynset": "04060647n",
+          "toSynset": "02107248v"
+        },
+        {
+          "fromSynset": "04060647n",
+          "toSynset": "00117346v"
+        },
+        {
+          "fromSynset": "09627906n",
+          "toSynset": "02210119v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-8f469dfceb09",
+      "toId": "v3-fd29c83362a75462",
+      "fromTerm": "occupant",
+      "toTerm": "occupancy",
+      "evidence": [
+        {
+          "fromSynset": "10523519n",
+          "toSynset": "00086809n"
+        },
+        {
+          "fromSynset": "10523519n",
+          "toSynset": "01054335n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-913a4cb91be2",
+      "toId": "lookup-261b152862d1d614",
+      "fromTerm": "clear",
+      "toTerm": "clarity",
+      "evidence": [
+        {
+          "fromSynset": "00428404a",
+          "toSynset": "04820258n"
+        },
+        {
+          "fromSynset": "00431447a",
+          "toSynset": "04701460n"
+        },
+        {
+          "fromSynset": "00460735a",
+          "toSynset": "04701460n"
+        },
+        {
+          "fromSynset": "00697923a",
+          "toSynset": "04820258n"
+        },
+        {
+          "fromSynset": "01405047a",
+          "toSynset": "04820258n"
+        },
+        {
+          "fromSynset": "01622505a",
+          "toSynset": "04701460n"
+        },
+        {
+          "fromSynset": "01906464a",
+          "toSynset": "04701460n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-913a4cb91be2",
+      "toId": "lookup-fa2b7cb7a3b687b2",
+      "fromTerm": "clear",
+      "toTerm": "clearing",
+      "evidence": [
+        {
+          "fromSynset": "00195342v",
+          "toSynset": "08541288n"
+        },
+        {
+          "fromSynset": "00195617v",
+          "toSynset": "08541288n"
+        },
+        {
+          "fromSynset": "00549217v",
+          "toSynset": "00264192n"
+        },
+        {
+          "fromSynset": "00904046v",
+          "toSynset": "01247647n"
+        },
+        {
+          "fromSynset": "02350440v",
+          "toSynset": "00264192n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-913a4cb91be2",
+      "toId": "qbcore-213f67768585",
+      "fromTerm": "clear",
+      "toTerm": "clearance",
+      "evidence": [
+        {
+          "fromSynset": "00803325v",
+          "toSynset": "01141593n"
+        },
+        {
+          "fromSynset": "02081178v",
+          "toSynset": "05090111n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-934a426989f7",
+      "toId": "icao4-0011",
+      "fromTerm": "affirm",
+      "toTerm": "affirmative",
+      "evidence": [
+        {
+          "fromSynset": "01011725v",
+          "toSynset": "00075135a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-9550e70a7c36",
+      "toId": "qbcore-acd9e56b5701",
+      "fromTerm": "collision",
+      "toTerm": "collide",
+      "evidence": [
+        {
+          "fromSynset": "07183000n",
+          "toSynset": "02667698v"
+        },
+        {
+          "fromSynset": "07301543n",
+          "toSynset": "01561143v"
+        },
+        {
+          "fromSynset": "07302542n",
+          "toSynset": "01561143v"
+        },
+        {
+          "fromSynset": "07302542n",
+          "toSynset": "01562733v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-a161c36bda59",
+      "toId": "v3-451b3a088b2250e3",
+      "fromTerm": "contaminate",
+      "toTerm": "contaminant",
+      "evidence": [
+        {
+          "fromSynset": "00492706v",
+          "toSynset": "14821984n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-a161c36bda59",
+      "toId": "v3-907875d1550c46b7",
+      "fromTerm": "contaminate",
+      "toTerm": "contamination",
+      "evidence": [
+        {
+          "fromSynset": "00492706v",
+          "toSynset": "14821984n"
+        },
+        {
+          "fromSynset": "00492706v",
+          "toSynset": "14487731n"
+        },
+        {
+          "fromSynset": "00492706v",
+          "toSynset": "00276987n"
+        },
+        {
+          "fromSynset": "00493259v",
+          "toSynset": "14821984n"
+        },
+        {
+          "fromSynset": "00493259v",
+          "toSynset": "14487731n"
+        },
+        {
+          "fromSynset": "00493259v",
+          "toSynset": "00276987n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-a70712f49d7d",
+      "toId": "lookup-a43ac7b069a33fe3",
+      "fromTerm": "departure",
+      "toTerm": "depart",
+      "evidence": [
+        {
+          "fromSynset": "00042757n",
+          "toSynset": "01848718v"
+        },
+        {
+          "fromSynset": "00042757n",
+          "toSynset": "02014165v"
+        },
+        {
+          "fromSynset": "00042757n",
+          "toSynset": "02008396v"
+        },
+        {
+          "fromSynset": "07333649n",
+          "toSynset": "01848718v"
+        },
+        {
+          "fromSynset": "07333649n",
+          "toSynset": "02014165v"
+        },
+        {
+          "fromSynset": "07333649n",
+          "toSynset": "02008396v"
+        },
+        {
+          "fromSynset": "07366289n",
+          "toSynset": "02661252v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-acd9e56b5701",
+      "toId": "qbcore-9550e70a7c36",
+      "fromTerm": "collide",
+      "toTerm": "collision",
+      "evidence": [
+        {
+          "fromSynset": "01561143v",
+          "toSynset": "07302542n"
+        },
+        {
+          "fromSynset": "01561143v",
+          "toSynset": "07301543n"
+        },
+        {
+          "fromSynset": "01562733v",
+          "toSynset": "07302542n"
+        },
+        {
+          "fromSynset": "02667698v",
+          "toSynset": "07183000n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-adcbf60c01c9",
+      "toId": "lookup-47ccb97a79f5a2bf",
+      "fromTerm": "align",
+      "toTerm": "alignment",
+      "evidence": [
+        {
+          "fromSynset": "00464321v",
+          "toSynset": "05077146n"
+        },
+        {
+          "fromSynset": "00466053v",
+          "toSynset": "01000068n"
+        },
+        {
+          "fromSynset": "00733632v",
+          "toSynset": "08293982n"
+        },
+        {
+          "fromSynset": "02658867v",
+          "toSynset": "01000068n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-b68aadd9eb8f",
+      "toId": "lookup-f9d37c23fcc0f03c",
+      "fromTerm": "urgency",
+      "toTerm": "urgent",
+      "evidence": [
+        {
+          "fromSynset": "05171800n",
+          "toSynset": "00713558a"
+        },
+        {
+          "fromSynset": "13944516n",
+          "toSynset": "00713558a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-b7bd55c11b78",
+      "toId": "v3-aee50b18a03c89e4",
+      "fromTerm": "deploy",
+      "toTerm": "deployment",
+      "evidence": [
+        {
+          "fromSynset": "01149327v",
+          "toSynset": "01143409n"
+        },
+        {
+          "fromSynset": "01379600v",
+          "toSynset": "01143409n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-b7d64a922100",
+      "toId": "lookup-90d08e583c4c9c6f",
+      "fromTerm": "configuration",
+      "toTerm": "configure",
+      "evidence": [
+        {
+          "fromSynset": "05731779n",
+          "toSynset": "01657641v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-bac8ab1286b8",
+      "toId": "qbcore-644c4a77ffa6",
+      "fromTerm": "advise",
+      "toTerm": "advisory",
+      "evidence": [
+        {
+          "fromSynset": "00872886v",
+          "toSynset": "01304802a"
+        },
+        {
+          "fromSynset": "00872886v",
+          "toSynset": "06747008n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-bec4ffaa14c6",
+      "toId": "preview-0202",
+      "fromTerm": "descent",
+      "toTerm": "descend",
+      "evidence": [
+        {
+          "fromSynset": "07363346n",
+          "toSynset": "01970826v"
+        },
+        {
+          "fromSynset": "08101937n",
+          "toSynset": "02737187v"
+        },
+        {
+          "fromSynset": "13813042n",
+          "toSynset": "02737187v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-bf0bb4ee60e2",
+      "toId": "lookup-2b4a5bdd6f71c4a7",
+      "fromTerm": "extend",
+      "toTerm": "extent",
+      "evidence": [
+        {
+          "fromSynset": "00540235v",
+          "toSynset": "13941125n"
+        },
+        {
+          "fromSynset": "02685951v",
+          "toSynset": "05123416n"
+        },
+        {
+          "fromSynset": "02687916v",
+          "toSynset": "05123416n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-bf0bb4ee60e2",
+      "toId": "lookup-9e9ef157670b0cfd",
+      "fromTerm": "extend",
+      "toTerm": "extensive",
+      "evidence": [
+        {
+          "fromSynset": "00540235v",
+          "toSynset": "01386234a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-bf0bb4ee60e2",
+      "toId": "qbcore-26f1de33979d",
+      "fromTerm": "extend",
+      "toTerm": "extension",
+      "evidence": [
+        {
+          "fromSynset": "00027268v",
+          "toSynset": "00369532n"
+        },
+        {
+          "fromSynset": "00540235v",
+          "toSynset": "00367768n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-c1fdc08819bb",
+      "toId": "qbcore-d4db189c0eaa",
+      "fromTerm": "transmitter",
+      "toTerm": "transmit",
+      "evidence": [
+        {
+          "fromSynset": "04472726n",
+          "toSynset": "00973056v"
+        },
+        {
+          "fromSynset": "09469285n",
+          "toSynset": "02231661v"
+        },
+        {
+          "fromSynset": "10578762n",
+          "toSynset": "01435380v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-ca73f61034af",
+      "toId": "lookup-5146f25dc5079599",
+      "fromTerm": "sensor",
+      "toTerm": "sense",
+      "evidence": [
+        {
+          "fromSynset": "03180969n",
+          "toSynset": "02106006v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d0854ad1c7e2",
+      "toId": "lookup-d0d092b83d4aefab",
+      "fromTerm": "intensity",
+      "toTerm": "intense",
+      "evidence": [
+        {
+          "fromSynset": "04975340n",
+          "toSynset": "00393683a"
+        },
+        {
+          "fromSynset": "05036394n",
+          "toSynset": "01509527a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d37a24b801c6",
+      "toId": "lookup-8accd64783894c6c",
+      "fromTerm": "stand",
+      "toTerm": "standing",
+      "evidence": [
+        {
+          "fromSynset": "01546111v",
+          "toSynset": "00349080n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d37a24b801c6",
+      "toId": "lookup-fe6d3468cf5c74d8",
+      "fromTerm": "stand",
+      "toTerm": "standard",
+      "evidence": [
+        {
+          "fromSynset": "01546768v",
+          "toSynset": "04301242n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d3e43f83d066",
+      "toId": "v3-62f83620a259e48e",
+      "fromTerm": "instrument",
+      "toTerm": "instrumentation",
+      "evidence": [
+        {
+          "fromSynset": "01707925v",
+          "toSynset": "00939818n"
+        },
+        {
+          "fromSynset": "02340543v",
+          "toSynset": "03575240n"
+        },
+        {
+          "fromSynset": "02340543v",
+          "toSynset": "00097348n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d41918347145",
+      "toId": "v3-a506dcc39d5e6d1b",
+      "fromTerm": "incident",
+      "toTerm": "incidence",
+      "evidence": [
+        {
+          "fromSynset": "02987623a",
+          "toSynset": "11467996n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d4db189c0eaa",
+      "toId": "lookup-5042203103a3d772",
+      "fromTerm": "transmit",
+      "toTerm": "transmitting",
+      "evidence": [
+        {
+          "fromSynset": "01435380v",
+          "toSynset": "00121366n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d4db189c0eaa",
+      "toId": "qbcore-1d2cafdb2fba",
+      "fromTerm": "transmit",
+      "toTerm": "transmission",
+      "evidence": [
+        {
+          "fromSynset": "00973056v",
+          "toSynset": "06251781n"
+        },
+        {
+          "fromSynset": "01435380v",
+          "toSynset": "00121366n"
+        },
+        {
+          "fromSynset": "02079933v",
+          "toSynset": "06251781n"
+        },
+        {
+          "fromSynset": "02231661v",
+          "toSynset": "07360647n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d4db189c0eaa",
+      "toId": "qbcore-c1fdc08819bb",
+      "fromTerm": "transmit",
+      "toTerm": "transmitter",
+      "evidence": [
+        {
+          "fromSynset": "00973056v",
+          "toSynset": "04472726n"
+        },
+        {
+          "fromSynset": "01435380v",
+          "toSynset": "10578762n"
+        },
+        {
+          "fromSynset": "02231661v",
+          "toSynset": "09469285n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d70d5a7909ed",
+      "toId": "lookup-e3f80578c2b2896e",
+      "fromTerm": "navigation",
+      "toTerm": "navigational",
+      "evidence": [
+        {
+          "fromSynset": "00314469n",
+          "toSynset": "02909006a"
+        },
+        {
+          "fromSynset": "00815801n",
+          "toSynset": "02909006a"
+        },
+        {
+          "fromSynset": "01105737n",
+          "toSynset": "02909006a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d70d5a7909ed",
+      "toId": "v3-d0cda6559bb347db",
+      "fromTerm": "navigation",
+      "toTerm": "navigate",
+      "evidence": [
+        {
+          "fromSynset": "00815801n",
+          "toSynset": "01933305v"
+        },
+        {
+          "fromSynset": "01105737n",
+          "toSynset": "01846320v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-d73d3e7a7e1d",
+      "toId": "lookup-df7da510a6fe1ab6",
+      "fromTerm": "climb",
+      "toTerm": "climbing",
+      "evidence": [
+        {
+          "fromSynset": "00155143v",
+          "toSynset": "07370410n"
+        },
+        {
+          "fromSynset": "01921964v",
+          "toSynset": "07370410n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-db8d1b6d64e4",
+      "toId": "qbcore-ff7fce673d2f",
+      "fromTerm": "dispatch",
+      "toTerm": "dispatcher",
+      "evidence": [
+        {
+          "fromSynset": "01955127v",
+          "toSynset": "10017422n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-e27f26c157e6",
+      "toId": "lookup-4932c716f725df5e",
+      "fromTerm": "indication",
+      "toTerm": "indicate",
+      "evidence": [
+        {
+          "fromSynset": "05816790n",
+          "toSynset": "00772640v"
+        },
+        {
+          "fromSynset": "06671818n",
+          "toSynset": "00928232v"
+        },
+        {
+          "fromSynset": "06671818n",
+          "toSynset": "00772640v"
+        },
+        {
+          "fromSynset": "06797169n",
+          "toSynset": "00772640v"
+        },
+        {
+          "fromSynset": "06797169n",
+          "toSynset": "00921300v"
+        },
+        {
+          "fromSynset": "06797671n",
+          "toSynset": "00928232v"
+        },
+        {
+          "fromSynset": "06797671n",
+          "toSynset": "00921300v"
+        },
+        {
+          "fromSynset": "07231048n",
+          "toSynset": "00923793v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-e3b1f58e9bd1",
+      "toId": "v3-7a3cf84a74842bfa",
+      "fromTerm": "interference",
+      "toTerm": "interfere",
+      "evidence": [
+        {
+          "fromSynset": "01073995n",
+          "toSynset": "02451912v"
+        },
+        {
+          "fromSynset": "06661562n",
+          "toSynset": "02538765v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-e8a9f7628ecd",
+      "toId": "lookup-981979a22bad8c7c",
+      "fromTerm": "radial",
+      "toTerm": "radius",
+      "evidence": [
+        {
+          "fromSynset": "02836757a",
+          "toSynset": "13871538n"
+        },
+        {
+          "fromSynset": "02836910a",
+          "toSynset": "05593318n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-e8b22d83b417",
+      "toId": "lookup-e77b141e2388d56c",
+      "fromTerm": "hold",
+      "toTerm": "holding",
+      "evidence": [
+        {
+          "fromSynset": "02203362v",
+          "toSynset": "13244109n"
+        },
+        {
+          "fromSynset": "02283324v",
+          "toSynset": "00810598n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-e97c382099fe",
+      "toId": "v3-3ed44f748267c943",
+      "fromTerm": "glide",
+      "toTerm": "glider",
+      "evidence": [
+        {
+          "fromSynset": "01887576v",
+          "toSynset": "03439814n"
+        },
+        {
+          "fromSynset": "01942347v",
+          "toSynset": "03439814n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-eaf12a0d794b",
+      "toId": "qbcore-503eadd046e5",
+      "fromTerm": "retraction",
+      "toTerm": "retract",
+      "evidence": [
+        {
+          "fromSynset": "00341695n",
+          "toSynset": "01506583v"
+        },
+        {
+          "fromSynset": "07206096n",
+          "toSynset": "00798717v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-ed5b81206016",
+      "toId": "lookup-6201eb4dccc956cc",
+      "fromTerm": "marker",
+      "toTerm": "mark",
+      "evidence": [
+        {
+          "fromSynset": "03721797n",
+          "toSynset": "00921738v"
+        },
+        {
+          "fromSynset": "03722007n",
+          "toSynset": "00921738v"
+        },
+        {
+          "fromSynset": "03722007n",
+          "toSynset": "01004062v"
+        },
+        {
+          "fromSynset": "03722007n",
+          "toSynset": "00508032v"
+        },
+        {
+          "fromSynset": "07270179n",
+          "toSynset": "00651991v"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-f08dd851c430",
+      "toId": "v3-931534c0c145d0a9",
+      "fromTerm": "bound",
+      "toTerm": "boundary",
+      "evidence": [
+        {
+          "fromSynset": "02710673v",
+          "toSynset": "13903079n"
+        },
+        {
+          "fromSynset": "02710673v",
+          "toSynset": "08512259n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-f63a8387f34c",
+      "toId": "icao4-0469",
+      "fromTerm": "illuminate",
+      "toTerm": "illumination",
+      "evidence": [
+        {
+          "fromSynset": "00291873v",
+          "toSynset": "13983147n"
+        },
+        {
+          "fromSynset": "00291873v",
+          "toSynset": "05018542n"
+        },
+        {
+          "fromSynset": "00621058v",
+          "toSynset": "07171206n"
+        },
+        {
+          "fromSynset": "01683758v",
+          "toSynset": "03769397n"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-fb2136202af4",
+      "toId": "lookup-7c43aa7d19fd9964",
+      "fromTerm": "avionics",
+      "toTerm": "avionic",
+      "evidence": [
+        {
+          "fromSynset": "06097231n",
+          "toSynset": "02654216a"
+        }
+      ]
+    },
+    {
+      "fromId": "qbcore-ff7fce673d2f",
+      "toId": "qbcore-db8d1b6d64e4",
+      "fromTerm": "dispatcher",
+      "toTerm": "dispatch",
+      "evidence": [
+        {
+          "fromSynset": "10017422n",
+          "toSynset": "01955127v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-014aadadffadbb5c",
+      "toId": "v3-3624d3181d5c4f8a",
+      "fromTerm": "isolate",
+      "toTerm": "isolation",
+      "evidence": [
+        {
+          "fromSynset": "00494269v",
+          "toSynset": "14414715n"
+        },
+        {
+          "fromSynset": "00655378v",
+          "toSynset": "13503673n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-01da4d80f4bc8d48",
+      "toId": "v3-f73b6537bc72d20b",
+      "fromTerm": "deflect",
+      "toTerm": "deflection",
+      "evidence": [
+        {
+          "fromSynset": "02033805v",
+          "toSynset": "00350380n"
+        },
+        {
+          "fromSynset": "02034300v",
+          "toSynset": "00350380n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-02cc2c8e4360812d",
+      "toId": "lookup-bfd5a8ed7357ec4d",
+      "fromTerm": "atmospheric",
+      "toTerm": "atmosphere",
+      "evidence": [
+        {
+          "fromSynset": "02831736a",
+          "toSynset": "14520278n"
+        },
+        {
+          "fromSynset": "02831736a",
+          "toSynset": "09210604n"
+        },
+        {
+          "fromSynset": "02831736a",
+          "toSynset": "08499057n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-02d3778120acbc4b",
+      "toId": "v3-d96ce7ee95f86697",
+      "fromTerm": "inflatable",
+      "toTerm": "inflate",
+      "evidence": [
+        {
+          "fromSynset": "00947520a",
+          "toSynset": "00264034v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-0380db97ec507816",
+      "toId": "lookup-85ca6d6d291c070d",
+      "fromTerm": "conductor",
+      "toTerm": "conduct",
+      "evidence": [
+        {
+          "fromSynset": "03088707n",
+          "toSynset": "02079933v"
+        },
+        {
+          "fromSynset": "09952539n",
+          "toSynset": "01733213v"
+        },
+        {
+          "fromSynset": "14821043n",
+          "toSynset": "02079933v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-06964dd2fac36383",
+      "toId": "v3-967dd4a091e2d8c8",
+      "fromTerm": "emission",
+      "toTerm": "emit",
+      "evidence": [
+        {
+          "fromSynset": "01253060n",
+          "toSynset": "02767308v"
+        },
+        {
+          "fromSynset": "01253060n",
+          "toSynset": "00105333v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-06dff6f95047a3b7",
+      "toId": "qbcore-1e42752764d3",
+      "fromTerm": "precautionary",
+      "toTerm": "precaution",
+      "evidence": [
+        {
+          "fromSynset": "01764895a",
+          "toSynset": "00822970n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-07913239c9e8d42f",
+      "toId": "lookup-c77998b4e241ff4c",
+      "fromTerm": "revert",
+      "toTerm": "reverting",
+      "evidence": [
+        {
+          "fromSynset": "00387310v",
+          "toSynset": "00068333n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-07f5b83f6cec99c2",
+      "toId": "lookup-711415eb4348502e",
+      "fromTerm": "sustain",
+      "toTerm": "sustainable",
+      "evidence": [
+        {
+          "fromSynset": "00665886v",
+          "toSynset": "02806261a"
+        },
+        {
+          "fromSynset": "00818422v",
+          "toSynset": "02806261a"
+        },
+        {
+          "fromSynset": "01202728v",
+          "toSynset": "02806261a"
+        },
+        {
+          "fromSynset": "02679530v",
+          "toSynset": "02806261a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-07fd9e8c7c6ef5f3",
+      "toId": "v3-33a0189af06aabaf",
+      "fromTerm": "condenser",
+      "toTerm": "condense",
+      "evidence": [
+        {
+          "fromSynset": "03087366n",
+          "toSynset": "00244625v"
+        },
+        {
+          "fromSynset": "03087521n",
+          "toSynset": "00366275v"
+        },
+        {
+          "fromSynset": "03087643n",
+          "toSynset": "00366275v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-080856f98d1eb14b",
+      "toId": "lookup-80ed840f94f7d1bd",
+      "fromTerm": "separator",
+      "toTerm": "separate",
+      "evidence": [
+        {
+          "fromSynset": "02995998n",
+          "toSynset": "01458973v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-0fca2861e8b04fea",
+      "toId": "v3-84c7764ae8e91823",
+      "fromTerm": "stowage",
+      "toTerm": "stow",
+      "evidence": [
+        {
+          "fromSynset": "00811921n",
+          "toSynset": "01493234v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-112895d7af6c1253",
+      "toId": "v4-c549779d79e5c8e9",
+      "fromTerm": "rating",
+      "toTerm": "rate",
+      "evidence": [
+        {
+          "fromSynset": "00874806n",
+          "toSynset": "00660971v"
+        },
+        {
+          "fromSynset": "05736149n",
+          "toSynset": "00660971v"
+        },
+        {
+          "fromSynset": "14429382n",
+          "toSynset": "02646227v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-164e2952f58bcf75",
+      "toId": "v3-e31040de4051bb5c",
+      "fromTerm": "nauseous",
+      "toTerm": "nausea",
+      "evidence": [
+        {
+          "fromSynset": "02545689a",
+          "toSynset": "14359952n"
+        },
+        {
+          "fromSynset": "02560035a",
+          "toSynset": "07504111n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-169899da67c4ec06",
+      "toId": "v3-bdf7ac01d9c1214f",
+      "fromTerm": "attenuation",
+      "toTerm": "attenuate",
+      "evidence": [
+        {
+          "fromSynset": "05041712n",
+          "toSynset": "00226379v"
+        },
+        {
+          "fromSynset": "07427534n",
+          "toSynset": "00220701v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-174591972de079be",
+      "toId": "lookup-626c6954637cf4b6",
+      "fromTerm": "scrape",
+      "toTerm": "scraping",
+      "evidence": [
+        {
+          "fromSynset": "02040709v",
+          "toSynset": "07275489n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-191d560e80e26ef0",
+      "toId": "lookup-c0f580d8306c4909",
+      "fromTerm": "manipulate",
+      "toTerm": "manipulation",
+      "evidence": [
+        {
+          "fromSynset": "00080929v",
+          "toSynset": "00140652n"
+        },
+        {
+          "fromSynset": "01211699v",
+          "toSynset": "00140652n"
+        },
+        {
+          "fromSynset": "01803936v",
+          "toSynset": "00158185n"
+        },
+        {
+          "fromSynset": "02536329v",
+          "toSynset": "00158185n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-1a5b5080e7f7fb33",
+      "toId": "lookup-f83f07be16e27018",
+      "fromTerm": "actuate",
+      "toTerm": "act",
+      "evidence": [
+        {
+          "fromSynset": "01643657v",
+          "toSynset": "00030358n"
+        },
+        {
+          "fromSynset": "01649999v",
+          "toSynset": "00030358n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-1a5b5080e7f7fb33",
+      "toId": "v3-425edd11c26ae24d",
+      "fromTerm": "actuate",
+      "toTerm": "actuator",
+      "evidence": [
+        {
+          "fromSynset": "01643657v",
+          "toSynset": "02678384n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-1b0cf192c14f7e5c",
+      "toId": "v3-2573790c2c88ec3d",
+      "fromTerm": "damp",
+      "toTerm": "damper",
+      "evidence": [
+        {
+          "fromSynset": "00390215v",
+          "toSynset": "03161725n"
+        },
+        {
+          "fromSynset": "00390560v",
+          "toSynset": "03161450n"
+        },
+        {
+          "fromSynset": "00573085v",
+          "toSynset": "01145905n"
+        },
+        {
+          "fromSynset": "02191311v",
+          "toSynset": "03161450n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-1c1562cadad1127a",
+      "toId": "qbcore-3a12b051e041",
+      "fromTerm": "exceedance",
+      "toTerm": "exceed",
+      "evidence": [
+        {
+          "fromSynset": "05092635n",
+          "toSynset": "02669081v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-1f31b57b4718ebe0",
+      "toId": "preview-0414",
+      "fromTerm": "gusty",
+      "toTerm": "gust",
+      "evidence": [
+        {
+          "fromSynset": "00305700a",
+          "toSynset": "11465017n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-1f7e46957e055014",
+      "toId": "v3-f0774ab01f816a36",
+      "fromTerm": "dispersal",
+      "toTerm": "disperse",
+      "evidence": [
+        {
+          "fromSynset": "00368592n",
+          "toSynset": "00968211v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-224610f102890bc0",
+      "toId": "qbcore-299bcf54c044",
+      "fromTerm": "rotation",
+      "toTerm": "rotate",
+      "evidence": [
+        {
+          "fromSynset": "00342028n",
+          "toSynset": "02045043v"
+        },
+        {
+          "fromSynset": "00342028n",
+          "toSynset": "02045790v"
+        },
+        {
+          "fromSynset": "05045381n",
+          "toSynset": "02393894v"
+        },
+        {
+          "fromSynset": "05045381n",
+          "toSynset": "01096305v"
+        },
+        {
+          "fromSynset": "05045381n",
+          "toSynset": "00245913v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-22b090dd46c756d3",
+      "toId": "v3-b49abffe76250932",
+      "fromTerm": "absorb",
+      "toTerm": "absorber",
+      "evidence": [
+        {
+          "fromSynset": "01539063v",
+          "toSynset": "14598079n"
+        },
+        {
+          "fromSynset": "01539633v",
+          "toSynset": "14598079n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-2573790c2c88ec3d",
+      "toId": "v3-1b0cf192c14f7e5c",
+      "fromTerm": "damper",
+      "toTerm": "damp",
+      "evidence": [
+        {
+          "fromSynset": "01145905n",
+          "toSynset": "00573085v"
+        },
+        {
+          "fromSynset": "03161450n",
+          "toSynset": "02191311v"
+        },
+        {
+          "fromSynset": "03161450n",
+          "toSynset": "00390560v"
+        },
+        {
+          "fromSynset": "03161725n",
+          "toSynset": "00390215v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-25cf621809d2abf7",
+      "toId": "v3-7830d5121c5f37fb",
+      "fromTerm": "fluctuation",
+      "toTerm": "fluctuate",
+      "evidence": [
+        {
+          "fromSynset": "04770911n",
+          "toSynset": "00270699v"
+        },
+        {
+          "fromSynset": "07337390n",
+          "toSynset": "01876907v"
+        },
+        {
+          "fromSynset": "07346057n",
+          "toSynset": "01877204v"
+        },
+        {
+          "fromSynset": "07346057n",
+          "toSynset": "01876907v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-267d294ad2fe2618",
+      "toId": "lookup-405abc33f5f3b06b",
+      "fromTerm": "provision",
+      "toTerm": "provide",
+      "evidence": [
+        {
+          "fromSynset": "01057200n",
+          "toSynset": "02219442v"
+        },
+        {
+          "fromSynset": "01057200n",
+          "toSynset": "02327200v"
+        },
+        {
+          "fromSynset": "01057200n",
+          "toSynset": "01182709v"
+        },
+        {
+          "fromSynset": "06755947n",
+          "toSynset": "01063188v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-267e82882c1b6671",
+      "toId": "v3-bcadfeac4c0e3ac2",
+      "fromTerm": "compress",
+      "toTerm": "compressor",
+      "evidence": [
+        {
+          "fromSynset": "01387786v",
+          "toSynset": "03082807n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-267e82882c1b6671",
+      "toId": "v3-d18f849bb8c5ffef",
+      "fromTerm": "compress",
+      "toTerm": "compression",
+      "evidence": [
+        {
+          "fromSynset": "01387786v",
+          "toSynset": "07313241n"
+        },
+        {
+          "fromSynset": "01387786v",
+          "toSynset": "00356790n"
+        },
+        {
+          "fromSynset": "01389329v",
+          "toSynset": "00616083n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-27e4162fdb1fd48f",
+      "toId": "lookup-ba691ba042bcedd9",
+      "fromTerm": "unavailability",
+      "toTerm": "unavailable",
+      "evidence": [
+        {
+          "fromSynset": "04722910n",
+          "toSynset": "00185921a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-29a3e14798aa2363",
+      "toId": "v3-3a55a1b23f271097",
+      "fromTerm": "compliance",
+      "toTerm": "comply",
+      "evidence": [
+        {
+          "fromSynset": "01203676n",
+          "toSynset": "02542280v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-2c61ce10527af51c",
+      "toId": "lookup-69ea741e98fdc758",
+      "fromTerm": "differential",
+      "toTerm": "difference",
+      "evidence": [
+        {
+          "fromSynset": "02712922a",
+          "toSynset": "13859307n"
+        },
+        {
+          "fromSynset": "02712922a",
+          "toSynset": "04748836n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-2ea802eeb4485cf3",
+      "toId": "v3-5e3d4aff3b986d4e",
+      "fromTerm": "ascend",
+      "toTerm": "ascent",
+      "evidence": [
+        {
+          "fromSynset": "01969216v",
+          "toSynset": "07445480n"
+        },
+        {
+          "fromSynset": "01969216v",
+          "toSynset": "00324384n"
+        },
+        {
+          "fromSynset": "02037472v",
+          "toSynset": "09206985n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-2eb9bf2442c91947",
+      "toId": "lookup-1d195b661ec2e186",
+      "fromTerm": "impound",
+      "toTerm": "impounding",
+      "evidence": [
+        {
+          "fromSynset": "02273293v",
+          "toSynset": "00086297n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-2f5d76c20123e656",
+      "toId": "v3-fd09998bb3ce8167",
+      "fromTerm": "asymmetry",
+      "toTerm": "asymmetric",
+      "evidence": [
+        {
+          "fromSynset": "05065717n",
+          "toSynset": "02373599a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-313fac0832f7f979",
+      "toId": "icao4-0739",
+      "fromTerm": "seize",
+      "toTerm": "seizure",
+      "evidence": [
+        {
+          "fromSynset": "01213614v",
+          "toSynset": "00775286n"
+        },
+        {
+          "fromSynset": "02272549v",
+          "toSynset": "00088481n"
+        },
+        {
+          "fromSynset": "02273293v",
+          "toSynset": "00085219n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3263e6e8034e175a",
+      "toId": "v3-6edb23a4e460e182",
+      "fromTerm": "detonation",
+      "toTerm": "detonate",
+      "evidence": [
+        {
+          "fromSynset": "00377686n",
+          "toSynset": "00306723v"
+        },
+        {
+          "fromSynset": "07308563n",
+          "toSynset": "00306298v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-33a0189af06aabaf",
+      "toId": "v3-07fd9e8c7c6ef5f3",
+      "fromTerm": "condense",
+      "toTerm": "condenser",
+      "evidence": [
+        {
+          "fromSynset": "00244625v",
+          "toSynset": "03087366n"
+        },
+        {
+          "fromSynset": "00366275v",
+          "toSynset": "03087521n"
+        },
+        {
+          "fromSynset": "00366275v",
+          "toSynset": "03087643n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-33a0189af06aabaf",
+      "toId": "v3-397d7847b96deb2d",
+      "fromTerm": "condense",
+      "toTerm": "condensation",
+      "evidence": [
+        {
+          "fromSynset": "00244625v",
+          "toSynset": "06468123n"
+        },
+        {
+          "fromSynset": "00364868v",
+          "toSynset": "13451348n"
+        },
+        {
+          "fromSynset": "00365188v",
+          "toSynset": "07313241n"
+        },
+        {
+          "fromSynset": "00365446v",
+          "toSynset": "00357680n"
+        },
+        {
+          "fromSynset": "00365647v",
+          "toSynset": "07313241n"
+        },
+        {
+          "fromSynset": "00366275v",
+          "toSynset": "13451348n"
+        },
+        {
+          "fromSynset": "00366275v",
+          "toSynset": "11446242n"
+        },
+        {
+          "fromSynset": "00366547v",
+          "toSynset": "07313241n"
+        },
+        {
+          "fromSynset": "00366547v",
+          "toSynset": "00357680n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-33b7bcc005217d25",
+      "toId": "lookup-165f0f8e557c4309",
+      "fromTerm": "allocate",
+      "toTerm": "allocation",
+      "evidence": [
+        {
+          "fromSynset": "02234087v",
+          "toSynset": "00164579n"
+        },
+        {
+          "fromSynset": "02234087v",
+          "toSynset": "13289467n"
+        },
+        {
+          "fromSynset": "02234087v",
+          "toSynset": "01083645n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-34e39f662ff56641",
+      "toId": "v3-ae4e19fd6a9209da",
+      "fromTerm": "margin",
+      "toTerm": "marginal",
+      "evidence": [
+        {
+          "fromSynset": "13903387n",
+          "toSynset": "00331889a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-35be0fa611e43c36",
+      "toId": "lookup-d810e25239205253",
+      "fromTerm": "dizziness",
+      "toTerm": "dizzy",
+      "evidence": [
+        {
+          "fromSynset": "14372513n",
+          "toSynset": "02544048a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3624d3181d5c4f8a",
+      "toId": "v3-014aadadffadbb5c",
+      "fromTerm": "isolation",
+      "toTerm": "isolate",
+      "evidence": [
+        {
+          "fromSynset": "13503673n",
+          "toSynset": "00655378v"
+        },
+        {
+          "fromSynset": "14414715n",
+          "toSynset": "00494269v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3913f874326d7f47",
+      "toId": "lookup-8aa73cb60552b99f",
+      "fromTerm": "contributory",
+      "toTerm": "contribute",
+      "evidence": [
+        {
+          "fromSynset": "00323426a",
+          "toSynset": "02555908v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-397d7847b96deb2d",
+      "toId": "v3-33a0189af06aabaf",
+      "fromTerm": "condensation",
+      "toTerm": "condense",
+      "evidence": [
+        {
+          "fromSynset": "00357680n",
+          "toSynset": "00365446v"
+        },
+        {
+          "fromSynset": "00357680n",
+          "toSynset": "00366547v"
+        },
+        {
+          "fromSynset": "06468123n",
+          "toSynset": "00244625v"
+        },
+        {
+          "fromSynset": "07313241n",
+          "toSynset": "00365647v"
+        },
+        {
+          "fromSynset": "07313241n",
+          "toSynset": "00366547v"
+        },
+        {
+          "fromSynset": "07313241n",
+          "toSynset": "00365188v"
+        },
+        {
+          "fromSynset": "11446242n",
+          "toSynset": "00366275v"
+        },
+        {
+          "fromSynset": "13451348n",
+          "toSynset": "00366275v"
+        },
+        {
+          "fromSynset": "13451348n",
+          "toSynset": "00364868v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3a55a1b23f271097",
+      "toId": "v3-29a3e14798aa2363",
+      "fromTerm": "comply",
+      "toTerm": "compliance",
+      "evidence": [
+        {
+          "fromSynset": "02542280v",
+          "toSynset": "01203676n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3a77a549887bce0f",
+      "toId": "v3-e036eb64fdb9067e",
+      "fromTerm": "degradation",
+      "toTerm": "degrade",
+      "evidence": [
+        {
+          "fromSynset": "00271263n",
+          "toSynset": "01800422v"
+        },
+        {
+          "fromSynset": "00271263n",
+          "toSynset": "00207728v"
+        },
+        {
+          "fromSynset": "14440623n",
+          "toSynset": "01800422v"
+        },
+        {
+          "fromSynset": "14440623n",
+          "toSynset": "00207728v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3cea42baa56504d5",
+      "toId": "lookup-85da45afe2905a70",
+      "fromTerm": "serviceability",
+      "toTerm": "serviceable",
+      "evidence": [
+        {
+          "fromSynset": "05150129n",
+          "toSynset": "01835843a"
+        },
+        {
+          "fromSynset": "05150129n",
+          "toSynset": "02123812a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3dcb7cdffbf13265",
+      "toId": "lookup-e6f2ad814692e3f5",
+      "fromTerm": "injector",
+      "toTerm": "inject",
+      "evidence": [
+        {
+          "fromSynset": "03571439n",
+          "toSynset": "01585523v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3e3dad469b92dd33",
+      "toId": "lookup-4f6457b362b766c7",
+      "fromTerm": "distraction",
+      "toTerm": "distract",
+      "evidence": [
+        {
+          "fromSynset": "00200041n",
+          "toSynset": "01791756v"
+        },
+        {
+          "fromSynset": "05684440n",
+          "toSynset": "01764171v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3ed44f748267c943",
+      "toId": "qbcore-e97c382099fe",
+      "fromTerm": "glider",
+      "toTerm": "glide",
+      "evidence": [
+        {
+          "fromSynset": "03439814n",
+          "toSynset": "01942347v"
+        },
+        {
+          "fromSynset": "03439814n",
+          "toSynset": "01887576v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3f3b4341e51c3717",
+      "toId": "icao4-0896",
+      "fromTerm": "vibrate",
+      "toTerm": "vibration",
+      "evidence": [
+        {
+          "fromSynset": "01878063v",
+          "toSynset": "07345166n"
+        },
+        {
+          "fromSynset": "01878063v",
+          "toSynset": "00345926n"
+        },
+        {
+          "fromSynset": "01891249v",
+          "toSynset": "14004572n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-3fe9a8dfca0f4e96",
+      "toId": "v3-5b8af9e5e9615759",
+      "fromTerm": "ignition",
+      "toTerm": "ignite",
+      "evidence": [
+        {
+          "fromSynset": "00378479n",
+          "toSynset": "02760622v"
+        },
+        {
+          "fromSynset": "00378479n",
+          "toSynset": "02759614v"
+        },
+        {
+          "fromSynset": "13495873n",
+          "toSynset": "02759614v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-425edd11c26ae24d",
+      "toId": "v3-1a5b5080e7f7fb33",
+      "fromTerm": "actuator",
+      "toTerm": "actuate",
+      "evidence": [
+        {
+          "fromSynset": "02678384n",
+          "toSynset": "01643657v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-42a7d499c5f9ec9b",
+      "toId": "lookup-6a7ef1ed9f15c2f5",
+      "fromTerm": "causal",
+      "toTerm": "cause",
+      "evidence": [
+        {
+          "fromSynset": "00323199a",
+          "toSynset": "07326557n"
+        },
+        {
+          "fromSynset": "00323199a",
+          "toSynset": "06740402n"
+        },
+        {
+          "fromSynset": "00323199a",
+          "toSynset": "00007347n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-451b3a088b2250e3",
+      "toId": "qbcore-a161c36bda59",
+      "fromTerm": "contaminant",
+      "toTerm": "contaminate",
+      "evidence": [
+        {
+          "fromSynset": "14821984n",
+          "toSynset": "00492706v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-45ffc456e2fb7d0d",
+      "toId": "v3-76d5b4bad06220c2",
+      "fromTerm": "gyroscopic",
+      "toTerm": "gyroscope",
+      "evidence": [
+        {
+          "fromSynset": "03071535a",
+          "toSynset": "03473227n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-4728b0c37dc84206",
+      "toId": "preview-0170",
+      "fromTerm": "convey",
+      "toTerm": "conveyor",
+      "evidence": [
+        {
+          "fromSynset": "00928630v",
+          "toSynset": "09962789n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-510345478efc1edf",
+      "toId": "v3-6b9b4cf9d162f4d1",
+      "fromTerm": "drain",
+      "toTerm": "drainage",
+      "evidence": [
+        {
+          "fromSynset": "00451648v",
+          "toSynset": "00396029n"
+        },
+        {
+          "fromSynset": "02071457v",
+          "toSynset": "00396029n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-5215377cf1359506",
+      "toId": "lookup-4cd6c2914887dd4a",
+      "fromTerm": "screening",
+      "toTerm": "screen",
+      "evidence": [
+        {
+          "fromSynset": "00644967n",
+          "toSynset": "02400378v"
+        },
+        {
+          "fromSynset": "00644967n",
+          "toSynset": "00697419v"
+        },
+        {
+          "fromSynset": "01049685n",
+          "toSynset": "01130169v"
+        },
+        {
+          "fromSynset": "06888345n",
+          "toSynset": "02139883v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-54111f786f86cd0e",
+      "toId": "lookup-3f55cd5699ebc276",
+      "fromTerm": "irritability",
+      "toTerm": "irritable",
+      "evidence": [
+        {
+          "fromSynset": "04642258n",
+          "toSynset": "01136541a"
+        },
+        {
+          "fromSynset": "05653710n",
+          "toSynset": "02104600a"
+        },
+        {
+          "fromSynset": "07552729n",
+          "toSynset": "01136541a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-544e038eac7bbf33",
+      "toId": "lookup-85ca6d6d291c070d",
+      "fromTerm": "conductive",
+      "toTerm": "conduct",
+      "evidence": [
+        {
+          "fromSynset": "00557813a",
+          "toSynset": "02079933v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-545a70019936cf88",
+      "toId": "lookup-e6f2ad814692e3f5",
+      "fromTerm": "injection",
+      "toTerm": "inject",
+      "evidence": [
+        {
+          "fromSynset": "00322634n",
+          "toSynset": "01585523v"
+        },
+        {
+          "fromSynset": "00697365n",
+          "toSynset": "00086320v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-559d264a0385cf31",
+      "toId": "icao4-0204",
+      "fromTerm": "deterioration",
+      "toTerm": "deteriorate",
+      "evidence": [
+        {
+          "fromSynset": "13464204n",
+          "toSynset": "00208497v"
+        },
+        {
+          "fromSynset": "13464204n",
+          "toSynset": "00092293v"
+        },
+        {
+          "fromSynset": "14561618n",
+          "toSynset": "00208497v"
+        },
+        {
+          "fromSynset": "14561618n",
+          "toSynset": "00092293v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-55af050c759283db",
+      "toId": "lookup-bbfcd4160a1e8674",
+      "fromTerm": "casing",
+      "toTerm": "case",
+      "evidence": [
+        {
+          "fromSynset": "04190747n",
+          "toSynset": "01486312v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-575e816d89807cc8",
+      "toId": "lookup-a36c443337b53097",
+      "fromTerm": "dietary",
+      "toTerm": "diet",
+      "evidence": [
+        {
+          "fromSynset": "07561590n",
+          "toSynset": "01190012v"
+        },
+        {
+          "fromSynset": "07561590n",
+          "toSynset": "01189224v"
+        },
+        {
+          "fromSynset": "02846322a",
+          "toSynset": "07560903n"
+        },
+        {
+          "fromSynset": "02846322a",
+          "toSynset": "07561112n"
+        },
+        {
+          "fromSynset": "02846322a",
+          "toSynset": "01070187n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-5803587e6791c119",
+      "toId": "lookup-6ef49cacb4c39f8f",
+      "fromTerm": "carrier",
+      "toTerm": "carry",
+      "evidence": [
+        {
+          "fromSynset": "02687172n",
+          "toSynset": "01449974v"
+        },
+        {
+          "fromSynset": "02969886n",
+          "toSynset": "01218084v"
+        },
+        {
+          "fromSynset": "02970100n",
+          "toSynset": "01449974v"
+        },
+        {
+          "fromSynset": "08057633n",
+          "toSynset": "01449974v"
+        },
+        {
+          "fromSynset": "09897350n",
+          "toSynset": "02746735v"
+        },
+        {
+          "fromSynset": "09897696n",
+          "toSynset": "01449974v"
+        },
+        {
+          "fromSynset": "11501230n",
+          "toSynset": "02079933v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-58467d4070997eb4",
+      "toId": "v3-b56d25bdbb5fe097",
+      "fromTerm": "freight",
+      "toTerm": "freighter",
+      "evidence": [
+        {
+          "fromSynset": "01489161v",
+          "toSynset": "02878222n"
+        },
+        {
+          "fromSynset": "01951276v",
+          "toSynset": "02878222n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-58a8b6aefea5d589",
+      "toId": "v3-c5c8a5d68cdcc464",
+      "fromTerm": "induction",
+      "toTerm": "induce",
+      "evidence": [
+        {
+          "fromSynset": "00156390n",
+          "toSynset": "00770437v"
+        },
+        {
+          "fromSynset": "00238527n",
+          "toSynset": "01644522v"
+        },
+        {
+          "fromSynset": "00238527n",
+          "toSynset": "01644050v"
+        },
+        {
+          "fromSynset": "05774415n",
+          "toSynset": "00636441v"
+        },
+        {
+          "fromSynset": "11468172n",
+          "toSynset": "01737417v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-59a560ce1bd2c714",
+      "toId": "lookup-3f49dbbfe051cb20",
+      "fromTerm": "spacing",
+      "toTerm": "space",
+      "evidence": [
+        {
+          "fromSynset": "05083328n",
+          "toSynset": "01988080v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-59f9076bc5008c4d",
+      "toId": "lookup-e5d5b971139eefeb",
+      "fromTerm": "shipment",
+      "toTerm": "ship",
+      "evidence": [
+        {
+          "fromSynset": "00061290n",
+          "toSynset": "01950798v"
+        },
+        {
+          "fromSynset": "02964389n",
+          "toSynset": "01950798v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-5a7853bd5e371480",
+      "toId": "v3-a9be4c13b9175dcc",
+      "fromTerm": "redundant",
+      "toTerm": "redundancy",
+      "evidence": [
+        {
+          "fromSynset": "00549826a",
+          "toSynset": "05120310n"
+        },
+        {
+          "fromSynset": "00549826a",
+          "toSynset": "01019248n"
+        },
+        {
+          "fromSynset": "01581305a",
+          "toSynset": "07090938n"
+        },
+        {
+          "fromSynset": "01581305a",
+          "toSynset": "05730163n"
+        },
+        {
+          "fromSynset": "01581305a",
+          "toSynset": "05120310n"
+        },
+        {
+          "fromSynset": "01581305a",
+          "toSynset": "01019248n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-5b4d9dbdb0a2141d",
+      "toId": "lookup-365642161684ad29",
+      "fromTerm": "ventilation",
+      "toTerm": "ventilate",
+      "evidence": [
+        {
+          "fromSynset": "00266645n",
+          "toSynset": "02042672v"
+        },
+        {
+          "fromSynset": "00266645n",
+          "toSynset": "00581891v"
+        },
+        {
+          "fromSynset": "04526520n",
+          "toSynset": "02112345v"
+        },
+        {
+          "fromSynset": "04526520n",
+          "toSynset": "02042672v"
+        },
+        {
+          "fromSynset": "07144190n",
+          "toSynset": "00944548v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-5b8af9e5e9615759",
+      "toId": "v3-3fe9a8dfca0f4e96",
+      "fromTerm": "ignite",
+      "toTerm": "ignition",
+      "evidence": [
+        {
+          "fromSynset": "02759614v",
+          "toSynset": "13495873n"
+        },
+        {
+          "fromSynset": "02759614v",
+          "toSynset": "00378479n"
+        },
+        {
+          "fromSynset": "02760622v",
+          "toSynset": "00378479n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-5e3d4aff3b986d4e",
+      "toId": "v3-2ea802eeb4485cf3",
+      "fromTerm": "ascent",
+      "toTerm": "ascend",
+      "evidence": [
+        {
+          "fromSynset": "00324384n",
+          "toSynset": "01969216v"
+        },
+        {
+          "fromSynset": "07445480n",
+          "toSynset": "01969216v"
+        },
+        {
+          "fromSynset": "09206985n",
+          "toSynset": "02037472v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-5ebdc7b074ec1cae",
+      "toId": "lookup-c629da3c8da3dc80",
+      "fromTerm": "vomit",
+      "toTerm": "vomiting",
+      "evidence": [
+        {
+          "fromSynset": "00076400v",
+          "toSynset": "00118733n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-6077e63824e7f482",
+      "toId": "v3-82cacc9daacfcaf3",
+      "fromTerm": "vigilance",
+      "toTerm": "vigilant",
+      "evidence": [
+        {
+          "fromSynset": "04664778n",
+          "toSynset": "00091764a"
+        },
+        {
+          "fromSynset": "05705722n",
+          "toSynset": "00091764a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-60d64ceea6ed226e",
+      "toId": "lookup-9a714950f9841458",
+      "fromTerm": "optimum",
+      "toTerm": "optimal",
+      "evidence": [
+        {
+          "fromSynset": "05143864n",
+          "toSynset": "00228645a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-60d64ceea6ed226e",
+      "toId": "lookup-e46f92236739147c",
+      "fromTerm": "optimum",
+      "toTerm": "optimize",
+      "evidence": [
+        {
+          "fromSynset": "05143864n",
+          "toSynset": "00172505v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-61946c94a43ed3ae",
+      "toId": "lookup-275976081ce1abf6",
+      "fromTerm": "reactive",
+      "toTerm": "react",
+      "evidence": [
+        {
+          "fromSynset": "01928608a",
+          "toSynset": "00446885v"
+        },
+        {
+          "fromSynset": "02105176a",
+          "toSynset": "00717358v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-62f83620a259e48e",
+      "toId": "qbcore-d3e43f83d066",
+      "fromTerm": "instrumentation",
+      "toTerm": "instrument",
+      "evidence": [
+        {
+          "fromSynset": "00097348n",
+          "toSynset": "02340543v"
+        },
+        {
+          "fromSynset": "00939818n",
+          "toSynset": "01707925v"
+        },
+        {
+          "fromSynset": "03575240n",
+          "toSynset": "02340543v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-64b36c4d06e4a517",
+      "toId": "lookup-c61d02ef654ab458",
+      "fromTerm": "locator",
+      "toTerm": "locate",
+      "evidence": [
+        {
+          "fromSynset": "10268930n",
+          "toSynset": "02694933v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-6b9b4cf9d162f4d1",
+      "toId": "v3-510345478efc1edf",
+      "fromTerm": "drainage",
+      "toTerm": "drain",
+      "evidence": [
+        {
+          "fromSynset": "00396029n",
+          "toSynset": "02071457v"
+        },
+        {
+          "fromSynset": "00396029n",
+          "toSynset": "00451648v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-6c7dd80b5bd41f62",
+      "toId": "v3-897f489f33f674ec",
+      "fromTerm": "penetration",
+      "toTerm": "penetrate",
+      "evidence": [
+        {
+          "fromSynset": "00846817n",
+          "toSynset": "01422003v"
+        },
+        {
+          "fromSynset": "05201452n",
+          "toSynset": "01993031v"
+        },
+        {
+          "fromSynset": "05710356n",
+          "toSynset": "00728954v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-6c86df9c018ed59e",
+      "toId": "lookup-e862b51d7419ba6f",
+      "fromTerm": "misunderstand",
+      "toTerm": "misunderstanding",
+      "evidence": [
+        {
+          "fromSynset": "00619869v",
+          "toSynset": "07174433n"
+        },
+        {
+          "fromSynset": "00619869v",
+          "toSynset": "05895723n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-6d731a5ed145ab6d",
+      "toId": "v3-d96ce7ee95f86697",
+      "fromTerm": "inflation",
+      "toTerm": "inflate",
+      "evidence": [
+        {
+          "fromSynset": "00367280n",
+          "toSynset": "00256117v"
+        },
+        {
+          "fromSynset": "00367280n",
+          "toSynset": "00264034v"
+        },
+        {
+          "fromSynset": "13498828n",
+          "toSynset": "00562882v"
+        },
+        {
+          "fromSynset": "13498828n",
+          "toSynset": "00562523v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-6df24c372c044a0f",
+      "toId": "lookup-9efa077f044e7a77",
+      "fromTerm": "reserve",
+      "toTerm": "reservation",
+      "evidence": [
+        {
+          "fromSynset": "00795632v",
+          "toSynset": "05795460n"
+        },
+        {
+          "fromSynset": "00795632v",
+          "toSynset": "01218327n"
+        },
+        {
+          "fromSynset": "02214485v",
+          "toSynset": "00820091n"
+        },
+        {
+          "fromSynset": "02498320v",
+          "toSynset": "05795460n"
+        },
+        {
+          "fromSynset": "02498320v",
+          "toSynset": "01218327n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-6edb23a4e460e182",
+      "toId": "v3-3263e6e8034e175a",
+      "fromTerm": "detonate",
+      "toTerm": "detonation",
+      "evidence": [
+        {
+          "fromSynset": "00306298v",
+          "toSynset": "07308563n"
+        },
+        {
+          "fromSynset": "00306723v",
+          "toSynset": "00377686n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-6f8962a83529d3c4",
+      "toId": "v3-a34bd89628d349b5",
+      "fromTerm": "deform",
+      "toTerm": "deformation",
+      "evidence": [
+        {
+          "fromSynset": "00140967v",
+          "toSynset": "07358060n"
+        },
+        {
+          "fromSynset": "00476744v",
+          "toSynset": "07358060n"
+        },
+        {
+          "fromSynset": "00477665v",
+          "toSynset": "07358060n"
+        },
+        {
+          "fromSynset": "00477665v",
+          "toSynset": "07433973n"
+        },
+        {
+          "fromSynset": "01280014v",
+          "toSynset": "07358060n"
+        },
+        {
+          "fromSynset": "01280014v",
+          "toSynset": "00404726n"
+        },
+        {
+          "fromSynset": "01350699v",
+          "toSynset": "07358060n"
+        },
+        {
+          "fromSynset": "01350699v",
+          "toSynset": "00404726n"
+        },
+        {
+          "fromSynset": "01584875v",
+          "toSynset": "07358060n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-70dd37c11434d9c5",
+      "toId": "lookup-068b7e6c97f2284a",
+      "fromTerm": "transition",
+      "toTerm": "transit",
+      "evidence": [
+        {
+          "fromSynset": "00201058n",
+          "toSynset": "01915365v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-74f752682ad9645f",
+      "toId": "lookup-05cc6c650fa6e8ac",
+      "fromTerm": "tubing",
+      "toTerm": "tube",
+      "evidence": [
+        {
+          "fromSynset": "04493505n",
+          "toSynset": "02079525v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-76d5b4bad06220c2",
+      "toId": "v3-45ffc456e2fb7d0d",
+      "fromTerm": "gyroscope",
+      "toTerm": "gyroscopic",
+      "evidence": [
+        {
+          "fromSynset": "03473227n",
+          "toSynset": "03071535a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-77ede212aeb4c099",
+      "toId": "lookup-383b6630e8241d34",
+      "fromTerm": "regulate",
+      "toTerm": "regulation",
+      "evidence": [
+        {
+          "fromSynset": "00701040v",
+          "toSynset": "00805034n"
+        },
+        {
+          "fromSynset": "02511551v",
+          "toSynset": "05846054n"
+        },
+        {
+          "fromSynset": "02511551v",
+          "toSynset": "00806902n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-77ede212aeb4c099",
+      "toId": "lookup-440c7c6de282db23",
+      "fromTerm": "regulate",
+      "toTerm": "regulating",
+      "evidence": [
+        {
+          "fromSynset": "02511551v",
+          "toSynset": "00805034n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-77ede212aeb4c099",
+      "toId": "v3-fa3069bd423c0ab3",
+      "fromTerm": "regulate",
+      "toTerm": "regulatory",
+      "evidence": [
+        {
+          "fromSynset": "00299341v",
+          "toSynset": "02004685a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-77ede212aeb4c099",
+      "toId": "v3-fe98a4b07a9f4ee4",
+      "fromTerm": "regulate",
+      "toTerm": "regulator",
+      "evidence": [
+        {
+          "fromSynset": "00299341v",
+          "toSynset": "04072193n"
+        },
+        {
+          "fromSynset": "02511551v",
+          "toSynset": "10517826n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-77f4c0b60ee93a5c",
+      "toId": "v3-95661f9fc2c369e5",
+      "fromTerm": "intervention",
+      "toTerm": "intervene",
+      "evidence": [
+        {
+          "fromSynset": "01240210n",
+          "toSynset": "02538765v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-7830d5121c5f37fb",
+      "toId": "v3-25cf621809d2abf7",
+      "fromTerm": "fluctuate",
+      "toTerm": "fluctuation",
+      "evidence": [
+        {
+          "fromSynset": "00270699v",
+          "toSynset": "04770911n"
+        },
+        {
+          "fromSynset": "01876907v",
+          "toSynset": "07346057n"
+        },
+        {
+          "fromSynset": "01876907v",
+          "toSynset": "07337390n"
+        },
+        {
+          "fromSynset": "01877204v",
+          "toSynset": "07346057n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-788c2b76f224fe2d",
+      "toId": "lookup-560887c775ba30d9",
+      "fromTerm": "debrief",
+      "toTerm": "debriefing",
+      "evidence": [
+        {
+          "fromSynset": "00831476v",
+          "toSynset": "07220466n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-7a3cf84a74842bfa",
+      "toId": "qbcore-e3b1f58e9bd1",
+      "fromTerm": "interfere",
+      "toTerm": "interference",
+      "evidence": [
+        {
+          "fromSynset": "02451912v",
+          "toSynset": "01073995n"
+        },
+        {
+          "fromSynset": "02538765v",
+          "toSynset": "06661562n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-7ae5d7f79a4e1aeb",
+      "toId": "v3-de6c279ebf2b57d1",
+      "fromTerm": "decelerate",
+      "toTerm": "deceleration",
+      "evidence": [
+        {
+          "fromSynset": "00438495v",
+          "toSynset": "05061345n"
+        },
+        {
+          "fromSynset": "00439958v",
+          "toSynset": "05061345n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-7becf04360b642f4",
+      "toId": "lookup-d90ee9ccf6bea1d2",
+      "fromTerm": "droplet",
+      "toTerm": "drop",
+      "evidence": [
+        {
+          "fromSynset": "13771828n",
+          "toSynset": "13901585n"
+        },
+        {
+          "fromSynset": "13771828n",
+          "toSynset": "13771404n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-7c36fc9be162d466",
+      "toId": "v3-86c0c46bd552e693",
+      "fromTerm": "restraint",
+      "toTerm": "restrain",
+      "evidence": [
+        {
+          "fromSynset": "01145359n",
+          "toSynset": "02422663v"
+        },
+        {
+          "fromSynset": "13998781n",
+          "toSynset": "01301410v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-7f1c54701efc59fa",
+      "toId": "v3-ca7507302c8b31e7",
+      "fromTerm": "airworthiness",
+      "toTerm": "airworthy",
+      "evidence": [
+        {
+          "fromSynset": "14547188n",
+          "toSynset": "02088198a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-82cacc9daacfcaf3",
+      "toId": "v3-6077e63824e7f482",
+      "fromTerm": "vigilant",
+      "toTerm": "vigilance",
+      "evidence": [
+        {
+          "fromSynset": "00091764a",
+          "toSynset": "05705722n"
+        },
+        {
+          "fromSynset": "00091764a",
+          "toSynset": "04664778n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-82ee927c614909da",
+      "toId": "lookup-d3dfb73d5792c966",
+      "fromTerm": "groove",
+      "toTerm": "grooving",
+      "evidence": [
+        {
+          "fromSynset": "01457489v",
+          "toSynset": "00926026n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-83b27bf85945230d",
+      "toId": "lookup-dd2638abd6cd7127",
+      "fromTerm": "suppression",
+      "toTerm": "suppress",
+      "evidence": [
+        {
+          "fromSynset": "01070892n",
+          "toSynset": "00612841v"
+        },
+        {
+          "fromSynset": "01079604n",
+          "toSynset": "00462092v"
+        },
+        {
+          "fromSynset": "01079604n",
+          "toSynset": "02424652v"
+        },
+        {
+          "fromSynset": "01147950n",
+          "toSynset": "02423762v"
+        },
+        {
+          "fromSynset": "01147950n",
+          "toSynset": "00462092v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-843db2f510567643",
+      "toId": "preview-0494",
+      "fromTerm": "interception",
+      "toTerm": "intercept",
+      "evidence": [
+        {
+          "fromSynset": "01078279n",
+          "toSynset": "01440378v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-84c7764ae8e91823",
+      "toId": "v3-0fca2861e8b04fea",
+      "fromTerm": "stow",
+      "toTerm": "stowage",
+      "evidence": [
+        {
+          "fromSynset": "01493234v",
+          "toSynset": "00811921n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-85e9ae4f72c18887",
+      "toId": "preview-0033",
+      "fromTerm": "alertness",
+      "toTerm": "alert",
+      "evidence": [
+        {
+          "fromSynset": "04664628n",
+          "toSynset": "00091311a"
+        },
+        {
+          "fromSynset": "05705722n",
+          "toSynset": "00190653a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-86c0c46bd552e693",
+      "toId": "v3-7c36fc9be162d466",
+      "fromTerm": "restrain",
+      "toTerm": "restraint",
+      "evidence": [
+        {
+          "fromSynset": "01301410v",
+          "toSynset": "13998781n"
+        },
+        {
+          "fromSynset": "02422663v",
+          "toSynset": "01145359n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-872abf707eaf2bd1",
+      "toId": "v3-bbf7cf0f2758f170",
+      "fromTerm": "stabilization",
+      "toTerm": "stabilize",
+      "evidence": [
+        {
+          "fromSynset": "01159025n",
+          "toSynset": "00270826v"
+        },
+        {
+          "fromSynset": "01266945n",
+          "toSynset": "01219993v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-887270d0cbc560af",
+      "toId": "lookup-f748f8d90516c1ce",
+      "fromTerm": "render",
+      "toTerm": "rendering",
+      "evidence": [
+        {
+          "fromSynset": "01060746v",
+          "toSynset": "01122037n"
+        },
+        {
+          "fromSynset": "01732172v",
+          "toSynset": "06893565n"
+        },
+        {
+          "fromSynset": "01732172v",
+          "toSynset": "00100543n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-892006606f2a278d",
+      "toId": "v3-f0008cca68b8b604",
+      "fromTerm": "disorient",
+      "toTerm": "disorientation",
+      "evidence": [
+        {
+          "fromSynset": "02159741v",
+          "toSynset": "05684003n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-897f489f33f674ec",
+      "toId": "v3-6c7dd80b5bd41f62",
+      "fromTerm": "penetrate",
+      "toTerm": "penetration",
+      "evidence": [
+        {
+          "fromSynset": "00728954v",
+          "toSynset": "05710356n"
+        },
+        {
+          "fromSynset": "01422003v",
+          "toSynset": "00846817n"
+        },
+        {
+          "fromSynset": "01993031v",
+          "toSynset": "05201452n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-8da078cc2a03f56a",
+      "toId": "qbcore-70430045cb50",
+      "fromTerm": "acceleration",
+      "toTerm": "accelerate",
+      "evidence": [
+        {
+          "fromSynset": "00330457n",
+          "toSynset": "00439343v"
+        },
+        {
+          "fromSynset": "05060783n",
+          "toSynset": "00439343v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-8fb5ee90f71720bb",
+      "toId": "lookup-6cf382fca2a10c63",
+      "fromTerm": "coupling",
+      "toTerm": "couple",
+      "evidence": [
+        {
+          "fromSynset": "00847340n",
+          "toSynset": "01428853v"
+        },
+        {
+          "fromSynset": "03119510n",
+          "toSynset": "01297624v"
+        },
+        {
+          "fromSynset": "04613158n",
+          "toSynset": "01292885v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-907875d1550c46b7",
+      "toId": "qbcore-a161c36bda59",
+      "fromTerm": "contamination",
+      "toTerm": "contaminate",
+      "evidence": [
+        {
+          "fromSynset": "00276987n",
+          "toSynset": "00493259v"
+        },
+        {
+          "fromSynset": "00276987n",
+          "toSynset": "00492706v"
+        },
+        {
+          "fromSynset": "14487731n",
+          "toSynset": "00493259v"
+        },
+        {
+          "fromSynset": "14487731n",
+          "toSynset": "00492706v"
+        },
+        {
+          "fromSynset": "14821984n",
+          "toSynset": "00493259v"
+        },
+        {
+          "fromSynset": "14821984n",
+          "toSynset": "00492706v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-931534c0c145d0a9",
+      "toId": "qbcore-f08dd851c430",
+      "fromTerm": "boundary",
+      "toTerm": "bound",
+      "evidence": [
+        {
+          "fromSynset": "08512259n",
+          "toSynset": "02710673v"
+        },
+        {
+          "fromSynset": "13903079n",
+          "toSynset": "02710673v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-93a4dca2fb2ebdfb",
+      "toId": "v3-aa2c18f05450fefd",
+      "fromTerm": "combustion",
+      "toTerm": "combust",
+      "evidence": [
+        {
+          "fromSynset": "00378069n",
+          "toSynset": "02762468v"
+        },
+        {
+          "fromSynset": "13450206n",
+          "toSynset": "00377002v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-950dc8b6804515ae",
+      "toId": "lookup-ab97542e73d2ca45",
+      "fromTerm": "aviate",
+      "toTerm": "aviation",
+      "evidence": [
+        {
+          "fromSynset": "01941093v",
+          "toSynset": "08067218n"
+        },
+        {
+          "fromSynset": "01941093v",
+          "toSynset": "05635188n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-95661f9fc2c369e5",
+      "toId": "v3-77f4c0b60ee93a5c",
+      "fromTerm": "intervene",
+      "toTerm": "intervention",
+      "evidence": [
+        {
+          "fromSynset": "02538765v",
+          "toSynset": "01240210n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-9656ef3ddd36b951",
+      "toId": "v3-ba3fb020c49e3489",
+      "fromTerm": "humid",
+      "toTerm": "humidity",
+      "evidence": [
+        {
+          "fromSynset": "02549393a",
+          "toSynset": "14535643n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-967dd4a091e2d8c8",
+      "toId": "v3-06964dd2fac36383",
+      "fromTerm": "emit",
+      "toTerm": "emission",
+      "evidence": [
+        {
+          "fromSynset": "00105333v",
+          "toSynset": "01253060n"
+        },
+        {
+          "fromSynset": "02767308v",
+          "toSynset": "01253060n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-9a87914949c3569b",
+      "toId": "qbcore-5db245816ec8",
+      "fromTerm": "obstruct",
+      "toTerm": "obstruction",
+      "evidence": [
+        {
+          "fromSynset": "01476483v",
+          "toSynset": "01074498n"
+        },
+        {
+          "fromSynset": "02557199v",
+          "toSynset": "01074498n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-9b0c4bc6ed5a9af9",
+      "toId": "lookup-ab27b729d9cc4cb1",
+      "fromTerm": "exchanger",
+      "toTerm": "exchange",
+      "evidence": [
+        {
+          "fromSynset": "10069120n",
+          "toSynset": "00161225v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-9c0ae7448ec8caad",
+      "toId": "lookup-15a596e3c98c407e",
+      "fromTerm": "corrective",
+      "toTerm": "correct",
+      "evidence": [
+        {
+          "fromSynset": "00232754a",
+          "toSynset": "02672540v"
+        },
+        {
+          "fromSynset": "00232754a",
+          "toSynset": "00296178v"
+        },
+        {
+          "fromSynset": "00232754a",
+          "toSynset": "00079470v"
+        },
+        {
+          "fromSynset": "01300661a",
+          "toSynset": "02553428v"
+        },
+        {
+          "fromSynset": "01300661a",
+          "toSynset": "00824292v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-9cd9bd912428a53c",
+      "toId": "lookup-3092a5f0dba05ff3",
+      "fromTerm": "prioritize",
+      "toTerm": "priority",
+      "evidence": [
+        {
+          "fromSynset": "00660381v",
+          "toSynset": "13949802n"
+        },
+        {
+          "fromSynset": "00660381v",
+          "toSynset": "05047279n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-9e3a5313b0ac1bca",
+      "toId": "lookup-9923e7741b8d8c82",
+      "fromTerm": "competency",
+      "toTerm": "competent",
+      "evidence": [
+        {
+          "fromSynset": "05153520n",
+          "toSynset": "00051571a"
+        },
+        {
+          "fromSynset": "05153520n",
+          "toSynset": "00510050a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-9ec1600e60d2aba3",
+      "toId": "preview-0310",
+      "fromTerm": "faulty",
+      "toTerm": "fault",
+      "evidence": [
+        {
+          "fromSynset": "00023854a",
+          "toSynset": "00070965n"
+        },
+        {
+          "fromSynset": "01752953a",
+          "toSynset": "14464203n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-9f21fddf4981a964",
+      "toId": "lookup-2d8d693177ac4489",
+      "fromTerm": "frontal",
+      "toTerm": "front",
+      "evidence": [
+        {
+          "fromSynset": "00131018a",
+          "toSynset": "08626080n"
+        },
+        {
+          "fromSynset": "00131018a",
+          "toSynset": "08573472n"
+        },
+        {
+          "fromSynset": "00131018a",
+          "toSynset": "03398467n"
+        },
+        {
+          "fromSynset": "00198757a",
+          "toSynset": "08573674n"
+        },
+        {
+          "fromSynset": "02894878a",
+          "toSynset": "11460488n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-a34bd89628d349b5",
+      "toId": "v3-6f8962a83529d3c4",
+      "fromTerm": "deformation",
+      "toTerm": "deform",
+      "evidence": [
+        {
+          "fromSynset": "00404726n",
+          "toSynset": "01350699v"
+        },
+        {
+          "fromSynset": "00404726n",
+          "toSynset": "01280014v"
+        },
+        {
+          "fromSynset": "07358060n",
+          "toSynset": "01350699v"
+        },
+        {
+          "fromSynset": "07358060n",
+          "toSynset": "01280014v"
+        },
+        {
+          "fromSynset": "07358060n",
+          "toSynset": "01584875v"
+        },
+        {
+          "fromSynset": "07358060n",
+          "toSynset": "00140967v"
+        },
+        {
+          "fromSynset": "07358060n",
+          "toSynset": "00476744v"
+        },
+        {
+          "fromSynset": "07358060n",
+          "toSynset": "00477665v"
+        },
+        {
+          "fromSynset": "07433973n",
+          "toSynset": "00477665v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-a40c53c45255a06e",
+      "toId": "lookup-07ae38b93d8054d8",
+      "fromTerm": "pilotage",
+      "toTerm": "pilot",
+      "evidence": [
+        {
+          "fromSynset": "00609506n",
+          "toSynset": "01933305v"
+        },
+        {
+          "fromSynset": "00609506n",
+          "toSynset": "01941093v"
+        },
+        {
+          "fromSynset": "00815801n",
+          "toSynset": "01933305v"
+        },
+        {
+          "fromSynset": "00815801n",
+          "toSynset": "01941093v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-a506dcc39d5e6d1b",
+      "toId": "qbcore-d41918347145",
+      "fromTerm": "incidence",
+      "toTerm": "incident",
+      "evidence": [
+        {
+          "fromSynset": "11467996n",
+          "toSynset": "02987623a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-a9be4c13b9175dcc",
+      "toId": "v3-5a7853bd5e371480",
+      "fromTerm": "redundancy",
+      "toTerm": "redundant",
+      "evidence": [
+        {
+          "fromSynset": "01019248n",
+          "toSynset": "01581305a"
+        },
+        {
+          "fromSynset": "01019248n",
+          "toSynset": "00549826a"
+        },
+        {
+          "fromSynset": "05120310n",
+          "toSynset": "01581305a"
+        },
+        {
+          "fromSynset": "05120310n",
+          "toSynset": "00549826a"
+        },
+        {
+          "fromSynset": "05730163n",
+          "toSynset": "01581305a"
+        },
+        {
+          "fromSynset": "07090938n",
+          "toSynset": "01581305a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-aa2c18f05450fefd",
+      "toId": "qbcore-7804094bd2ce",
+      "fromTerm": "combust",
+      "toTerm": "combustible",
+      "evidence": [
+        {
+          "fromSynset": "00377002v",
+          "toSynset": "00472992a"
+        },
+        {
+          "fromSynset": "02760622v",
+          "toSynset": "00472992a"
+        },
+        {
+          "fromSynset": "02762468v",
+          "toSynset": "00472992a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-aa2c18f05450fefd",
+      "toId": "v3-93a4dca2fb2ebdfb",
+      "fromTerm": "combust",
+      "toTerm": "combustion",
+      "evidence": [
+        {
+          "fromSynset": "00377002v",
+          "toSynset": "13450206n"
+        },
+        {
+          "fromSynset": "02762468v",
+          "toSynset": "00378069n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-ae4e19fd6a9209da",
+      "toId": "v3-34e39f662ff56641",
+      "fromTerm": "marginal",
+      "toTerm": "margin",
+      "evidence": [
+        {
+          "fromSynset": "00331889a",
+          "toSynset": "13903387n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-aee50b18a03c89e4",
+      "toId": "qbcore-b7bd55c11b78",
+      "fromTerm": "deployment",
+      "toTerm": "deploy",
+      "evidence": [
+        {
+          "fromSynset": "01143409n",
+          "toSynset": "01379600v"
+        },
+        {
+          "fromSynset": "01143409n",
+          "toSynset": "01149327v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-b40356e6d1c6948b",
+      "toId": "lookup-f3b96e66bb86f375",
+      "fromTerm": "exposure",
+      "toTerm": "expose",
+      "evidence": [
+        {
+          "fromSynset": "00157463n",
+          "toSynset": "02112029v"
+        },
+        {
+          "fromSynset": "00204659n",
+          "toSynset": "00614444v"
+        },
+        {
+          "fromSynset": "00522537n",
+          "toSynset": "02137710v"
+        },
+        {
+          "fromSynset": "00522537n",
+          "toSynset": "02140033v"
+        },
+        {
+          "fromSynset": "00907340n",
+          "toSynset": "02113430v"
+        },
+        {
+          "fromSynset": "05043973n",
+          "toSynset": "02112029v"
+        },
+        {
+          "fromSynset": "07215377n",
+          "toSynset": "00933821v"
+        },
+        {
+          "fromSynset": "13640206n",
+          "toSynset": "02113430v"
+        },
+        {
+          "fromSynset": "14543931n",
+          "toSynset": "01036319v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-b4929d26b82143a9",
+      "toId": "v3-c1b07ee6c2a865c5",
+      "fromTerm": "lubrication",
+      "toTerm": "lubricate",
+      "evidence": [
+        {
+          "fromSynset": "00716945n",
+          "toSynset": "01484982v"
+        },
+        {
+          "fromSynset": "00716945n",
+          "toSynset": "00219012v"
+        },
+        {
+          "fromSynset": "14578104n",
+          "toSynset": "02751597v"
+        },
+        {
+          "fromSynset": "14578104n",
+          "toSynset": "01484982v"
+        },
+        {
+          "fromSynset": "14578104n",
+          "toSynset": "00219012v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-b49abffe76250932",
+      "toId": "v3-22b090dd46c756d3",
+      "fromTerm": "absorber",
+      "toTerm": "absorb",
+      "evidence": [
+        {
+          "fromSynset": "14598079n",
+          "toSynset": "01539063v"
+        },
+        {
+          "fromSynset": "14598079n",
+          "toSynset": "01539633v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-b52115ea553c55b7",
+      "toId": "lookup-6687f6a53414dfcc",
+      "fromTerm": "feather",
+      "toTerm": "feathering",
+      "evidence": [
+        {
+          "fromSynset": "01124828v",
+          "toSynset": "00342565n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-b56d25bdbb5fe097",
+      "toId": "v3-58467d4070997eb4",
+      "fromTerm": "freighter",
+      "toTerm": "freight",
+      "evidence": [
+        {
+          "fromSynset": "02878222n",
+          "toSynset": "01951276v"
+        },
+        {
+          "fromSynset": "02878222n",
+          "toSynset": "01489161v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-b66ecab57861b722",
+      "toId": "v3-f7a02876a32b93a2",
+      "fromTerm": "compensation",
+      "toTerm": "compensate",
+      "evidence": [
+        {
+          "fromSynset": "00259643n",
+          "toSynset": "02672540v"
+        },
+        {
+          "fromSynset": "00259643n",
+          "toSynset": "02519991v"
+        },
+        {
+          "fromSynset": "00259643n",
+          "toSynset": "02253456v"
+        },
+        {
+          "fromSynset": "00259643n",
+          "toSynset": "02250625v"
+        },
+        {
+          "fromSynset": "00259643n",
+          "toSynset": "02249741v"
+        },
+        {
+          "fromSynset": "13282550n",
+          "toSynset": "02519991v"
+        },
+        {
+          "fromSynset": "13282550n",
+          "toSynset": "02253456v"
+        },
+        {
+          "fromSynset": "13282550n",
+          "toSynset": "02250625v"
+        },
+        {
+          "fromSynset": "13282550n",
+          "toSynset": "02249741v"
+        },
+        {
+          "fromSynset": "13450636n",
+          "toSynset": "02672859v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-b9e998b692bd6442",
+      "toId": "lookup-3f49dbbfe051cb20",
+      "fromTerm": "spatial",
+      "toTerm": "space",
+      "evidence": [
+        {
+          "fromSynset": "02841066a",
+          "toSynset": "00028651n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-ba3fb020c49e3489",
+      "toId": "v3-9656ef3ddd36b951",
+      "fromTerm": "humidity",
+      "toTerm": "humid",
+      "evidence": [
+        {
+          "fromSynset": "14535643n",
+          "toSynset": "02549393a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-bbf7cf0f2758f170",
+      "toId": "qbcore-795b02b84fb2",
+      "fromTerm": "stabilize",
+      "toTerm": "stabilizer",
+      "evidence": [
+        {
+          "fromSynset": "00270826v",
+          "toSynset": "15052667n"
+        },
+        {
+          "fromSynset": "00270826v",
+          "toSynset": "04294426n"
+        },
+        {
+          "fromSynset": "00270826v",
+          "toSynset": "04294212n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-bbf7cf0f2758f170",
+      "toId": "v3-872abf707eaf2bd1",
+      "fromTerm": "stabilize",
+      "toTerm": "stabilization",
+      "evidence": [
+        {
+          "fromSynset": "00270826v",
+          "toSynset": "01159025n"
+        },
+        {
+          "fromSynset": "01219993v",
+          "toSynset": "01266945n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-bcadfeac4c0e3ac2",
+      "toId": "v3-267e82882c1b6671",
+      "fromTerm": "compressor",
+      "toTerm": "compress",
+      "evidence": [
+        {
+          "fromSynset": "03082807n",
+          "toSynset": "01387786v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-bdcd69991500ee75",
+      "toId": "lookup-c357c470aa5b3c0b",
+      "fromTerm": "starvation",
+      "toTerm": "starve",
+      "evidence": [
+        {
+          "fromSynset": "01150662n",
+          "toSynset": "01187740v"
+        },
+        {
+          "fromSynset": "14040310n",
+          "toSynset": "01188144v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-bdf7ac01d9c1214f",
+      "toId": "v3-169899da67c4ec06",
+      "fromTerm": "attenuate",
+      "toTerm": "attenuation",
+      "evidence": [
+        {
+          "fromSynset": "00220701v",
+          "toSynset": "07427534n"
+        },
+        {
+          "fromSynset": "00226379v",
+          "toSynset": "05041712n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-be9e7c2d53a2ab04",
+      "toId": "lookup-b1b1bdb480c61d07",
+      "fromTerm": "linkage",
+      "toTerm": "link",
+      "evidence": [
+        {
+          "fromSynset": "00148978n",
+          "toSynset": "01354673v"
+        },
+        {
+          "fromSynset": "03674440n",
+          "toSynset": "02622234v"
+        },
+        {
+          "fromSynset": "13792579n",
+          "toSynset": "00713167v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-bee0164d53b0209a",
+      "toId": "lookup-2a3138bc213f1438",
+      "fromTerm": "disrupt",
+      "toTerm": "disruption",
+      "evidence": [
+        {
+          "fromSynset": "00520357v",
+          "toSynset": "00383952n"
+        },
+        {
+          "fromSynset": "00554298v",
+          "toSynset": "00553173n"
+        },
+        {
+          "fromSynset": "00778275v",
+          "toSynset": "00383952n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-c1b07ee6c2a865c5",
+      "toId": "v3-b4929d26b82143a9",
+      "fromTerm": "lubricate",
+      "toTerm": "lubrication",
+      "evidence": [
+        {
+          "fromSynset": "00219012v",
+          "toSynset": "14578104n"
+        },
+        {
+          "fromSynset": "00219012v",
+          "toSynset": "00716945n"
+        },
+        {
+          "fromSynset": "01484982v",
+          "toSynset": "14578104n"
+        },
+        {
+          "fromSynset": "01484982v",
+          "toSynset": "00716945n"
+        },
+        {
+          "fromSynset": "02751597v",
+          "toSynset": "14578104n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-c5c8a5d68cdcc464",
+      "toId": "v3-58a8b6aefea5d589",
+      "fromTerm": "induce",
+      "toTerm": "induction",
+      "evidence": [
+        {
+          "fromSynset": "00636441v",
+          "toSynset": "05774415n"
+        },
+        {
+          "fromSynset": "00770437v",
+          "toSynset": "00156390n"
+        },
+        {
+          "fromSynset": "01644050v",
+          "toSynset": "00238527n"
+        },
+        {
+          "fromSynset": "01644522v",
+          "toSynset": "00238527n"
+        },
+        {
+          "fromSynset": "01737417v",
+          "toSynset": "11468172n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-c7567ce69f1b1b77",
+      "toId": "lookup-b1a36d25d9633ed2",
+      "fromTerm": "selector",
+      "toTerm": "select",
+      "evidence": [
+        {
+          "fromSynset": "10431625n",
+          "toSynset": "00674607v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-ca7507302c8b31e7",
+      "toId": "v3-7f1c54701efc59fa",
+      "fromTerm": "airworthy",
+      "toTerm": "airworthiness",
+      "evidence": [
+        {
+          "fromSynset": "02088198a",
+          "toSynset": "14547188n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-cbc3d30b2a88d68f",
+      "toId": "lookup-a2090fd63782e9c3",
+      "fromTerm": "interruption",
+      "toTerm": "interrupt",
+      "evidence": [
+        {
+          "fromSynset": "00383952n",
+          "toSynset": "00778275v"
+        },
+        {
+          "fromSynset": "00383952n",
+          "toSynset": "00520357v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-cfe0a420b749e3e1",
+      "toId": "lookup-3e5138f7dba1f26f",
+      "fromTerm": "fastener",
+      "toTerm": "fasten",
+      "evidence": [
+        {
+          "fromSynset": "03323703n",
+          "toSynset": "01340439v"
+        },
+        {
+          "fromSynset": "03323703n",
+          "toSynset": "01343892v"
+        },
+        {
+          "fromSynset": "10080337n",
+          "toSynset": "01340439v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-d0cda6559bb347db",
+      "toId": "lookup-ebf49dcd836f8100",
+      "fromTerm": "navigate",
+      "toTerm": "navigator",
+      "evidence": [
+        {
+          "fromSynset": "01933305v",
+          "toSynset": "10546428n"
+        },
+        {
+          "fromSynset": "01933305v",
+          "toSynset": "10348365n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-d0cda6559bb347db",
+      "toId": "qbcore-d70d5a7909ed",
+      "fromTerm": "navigate",
+      "toTerm": "navigation",
+      "evidence": [
+        {
+          "fromSynset": "01846320v",
+          "toSynset": "01105737n"
+        },
+        {
+          "fromSynset": "01933305v",
+          "toSynset": "00815801n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-d18f849bb8c5ffef",
+      "toId": "v3-267e82882c1b6671",
+      "fromTerm": "compression",
+      "toTerm": "compress",
+      "evidence": [
+        {
+          "fromSynset": "00356790n",
+          "toSynset": "01387786v"
+        },
+        {
+          "fromSynset": "00616083n",
+          "toSynset": "01389329v"
+        },
+        {
+          "fromSynset": "07313241n",
+          "toSynset": "01387786v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-d904d3b531e6e77a",
+      "toId": "qbcore-2d1d52c3d18e",
+      "fromTerm": "accumulation",
+      "toTerm": "accumulate",
+      "evidence": [
+        {
+          "fromSynset": "00372013n",
+          "toSynset": "02304982v"
+        },
+        {
+          "fromSynset": "00372013n",
+          "toSynset": "00158804v"
+        },
+        {
+          "fromSynset": "07951464n",
+          "toSynset": "02304982v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-d96ce7ee95f86697",
+      "toId": "v3-02d3778120acbc4b",
+      "fromTerm": "inflate",
+      "toTerm": "inflatable",
+      "evidence": [
+        {
+          "fromSynset": "00264034v",
+          "toSynset": "00947520a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-d96ce7ee95f86697",
+      "toId": "v3-6d731a5ed145ab6d",
+      "fromTerm": "inflate",
+      "toTerm": "inflation",
+      "evidence": [
+        {
+          "fromSynset": "00256117v",
+          "toSynset": "00367280n"
+        },
+        {
+          "fromSynset": "00264034v",
+          "toSynset": "00367280n"
+        },
+        {
+          "fromSynset": "00562523v",
+          "toSynset": "13498828n"
+        },
+        {
+          "fromSynset": "00562882v",
+          "toSynset": "13498828n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-da5b9e84e4b44f7c",
+      "toId": "icao5-0221",
+      "fromTerm": "disintegration",
+      "toTerm": "disintegrate",
+      "evidence": [
+        {
+          "fromSynset": "13456899n",
+          "toSynset": "00399368v"
+        },
+        {
+          "fromSynset": "13456899n",
+          "toSynset": "00399074v"
+        },
+        {
+          "fromSynset": "13467916n",
+          "toSynset": "00397576v"
+        },
+        {
+          "fromSynset": "14561327n",
+          "toSynset": "00397576v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-daf3427e951dd426",
+      "toId": "v3-eb4f5f6b9bc315ce",
+      "fromTerm": "impair",
+      "toTerm": "impairment",
+      "evidence": [
+        {
+          "fromSynset": "00262881v",
+          "toSynset": "07420770n"
+        },
+        {
+          "fromSynset": "00477941v",
+          "toSynset": "00403334n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-de6c279ebf2b57d1",
+      "toId": "v3-7ae5d7f79a4e1aeb",
+      "fromTerm": "deceleration",
+      "toTerm": "decelerate",
+      "evidence": [
+        {
+          "fromSynset": "05061345n",
+          "toSynset": "00438495v"
+        },
+        {
+          "fromSynset": "05061345n",
+          "toSynset": "00439958v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-e01872189d1936a5",
+      "toId": "lookup-1431179c8c614f71",
+      "fromTerm": "propulsion",
+      "toTerm": "propel",
+      "evidence": [
+        {
+          "fromSynset": "00045250n",
+          "toSynset": "01649999v"
+        },
+        {
+          "fromSynset": "00045250n",
+          "toSynset": "01511706v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-e036eb64fdb9067e",
+      "toId": "v3-3a77a549887bce0f",
+      "fromTerm": "degrade",
+      "toTerm": "degradation",
+      "evidence": [
+        {
+          "fromSynset": "00207728v",
+          "toSynset": "14440623n"
+        },
+        {
+          "fromSynset": "00207728v",
+          "toSynset": "00271263n"
+        },
+        {
+          "fromSynset": "01800422v",
+          "toSynset": "14440623n"
+        },
+        {
+          "fromSynset": "01800422v",
+          "toSynset": "00271263n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-e2f97782f9dbe89f",
+      "toId": "lookup-c010d5892545f57e",
+      "fromTerm": "clarification",
+      "toTerm": "clarify",
+      "evidence": [
+        {
+          "fromSynset": "00264192n",
+          "toSynset": "00505151v"
+        },
+        {
+          "fromSynset": "07171206n",
+          "toSynset": "00939857v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-e31040de4051bb5c",
+      "toId": "v3-164e2952f58bcf75",
+      "fromTerm": "nausea",
+      "toTerm": "nauseous",
+      "evidence": [
+        {
+          "fromSynset": "07504111n",
+          "toSynset": "02560035a"
+        },
+        {
+          "fromSynset": "14359952n",
+          "toSynset": "02545689a"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-e5f249592f8002fe",
+      "toId": "lookup-eeab538e957aea89",
+      "fromTerm": "submerge",
+      "toTerm": "submerging",
+      "evidence": [
+        {
+          "fromSynset": "00217700v",
+          "toSynset": "07364115n"
+        },
+        {
+          "fromSynset": "01578254v",
+          "toSynset": "07364115n"
+        },
+        {
+          "fromSynset": "01991472v",
+          "toSynset": "07364115n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-eb4f5f6b9bc315ce",
+      "toId": "v3-daf3427e951dd426",
+      "fromTerm": "impairment",
+      "toTerm": "impair",
+      "evidence": [
+        {
+          "fromSynset": "00403334n",
+          "toSynset": "00477941v"
+        },
+        {
+          "fromSynset": "07420770n",
+          "toSynset": "00262881v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f0008cca68b8b604",
+      "toId": "v3-892006606f2a278d",
+      "fromTerm": "disorientation",
+      "toTerm": "disorient",
+      "evidence": [
+        {
+          "fromSynset": "05684003n",
+          "toSynset": "02159741v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f0774ab01f816a36",
+      "toId": "v3-1f7e46957e055014",
+      "fromTerm": "disperse",
+      "toTerm": "dispersal",
+      "evidence": [
+        {
+          "fromSynset": "00968211v",
+          "toSynset": "00368592n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f0a307a2307ecc98",
+      "toId": "lookup-496aca80e4d8f29f",
+      "fromTerm": "blockage",
+      "toTerm": "block",
+      "evidence": [
+        {
+          "fromSynset": "01074694n",
+          "toSynset": "02559752v"
+        },
+        {
+          "fromSynset": "01074694n",
+          "toSynset": "02557199v"
+        },
+        {
+          "fromSynset": "01074694n",
+          "toSynset": "02145543v"
+        },
+        {
+          "fromSynset": "01074694n",
+          "toSynset": "01478002v"
+        },
+        {
+          "fromSynset": "01074694n",
+          "toSynset": "01147060v"
+        },
+        {
+          "fromSynset": "02853449n",
+          "toSynset": "01479333v"
+        },
+        {
+          "fromSynset": "14507951n",
+          "toSynset": "02557199v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f516e6c264930936",
+      "toId": "lookup-f06e8488f1a61914",
+      "fromTerm": "suspend",
+      "toTerm": "suspension",
+      "evidence": [
+        {
+          "fromSynset": "00148763v",
+          "toSynset": "14591091n"
+        },
+        {
+          "fromSynset": "00148763v",
+          "toSynset": "01017701n"
+        },
+        {
+          "fromSynset": "00363493v",
+          "toSynset": "15271008n"
+        },
+        {
+          "fromSynset": "00363493v",
+          "toSynset": "14010636n"
+        },
+        {
+          "fromSynset": "00363493v",
+          "toSynset": "07368256n"
+        },
+        {
+          "fromSynset": "01481154v",
+          "toSynset": "01017701n"
+        },
+        {
+          "fromSynset": "02502037v",
+          "toSynset": "00209132n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f717586765ca6d4e",
+      "toId": "qbcore-3592f48abb93",
+      "fromTerm": "exhaustion",
+      "toTerm": "exhaust",
+      "evidence": [
+        {
+          "fromSynset": "00356621n",
+          "toSynset": "02280869v"
+        },
+        {
+          "fromSynset": "00356621n",
+          "toSynset": "01157517v"
+        },
+        {
+          "fromSynset": "00356621n",
+          "toSynset": "00450997v"
+        },
+        {
+          "fromSynset": "00356621n",
+          "toSynset": "00075421v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f73b6537bc72d20b",
+      "toId": "v3-01da4d80f4bc8d48",
+      "fromTerm": "deflection",
+      "toTerm": "deflect",
+      "evidence": [
+        {
+          "fromSynset": "00350380n",
+          "toSynset": "02034300v"
+        },
+        {
+          "fromSynset": "00350380n",
+          "toSynset": "02033805v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f79e5dd024261a8b",
+      "toId": "lookup-5a2a0ed9aa3ab7d8",
+      "fromTerm": "heating",
+      "toTerm": "heat",
+      "evidence": [
+        {
+          "fromSynset": "03509025n",
+          "toSynset": "02333358v"
+        },
+        {
+          "fromSynset": "13491876n",
+          "toSynset": "00372665v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f7a02876a32b93a2",
+      "toId": "v3-b66ecab57861b722",
+      "fromTerm": "compensate",
+      "toTerm": "compensation",
+      "evidence": [
+        {
+          "fromSynset": "02249741v",
+          "toSynset": "13282550n"
+        },
+        {
+          "fromSynset": "02249741v",
+          "toSynset": "00259643n"
+        },
+        {
+          "fromSynset": "02250625v",
+          "toSynset": "13282550n"
+        },
+        {
+          "fromSynset": "02250625v",
+          "toSynset": "00259643n"
+        },
+        {
+          "fromSynset": "02253456v",
+          "toSynset": "13282550n"
+        },
+        {
+          "fromSynset": "02253456v",
+          "toSynset": "00259643n"
+        },
+        {
+          "fromSynset": "02519991v",
+          "toSynset": "13282550n"
+        },
+        {
+          "fromSynset": "02519991v",
+          "toSynset": "00259643n"
+        },
+        {
+          "fromSynset": "02672540v",
+          "toSynset": "00259643n"
+        },
+        {
+          "fromSynset": "02672859v",
+          "toSynset": "13450636n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-f814c1700248277f",
+      "toId": "lookup-9b2abfc29cc47494",
+      "fromTerm": "wiring",
+      "toTerm": "wire",
+      "evidence": [
+        {
+          "fromSynset": "00714806n",
+          "toSynset": "00505802v"
+        },
+        {
+          "fromSynset": "04595855n",
+          "toSynset": "02354536v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-fa3069bd423c0ab3",
+      "toId": "v3-77ede212aeb4c099",
+      "fromTerm": "regulatory",
+      "toTerm": "regulate",
+      "evidence": [
+        {
+          "fromSynset": "02004685a",
+          "toSynset": "00299341v"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-fac6a3243ed4705f",
+      "toId": "lookup-495b93a386a436dc",
+      "fromTerm": "engage",
+      "toTerm": "engagement",
+      "evidence": [
+        {
+          "fromSynset": "00220115v",
+          "toSynset": "07338114n"
+        },
+        {
+          "fromSynset": "00886602v",
+          "toSynset": "07228211n"
+        },
+        {
+          "fromSynset": "01510827v",
+          "toSynset": "07338114n"
+        },
+        {
+          "fromSynset": "02375131v",
+          "toSynset": "01239064n"
+        },
+        {
+          "fromSynset": "02376089v",
+          "toSynset": "00953559n"
+        },
+        {
+          "fromSynset": "02409412v",
+          "toSynset": "01217859n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-fbb8f6fde16b35bb",
+      "toId": "lookup-45c3f1b097ee6b12",
+      "fromTerm": "overtake",
+      "toTerm": "overtaking",
+      "evidence": [
+        {
+          "fromSynset": "01155090v",
+          "toSynset": "00340192n"
+        },
+        {
+          "fromSynset": "02049696v",
+          "toSynset": "00340192n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-fd09998bb3ce8167",
+      "toId": "v3-2f5d76c20123e656",
+      "fromTerm": "asymmetric",
+      "toTerm": "asymmetry",
+      "evidence": [
+        {
+          "fromSynset": "02373599a",
+          "toSynset": "05065717n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-fd29c83362a75462",
+      "toId": "qbcore-8f469dfceb09",
+      "fromTerm": "occupancy",
+      "toTerm": "occupant",
+      "evidence": [
+        {
+          "fromSynset": "00086809n",
+          "toSynset": "10523519n"
+        },
+        {
+          "fromSynset": "01054335n",
+          "toSynset": "10523519n"
+        }
+      ]
+    },
+    {
+      "fromId": "v3-fe98a4b07a9f4ee4",
+      "toId": "v3-77ede212aeb4c099",
+      "fromTerm": "regulator",
+      "toTerm": "regulate",
+      "evidence": [
+        {
+          "fromSynset": "04072193n",
+          "toSynset": "00299341v"
+        },
+        {
+          "fromSynset": "10517826n",
+          "toSynset": "02511551v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-0487c249731a7d90",
+      "toId": "lookup-119792136aa24c12",
+      "fromTerm": "procedure",
+      "toTerm": "proceed",
+      "evidence": [
+        {
+          "fromSynset": "01023820n",
+          "toSynset": "02372605v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-0487c249731a7d90",
+      "toId": "lookup-b68549c51ae21ce4",
+      "fromTerm": "procedure",
+      "toTerm": "procedural",
+      "evidence": [
+        {
+          "fromSynset": "00577068n",
+          "toSynset": "03103198a"
+        },
+        {
+          "fromSynset": "01023636n",
+          "toSynset": "03103198a"
+        },
+        {
+          "fromSynset": "01023636n",
+          "toSynset": "00055340a"
+        },
+        {
+          "fromSynset": "01023820n",
+          "toSynset": "03103198a"
+        },
+        {
+          "fromSynset": "06582403n",
+          "toSynset": "03103198a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-04d588cb41b8022d",
+      "toId": "lookup-71132fbb5b125184",
+      "fromTerm": "smoke",
+      "toTerm": "smoking",
+      "evidence": [
+        {
+          "fromSynset": "01198101v",
+          "toSynset": "00834636n"
+        },
+        {
+          "fromSynset": "02767922v",
+          "toSynset": "13556893n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-0c030586945fe504",
+      "toId": "lookup-8bca6dada231e0fd",
+      "fromTerm": "lock",
+      "toTerm": "locker",
+      "evidence": [
+        {
+          "fromSynset": "01348174v",
+          "toSynset": "03683606n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-0fcd568a5cb9bdb4",
+      "toId": "lookup-c1472135b14c77c8",
+      "fromTerm": "control",
+      "toTerm": "controller",
+      "evidence": [
+        {
+          "fromSynset": "00663160v",
+          "toSynset": "09761403n"
+        },
+        {
+          "fromSynset": "01803936v",
+          "toSynset": "10525134n"
+        },
+        {
+          "fromSynset": "02441022v",
+          "toSynset": "10525134n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-123fd666aa39d376",
+      "toId": "v4-7eaa968417c5dbde",
+      "fromTerm": "danger",
+      "toTerm": "dangerous",
+      "evidence": [
+        {
+          "fromSynset": "08644213n",
+          "toSynset": "02058794a"
+        },
+        {
+          "fromSynset": "14541044n",
+          "toSynset": "02058794a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-16d34b5e7bcb341e",
+      "toId": "lookup-51280dabfbc880cd",
+      "fromTerm": "failure",
+      "toTerm": "fail",
+      "evidence": [
+        {
+          "fromSynset": "00066397n",
+          "toSynset": "02529284v"
+        },
+        {
+          "fromSynset": "00066636n",
+          "toSynset": "02528380v"
+        },
+        {
+          "fromSynset": "07317764n",
+          "toSynset": "02522319v"
+        },
+        {
+          "fromSynset": "07317764n",
+          "toSynset": "02528380v"
+        },
+        {
+          "fromSynset": "10273064n",
+          "toSynset": "02528380v"
+        },
+        {
+          "fromSynset": "14059663n",
+          "toSynset": "00434374v"
+        },
+        {
+          "fromSynset": "14477877n",
+          "toSynset": "02528380v"
+        },
+        {
+          "fromSynset": "14478433n",
+          "toSynset": "02318403v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-1c09f5a7f47df2ee",
+      "toId": "lookup-26f963c92bde43cc",
+      "fromTerm": "equipment",
+      "toTerm": "equip",
+      "evidence": [
+        {
+          "fromSynset": "03294048n",
+          "toSynset": "02339413v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-2b0d221ea282a3ba",
+      "toId": "lookup-50cfcceb6225f134",
+      "fromTerm": "hydraulic",
+      "toTerm": "hydraulics",
+      "evidence": [
+        {
+          "fromSynset": "03073751a",
+          "toSynset": "06113009n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-319b44c570a417ff",
+      "toId": "lookup-7b9e10dfed0288d6",
+      "fromTerm": "rain",
+      "toTerm": "rainy",
+      "evidence": [
+        {
+          "fromSynset": "11501381n",
+          "toSynset": "02550333a"
+        },
+        {
+          "fromSynset": "15008607n",
+          "toSynset": "02550333a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-3b04837881bb07b6",
+      "toId": "preview-0752",
+      "fromTerm": "sick",
+      "toTerm": "sickness",
+      "evidence": [
+        {
+          "fromSynset": "02541302a",
+          "toSynset": "14061805n"
+        },
+        {
+          "fromSynset": "02545689a",
+          "toSynset": "14359952n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-3b21278178ed3463",
+      "toId": "lookup-c62da677f40d9264",
+      "fromTerm": "flow",
+      "toTerm": "flowing",
+      "evidence": [
+        {
+          "fromSynset": "02066939v",
+          "toSynset": "07405893n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-4008294739162e8f",
+      "toId": "lookup-f4946d1234689b07",
+      "fromTerm": "pipe",
+      "toTerm": "piper",
+      "evidence": [
+        {
+          "fromSynset": "01727684v",
+          "toSynset": "10435041n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-44b3c5003d93c5f1",
+      "toId": "lookup-ae80c184961f8640",
+      "fromTerm": "electric",
+      "toTerm": "electricity",
+      "evidence": [
+        {
+          "fromSynset": "02406640a",
+          "toSynset": "07514600n"
+        },
+        {
+          "fromSynset": "02826877a",
+          "toSynset": "11450566n"
+        },
+        {
+          "fromSynset": "02826877a",
+          "toSynset": "11449907n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-4a1898716ef67796",
+      "toId": "lookup-fc6d1833bae465ef",
+      "fromTerm": "performance",
+      "toTerm": "perform",
+      "evidence": [
+        {
+          "fromSynset": "00097504n",
+          "toSynset": "01712704v"
+        },
+        {
+          "fromSynset": "06891493n",
+          "toSynset": "01714208v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-4bd9354bb6522334",
+      "toId": "lookup-aa63925edf225e26",
+      "fromTerm": "warning",
+      "toTerm": "warn",
+      "evidence": [
+        {
+          "fromSynset": "06672297n",
+          "toSynset": "00870577v"
+        },
+        {
+          "fromSynset": "07224151n",
+          "toSynset": "00870213v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-4cb0b250c6250d52",
+      "toId": "lookup-6393507a33556ff9",
+      "fromTerm": "ice",
+      "toTerm": "icy",
+      "evidence": [
+        {
+          "fromSynset": "03558176n",
+          "toSynset": "01079240a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-4cb0b250c6250d52",
+      "toId": "qbcore-1e5162a3dd79",
+      "fromTerm": "ice",
+      "toTerm": "icing",
+      "evidence": [
+        {
+          "fromSynset": "01517175v",
+          "toSynset": "07620822n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-4cb948126bc7cece",
+      "toId": "lookup-ba5285161ba6eed0",
+      "fromTerm": "environmental",
+      "toTerm": "environment",
+      "evidence": [
+        {
+          "fromSynset": "02943303a",
+          "toSynset": "13934596n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-56681010b753e1ab",
+      "toId": "lookup-5e9562c786d9ca04",
+      "fromTerm": "cloud",
+      "toTerm": "cloudy",
+      "evidence": [
+        {
+          "fromSynset": "09247410n",
+          "toSynset": "00461311a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-596d40a4ed24c02a",
+      "toId": "lookup-91fde87849935f19",
+      "fromTerm": "condition",
+      "toTerm": "conditioning",
+      "evidence": [
+        {
+          "fromSynset": "02571768v",
+          "toSynset": "05752921n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-596d40a4ed24c02a",
+      "toId": "lookup-d8dc047274beed2a",
+      "fromTerm": "condition",
+      "toTerm": "conditioner",
+      "evidence": [
+        {
+          "fromSynset": "00041687v",
+          "toSynset": "03088020n"
+        },
+        {
+          "fromSynset": "00207418v",
+          "toSynset": "00625551n"
+        },
+        {
+          "fromSynset": "02553697v",
+          "toSynset": "09953178n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-5a452459503be70d",
+      "toId": "lookup-ae3dd49affeca0d2",
+      "fromTerm": "position",
+      "toTerm": "positioning",
+      "evidence": [
+        {
+          "fromSynset": "01987160v",
+          "toSynset": "01051331n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-70ce871f8a3d3fb4",
+      "toId": "lookup-3ebb153fb24e4411",
+      "fromTerm": "record",
+      "toTerm": "recording",
+      "evidence": [
+        {
+          "fromSynset": "00998399v",
+          "toSynset": "00910203n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-70ce871f8a3d3fb4",
+      "toId": "lookup-93384247058b5e03",
+      "fromTerm": "record",
+      "toTerm": "recorder",
+      "evidence": [
+        {
+          "fromSynset": "00998399v",
+          "toSynset": "04063373n"
+        },
+        {
+          "fromSynset": "01000214v",
+          "toSynset": "10516874n"
+        },
+        {
+          "fromSynset": "01000214v",
+          "toSynset": "04063373n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-7cd58cdd64a3dcfc",
+      "toId": "lookup-9f79769e7400e02c",
+      "fromTerm": "strike",
+      "toTerm": "striking",
+      "evidence": [
+        {
+          "fromSynset": "01236164v",
+          "toSynset": "07339329n"
+        },
+        {
+          "fromSynset": "01410223v",
+          "toSynset": "00125629n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-7cf6b0597fe4e3cb",
+      "toId": "lookup-1645d223141347ba",
+      "fromTerm": "blow",
+      "toTerm": "blowing",
+      "evidence": [
+        {
+          "fromSynset": "00477247v",
+          "toSynset": "13439807n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-7cf6b0597fe4e3cb",
+      "toId": "lookup-32bdb0c56a3ed571",
+      "fromTerm": "blow",
+      "toTerm": "blower",
+      "evidence": [
+        {
+          "fromSynset": "02100632v",
+          "toSynset": "03271574n"
+        },
+        {
+          "fromSynset": "02100632v",
+          "toSynset": "02855089n"
+        },
+        {
+          "fromSynset": "02101046v",
+          "toSynset": "03271574n"
+        },
+        {
+          "fromSynset": "02101046v",
+          "toSynset": "02855089n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-7eaa968417c5dbde",
+      "toId": "v4-123fd666aa39d376",
+      "fromTerm": "dangerous",
+      "toTerm": "danger",
+      "evidence": [
+        {
+          "fromSynset": "02058794a",
+          "toSynset": "14541044n"
+        },
+        {
+          "fromSynset": "02058794a",
+          "toSynset": "08644213n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-819bb986f4199f14",
+      "toId": "lookup-20475dfea3a2deb7",
+      "fromTerm": "reliability",
+      "toTerm": "reliable",
+      "evidence": [
+        {
+          "fromSynset": "04670022n",
+          "toSynset": "02465519a"
+        },
+        {
+          "fromSynset": "04670022n",
+          "toSynset": "02465115a"
+        },
+        {
+          "fromSynset": "04670022n",
+          "toSynset": "00724081a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-845e91831319e89c",
+      "toId": "lookup-41d6d5322a9b546a",
+      "fromTerm": "report",
+      "toTerm": "reporter",
+      "evidence": [
+        {
+          "fromSynset": "00967098v",
+          "toSynset": "10521662n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-845e91831319e89c",
+      "toId": "lookup-637d7becb9983937",
+      "fromTerm": "report",
+      "toTerm": "reporting",
+      "evidence": [
+        {
+          "fromSynset": "00967098v",
+          "toSynset": "06683784n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-99a7026172d42714",
+      "toId": "lookup-400281df24a3da58",
+      "fromTerm": "light",
+      "toTerm": "lighter",
+      "evidence": [
+        {
+          "fromSynset": "02759614v",
+          "toSynset": "15101361n"
+        },
+        {
+          "fromSynset": "02759614v",
+          "toSynset": "03666591n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-9df6b026a8c6c26e",
+      "toId": "lookup-f5a4675c7e064c7f",
+      "fromTerm": "service",
+      "toTerm": "servicing",
+      "evidence": [
+        {
+          "fromSynset": "01428011v",
+          "toSynset": "00853649n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-a746222f09d85605",
+      "toId": "lookup-99f72d7e511685ba",
+      "fromTerm": "snow",
+      "toTerm": "snowy",
+      "evidence": [
+        {
+          "fromSynset": "15043763n",
+          "toSynset": "01698231a"
+        },
+        {
+          "fromSynset": "15043763n",
+          "toSynset": "01697592a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-a8817071845b3943",
+      "toId": "lookup-0cb0d32615ca8f05",
+      "fromTerm": "prohibit",
+      "toTerm": "prohibition",
+      "evidence": [
+        {
+          "fromSynset": "00795863v",
+          "toSynset": "00201923n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-acba25512100f80b",
+      "toId": "lookup-c071cf5f5ed6f884",
+      "fromTerm": "run",
+      "toTerm": "running",
+      "evidence": [
+        {
+          "fromSynset": "01086103v",
+          "toSynset": "00440039n"
+        },
+        {
+          "fromSynset": "01526290v",
+          "toSynset": "14009481n"
+        },
+        {
+          "fromSynset": "01926311v",
+          "toSynset": "00293916n"
+        },
+        {
+          "fromSynset": "01927447v",
+          "toSynset": "00558883n"
+        },
+        {
+          "fromSynset": "02443849v",
+          "toSynset": "01136985n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-acbe4bfc77e55c07",
+      "toId": "lookup-672bbdcd99fbd074",
+      "fromTerm": "fuel",
+      "toTerm": "fueling",
+      "evidence": [
+        {
+          "fromSynset": "02237024v",
+          "toSynset": "01059719n"
+        },
+        {
+          "fromSynset": "02338386v",
+          "toSynset": "01059719n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-b04216546057e865",
+      "toId": "lookup-22f44dee8d6e393f",
+      "fromTerm": "fog",
+      "toTerm": "foggy",
+      "evidence": [
+        {
+          "fromSynset": "05684561n",
+          "toSynset": "00781644a"
+        },
+        {
+          "fromSynset": "11458314n",
+          "toSynset": "00461609a"
+        },
+        {
+          "fromSynset": "14521648n",
+          "toSynset": "00433811a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-b667446e6eb2552f",
+      "toId": "lookup-842fcb5e60989a03",
+      "fromTerm": "pressure",
+      "toTerm": "press",
+      "evidence": [
+        {
+          "fromSynset": "00113113n",
+          "toSynset": "01447257v"
+        },
+        {
+          "fromSynset": "05195362n",
+          "toSynset": "00765649v"
+        },
+        {
+          "fromSynset": "11495041n",
+          "toSynset": "01447257v"
+        },
+        {
+          "fromSynset": "14451349n",
+          "toSynset": "02722782v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-b667446e6eb2552f",
+      "toId": "qbcore-6cbdfa006d26",
+      "fromTerm": "pressure",
+      "toTerm": "pressurize",
+      "evidence": [
+        {
+          "fromSynset": "11495041n",
+          "toSynset": "00403609v"
+        },
+        {
+          "fromSynset": "11495041n",
+          "toSynset": "00403401v"
+        },
+        {
+          "fromSynset": "11495041n",
+          "toSynset": "00403149v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-b955e6cd0808744c",
+      "toId": "lookup-026c3bd4be5b91f3",
+      "fromTerm": "emergency",
+      "toTerm": "emergent",
+      "evidence": [
+        {
+          "fromSynset": "07417405n",
+          "toSynset": "01143855a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-c549779d79e5c8e9",
+      "toId": "v3-112895d7af6c1253",
+      "fromTerm": "rate",
+      "toTerm": "rating",
+      "evidence": [
+        {
+          "fromSynset": "00660971v",
+          "toSynset": "05736149n"
+        },
+        {
+          "fromSynset": "00660971v",
+          "toSynset": "00874806n"
+        },
+        {
+          "fromSynset": "02646227v",
+          "toSynset": "14429382n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-d4e16994df9002e5",
+      "toId": "lookup-7d22d390ec67d1aa",
+      "fromTerm": "communication",
+      "toTerm": "communicate",
+      "evidence": [
+        {
+          "fromSynset": "00033020n",
+          "toSynset": "02231661v"
+        },
+        {
+          "fromSynset": "00033020n",
+          "toSynset": "01030678v"
+        },
+        {
+          "fromSynset": "00033020n",
+          "toSynset": "00760402v"
+        },
+        {
+          "fromSynset": "00033020n",
+          "toSynset": "01070102v"
+        },
+        {
+          "fromSynset": "00033020n",
+          "toSynset": "00742320v"
+        },
+        {
+          "fromSynset": "00033020n",
+          "toSynset": "00740577v"
+        },
+        {
+          "fromSynset": "06252138n",
+          "toSynset": "01070102v"
+        },
+        {
+          "fromSynset": "06252138n",
+          "toSynset": "00742320v"
+        },
+        {
+          "fromSynset": "06252138n",
+          "toSynset": "00740577v"
+        },
+        {
+          "fromSynset": "13792842n",
+          "toSynset": "01355518v"
+        },
+        {
+          "fromSynset": "13792842n",
+          "toSynset": "00742320v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-d6709cd49ed87966",
+      "toId": "lookup-90eae63487cae2df",
+      "fromTerm": "landing",
+      "toTerm": "land",
+      "evidence": [
+        {
+          "fromSynset": "00052334n",
+          "toSynset": "02087156v"
+        },
+        {
+          "fromSynset": "00052334n",
+          "toSynset": "01981436v"
+        },
+        {
+          "fromSynset": "00052500n",
+          "toSynset": "01981036v"
+        },
+        {
+          "fromSynset": "00052500n",
+          "toSynset": "01979901v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-d6a98598212ed729",
+      "toId": "lookup-06f8382071a4109d",
+      "fromTerm": "dense",
+      "toTerm": "density",
+      "evidence": [
+        {
+          "fromSynset": "01185264a",
+          "toSynset": "04941453n"
+        },
+        {
+          "fromSynset": "01771839a",
+          "toSynset": "05088804n"
+        },
+        {
+          "fromSynset": "02416390a",
+          "toSynset": "04941453n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-dbfbe1cd2ee1f49a",
+      "toId": "lookup-824d422d755b9c7b",
+      "fromTerm": "rise",
+      "toTerm": "rising",
+      "evidence": [
+        {
+          "fromSynset": "01968569v",
+          "toSynset": "07445480n"
+        },
+        {
+          "fromSynset": "02583139v",
+          "toSynset": "00962129n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-dcb576426a17b7df",
+      "toId": "lookup-46e0876178516073",
+      "fromTerm": "effect",
+      "toTerm": "effective",
+      "evidence": [
+        {
+          "fromSynset": "01642924v",
+          "toSynset": "00510644a"
+        },
+        {
+          "fromSynset": "01642924v",
+          "toSynset": "00834198a"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-ec8ce1a8be0e259a",
+      "toId": "lookup-ca4264faf5970fc6",
+      "fromTerm": "booster",
+      "toTerm": "boost",
+      "evidence": [
+        {
+          "fromSynset": "02872333n",
+          "toSynset": "01516071v"
+        },
+        {
+          "fromSynset": "10482220n",
+          "toSynset": "02554922v"
+        },
+        {
+          "fromSynset": "10677713n",
+          "toSynset": "02554922v"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-ed9f6f25068608ef",
+      "toId": "lookup-7826b958b79c7062",
+      "fromTerm": "engine",
+      "toTerm": "engineer",
+      "evidence": [
+        {
+          "fromSynset": "03287733n",
+          "toSynset": "10057714n"
+        },
+        {
+          "fromSynset": "03684823n",
+          "toSynset": "10057714n"
+        }
+      ]
+    },
+    {
+      "fromId": "v4-fd3dfa76050e048e",
+      "toId": "lookup-0f780b5c735e7025",
+      "fromTerm": "identification",
+      "toTerm": "identify",
+      "evidence": [
+        {
+          "fromSynset": "00152018n",
+          "toSynset": "01026095v"
+        },
+        {
+          "fromSynset": "00152018n",
+          "toSynset": "00714531v"
+        },
+        {
+          "fromSynset": "00152018n",
+          "toSynset": "00652346v"
+        },
+        {
+          "fromSynset": "04618581n",
+          "toSynset": "00691944v"
+        },
+        {
+          "fromSynset": "05762998n",
+          "toSynset": "00618878v"
+        },
+        {
+          "fromSynset": "06885083n",
+          "toSynset": "01026095v"
+        },
+        {
+          "fromSynset": "14577046n",
+          "toSynset": "01026095v"
+        },
+        {
+          "fromSynset": "14577046n",
+          "toSynset": "00618878v"
+        }
+      ]
+    }
+  ]
+}

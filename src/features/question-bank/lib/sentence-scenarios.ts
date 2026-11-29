@@ -17,8 +17,18 @@ export function sentenceScenario(cardId: string) {
   return SENTENCE_SCENARIOS.find(scene => number >= scene.first && number <= scene.last);
 }
 export function sentenceScenarioCount(dataset: QuestionBankDataset, sceneId: string) {
-  return dataset.categories.flatMap(category => category.topics).reduce((sum, topic) => sum +
-    (topic.scopeCardIds?.all ?? topic.cards.filter(card => !card.retired).map(card => card.id)).filter(id => sentenceScenario(id)?.id === sceneId).length, 0);
+  return sentenceScenarioCounts(dataset)[sceneId] ?? 0;
+}
+export function sentenceScenarioCounts(dataset: QuestionBankDataset): Record<string, number> {
+  const counts: Record<string, number> = {};
+  if (dataset.id !== 'sentences900') return counts;
+  for (const category of dataset.categories) for (const topic of category.topics) {
+    for (const id of topic.scopeCardIds?.all ?? topic.cards.filter(card => !card.retired).map(card => card.id)) {
+      const scene = sentenceScenario(id);
+      if (scene) counts[scene.id] = (counts[scene.id] ?? 0) + 1;
+    }
+  }
+  return counts;
 }
 export function sentenceScenarioPackage(dataset: QuestionBankDataset, sceneId: string): QuestionBankStudyPackage {
   const scene = SENTENCE_SCENARIOS.find(value => value.id === sceneId);

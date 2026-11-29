@@ -149,6 +149,7 @@ type Props = {
 };
 
 export type StudyWorkbenchHandle = {
+  reviewFromVoice: () => Promise<void>;
   flushAutoSave: () => Promise<boolean>;
 };
 
@@ -335,7 +336,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
     return persistCurrent();
   }, [persistCurrent]);
 
-  useImperativeHandle(ref, () => ({ flushAutoSave }), [flushAutoSave]);
+  useImperativeHandle(ref, () => ({ flushAutoSave, reviewFromVoice: async () => { await actionRef.current('review'); await flushAutoSave(); } }), [flushAutoSave]);
 
   useEffect(() => {
     const controller = activeRequest.current;

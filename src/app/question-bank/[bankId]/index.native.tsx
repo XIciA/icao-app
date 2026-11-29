@@ -1,4 +1,6 @@
 import { GuestLearningBoundary } from '@/features/auth/GuestLearningBoundary.native';
+import { useLoginEntry } from '@/features/auth/use-login-entry';
+import { contentFailure } from '@/features/question-bank/lib/content-failure';
 import { useLocalSearchParams } from 'expo-router';
 import { CenteredState } from '@/components/states/CenteredState';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
@@ -12,15 +14,17 @@ export default function QuestionBankCatalogRoute() { return <GuestLearningBounda
 function QuestionBankCatalogRouteBody() {
   const { bankId } = useLocalSearchParams<{ bankId: QuestionBankId }>();
   const state = useQuestionBank(bankId);
+  const login = useLoginEntry();
 
   if (state.status === 'loading') return <GlobalLoadingScreen />;
   if (state.status === 'error') {
+    const failure = contentFailure(state.error);
     return (
       <Screen>
         <CenteredState
-          actionLabel="重试"
-          onAction={state.retry}
-          kind="failure"
+          actionLabel={failure?.action === 'login' ? '重新登录' : failure?.action === 'membership' ? '查看会员' : '重试'}
+          onAction={failure?.action === 'login' ? () => login(`/question-bank/${bankId}`, '重新登录后继续') : failure?.action === 'membership' ? () => login('/account/membership') : failure?.action === 'none' ? undefined : state.retry}
+          kind={failure?.kind ?? 'failure'}
         />
       </Screen>
     );

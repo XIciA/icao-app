@@ -317,3 +317,65 @@ it('keeps failed progress for earlier cards when a later card saves successfully
   await act(async () => { await hook.result.current.finish('complete'); });
   expect(persistence.addRecord).toHaveBeenCalledTimes(1);
 });
+
+it('keeps all answered questions and the current position when the same account logs back in', async () => {
+  const persistence = store();
+  const first = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence, accountId: 'student-a' }));
+  await waitFor(() => expect(first.result.current.cardState?.visited).toBe(true));
+  await act(() => first.result.current.updateAnswer('first answer'));
+  await act(() => first.result.current.goTo(1));
+  await act(() => first.result.current.updateAnswer('second answer'));
+  let token = '';
+  await act(async () => { token = await first.result.current.prepareLogin(); });
+  const id = first.result.current.sessionId;
+  await first.unmount();
+  const resumed = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence, accountId: 'student-a', loginResume: token }));
+  await waitFor(() => expect(resumed.result.current.hydrated).toBe(true));
+  expect(resumed.result.current.currentIndex).toBe(1);
+  expect(resumed.result.current.visitedIndexes).toEqual(new Set([0, 1]));
+  expect(resumed.result.current.answerText).toBe('second answer');
+  expect(resumed.result.current.sessionId).toBe(id);
+  await act(async () => { await resumed.result.current.finish('abort'); });
+  expect(resumed.result.current.report?.studyReview?.answers).toMatchObject({
+    [topic.cards[0].id]: 'first answer', [topic.cards[1].id]: 'second answer',
+  });
+  expect(resumed.result.current.report?.studiedCount).toBe(2);
+});
+
+it('never transfers a retained signed-in answer to a different account', async () => {
+  const persistence = store();
+  const first = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence, accountId: 'student-a' }));
+  await waitFor(() => expect(first.result.current.cardState?.visited).toBe(true));
+  await act(() => first.result.current.updateAnswer('private answer'));
+  let token = '';
+  await act(async () => { token = await first.result.current.prepareLogin(); });
+  await first.unmount();
+  const next = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence, accountId: 'student-b', loginResume: token }));
+  await waitFor(() => expect(next.result.current.hydrated).toBe(true));
+  expect(next.result.current.answerText).toBe('');
+});
+
+it('resumes the original filtered collection even if the live collection changes during login', async () => {
+  const persistence = store();
+  const items = [topic.cards[0], topic.cards[2]].map(card => ({ id: `${dataset.id}:${card.id}`, card, dataset, category, topic }));
+  const studyPackage: QuestionBankStudyPackage = { id: 'frozen-collection', startedAt: new Date().toISOString(), progressMode: 'persistent', items,
+    record: { bankId: dataset.id, bankTitle: '我的标注', categoryTitle: '收藏范围', topicTitle: '收藏范围', recordType: 'session' } };
+  const first = await renderHook(() => useStudySession({ studyPackage, store: persistence, accountId: 'student-a' }));
+  await waitFor(() => expect(first.result.current.cardState?.visited).toBe(true));
+  await act(() => first.result.current.updateAnswer('first collection answer'));
+  await act(() => first.result.current.goTo(1));
+  let token = '';
+  await act(async () => { token = await first.result.current.prepareLogin('/annotations'); });
+  const { peekStudyLoginPackage } = require('../recording/login-continuation.native');
+  const continuation = peekStudyLoginPackage(token, 'student-a');
+  expect(continuation.studyPackage).toBe(studyPackage);
+  expect(continuation.returnPath).toBe('/annotations');
+  expect(peekStudyLoginPackage(token, 'student-b')).toBeUndefined();
+  await first.unmount();
+  const resumed = await renderHook(() => useStudySession({ studyPackage: continuation.studyPackage, store: persistence, accountId: 'student-a', loginResume: token }));
+  await waitFor(() => expect(resumed.result.current.hydrated).toBe(true));
+  expect(resumed.result.current.items.map(item => item.card.id)).toEqual([topic.cards[0].id, topic.cards[2].id]);
+  expect(resumed.result.current.currentIndex).toBe(1);
+  await act(() => resumed.result.current.goTo(0));
+  expect(resumed.result.current.answerText).toBe('first collection answer');
+});

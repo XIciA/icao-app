@@ -4,6 +4,13 @@ import { contentFingerprint } from '../annotations/text';
 import type { AnnotationHighlight } from '../annotations/types';
 import type { CardReference } from '../data/card-references.native';
 const mockPush = jest.fn(), mockRetry = jest.fn();
+let mockStudyPackage: import('../types').QuestionBankStudyPackage | undefined;
+jest.mock('react', () => ({ ...jest.requireActual('react'), lazy: () => jest.requireMock('../components/QuestionBankStudyScreen.native').QuestionBankStudyScreen }));
+jest.mock('../components/QuestionBankStudyScreen.native', () => ({ QuestionBankStudyScreen: ({ studyPackage }: { studyPackage: import('../types').QuestionBankStudyPackage }) => {
+  mockStudyPackage = studyPackage;
+  const { View } = jest.requireActual('react-native');
+  return <View testID="collection-study" />;
+} }));
 let mockReference: CardReference;
 let mockHighlights: AnnotationHighlight[] = [];
 let mockNote = '';
@@ -19,7 +26,10 @@ it('renders downloaded member text and opens its current directory location', as
   mockReference = { status: 'ready', location: { bankId: 'listening', categoryId: 'current-category', topicId: 'current-topic', cardId: 'member-card', bankTitle: '听力', categoryTitle: '分类', topicTitle: '主题', cardIndex: 0, card: { id: 'member-card', taskTitle: '原题', audioText: 'The member question.' } } };
   const screen = await render(<MyAnnotationsScreen />);
   await fireEvent.press(screen.getByText('The member question.'));
-  expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ params: expect.objectContaining({ categoryId: 'current-category', topicId: 'current-topic', cardId: 'member-card' }) }));
+  expect(mockPush).not.toHaveBeenCalled();
+  expect(mockStudyPackage?.items).toHaveLength(1);
+  expect(mockStudyPackage?.items[0]).toMatchObject({ category: { id: 'current-category' }, topic: { id: 'current-topic' }, card: { id: 'member-card' } });
+  expect(screen.getByTestId('collection-study')).toBeTruthy();
   expect(screen.queryByText('原题内容已更新或不可用')).toBeNull();
 });
 it('keeps an unavailable annotation retryable and explains uncertainty', async () => {

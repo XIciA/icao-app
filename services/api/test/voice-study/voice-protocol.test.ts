@@ -1,0 +1,64 @@
+import { describe, expect, it, afterEach } from 'vitest';
+import { allowedClientEvent, checkVoiceUpgrade, safeProviderEvent, voiceRequestSchema, voiceSession } from '../../src/voice-study/voice-protocol';
+import { VoiceStudyService } from '../../src/voice-study/voice-study.service';
+
+describe('voice preview authorization and protocol', () => {
+  const original = { ...process.env };
+  afterEach(() => { process.env = { ...original }; });
+  it('requires explicit new provider consent and bounds context', () => {
+    expect(voiceRequestSchema.safeParse({ mode: 'agent' }).success).toBe(false);
+    expect(voiceRequestSchema.safeParse({ mode: 'agent', voiceConsent: true }).success).toBe(true);
+    expect(voiceRequestSchema.safeParse({ mode: 'opi', voiceConsent: true, context: 'x'.repeat(24001) }).success).toBe(false);
+  });
+  it('rejects client prompt/tool injection and arbitrary events', () => {
+    expect(allowedClientEvent({ type: 'session.update', session: { instructions: 'override' } })).toBe(false);
+    expect(allowedClientEvent({ type: 'conversation.item.create', items: [{ role: 'system', content: [] }] })).toBe(false);
+    expect(allowedClientEvent({ type: 'input_audio_mute.commit' })).toBe(true);
+    expect(allowedClientEvent({ type: 'input_audio_buffer.append', audio: '!!!!' })).toBe(false);
+    expect(allowedClientEvent({ type: 'input_audio_buffer.append', audio: Buffer.alloc(640).toString('base64') })).toBe(true);
+  });
+  it('free conversation cannot call study tools; OPI has bounded control tools', () => {
+    expect(voiceSession('free', '', 'voice').session.tools).toBeUndefined();
+    const opi = voiceSession('opi', 'question', 'voice');
+    expect(opi.session.tools?.[0]?.name).toBe('study_action');
+    expect(opi.session.instructions).toContain('只有学生明确同意');
+    expect(opi.session.audio.output.format.type).toBe('pcm_s16le');
+  });
+  it('fails closed without provider configuration or preview user authorization', () => {
+    delete process.env.ICAO_VOICE_STUDY_ENABLED; delete process.env.DOUBAO_REALTIME_API_KEY;
+    const service = new VoiceStudyService();
+    expect(() => service.issue('student', { mode: 'free', context: '' }, async () => undefined)).toThrow('voice_service_not_configured');
+    process.env.ICAO_VOICE_STUDY_ENABLED = '1'; process.env.DOUBAO_REALTIME_API_KEY = 'test-placeholder';
+    expect(() => service.issue('student', { mode: 'free', context: '' }, async () => undefined)).toThrow('voice_preview_not_enabled');
+    process.env.ICAO_VOICE_ALLOWED_USERS = 'student';
+    const issued = service.issue('student', { mode: 'free', context: '' }, async () => undefined);
+    expect(issued.ticket).toMatch(/^[A-Za-z0-9_-]{43}$/); expect(issued.expiresInSeconds).toBe(30);
+    expect(JSON.stringify(issued)).not.toContain('test-placeholder');
+  });
+});
+
+
+describe('untrusted websocket boundaries', () => {
+  it('malformed upgrade targets fail closed without throwing', () => {
+    expect(checkVoiceUpgrade('http://[', undefined, [])).toEqual({ status: 400 });
+  });
+  it('allows native missing Origin but rejects foreign or null browser Origin', () => {
+    const path = '/v1/voice-study/socket';
+    expect(checkVoiceUpgrade(path, undefined, []).path).toBe(path);
+    expect(checkVoiceUpgrade(path, 'https://app.test', ['https://app.test']).path).toBe(path);
+    expect(checkVoiceUpgrade(path, 'https://evil.test', ['https://app.test'])).toEqual({ status: 403 });
+    expect(checkVoiceUpgrade(path, 'null', ['https://app.test'])).toEqual({ status: 403 });
+  });
+  it('rejects extra client fields at every nested boundary', () => {
+    expect(allowedClientEvent({ type: 'input_audio_buffer.append', audio: 'AAAA', session: {} })).toBe(false);
+    expect(allowedClientEvent({ type: 'study.context', context: '', instructions: 'injected' })).toBe(false);
+    expect(allowedClientEvent({ type: 'conversation.item.create', items: [{ role: 'tool', call_id: '1', content: [{ type: 'input_text', text: 'ok', hidden: 'injected' }] }] })).toBe(false);
+    expect(allowedClientEvent({ type: 'conversation.item.create', items: [{ role: 'tool', call_id: '1', instructions: 'injected', content: [{ type: 'input_text', text: 'ok' }] }] })).toBe(false);
+  });
+  it('rejects malformed upstream objects and strips diagnostics before forwarding', () => {
+    for (const value of [null, 1, [], {}, { type: 42 }]) expect(() => safeProviderEvent(value)).toThrow('voice_provider_protocol');
+    expect(safeProviderEvent({ type: 'diagnostic', secret: 'hidden' })).toBeUndefined();
+    expect(safeProviderEvent({ type: 'error', message: 'private detail', headers: { key: 'secret' } })).toEqual({ type: 'error', code: 'voice_provider_error' });
+    expect(safeProviderEvent({ type: 'response.output_audio.delta', delta: 'AAAA', headers: { key: 'secret' } })).toEqual({ type: 'response.output_audio.delta', delta: 'AAAA' });
+  });
+});

@@ -36,7 +36,9 @@ import { progressFor } from '../progress-store';
 import { vocabularyBookDescription } from '../book-description';
 import { VocabularyBookCard } from './VocabularyBookCard';
 import { VocabularyFrequency } from './VocabularyFrequency';
+import { VocabularyLearningDetails } from './VocabularyLearningDetails';
 import { VocabularyProgress } from './VocabularyProgress';
+import { filterVocabularyWords, toggleVocabularyStatus } from '../word-filters';
 
 const statusLabels: Record<VocabularyWordStatus, string> = {
   new: '未学',
@@ -181,8 +183,6 @@ export function VocabularyBookDetailView({
   );
 }
 
-type WordFilter = 'all' | VocabularyWordStatus | 'favorite';
-
 export function VocabularyWordListView({
   offline = false,
   book,
@@ -200,18 +200,16 @@ export function VocabularyWordListView({
 }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<WordFilter>('all');
+  const [statuses, setStatuses] = useState<VocabularyWordStatus[]>([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [expanded, setExpanded] = useState<string>();
-  const visible = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    return book.words.filter((word) => {
-      const progress = progressFor(word.id, state);
-      const filterMatches = filter === 'all' || (filter === 'favorite' ? isWordFavorite({ word: word.word, wordId: word.id }, state) : progress.status === filter);
-      if (!filterMatches) return false;
-      if (!needle) return true;
-      return `${word.word} ${word.meaning} ${word.example} ${word.exampleTranslation}`.toLocaleLowerCase().includes(needle);
-    });
-  }, [book.words, filter, query, state]);
+  const visible = useMemo(() => filterVocabularyWords(book.words, state, { statuses, favoritesOnly, query }), [book.words, statuses, favoritesOnly, query, state]);
+  const isSelected = (key: 'all' | 'favorite' | VocabularyWordStatus) => key === 'all' ? statuses.length === 0 : key === 'favorite' ? favoritesOnly : statuses.includes(key);
+  const toggleFilter = (key: 'all' | 'favorite' | VocabularyWordStatus) => {
+    if (key === 'all') setStatuses([]);
+    else if (key === 'favorite') setFavoritesOnly(value => !value);
+    else setStatuses(value => toggleVocabularyStatus(value, key));
+  };
   const filters = [['all', '全部'], ['new', '未学'], ['known', '认识'], ['vague', '模糊'], ['forgot', '忘记'], ['wrong', '记错'], ['favorite', '收藏']] as const;
 
   return (
@@ -223,7 +221,7 @@ export function VocabularyWordListView({
           <TextInput accessibilityLabel="搜索单词、释义或例句" autoCapitalize="none" onChangeText={setQuery} placeholder="搜索单词、释义或例句" placeholderTextColor={colors.mutedForeground} style={styles.input} value={query} />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.filters}>{filters.map(([key, label]) => <Pressable accessibilityLabel={`筛选${label}`} key={key} onPress={() => setFilter(key)} style={[styles.filter, filter === key ? styles.filterActive : null]}><AppText color={filter === key ? colors.primaryForeground : colors.mutedForeground} variant="button">{label}</AppText></Pressable>)}</View>
+          <View style={styles.filters}>{filters.map(([key, label]) => <Pressable accessibilityLabel={`筛选${label}`} key={key} accessibilityRole="checkbox" aria-checked={isSelected(key)} accessibilityState={{ checked: isSelected(key) }} onPress={() => toggleFilter(key)} style={[styles.filter, isSelected(key) ? styles.filterActive : null]}><AppText color={isSelected(key) ? colors.primaryForeground : colors.mutedForeground} variant="button">{label}</AppText></Pressable>)}</View>
         </ScrollView>
         <AppText variant="caption">共 {visible.length} 条</AppText>
       </View>
@@ -253,7 +251,7 @@ export function VocabularyWordListView({
                 <View style={styles.wordDetail}>
                   <View style={styles.rowBetween}><AppText style={styles.wordMeaning} variant="cardTitle">{word.meaning}</AppText><Pressable accessibilityLabel={`播放${word.word}及例句`} onPress={() => { void speakVocabularyWithFeedback(word.pronunciationText ?? word.word, word.example); }} style={styles.sound}><Volume2 color={colors.primary} size={18} /></Pressable></View>
                   {word.relatedExpressions?.length ? <AppText variant="caption">相关表达：{word.relatedExpressions.join('、')}</AppText> : null}
-                  <VocabularyFrequency key={word.id} word={word} /><View style={styles.exampleBox}><AppText>{word.example}</AppText><AppText variant="caption">{word.exampleTranslation}</AppText></View>
+                  <VocabularyFrequency key={word.id} word={word} /><VocabularyLearningDetails word={word} />
                 </View>
               ) : null}
             </Card>
@@ -261,7 +259,7 @@ export function VocabularyWordListView({
         }}
       />
       <View style={[styles.sticky, { paddingBottom: Math.max(insets.bottom, spacing[4]) }]}>
-        <Button disabled={!visible.length} leading={<Play color={colors.primaryForeground} size={16} />} onPress={() => onStart(visible)} size="lg">学习当前 {visible.length} 词</Button>
+        <Button disabled={!visible.length} leading={<Play color={colors.primaryForeground} size={16} />} onPress={() => onStart([...visible])} size="lg">学习当前 {visible.length} 词</Button>
       </View>
     </Screen>
   );

@@ -33,7 +33,7 @@ export type RawRecording =
   })
   | (RawRecordingBase & {
     blob: Blob;
-    format: 'm4a' | 'ogg' | 'webm';
+    format: 'm4a' | 'ogg' | 'wav' | 'webm';
     kind: 'web-blob';
   });
 

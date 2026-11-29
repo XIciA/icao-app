@@ -4,7 +4,7 @@ import { CenteredState } from '@/components/states/CenteredState';
 import { useSentenceBrowseMode } from '../lib/use-sentence-browse-mode';
 import { contentReleaseOf } from '../data/content-version.native';
 import { sqliteLearningStore } from '../platform/learning-store';
-import { SENTENCE_SCENARIOS, sentenceScenario, sentenceScenarioCount, sentenceScenarioPackage } from '../lib/sentence-scenarios';
+import { SENTENCE_SCENARIOS, sentenceScenario, sentenceScenarioCounts, sentenceScenarioPackage } from '../lib/sentence-scenarios';
 import { questionBankRepository } from '../data/repository.native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { GUIDE_FLOWS } from '@/features/usage-guide/guide-flows';
@@ -52,7 +52,14 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
   const [sceneProgress, setSceneProgress] = useState<Record<string, number>>({});
   const [sceneMode, setSceneMode] = useSentenceBrowseMode();
   const [browseMenuVisible, setBrowseMenuVisible] = useState(false);
-  function selectBrowseMode(scene: boolean) { setSceneMode(scene); setBrowseMenuVisible(false); }
+  const pendingBrowseMode = useRef<boolean | undefined>(undefined);
+  function selectBrowseMode(scene: boolean) { pendingBrowseMode.current = scene; setBrowseMenuVisible(false); }
+  function finishBrowseModeChange() {
+    const scene = pendingBrowseMode.current;
+    pendingBrowseMode.current = undefined;
+    if (scene !== undefined) setSceneMode(scene);
+  }
+  const scenarioCounts = useMemo(() => sentenceScenarioCounts(dataset), [dataset]);
   const [scenePackage, setScenePackage] = useState<QuestionBankStudyPackage>();
   const [sceneBusy, setSceneBusy] = useState(false);
   const [sceneError, setSceneError] = useState<ReturnType<typeof contentFailure>>();
@@ -156,7 +163,12 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
     return undefined;
   }
 
-  if (sceneError) return <Screen ><CenteredState onReturn={() => setSceneError(undefined)} kind={sceneError.kind}  actionLabel={sceneError.action === 'download' ? '前往下载管理' : '返回目录'} onAction={() => { const download = sceneError.action === 'download'; setSceneError(undefined); if (download) router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: dataset.id } }); }} /></Screen>;
+  if (sceneError) return <Screen ><CenteredState onReturn={() => setSceneError(undefined)} kind={sceneError.kind} actionLabel={sceneError.action === 'login' ? '重新登录' : sceneError.action === 'membership' ? '查看会员' : sceneError.action === 'download' ? '前往下载管理' : '返回目录'} onAction={() => {
+    const action = sceneError.action; setSceneError(undefined);
+    if (action === 'download') router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: dataset.id } });
+    else if (action === 'login') login(`/question-bank/${dataset.id}`, '重新登录后继续');
+    else if (action === 'membership') login('/account/membership');
+  }} /></Screen>;
   if (scenePackage) return <Suspense fallback={<GlobalLoadingScreen />}><ScenarioStudyScreen studyPackage={scenePackage} onReturn={() => setScenePackage(undefined)} returnLabel="返回场景目录" returnHref="/question-bank/sentences900" /></Suspense>;
   if (exporting) return <SentenceExportScreen dataset={dataset} initialBrowseMode={sceneMode ? 'scene' : 'level'} onBack={() => { if (guide?.current === 'export') guide.pause(); setExporting(false); }} />;
   return (
@@ -172,7 +184,7 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
         onSelect={(nextBankId) => router.replace({ pathname: '/question-bank/[bankId]', params: { bankId: nextBankId } })}
         value={dataset.id}
       />
-      <BottomSheet visible={browseMenuVisible} onClose={() => setBrowseMenuVisible(false)} accessibilityLabel="900句浏览方式">
+      <BottomSheet visible={browseMenuVisible} onClose={() => { pendingBrowseMode.current = undefined; setBrowseMenuVisible(false); }} onClosed={finishBrowseModeChange} accessibilityLabel="900句浏览方式">
         {([{ scene: false, title: '按等级' }, { scene: true, title: '按场景' }] as const).map(option => <Pressable key={option.title} accessibilityRole="radio" accessibilityState={{ checked: sceneMode === option.scene }} onPress={() => selectBrowseMode(option.scene)} style={styles.browseOption}>
           <AppText variant="button" style={{ flex: 1 }} color={sceneMode === option.scene ? colors.primary : colors.foreground}>{option.title}</AppText>
           {sceneMode === option.scene ? <Check size={18} color={colors.primary} /> : null}
@@ -182,7 +194,7 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={false} onRefresh={onRetry} />}>
           {progressError ? <View><AppText>学习进度暂时无法读取，记录未被清除。题目仍可学习。</AppText><Button variant="outline" onPress={() => setProgressAttempt(n => n + 1)}>重试读取进度</Button></View> : null}
           {sceneMode && dataset.id === 'sentences900' ? SENTENCE_SCENARIOS.map(scene => {
-            const count = sentenceScenarioCount(dataset, scene.id);
+            const count = (scenarioCounts[scene.id] ?? 0);
             return <Card key={scene.id} style={styles.category}><Pressable accessibilityRole="button" disabled={sceneBusy || !count} onPress={() => void openScene(scene.id)} style={({ pressed }) => [styles.categoryHeader, pressed ? styles.pressed : null]}>
               <View style={styles.categoryIcon}><QuestionBankCategoryIcon bankId="sentences900" categoryId={`scenario-${scene.id}`} categoryName={scene.name} /></View>
               <View style={styles.categoryCopy}><AppText variant="cardTitle">{scene.name}</AppText><AppText variant="caption">{count} 句</AppText></View>

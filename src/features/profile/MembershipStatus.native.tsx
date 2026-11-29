@@ -59,7 +59,8 @@ export function MembershipStatus({ pill = false, align = 'start' }: { pill?: boo
     ? { ...cached.snapshot, serverTime: new Date(Date.parse(cached.snapshot.serverTime) + elapsed).toISOString() }
     : commerce.entitlement;
   const membership = membershipPresentation(display);
-  const statusLabel = commerce.phase === 'error' && !display ? '会员状态暂时无法读取' : membership.label;
+  const regionUnavailable = commerce.error?.code === 'storefront-unavailable' && !display;
+  const statusLabel = regionUnavailable ? '请切换到正确的 App Store 区域' : commerce.phase === 'error' && !display ? '会员状态暂时无法读取' : membership.label;
   useEffect(() => { setOpen(false); }, [commerce.entitlementChange?.accountId]);
   return <>
     <Pressable
@@ -74,7 +75,7 @@ export function MembershipStatus({ pill = false, align = 'start' }: { pill?: boo
       </AppText>
     </Pressable>
     <BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel="会员状态"><View style={styles.sheet}>
-      <AppText variant="sectionTitle">会员状态</AppText><VipBadge active={membership.active} /><AppText variant="cardTitle">{membership.label}</AppText>
+      <AppText variant="sectionTitle">会员状态</AppText><VipBadge active={membership.active} /><AppText variant="cardTitle">{statusLabel}</AppText>
       <AppText variant="caption">到期时间：{membership.expires}</AppText><AppText variant="caption">会员权益相同，购买天数决定有效时长。</AppText>
       <Button onPress={() => { setOpen(false); router.push('/account/membership'); }}>查看会员与购买</Button>
     </View></BottomSheet>

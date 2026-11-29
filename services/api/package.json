@@ -51,12 +51,14 @@
     "rxjs": "7.8.2",
     "standardwebhooks": "1.0.0",
     "tencentcloud-sdk-nodejs-asr": "4.1.273",
+    "ws": "8.21.0",
     "zod": "4.4.3"
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",
     "@nestjs/testing": "11.1.28",
     "@types/node": "24.13.3",
+    "@types/ws": "8.18.1",
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "tsx": "4.23.0",

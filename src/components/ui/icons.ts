@@ -111,3 +111,6 @@ export { default as Radar } from 'lucide-react-native/icons/radar';
 export { default as PlaneLanding } from 'lucide-react-native/icons/plane-landing';
 
 export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
+
+export { default as MicOff } from 'lucide-react-native/icons/mic-off';
+export { default as PhoneOff } from 'lucide-react-native/icons/phone-off';

@@ -1,0 +1,199 @@
+import { VoiceActionQueue } from './voice-action-queue';
+import { AppState } from 'react-native';
+import { apiRequest, getApiBaseUrl } from '@/platform/api-client';
+import type { AudioLease } from '@/platform/audio';
+import type { VoiceAudio } from '@/platform/voice-audio/types';
+import { decodePcm, encodePcm } from '@/platform/voice-audio/pcm';
+import { saveVoiceAnswer } from '@/platform/voice-audio/save-answer';
+import { getNativeCommerceEnvironmentState, subscribeNativeCommerceEnvironment } from '@/features/native-commercial-testflight/commerce-environment.native';
+import { getVoiceStudyBridge, deactivateVoiceStudyBridge, onVoiceBridgeChange, type StudyVoiceAction, type VoiceStudyBridge } from './study-bridge';
+
+// Load native audio only after a user starts a call; ordinary study must not initialize it.
+function audioManager() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return (require('@/platform/audio') as typeof import('@/platform/audio')).audioSessionOrchestrator;
+}
+function newVoiceAudio() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return (require('@/platform/voice-audio/voice-audio') as typeof import('@/platform/voice-audio/voice-audio')).createVoiceAudio();
+}
+
+type State = { status: 'idle' | 'connecting' | 'connected' | 'error'; muted: boolean; mode: 'free' | 'opi' | 'agent'; message: string; transcript: string; recording: boolean };
+const listeners = new Set<() => void>();
+let state: State = { status: 'idle', muted: false, mode: 'free', message: '', transcript: '', recording: false };
+const update = (patch: Partial<State>) => { state = { ...state, ...patch }; for (const listener of listeners) listener(); };
+export const subscribeVoiceSession = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+export const voiceSnapshot = () => state;
+let audio: VoiceAudio | undefined, preparedAudio: VoiceAudio | undefined;
+export async function prepareVoiceSessionAudio() {
+  const previous = preparedAudio; preparedAudio = newVoiceAudio(); void previous?.stop().catch(() => undefined);
+  await preparedAudio.prepare?.();
+}
+let socket: WebSocket | undefined, lease: AudioLease | undefined, cleanup: (() => void) | undefined;
+let startIntent = 0;
+let epoch = 0, answerChunks: Uint8Array[] = [], answerBytes = 0, answerTranscript = '', answerBridge: VoiceStudyBridge | undefined;
+let saving: Promise<void> | undefined;
+let opiPrevious: { key: string; chunks: Uint8Array[]; transcript: string } | undefined;
+let pendingCombined: { draft: Uint8Array[]; chunks: Uint8Array[]; transcript: string } | undefined;
+let openSentences: (() => boolean) | undefined;
+let packet = new Uint8Array(0);
+const seenCalls = new Set<string>();
+const actionQueue = new VoiceActionQueue();
+let turnContext: string | undefined;
+let latestContext: string | undefined;
+let boundStudySession: string | undefined;
+export function setVoiceOpenSentences(action: () => boolean) { openSentences = action; }
+function send(event: object) { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(event)); }
+onVoiceBridgeChange(bridge => {
+  if (bridge) boundStudySession = bridge.sessionId;
+  if (state.status !== 'connected' || !bridge) return;
+  if (latestContext !== bridge.key) { opiPrevious = undefined; send({ type: 'response.cancel' }); void audio?.clearOutput(); latestContext = bridge.key; }
+  send({ type: 'study.context', context: bridge.context.slice(0, 24_000) });
+});
+function fail(error: unknown) { const code = error instanceof Error ? error.message : ''; update({ message: voiceError(code), status: 'error' }); }
+export function voiceError(code: string) {
+  if (code === 'voice_service_not_configured') return '语音服务尚未开通，请联系管理员完成配置。';
+  if (code === 'voice_preview_not_enabled') return '此账号尚未开通语音样板体验。';
+  if (code === 'voice_native_build_required') return '请安装包含语音功能的最新测试版本。';
+  if (/microphone|NotAllowed/.test(code)) return '请允许麦克风权限后重试。';
+  if (code === 'voice_answer_save_failed') return '回答暂未保存，请重试保存后再切题。';
+  return '语音连接暂时中断，已保存的学习内容不受影响。请重试。';
+}
+function beginAnswer() {
+  if (answerBytes >= 12_800) throw new Error('voice_answer_save_failed');
+  const bridge = getVoiceStudyBridge(); if (!bridge) throw new Error('voice_study_not_open');
+  answerBridge = bridge; answerChunks = []; answerBytes = 0; answerTranscript = ''; update({ recording: true, message: '请作答' });
+}
+export async function finishVoiceAnswer() {
+  if (saving) return saving;
+  if (answerBytes < 12_800 || !answerBridge) { update({ recording: false }); return; }
+  const draft = answerChunks, bridge = answerBridge;
+  const previous = state.mode === 'opi' && opiPrevious?.key === bridge.key ? opiPrevious : undefined;
+  const combined = pendingCombined?.draft === draft ? pendingCombined : { draft, chunks: previous ? [...previous.chunks, ...draft] : draft, transcript: [previous?.transcript, answerTranscript].filter(Boolean).join('\n') };
+  pendingCombined = combined;
+  const { chunks, transcript } = combined;
+  update({ recording: false, message: '正在保存回答' });
+  saving = (async () => {
+    const asset = await saveVoiceAnswer(chunks, bridge.key, bridge.sessionId);
+    await bridge.saveAnswer(asset, transcript);
+    if (state.mode === 'opi') opiPrevious = { key: bridge.key, chunks, transcript };
+    if (answerChunks === draft) { answerChunks = []; answerBytes = 0; answerTranscript = ''; pendingCombined = undefined; }
+    update({ message: '回答已保存' });
+  })().catch(() => { throw new Error('voice_answer_save_failed'); }).finally(() => { saving = undefined; });
+  return saving;
+}
+export async function stopVoiceSession(): Promise<boolean> {
+  ++startIntent; const stoppingEpoch = ++epoch;
+  const closingSocket = socket, closingAudio = audio, closingPrepared = preparedAudio, closingLease = lease, dispose = cleanup;
+  preparedAudio = undefined;
+  socket = undefined; lease = undefined; cleanup = undefined;
+  update({ recording: false, muted: true });
+  let cleanupFailed = false;
+  try { closingSocket?.close(); } catch { cleanupFailed = true; }
+  try { dispose?.(); } catch { cleanupFailed = true; }
+  try { await closingAudio?.stop(); } catch { cleanupFailed = true; }
+  try { if (closingPrepared && closingPrepared !== closingAudio) await closingPrepared.stop(); } catch { cleanupFailed = true; }
+  try { if (closingLease) await audioManager().release(closingLease); } catch { cleanupFailed = true; }
+  // A microphone or audio-session failure must not skip saving an already captured answer.
+  try { await finishVoiceAnswer(); opiPrevious = undefined; }
+  catch (error) { if (epoch === stoppingEpoch) fail(error); return false; }
+  if (epoch !== stoppingEpoch) return !cleanupFailed;
+  if (cleanupFailed) { fail(new Error('voice_audio_cleanup_failed')); return false; }
+  update({ status: 'idle', muted: false, recording: false }); return true;
+}
+export async function deactivateVoiceStudySession(sessionId: string) {
+  const unbound = deactivateVoiceStudyBridge(sessionId);
+  if (!unbound && boundStudySession !== sessionId) return;
+  boundStudySession = undefined;
+  if (!await stopVoiceSession()) throw new Error('voice_answer_save_failed');
+}
+async function stopAfterError(error: unknown) { if (await stopVoiceSession()) fail(error); }
+export async function toggleVoiceMute() {
+  const muted = !state.muted;
+  if (!muted && !lease) { await startVoiceSession(state.mode); return; }
+  audio?.setMuted(muted); update({ muted });
+  send({ type: muted ? 'input_audio_mute.commit' : 'input_audio_unmute.commit' });
+}
+export async function executeVoiceAction(input: StudyVoiceAction, expectedKey = getVoiceStudyBridge()?.key, expectedEpoch = epoch) {
+  const assertCurrent = () => { if (expectedEpoch !== epoch || getVoiceStudyBridge()?.key !== expectedKey) throw new Error('voice_stale_action'); };
+  assertCurrent();
+  const validActions = ['open_sentences', 'play', 'record', 'finish_answer', 'review', 'next', 'previous', 'jump', 'favorite', 'highlight'];
+  if (!validActions.includes(input.action)) throw new Error('unsupported_action');
+  if (input.action === 'open_sentences') { await finishVoiceAnswer(); assertCurrent(); return openSentences?.() ? '已请求打开九百句；等待页面加载后再播放。' : '九百句目录尚未就绪，请先从发现页打开语音学习，或在题库中选择九百句。'; }
+  const bridge = getVoiceStudyBridge(); if (!bridge) return '请先打开练习题。';
+  if (input.action === 'play') {
+    if (!bridge.audioUri) return '当前题目音频尚未就绪。';
+    await finishVoiceAnswer(); assertCurrent();
+    update({ recording: false, message: '播放原文' });
+    const speed = [0.5, 0.75, 1, 1.25, 1.5].includes(input.speed ?? 1) ? input.speed ?? 1 : 1;
+    const playbackAudio = audio;
+    await playbackAudio?.clearOutput(); assertCurrent();
+    // Do not block the tool queue: students may interrupt to ask for a slower replay.
+    void playbackAudio?.playReference(bridge.audioUri, speed).then(() => {
+      if (expectedEpoch === epoch && state.status === 'connected' && getVoiceStudyBridge()?.key === bridge.key) beginAnswer();
+    }).catch(error => { if (expectedEpoch === epoch && error?.message !== 'voice_playback_interrupted') update({ message: '原文暂时无法播放，请重试。' }); });
+    return `正在以${speed}倍速播放题库原文，播放结束自动开始作答录音。`;
+  }
+  if (input.action === 'record') { await finishVoiceAnswer(); assertCurrent(); beginAnswer(); return '已开始录音，请学生作答。'; }
+  if (input.action === 'finish_answer') { if (answerBytes < 12_800 && !saving) return '没有足够长的学生录音，尚未保存回答。'; await finishVoiceAnswer(); return '已保存学生回答。'; }
+  if (['next', 'previous', 'jump', 'review'].includes(input.action)) await finishVoiceAnswer();
+  assertCurrent();
+  return bridge.execute(input);
+}
+
+export async function startVoiceSession(mode: State['mode']) {
+  const prepared = preparedAudio; preparedAudio = undefined;
+  const stopping = stopVoiceSession(); const intent = startIntent;
+  if (!await stopping || intent !== startIntent) { await prepared?.stop(); return; } if (answerBytes >= 12_800) { fail(new Error('voice_answer_save_failed')); return; } const generation = ++epoch; const owner = getNativeCommerceEnvironmentState();
+  update({ status: 'connecting', mode, message: '正在连接', transcript: '' });
+  seenCalls.clear(); boundStudySession = getVoiceStudyBridge()?.sessionId; turnContext = getVoiceStudyBridge()?.key; latestContext = turnContext; packet = new Uint8Array(0); audio = prepared ?? newVoiceAudio();
+  const sessionAudio = audio;
+  try {
+    const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voiceConsent: true, mode, context: getVoiceStudyBridge()?.context ?? '' }) });
+    if (generation !== epoch) return;
+    const unregister = (await audioManager()).register('voice', { deactivate: async () => { await sessionAudio.stop(); lease = undefined; update({ muted: true, recording: false, message: '语音已暂停，点击麦克风恢复' }); send({ type: 'input_audio_mute.commit' }); } });
+    cleanup = unregister;
+    const acquired = await audioManager().acquire('voice', 'voice-study');
+    if (generation !== epoch) { unregister(); await audioManager().release(acquired); return; }
+    lease = acquired;
+    const app = AppState.addEventListener('change', value => { if (value !== 'active') void stopVoiceSession(); });
+    const unsubscribe = subscribeNativeCommerceEnvironment(() => { const next = getNativeCommerceEnvironmentState(); if (next.accountId !== owner.accountId || next.environment !== owner.environment || next.status !== 'active') void stopVoiceSession(); });
+    cleanup = () => { unregister(); app.remove(); unsubscribe(); };
+    const url = `${getApiBaseUrl()?.replace(/^http/, 'ws')}${ticket.socketPath}`;
+    const connection = new WebSocket(url, [`icao-ticket.${ticket.ticket}`]); socket = connection;
+    connection.onmessage = event => {
+      if (generation !== epoch) return;
+      let payload: Record<string, unknown>; try { payload = JSON.parse(String(event.data)); } catch { return; }
+      if (payload.type === 'session.created') {
+        void sessionAudio.start(base64 => {
+          if (generation !== epoch || state.muted || connection.readyState !== WebSocket.OPEN) return;
+          const bytes = decodePcm(base64);
+          if (state.recording && answerBytes < 16000 * 2 * 120) { answerChunks.push(bytes); answerBytes += bytes.length; } else if (state.recording) { update({ recording: false, message: '单次回答已达两分钟，请结束回答并保存。' }); send({ type: 'input_audio_buffer.commit' }); }
+          const combined = new Uint8Array(packet.length + bytes.length); combined.set(packet); combined.set(bytes, packet.length);
+          let offset = 0; while (combined.length - offset >= 640) { if (connection.bufferedAmount > 128_000) { void stopAfterError(new Error('voice_backpressure')); return; } send({ type: 'input_audio_buffer.append', audio: encodePcm(combined.slice(offset, offset + 640)) }); offset += 640; }
+          packet = combined.slice(offset);
+        }).then(() => { if (generation !== epoch) return; update({ status: 'connected', muted: false, message: '正在聆听' }); send({ type: 'study.context', context: getVoiceStudyBridge()?.context.slice(0, 24_000) ?? '' }); if (mode === 'opi' && getVoiceStudyBridge()) beginAnswer(); }).catch(error => { if (generation === epoch) void stopAfterError(error); });
+      }
+      if (payload.type === 'response.output_audio.delta') { const value = payload.delta ?? payload.audio; if (typeof value === 'string') void sessionAudio.play(value).catch(error => { if (generation === epoch) void stopAfterError(error); }); }
+      if (payload.type === 'conversation.item.input_audio_transcription.started') { turnContext = getVoiceStudyBridge()?.key; void sessionAudio.clearOutput(); if (mode === 'opi' && !state.recording && !saving && answerBytes < 12_800 && getVoiceStudyBridge()) beginAnswer(); }
+      if (payload.type === 'conversation.item.input_audio_transcription.completed') {
+        const text = String(payload.transcript ?? payload.text ?? ''); update({ transcript: text }); if (state.recording) answerTranscript = text;
+      }
+      if (payload.type === 'response.function_call_arguments.done' && Array.isArray(payload.items)) for (const call of payload.items) {
+        if (call?.name !== 'study_action' || typeof call.call_id !== 'string' || seenCalls.has(call.call_id)) continue;
+        seenCalls.add(call.call_id);
+        const contextAtTurn = turnContext;
+        void (async () => {
+          let result: string;
+          try { const input = JSON.parse(call.arguments); result = await actionQueue.run(() => generation === epoch && contextAtTurn === getVoiceStudyBridge()?.key, () => executeVoiceAction(input, contextAtTurn, generation)); }
+          catch { result = '操作未完成，页面保留原状态，请学生重试。'; }
+          if (generation === epoch) send({ type: 'conversation.item.create', items: [{ role: 'tool', call_id: call.call_id, content: [{ type: 'input_text', text: JSON.stringify({ result, current: getVoiceStudyBridge()?.context }) }] }] });
+        })();
+      }
+      if (payload.type === 'response.done' && state.recording && answerTranscript) void finishVoiceAnswer().catch(fail);
+      if (payload.type === 'error') void stopAfterError(new Error('voice_provider_error'));
+    };
+    connection.onclose = () => { if (generation === epoch) void stopAfterError(new Error('voice_connection_closed')); };
+    connection.onerror = () => { if (generation === epoch) void stopAfterError(new Error('voice_connection_failed')); };
+  } catch (error) { if (generation === epoch) await stopAfterError(error); }
+}

@@ -24,6 +24,7 @@ import { isContentAvailableOnPlatform, resolveMockExamDiscoverCopy } from './nat
 
 type Entry = { slug: string; title: string; en: string; description: string; icon: LucideIcon; mock?: boolean };
 const standardFeatures: Entry[] = [
+  { slug: 'voice-study', title: 'AI 对练', en: 'Voice', description: '航空英语语音对练', icon: Bot },
   { slug: 'vocab', title: '单词学习', en: 'Vocabulary', description: '航空高频词汇记忆与测试', icon: BookMarked },
   { slug: 'radio', title: '随身听', en: 'Listening', description: '碎片时间沉浸式磨耳朵', icon: Radio },
 ];

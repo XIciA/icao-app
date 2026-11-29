@@ -1,6 +1,5 @@
 import { notifyLearningProgress } from './learning-progress-events';
 import { createSyncScheduler } from './sync-scheduler';
-import { mergeOfflineAnnotations } from '@icao/contracts/annotation-management';
 import type {
   CardStateMutation,
   DocumentMutation,
@@ -18,7 +17,7 @@ import { apiRequest } from '@/platform/api-client';
 import { getEmbeddedQuestionBanks, loadQuestionBank } from '@/features/question-bank/data/repository.native';
 import { createCardDirectory } from '@/features/question-bank/data/card-directory';
 import { findQuestionBankCardReference } from '@/features/question-bank/annotations/card-index.native';
-import { createEmptyAnnotationStore, replaceAnnotationStoreFromSync } from '@/features/question-bank/annotations/annotation-store.native';
+import { createEmptyAnnotationStore, hasUnsavedAnnotationChanges, normalizeAnnotationStore, replaceAnnotationStoreFromSync } from '@/features/question-bank/annotations/annotation-store.native';
 import type { QuestionBankAnnotationStore } from '@/features/question-bank/annotations/types';
 import {
   clearAiResultRecords,
@@ -73,8 +72,27 @@ export type LearningSyncStatus = {
 
 let writeQueue = Promise.resolve();
 let accountSwitchQueue = Promise.resolve();
+// Network barriers must never occupy the local queue: a 401 can need a local
+// checkpoint before that same HTTP request is allowed to finish.
+let syncBarrierQueue = Promise.resolve();
+function afterSyncInWorkspace<T>(action: () => Promise<T>): Promise<T> {
+  const operation = syncBarrierQueue.catch(() => undefined).then(async () => {
+    if (running) await running.catch(() => undefined);
+    const local = accountSwitchQueue.catch(() => undefined).then(action);
+    accountSwitchQueue = local.then(() => undefined, () => undefined);
+    return local;
+  });
+  syncBarrierQueue = operation.then(() => undefined, () => undefined);
+  return operation;
+}
 // Serializes only vocabulary read/commit and cloud application; never network I/O.
 let vocabularyQueue = Promise.resolve();
+let annotationQueue = Promise.resolve();
+function inAnnotationTransaction<T>(action: () => Promise<T>): Promise<T> {
+  const operation = annotationQueue.catch(() => undefined).then(action);
+  annotationQueue = operation.then(() => undefined, () => undefined);
+  return operation;
+}
 function inVocabularyTransaction<T>(action: () => Promise<T>): Promise<T> {
   const operation = vocabularyQueue.catch(() => undefined).then(action);
   vocabularyQueue = operation.then(() => undefined, () => undefined);
@@ -87,6 +105,9 @@ let syncOnline = true;
 const scheduler = createSyncScheduler(() => runLearningSync(), () => Boolean(activeUserId) && syncForeground && syncOnline);
 let activeUserId: string | undefined;
 let identityEpoch = 0;
+// An authenticated identity can change before its HTTP barrier completes. Until
+// the physical workspace is restored, new-owner reads/writes must fail closed.
+let restoredWorkspaceEpoch = 0;
 let learningResetEpoch = 0;
 let aiResetEpoch = 0;
 
@@ -96,7 +117,7 @@ export function captureLearningWriteContext(accountId?: string): LearningWriteCo
   return { ownerToken: `${identityEpoch}:${learningResetEpoch}`, aiToken: aiResetEpoch };
 }
 export function assertLearningWriteContext(context: LearningWriteContext, aiResult = false) {
-  if (context.ownerToken !== captureLearningWriteContext().ownerToken || (aiResult && context.aiToken !== aiResetEpoch)) {
+  if (restoredWorkspaceEpoch !== identityEpoch || context.ownerToken !== captureLearningWriteContext().ownerToken || (aiResult && context.aiToken !== aiResetEpoch)) {
     throw new Error('learning_owner_or_generation_changed');
   }
 }
@@ -237,7 +258,10 @@ export async function inspectLearningSyncBinding(userId: string) {
 
 export async function bindLearningSync(userId: string, mode: 'upload-local' | 'cloud-only') {
   if (activeUserId !== undefined && activeUserId !== userId) throw new Error('sync_user_mismatch');
-  await inCurrentLearningWorkspace(captureLearningWriteContext(), async () => {
+  const context = captureLearningWriteContext();
+  // Resolve remote directories before reserving the local workspace lock.
+  const banks = mode === 'upload-local' ? await Promise.all(getEmbeddedQuestionBanks().map(async bank => (await loadQuestionBank(bank.id))?.dataset ?? bank)) : [];
+  await inCurrentLearningWorkspace(context, async () => {
   const snapshot = await localDataSnapshot();
   const snapshotKey = `${SNAPSHOT_PREFIX}${userId}.${Date.now()}`;
   await Storage.setItem(snapshotKey, JSON.stringify(snapshot));
@@ -245,7 +269,6 @@ export async function bindLearningSync(userId: string, mode: 'upload-local' | 'c
   const mutations: SyncMutation[] = [];
   const versions: Record<string, number> = {};
   if (mode === 'upload-local') {
-    const banks = await Promise.all(getEmbeddedQuestionBanks().map(async bank => (await loadQuestionBank(bank.id))?.dataset ?? bank));
     const directory = createCardDirectory(banks);
     const currentTopics = new Set(Object.keys(snapshot)
       .filter((key) => key.startsWith(TOPIC_PREFIX))
@@ -352,7 +375,6 @@ async function activePersonalKeys({ includeAiConsent = true }: { includeAiConsen
 
 async function clearActiveLearningData({ keepSnapshots, preserveRecordingFiles = false }: { keepSnapshots: boolean; preserveRecordingFiles?: boolean }) {
   learningResetEpoch += 1;
-  if (running) await running.catch(() => undefined);
   const keys = await activePersonalKeys();
   const keysToRemove = (keepSnapshots ? keys.filter((key) => !key.startsWith(SNAPSHOT_PREFIX)) : keys)
     .filter((key) => key !== LEARNING_RECORDS_KEY);
@@ -384,8 +406,7 @@ export async function switchLearningSyncAccount(userId: string): Promise<void> {
 async function switchLearningWorkspace(userId?: string): Promise<void> {
   setLearningSyncActiveUser(userId);
   const epoch = identityEpoch;
-  const operation = accountSwitchQueue.catch(() => undefined).then(async () => {
-    if (running) await running.catch(() => undefined);
+  const operation = afterSyncInWorkspace(async () => {
     await writeQueue.catch(() => undefined);
     assertSyncIdentity(userId, epoch);
     const previous = await readMeta();
@@ -399,7 +420,12 @@ async function switchLearningWorkspace(userId?: string): Promise<void> {
       await Storage.removeItem(`${SNAPSHOT_PREFIX}guest`);
       // Keep the recovery claim until the first successful cloud reconciliation.
     };
-    if (previous.boundUserId === userId) { await finishClaim(); if (userId) scheduleLearningSync(); return; }
+    if (previous.boundUserId === userId) {
+      restoredWorkspaceEpoch = epoch;
+      await finishClaim();
+      if (userId) scheduleLearningSync();
+      return;
+    }
     // Once started, complete this workspace swap before another swap may begin.
     // Aborting halfway would archive a partly cleared workspace on the next login.
     learningResetEpoch += 1;
@@ -428,12 +454,12 @@ async function switchLearningWorkspace(userId?: string): Promise<void> {
       await replaceQueuedSyncState({ ...defaultMeta(), boundUserId: userId }, []);
     }
     assertSyncIdentity(userId, epoch);
+    restoredWorkspaceEpoch = epoch;
     // Guest data is claimed once by the account that completes login. Archive
     // remains available for recovery until the merge and outbox writes finish.
     await finishClaim();
     if (userId) scheduleLearningSync();
   });
-  accountSwitchQueue = operation.catch(() => undefined);
   return operation;
 }
 
@@ -508,24 +534,24 @@ async function mergeGuestLearningSnapshot(snapshot: Record<string, string>) {
 }
 
 export async function archiveAndBindEmptyLearningSync(userId: string) {
-  const snapshot = await localDataSnapshot();
-  await Storage.setItem(`${SNAPSHOT_PREFIX}archive.${Date.now()}`, JSON.stringify(snapshot));
-  await clearActiveLearningData({ keepSnapshots: true, preserveRecordingFiles: true });
+  await inCurrentLearningWorkspace(captureLearningWriteContext(), async () => {
+    const snapshot = await localDataSnapshot();
+    await Storage.setItem(`${SNAPSHOT_PREFIX}archive.${Date.now()}`, JSON.stringify(snapshot));
+    await clearActiveLearningData({ keepSnapshots: true, preserveRecordingFiles: true });
+  });
   return bindLearningSync(userId, 'cloud-only');
 }
 
 export async function clearPersonalLearningData(ownerUserId?: string) {
   const requestedOwner = ownerUserId ?? activeUserId ?? (await readMeta()).boundUserId;
   if (!requestedOwner) return;
-  const operation = accountSwitchQueue.catch(() => undefined).then(async () => {
-    if (running) await running.catch(() => undefined);
+  const operation = afterSyncInWorkspace(async () => {
     const meta = await readMeta();
     if (meta.boundUserId === requestedOwner) await clearActiveLearningData({ keepSnapshots: true });
     const snapshots = (await Storage.getAllKeys()).filter((key) =>
       key === `${SNAPSHOT_PREFIX}guest-claim.${requestedOwner}` || key === `${SNAPSHOT_PREFIX}account.${requestedOwner}` || key.startsWith(`${SNAPSHOT_PREFIX}${requestedOwner}.`));
     if (snapshots.length) await Storage.multiRemove(snapshots);
   });
-  accountSwitchQueue = operation.catch(() => undefined);
   await operation;
 }
 
@@ -534,7 +560,7 @@ function isAccountProfileMutation(mutation: SyncMutation) {
 }
 
 async function resetLearningGeneration(meta: SyncMeta, dataGeneration: number, aiResultGeneration: number, preserveGuestClaim = false) {
-  return inVocabularyTransaction(() => resetLearningGenerationLocally(meta, dataGeneration, aiResultGeneration, preserveGuestClaim));
+  return inVocabularyTransaction(() => inAnnotationTransaction(() => resetLearningGenerationLocally(meta, dataGeneration, aiResultGeneration, preserveGuestClaim)));
 }
 
 async function resetLearningGenerationLocally(meta: SyncMeta, dataGeneration: number, aiResultGeneration: number, preserveGuestClaim: boolean) {
@@ -561,13 +587,34 @@ function isAiResultMutation(mutation: SyncMutation) {
 
 export async function inCurrentLearningWorkspace<T>(context: LearningWriteContext, action: () => Promise<T>): Promise<T> {
   assertLearningWriteContext(context);
-  const operation = accountSwitchQueue.catch(() => undefined).then(async () => {
-    if (running) await running.catch(() => undefined);
+  return afterSyncInWorkspace(async () => {
     await writeQueue.catch(() => undefined);
     assertLearningWriteContext(context);
     // Finish the accepted operation before another account workspace is restored.
     return action();
   });
+}
+
+/** Pure local work (including 401 recovery) cannot wait for the request that
+ * triggered it. Recording storage supplies its own local transaction queue. */
+export function inLocalLearningWorkspace<T>(context: LearningWriteContext, action: () => Promise<T>): Promise<T> {
+  assertLearningWriteContext(context);
+  const operation = accountSwitchQueue.catch(() => undefined).then(async () => {
+    await writeQueue.catch(() => undefined);
+    assertLearningWriteContext(context);
+    return action();
+  });
+  accountSwitchQueue = operation.then(() => undefined, () => undefined);
+  return operation;
+}
+
+/** Local reads/edits share the cloud commit lock, never the HTTP request lifetime. */
+export function inAnnotationWorkspace<T>(context: LearningWriteContext, action: () => Promise<T>): Promise<T> {
+  assertLearningWriteContext(context);
+  const operation = accountSwitchQueue.catch(() => undefined).then(() => inAnnotationTransaction(async () => {
+    assertLearningWriteContext(context);
+    return action();
+  }));
   accountSwitchQueue = operation.then(() => undefined, () => undefined);
   return operation;
 }
@@ -621,6 +668,13 @@ export async function enqueueCardState(topicId: string, cardId: string, state: C
       kind: 'card_state',
       payload: { bankId: reference.bankId, topicId, cardId, state, version, updatedAt: state.updatedAt },
     };
+    // Only the newest snapshot of this card is needed. An in-flight request has
+    // its own immutable batch; its acknowledgement cannot remove this new ID.
+    for (let index = outbox.length - 1; index >= 0; index -= 1) {
+      const item = outbox[index];
+      if (item?.kind === 'card_state' && item.payload.bankId === reference.bankId
+        && item.payload.topicId === topicId && item.payload.cardId === cardId) outbox.splice(index, 1);
+    }
     outbox.push(mutation);
     return localWrites;
   });
@@ -704,6 +758,10 @@ function appendAnnotationStore(meta: SyncMeta, outbox: SyncMutation[], store: Qu
   const versionKey = 'document:annotations';
   const version = (meta.versions[versionKey] ?? 0) + 1;
   meta.versions[versionKey] = version;
+  for (let index = outbox.length - 1; index >= 0; index -= 1) {
+    const item = outbox[index];
+    if (item?.kind === 'document' && item.payload.documentKey === 'annotations') outbox.splice(index, 1);
+  }
   outbox.push({
     mutationId: mutationId(`${versionKey}:v${version}`),
     kind: 'document',
@@ -722,7 +780,7 @@ export async function enqueueAnnotationStore(store: QuestionBankAnnotationStore,
 
 /** Local annotation state and its outbox entry commit before a later account swap/reset. */
 export async function mutateAnnotationsInCurrentWorkspace(context: LearningWriteContext, update: () => Promise<QuestionBankAnnotationStore>) {
-  const result = await inCurrentLearningWorkspace(context, async () => {
+  const result = await inAnnotationWorkspace(context, async () => {
     const store = await update();
     // Once accepted, this operation still owns the previous workspace even if
     // activeUserId has changed. The next swap must archive its complete outbox.
@@ -821,6 +879,8 @@ function preservePendingChanges(meta: SyncMeta, outbox: SyncMutation[], key: str
 }
 
 async function applyChange(change: SyncChange, meta: SyncMeta, acknowledged: ReadonlySet<string> = new Set()) {
+  const expectedUserId = activeUserId;
+  const expectedEpoch = identityEpoch;
   if (change.kind === 'card_state') {
     const payload = change.payload as unknown as CardStateMutation['payload'];
     const versionKey = cardVersionKey(payload.bankId, payload.topicId, payload.cardId);
@@ -862,12 +922,22 @@ async function applyChange(change: SyncChange, meta: SyncMeta, acknowledged: Rea
       await replaceProfileFromSync(payload.document);
       meta.versions[versionKey] = Math.max(meta.versions[versionKey] ?? 0, payload.version);
     } else if (payload.documentKey === 'annotations') {
-      const pending = await readOutbox();
-      const hasNewerLocal = pending.some(mutation => mutation.kind === 'document' && mutation.payload.documentKey === 'annotations'
-        && mutation.payload.document.offlineMerge === true);
-      const local = hasNewerLocal ? parseJson<Record<string, unknown>>(await Storage.getItem(ANNOTATIONS_KEY), {}) : undefined;
-      await replaceAnnotationStoreFromSync(local?.offlineMerge === true ? mergeOfflineAnnotations(payload.document, local) : payload.document);
-      meta.versions[versionKey] = Math.max(meta.versions[versionKey] ?? 0, payload.version);
+      await inAnnotationTransaction(async () => {
+        assertSyncIdentity(expectedUserId, expectedEpoch);
+        let applied: QuestionBankAnnotationStore | undefined;
+        await queuedUpdate((latestMeta, outbox) => {
+          assertSyncIdentity(expectedUserId, expectedEpoch);
+          const pending = preservePendingChanges(latestMeta, outbox, versionKey, payload.version, acknowledged);
+          meta.versions[versionKey] = latestMeta.versions[versionKey];
+          // Preserve both edits made during this request and a failed disk write
+          // retained for Retry. The next successful push merges server entries.
+          if (pending || hasUnsavedAnnotationChanges() || payload.version < latestMeta.versions[versionKey]) return;
+          applied = normalizeAnnotationStore(payload.document);
+          return [[ANNOTATIONS_KEY, JSON.stringify(applied)]];
+        });
+        assertSyncIdentity(expectedUserId, expectedEpoch);
+        if (applied) await replaceAnnotationStoreFromSync(applied, async () => undefined);
+      });
     } else if (payload.documentKey === VOCABULARY_DOCUMENT_KEY) {
       await inVocabularyTransaction(async () => {
         let applied: VocabularyState | undefined;
@@ -936,7 +1006,13 @@ export async function runLearningSync(userId?: string): Promise<LearningSyncStat
   const expectedUserId = userId ?? activeUserId;
   // New sync work cannot enter a partly reset/restored workspace. Existing work
   // finishes before that same queue starts a swap or privacy reset.
-  await accountSwitchQueue;
+  while (true) {
+    const barrier = syncBarrierQueue;
+    await barrier;
+    const local = accountSwitchQueue;
+    await local;
+    if (barrier === syncBarrierQueue && local === accountSwitchQueue) break;
+  }
   if (!expectedUserId || (activeUserId !== undefined && activeUserId !== expectedUserId)) return getLearningSyncStatus();
   if (running) {
     if (runningUserId === expectedUserId) return running;
@@ -950,13 +1026,19 @@ export async function runLearningSync(userId?: string): Promise<LearningSyncStat
     const meta = await readMeta();
     if (meta.boundUserId !== expectedUserId) return getLearningSyncStatus();
     try {
-      while (true) {
+      let requests = 0;
+      let continueLater = false;
+      // An offline backlog or continuous edits must not monopolize the active
+      // session. Each response commits its cursor/ack before yielding the round.
+      syncRound: while (true) {
         while (true) {
           await writeQueue.catch(() => undefined);
           assertSyncIdentity(expectedUserId, epoch);
           mergeSyncProgress(meta, await readMeta());
           const outbox = await readOutbox();
           if (!outbox.length) break;
+          if (requests >= 8) { continueLater = true; break syncRound; }
+          requests += 1;
           const batch = nextSyncBatch(outbox);
           const response = await apiRequest<SyncPushResponse>('/v1/sync/push', {
             method: 'POST',
@@ -1009,6 +1091,8 @@ export async function runLearningSync(userId?: string): Promise<LearningSyncStat
           await writeQueue.catch(() => undefined);
           assertSyncIdentity(expectedUserId, epoch);
           mergeSyncProgress(meta, await readMeta());
+          if (requests >= 8) { continueLater = true; break syncRound; }
+          requests += 1;
           const response = await apiRequest<SyncPullResponse>(`/v1/sync/pull?cursor=${meta.cursor}&ownerUserId=${encodeURIComponent(expectedUserId)}`, { headers: { 'x-icao-vocabulary-catalog': 'vocabulary-live-v1' } });
           assertSyncIdentity(expectedUserId, epoch);
           await writeQueue.catch(() => undefined);
@@ -1053,7 +1137,8 @@ export async function runLearningSync(userId?: string): Promise<LearningSyncStat
         latestMeta.lastSyncedAt = new Date().toISOString();
         delete latestMeta.lastError;
       });
-      await Storage.removeItem(`${SNAPSHOT_PREFIX}guest-claim.${expectedUserId}`);
+      if (continueLater) scheduler.schedule();
+      else await Storage.removeItem(`${SNAPSHOT_PREFIX}guest-claim.${expectedUserId}`);
       return getLearningSyncStatus();
     } catch (error) {
       if (error instanceof SyncIdentityChangedError) return getLearningSyncStatus();
@@ -1100,6 +1185,8 @@ export async function getLearningSyncStatus(): Promise<LearningSyncStatus> {
 }
 
 export function resetLearningSyncForTests() {
+  syncBarrierQueue = Promise.resolve();
+  annotationQueue = Promise.resolve();
   vocabularyQueue = Promise.resolve();
   writeQueue = Promise.resolve();
   accountSwitchQueue = Promise.resolve();
@@ -1110,5 +1197,6 @@ export function resetLearningSyncForTests() {
   activeUserId = undefined;
   setProfileAccount(undefined);
   identityEpoch += 1;
+  restoredWorkspaceEpoch = identityEpoch;
   scheduler.cancel();
 }

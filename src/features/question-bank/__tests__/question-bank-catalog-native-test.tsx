@@ -154,3 +154,18 @@ it('reloads a focused catalog after a durable remote progress change', async () 
   await waitFor(() => expect(load.mock.calls.length).toBeGreaterThan(count));
   await screen.unmount();
 });
+
+it('repeatedly switches scene and level presentation without reloading learning progress', async () => {
+  const screen = await render(<QuestionBankCatalog dataset={{ ...dataset, id: 'sentences900' }} />);
+  await waitFor(() => expect(loadCatalogProgress).toHaveBeenCalled());
+  const reads = jest.mocked(loadCatalogProgress).mock.calls.length;
+  for (let index = 0; index < 6; index += 1) {
+    await fireEvent.press(screen.getByLabelText('900句浏览方式'));
+    await fireEvent.press(screen.getByText('按场景'));
+    await waitFor(() => expect(screen.getByText('基本通话术语')).toBeTruthy());
+    await fireEvent.press(screen.getByLabelText('900句浏览方式'));
+    await fireEvent.press(screen.getByText('按等级'));
+    await waitFor(() => expect(screen.queryByText('基本通话术语')).toBeNull());
+  }
+  expect(jest.mocked(loadCatalogProgress).mock.calls.length).toBe(reads);
+});

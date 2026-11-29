@@ -50,3 +50,64 @@ test('every retired catalog record and favorite migrates without orphan IDs, pre
  for(const word of old.filter(word=>ids.has(word.id))){assert.equal(next.words[word.id].status,'known');assert.equal(next.words[word.id].favorite,true);}
  assert.equal(migrateVocabularyDocument(next,release.policy),next);
 });
+
+test('every live word carries auditable enrichment without altering reviewed pronunciation content',()=>{
+ const coverage=json('content/vocabulary/live/enrichment/coverage.json');
+ assert.equal(coverage.summary.words,words.length);
+ for(const word of words){
+  const original=source.entries.find(row=>row.id===word.id),content=word.learningContent;
+  assert.ok(content,word.id);assert.equal(word.example,original.example);assert.equal(word.exampleTranslation,original.exampleTranslation);
+  assert.ok(content.examples.length >= 1 && content.examples.length <= 2);
+  const example=content.examples[0];
+  assert.ok(matchOccurrences(example.text,compileRule(original.frequencyRules)).hits.length,`enriched example does not illustrate ${word.word}`);
+  if(example.source.kind==='question-bank'){
+   const topic=json(`content/question-banks/banks/${example.source.bankId}/topics/${example.source.topicId}.json`);
+   const card=topic.cards.find(row=>row.id===example.source.cardId);assert.ok(card,word.id);
+   assert.equal(example.text,card[example.source.field].trim().replace(/\s+/gu,' '));
+   assert.equal(example.translation,card[example.source.field+'Zh'].trim().replace(/\s+/gu,' '));
+
+   assert.ok(['audioText','referenceText'].includes(example.source.field));
+  }else{
+   assert.equal(example.text,original.example);assert.equal(example.translation,original.exampleTranslation);
+  }
+  for(const key of ['collocations','derivatives','roots'])assert.equal(content.coverage[key],content[key].length?'available':'unverified');
+ }
+});
+
+test('source priority outranks length, excludes distractors and requires paired aviation context',async()=>{
+ const {enrichVocabulary}=await import('./vocabulary-enrichment.mjs');
+ const entry={id:'test-airport',word:'airport',meaning:'机场',example:'The aircraft is at the airport.',exampleTranslation:'飞机在机场。',frequencyRules:{forms:['airport']}};
+ const doc=(bankId,field,text,translation='机场运行。')=>({bankId,topicId:'topic',cardId:`${bankId}-${field}`,field,text,translation});
+ const corpus=[doc('sentences900','audioText','Airport.'),doc('radiotelephony','referenceText','Airport.'),doc('listening','choices[0]','Airport.'),doc('radiotelephony','audioText','Request return to the departure airport.')];
+ const run=docs=>enrichVocabulary([entry],docs,{relations:[]},{entries:[]}).result.get(entry.id).examples[0];
+ assert.equal(run(corpus).source.bankId,'radiotelephony');assert.equal(run(corpus).source.field,'audioText');
+ assert.equal(run(corpus.filter(row=>row.field!=='audioText'||row.bankId!=='radiotelephony')).source.bankId,'sentences900');
+ assert.equal(run([doc('listening','choices[0]','Airport.')]).source.kind,'reviewed-vocabulary');
+ assert.equal(run([doc('opi','audioText','What season do you prefer?')]).source.kind,'reviewed-vocabulary');
+ assert.equal(run([{...doc('radiotelephony','audioText','Airport.'),translation:''}]).source.kind,'reviewed-vocabulary');
+});
+
+test('untrusted enrichment is rejected as part of the atomic live release',()=>{
+ const copy=structuredClone(release);copy.dataset.books[0].words[0].learningContent.examples[0].text='<script>bad</script>';
+ assert.throws(()=>validateVocabularyLiveContent(copy),/invalid_vocabulary_examples/u);
+ const incomplete=structuredClone(release);incomplete.dataset.books[0].words[0].learningContent.roots=[];incomplete.dataset.books[0].words[0].learningContent.coverage.roots='available';
+ assert.throws(()=>validateVocabularyLiveContent(incomplete),/vocabulary_coverage_mismatch/u);
+});
+
+test('candidate indexing preserves exact matches, case, compound boundaries and local sense exclusions',async()=>{
+ const {indexVocabularyDocuments,vocabularyDocumentCandidates}=await import('./vocabulary-enrichment.mjs');
+ const docs=['CABIN pressure is low.','Check non-precision approach.','Precision approach available.','Re-enter the area.','Hold position.','a held aircraft','hydroplaning occurs','Read the pressure gauge.'].map((text,index)=>({text,id:index}));
+ const index=indexVocabularyDocuments(docs);
+ for(const frequencyRules of [{forms:['pressure'],excludeAfter:['gauge']},{forms:['precision']},{forms:['CABIN'],caseSensitive:true},{forms:['cabin'],caseSensitive:true},{forms:['re enter']},{forms:['hold','held']},{forms:['hydroplaning']}]){
+  const rule=compileRule(frequencyRules);
+  const exact=rows=>rows.filter(row=>matchOccurrences(row.text,rule,true).hits.length).map(row=>row.id);
+  assert.deepEqual(exact(vocabularyDocumentCandidates(index,frequencyRules)),exact(docs));
+ }
+});
+
+test('does not attach dictionary homonyms to a different aviation meaning',()=>{
+ for(const [from,to] of [['tow','tower'],['damp','damper'],['patient','patience'],['seize','seizure'],['frequency','frequent'],['explode','explosion']]){
+  const word=find(from);assert.ok(word);
+  assert.equal(word.learningContent.derivatives.some(item=>item.word===to),false,`${from} should not teach the unrelated ${to} meaning`);
+ }
+});

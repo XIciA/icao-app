@@ -2,7 +2,8 @@ import { directoryTopicWasReorganized } from '@/features/question-bank/data/dire
 import type { ReactNode } from 'react';
 import { contentFailure } from '@/features/question-bank/lib/content-failure';
 import { useCallback, useEffect, useRef } from 'react';
-import { peekStudyLogin } from '@/features/question-bank/recording/login-continuation.native';
+import { peekStudyLogin, peekStudyLoginPackage } from '@/features/question-bank/recording/login-continuation.native';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { GuestLearningBoundary } from '@/features/auth/GuestLearningBoundary.native';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { STUDY_GUIDE_CARD } from '@/features/usage-guide/tutorial-model';
@@ -24,6 +25,7 @@ import type { QuestionBankId } from '@/features/question-bank/types';
 export default function NativeQuestionBankStudyRoute() { return <GuestLearningBoundary><NativeQuestionBankStudyRouteBody /></GuestLearningBoundary>; }
 
 function NativeQuestionBankStudyRouteBody() {
+  const auth = useAuth();
   const router = useRouter();
   const login = useLoginEntry();
   const openMembership = () => {
@@ -40,7 +42,8 @@ function NativeQuestionBankStudyRouteBody() {
     guide?: string;
     returnTo?: 'annotations' | 'radio';
   }>();
-  const resuming = useRef(Boolean(peekStudyLogin(loginResume, `${bankId}/${topicId}`))).current;
+  const packageContinuation = useRef(peekStudyLoginPackage(loginResume, auth.account?.accountId)).current;
+  const resuming = useRef(Boolean(packageContinuation || peekStudyLogin(loginResume, `${bankId}/${topicId}`, auth.account?.accountId))).current;
   const manualTeaching = guide === 'study' && bankId === 'sentences900' && cardId === STUDY_GUIDE_CARD;
   const bankState = useQuestionBank(bankId, true);
   const rawCatalog = bankState.status === 'ready' ? (bankState.catalog ?? bankState.data) : undefined;
@@ -88,6 +91,9 @@ function NativeQuestionBankStudyRouteBody() {
     </Screen>
   );
 
+  if (packageContinuation?.studyPackage) return <QuestionBankStudyScreen studyPackage={packageContinuation.studyPackage}
+    loginResume={loginResume} returnTo={returnTo} sourceRoute={packageContinuation.returnPath}
+    onReturn={() => router.replace((packageContinuation.returnPath ?? '/(tabs)') as import('expo-router').Href)} />;
   if (reorganizedTopicOnly || bankState.status === 'loading' || topicState.status === 'loading') return stateScreen(<GlobalLoadingScreen />);
   const category = bankState.status === 'ready'
     ? ((manualTeaching || resuming) ? rawCatalog : bankState.data)?.categories.find((item) => item.id === effectiveCategoryId)
@@ -136,8 +142,8 @@ function NativeQuestionBankStudyRouteBody() {
   const failure = contentFailure(topicState.error ?? bankState.error ?? (targetCardMissing && topic?.offlineContent ? { code: topic.offlineContent === 'outdated' ? 'offline_content_outdated' : 'offline_content_incomplete' } : undefined));
   if (failure) {
     return stateScreen(<CenteredState onReturn={returnToSource} kind={failure.kind}
-      actionLabel={failure.action === 'none' ? undefined : failure.action === 'retry' ? '重试' : '前往下载管理'}
-      onAction={failure.action === 'none' ? undefined : failure.action === 'retry' ? () => { bankState.retry(); topicState.retry(); } : () => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: bankId } })} />);
+      actionLabel={failure.action === 'none' ? undefined : failure.action === 'login' ? '重新登录' : failure.action === 'membership' ? '查看会员' : failure.action === 'retry' ? '重试' : '前往下载管理'}
+      onAction={failure.action === 'none' ? undefined : failure.action === 'login' ? () => login(`/question-bank/${bankId}/study/${categoryId}/${topicId}${cardId ? `?cardId=${encodeURIComponent(cardId)}` : ''}`, '重新登录后继续学习') : failure.action === 'membership' ? openMembership : failure.action === 'retry' ? () => { bankState.retry(); topicState.retry(); } : () => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: bankId } })} />);
   }
   if (bankState.status === 'error' || topicState.status === 'error' || !category || !topic || targetCardMissing) {
     return stateScreen(

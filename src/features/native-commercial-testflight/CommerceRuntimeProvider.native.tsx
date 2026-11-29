@@ -612,6 +612,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
           setPhase('pending');
         } else {
           const internalCode = caught instanceof Error ? caught.message : '';
+          const regionUnavailable = internalCode === 'commerce_storefront_unavailable';
           const invalidCatalog = [
             'commerce_catalog_incomplete',
             'commerce_catalog_invalid',
@@ -619,9 +620,9 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
             'commerce_catalog_price_source_invalid',
           ].includes(internalCode);
           const nextError = runtimeError(
-            invalidCatalog ? 'catalog-invalid' : 'catalog-unavailable',
+            regionUnavailable ? 'storefront-unavailable' : invalidCatalog ? 'catalog-invalid' : 'catalog-unavailable',
             'catalog',
-            invalidCatalog
+            regionUnavailable ? '当前 App Store 区域无法提供完整会员商品，请切换到正确区域后重试。' : invalidCatalog
               ? 'App Store 商品信息尚未完全同步，请稍后再查看。'
               : '暂时无法连接 App Store 或读取会员信息，请稍后重试。',
             { retryable: !invalidCatalog, chargeStatus: 'not-applicable' },
@@ -681,12 +682,13 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         setMessage('购买已完成核对，会员权益已更新。');
         setError(undefined);
         setPhase('ready');
-      })().catch(() => {
+      })().catch((caught: unknown) => {
         if (generation !== generationRef.current || controllerRef.current !== controller) return;
+        const regionUnavailable = caught instanceof Error && caught.message === 'commerce_storefront_unavailable';
         const nextError = runtimeError(
-          'refresh-failed',
+          regionUnavailable ? 'storefront-unavailable' : 'refresh-failed',
           'reconciliation',
-          '自动核对暂时失败，可稍后手动刷新。',
+          regionUnavailable ? '当前 App Store 区域无法提供完整会员商品，请切换到正确区域后重试。' : '自动核对暂时失败，可稍后手动刷新。',
           { retryable: true, chargeStatus: 'not-applicable' },
         );
         setError(nextError);
@@ -798,7 +800,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
       setMessage(report.value.deferred > 0 ? '仍有购买等待网络核对，请稍后再试。' : '会员与点数状态已更新。');
       setError(undefined);
       setPhase('ready');
-    } catch {
+    } catch (caught: unknown) {
       if (generation !== generationRef.current || controllerRef.current !== controller) return;
       if (uncertainStorageBlockedRef.current || uncertainPurchaseRef.current) {
         const nextError = uncertainPurchaseError(
@@ -809,10 +811,11 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         setMessage(nextError.userMessage);
         setPhase('pending');
       } else {
+        const regionUnavailable = caught instanceof Error && caught.message === 'commerce_storefront_unavailable';
         const nextError = runtimeError(
-          'refresh-failed',
+          regionUnavailable ? 'storefront-unavailable' : 'refresh-failed',
           'refresh',
-          '状态更新失败，请检查网络后重试。',
+          regionUnavailable ? '当前 App Store 区域无法提供完整会员商品，请切换到正确区域后重试。' : '状态更新失败，请检查网络后重试。',
           { retryable: true, chargeStatus: 'not-applicable' },
         );
         setError(nextError);

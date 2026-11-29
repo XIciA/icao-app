@@ -277,6 +277,15 @@ export class AiService {
     });
   }
 
+  /** Long-lived voice sessions retain their original consent revision across renewals. */
+  async renewOperationGrant(userId: string, grant: AiOperationGrant): Promise<AiOperationGrant> {
+    return this.withAuthorizedOperation(userId, grant, async () => {
+      const renewed = await this.admitOperation(userId, grant.environment);
+      if (renewed.consentRevision !== grant.consentRevision) throw new HttpException('ai_consent_required', 428);
+      return renewed;
+    });
+  }
+
   private async withAuthorizedOperation<T>(userId: string, grant: AiOperationGrant, action: () => Promise<T>): Promise<T> {
     await this.database.db.transaction(async (transaction) => {
       await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${consentLockId(userId)}, 0))`);

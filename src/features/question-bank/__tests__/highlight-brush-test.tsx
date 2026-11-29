@@ -1,5 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { State } from 'react-native-gesture-handler';
+import { StyleSheet } from 'react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { InteractiveStudyText } from '../components/InteractiveStudyText';
 import { DEFAULT_ANNOTATION_HIGHLIGHTS } from '../annotations/types';
@@ -57,4 +58,21 @@ it('retains single-word toggles and disables both lookup and system text highlig
   expect(onLookup).not.toHaveBeenCalled();
   await fireEvent.press(word);
   expect(onHighlight).toHaveBeenCalledWith(expect.objectContaining({ wordIndex: 0 }));
+});
+
+it('keeps the completed stroke visible until saved props take over, without masking later removal', async () => {
+  const { screen, props } = await fixture();
+  await act(() => fireGestureHandler(getByGestureTestId('highlight-brush'), [
+    { state: State.BEGAN, x: 10, y: 10, translationX: 0, translationY: 0 },
+    { state: State.ACTIVE, x: 20, y: 10, translationX: 10, translationY: 0 },
+    { state: State.ACTIVE, x: 60, y: 35, translationX: 50, translationY: 25 },
+    { state: State.END, x: 60, y: 35, translationX: 50, translationY: 25 },
+  ]));
+  const pending = screen.getByLabelText('添加高亮：four.');
+  expect(StyleSheet.flatten(pending.props.style).backgroundColor).toBeTruthy();
+  const highlights = [0, 1, 2, 3].map(wordIndex => ({ ...props.highlights[0], wordIndex }));
+  await screen.rerender(<InteractiveStudyText {...props} highlights={highlights} />);
+  expect(StyleSheet.flatten(screen.getByLabelText('更新或取消高亮：four.').props.style).backgroundColor).toBeTruthy();
+  await screen.rerender(<InteractiveStudyText {...props} highlights={[]} />);
+  expect(StyleSheet.flatten(screen.getByLabelText('添加高亮：four.').props.style).backgroundColor).toBeUndefined();
 });

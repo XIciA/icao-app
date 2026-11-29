@@ -346,7 +346,7 @@ for row in entries.values():
     row['level'] = rank[row['bookId']] + 1
     row['relatedExpressions'] = list(dict.fromkeys(row['relatedExpressions']))
 
-source = {'schemaVersion': 1, 'version': 4, 'reviewChecksum': hashlib.sha256(review_bytes).hexdigest(), 'editorialChecksums': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in [editorial_path, meanings_path, decompositions_path]}, 'books': [{k: v for k, v in book.items() if k != 'words'} for book in old_dataset['books']], 'entries': sorted(entries.values(), key=lambda e: (rank[e['bookId']], e['word'].lower())), 'retiredIds': retired, 'retiredFavoriteKeys': favorite_aliases}
+source = {'schemaVersion': 1, 'version': 5, 'reviewChecksum': hashlib.sha256(review_bytes).hexdigest(), 'editorialChecksums': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in [editorial_path, meanings_path, decompositions_path]}, 'books': [{k: v for k, v in book.items() if k != 'words'} for book in old_dataset['books']], 'entries': sorted(entries.values(), key=lambda e: (rank[e['bookId']], e['word'].lower())), 'retiredIds': retired, 'retiredFavoriteKeys': favorite_aliases}
 report = {'words': len(entries), 'books': dict(collections.Counter(row['bookId'] for row in entries.values())), 'decisions': decisions, 'consistency': consistency, 'missing': missing}
 for name, value in [('editorial-report.json', report), ('draft-source.json', source)]:
     (OUT / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')

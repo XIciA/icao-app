@@ -15,8 +15,9 @@ function createId() {
   return `rec-web-${Date.now().toString(36)}-${idSequence.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function formatForWebBlob(blob: Blob): 'm4a' | 'ogg' | 'webm' | undefined {
+function formatForWebBlob(blob: Blob): 'm4a' | 'ogg' | 'wav' | 'webm' | undefined {
   const mimeType = blob.type.toLowerCase().split(';', 1)[0]?.trim();
+  if (mimeType === 'audio/wav') return 'wav';
   if (mimeType === 'audio/webm') return 'webm';
   if (mimeType === 'audio/ogg') return 'ogg';
   if (mimeType === 'audio/mp4' || mimeType === 'audio/m4a' || mimeType === 'audio/x-m4a') return 'm4a';

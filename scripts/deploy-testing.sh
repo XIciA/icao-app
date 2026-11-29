@@ -13,7 +13,7 @@ test "${#source_sha}" -eq 40
 archive_dir=$PROJECT_ROOT/.generated/testing-release/$source_sha
 mkdir -p "$archive_dir"
 git archive --format=tar "$source_sha" package.json pnpm-lock.yaml pnpm-workspace.yaml patches \
-  modules/icao-distribution-environment modules/icao-wechat-auth packages/contracts services/api \
+  modules/icao-distribution-environment modules/icao-wechat-auth modules/icao-voice-audio packages/contracts services/api \
   content/vocabulary content/word-lookup/dataset.json content/app-content/text.json \
   content/question-banks/opi-hotspots.json infra/api infra/testing \
   tools/release-environment.mjs config/release/environments.json | gzip -n > "$archive_dir/source.tar.gz"

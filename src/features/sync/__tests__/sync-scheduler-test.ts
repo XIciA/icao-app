@@ -5,7 +5,7 @@ it('automatically retries a failed request, then polls for changes without anoth
   const run = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
   const scheduler = createSyncScheduler(run, () => true);
   scheduler.schedule();
-  await jest.advanceTimersByTimeAsync(800);
+  await jest.advanceTimersByTimeAsync(2000);
   expect(run).toHaveBeenCalledTimes(1);
   await jest.advanceTimersByTimeAsync(2000);
   expect(run).toHaveBeenCalledTimes(2);
@@ -19,7 +19,7 @@ it('does not starve uploads during continuous edits and stops when cancelled', a
   scheduler.schedule();
   await jest.advanceTimersByTimeAsync(500);
   scheduler.schedule();
-  await jest.advanceTimersByTimeAsync(300);
+  await jest.advanceTimersByTimeAsync(1500);
   expect(run).toHaveBeenCalledTimes(1);
   scheduler.cancel();
   await jest.advanceTimersByTimeAsync(120000);
@@ -47,5 +47,30 @@ it('does not issue requests while unavailable', async () => {
   scheduler.schedule(0);
   await jest.advanceTimersByTimeAsync(0);
   expect(run).toHaveBeenCalledTimes(1);
+  scheduler.cancel();
+});
+it('coalesces edits during a slow request into one later run', async () => {
+  let release!: () => void;
+  const run = jest.fn().mockImplementationOnce(() => new Promise<void>(done => { release = done; })).mockResolvedValue(undefined);
+  const scheduler = createSyncScheduler(run, () => true);
+  scheduler.schedule(0);
+  await jest.advanceTimersByTimeAsync(0);
+  for (let index = 0; index < 20; index++) scheduler.schedule();
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(run).toHaveBeenCalledTimes(1);
+  release(); await jest.advanceTimersByTimeAsync(0);
+  expect(run).toHaveBeenCalledTimes(2);
+  scheduler.cancel();
+});
+it('reduces polling while idle and respects retry backoff despite new edits', async () => {
+  const run = jest.fn().mockResolvedValue(undefined);
+  const scheduler = createSyncScheduler(run, () => true);
+  scheduler.schedule(0);
+  await jest.advanceTimersByTimeAsync(120_000);
+  expect(run).toHaveBeenCalledTimes(5);
+  await jest.advanceTimersByTimeAsync(119_999);
+  expect(run).toHaveBeenCalledTimes(5);
+  await jest.advanceTimersByTimeAsync(1);
+  expect(run).toHaveBeenCalledTimes(6);
   scheduler.cancel();
 });

@@ -549,6 +549,30 @@ export type VocabularyFrequency = {
   corpusChecksum: string;
 };
 
+export type VocabularyContentSource = {
+  kind: 'question-bank' | 'reviewed-vocabulary' | 'dictionary';
+  label: string;
+  bankId?: string;
+  topicId?: string;
+  cardId?: string;
+  field?: 'audioText' | 'referenceText';
+  url?: string;
+};
+
+export type VocabularyLearningContent = {
+  schemaVersion: 1;
+  examples: Array<{ text: string; translation: string; source: VocabularyContentSource }>;
+  collocations: Array<{ wordId: string; word: string; meaning: string; source: VocabularyContentSource }>;
+  derivatives: Array<{ wordId: string; word: string; meaning: string; source: VocabularyContentSource }>;
+  roots: Array<{ part: string; meaning: string; source: VocabularyContentSource }>;
+  coverage: {
+    example: 'question-bank' | 'reviewed-vocabulary';
+    collocations: 'available' | 'unverified';
+    derivatives: 'available' | 'unverified';
+    roots: 'available' | 'unverified';
+  };
+};
+
 export type VocabularyWord = {
   id: string;
   bookId: VocabularyBookId;
@@ -559,6 +583,7 @@ export type VocabularyWord = {
   exampleTranslation: string;
   pronunciationText?: string;
   relatedExpressions?: string[];
+  learningContent?: VocabularyLearningContent;
   frequency?: VocabularyFrequency;
   source: {
     name: string;
