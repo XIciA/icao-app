@@ -856,16 +856,47 @@ for (const loginContract of [
   'services/api/src/auth/wechat-auth.controller.ts',
   'WECHAT_APP_SECRET',
   'payment_marker',
-  'candidate_universal_link_missing',
   'config/release/wechat-login.json',
-  'pending_release_must_not_embed_wechat_configuration',
-  'candidate_universal_link_api_origin_mismatch',
+  "import { assertWechatCandidateRuntime } from './wechat-candidate-runtime-contract.mjs'",
+  'candidateCredentials = assertWechatCandidateRuntime({',
+  'environment: process.env.ICAO_RELEASE_ENVIRONMENT ?? process.env.EXPO_PUBLIC_ICAO_DATA_ENVIRONMENT',
+  'dataEnvironment: process.env.EXPO_PUBLIC_ICAO_DATA_ENVIRONMENT',
+  'apiUrl: process.env.EXPO_PUBLIC_ICAO_API_URL',
+  'apiUrlAlias: process.env.API_URL',
+  'appId: process.env.ICAO_WECHAT_APP_ID',
+  'universalLink: process.env.ICAO_WECHAT_UNIVERSAL_LINK',
+  '}, approvedRelease)',
   'await verifyAndroidReleaseWechatArtifact(androidArtifact,',
   'candidate_ios_sendauth_symbol_missing',
   'await verifyGeneratedIosWechatPlist(ROOT)',
 ]) {
   if (!wechatLoginRuntime.includes(loginContract)) {
     throw new Error(`The WeChat NoPay login contract is incomplete: ${loginContract}`);
+  }
+}
+const wechatCandidateRuntimeContract = await readFile('tools/wechat-candidate-runtime-contract.mjs', 'utf8');
+for (const marker of [
+  "import { resolveReleaseEnvironment } from './release-environment.mjs'",
+  'export function assertWechatCandidateRuntime(candidate, releaseConfiguration)',
+  'resolveReleaseEnvironment(candidate.environment)',
+  'candidate.dataEnvironment !== target.environment',
+  'release_data_namespace_does_not_match_environment',
+  '(apiUrl || apiUrlAlias) !== target.apiUrl || (apiUrlAlias && apiUrlAlias !== target.apiUrl)',
+  'candidate_api_does_not_match_selected_environment',
+  'resolveWechatLoginReleaseCapability(releaseConfiguration)',
+  'normalizeWechatLoginCredentials(candidate)',
+  'candidate_app_id_missing',
+  'candidate_universal_link_missing',
+  'capability.appId !== appId',
+  'tracked_candidate_app_id_mismatch',
+  'capability.universalLink !== universalLink',
+  'tracked_candidate_universal_link_mismatch',
+  "new URL(capability.universalLink).origin !== resolveReleaseEnvironment('production').apiUrl",
+  'approved_universal_link_registration_origin_mismatch',
+  'pending_release_must_not_embed_wechat_configuration',
+]) {
+  if (!wechatCandidateRuntimeContract.includes(marker)) {
+    throw new Error(`The WeChat candidate environment contract is incomplete: ${marker}`);
   }
 }
 const androidWechatArtifactContract = await readFile('tools/android-release-wechat-contract.mjs', 'utf8');
