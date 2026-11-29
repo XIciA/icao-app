@@ -49,7 +49,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "允许听你五个使用麦克风录制口语练习；经你同意后，点击 AI评分或开启录音后自动转写时，会将录音发送至腾讯云语音识别。",
+          "microphonePermission": "允许听你五个使用麦克风录制口语练习；经你同意后，点击 AI评分或开启录音后自动转写时，会将录音发送至腾讯云语音识别；开启 AI 语音对练或语音学习时，会将通话音频发送至豆包实时语音服务，用于理解与回复。",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
