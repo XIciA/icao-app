@@ -1,6 +1,3 @@
-jest.mock('@/features/auth/GuestLearningBoundary.native', () => ({ GuestLearningBoundary: ({children}: {children: React.ReactNode}) => children }));
-jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: 'student-a' } }) }));
-jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => mockPush }));
 import { fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,6 +8,10 @@ import type { QuestionBankDataset, QuestionBankTopic } from '@/features/question
 import NativeQuestionBankStudyRoute from '../question-bank/[bankId]/study/[categoryId]/[topicId].native';
 import { retainStudyForLogin, cancelStudyLogin } from '@/features/question-bank/recording/login-continuation.native';
 
+jest.mock('@/features/auth/GuestLearningBoundary.native', () => ({ GuestLearningBoundary: ({children}: {children: React.ReactNode}) => children }));
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: 'student-a' } }) }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => mockPush }));
+
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
 const mockDismissTo = jest.fn();
@@ -18,7 +19,7 @@ const mockPush = jest.fn();
 const mockBankRetry = jest.fn();
 const mockTopicRetry = jest.fn();
 let mockCanGoBack = true;
-let mockParams: { bankId: string; categoryId: string; topicId: string; cardId?: string; guide?: string; loginResume?: string; returnTo?: 'radio' | 'annotations' };
+let mockParams: { bankId: string; categoryId: string; topicId: string; cardId?: string; guide?: string; voice?: string; loginResume?: string; returnTo?: 'radio' | 'annotations' };
 let mockStudyProps: any;
 let mockBankState: Omit<Extract<ReturnType<typeof useQuestionBank>, { status: 'ready' }>, 'catalog'> & { catalog?: QuestionBankDataset } | Exclude<ReturnType<typeof useQuestionBank>, { status: 'ready' }>;
 let mockTopicState: ReturnType<typeof useQuestionBankTopic>;
@@ -114,6 +115,25 @@ describe('Native study route recovery', () => {
     const screen = await render(<Page />);
     expect(screen.getByTestId('existing-study-screen')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('passes an explicit OPI AI entry to the same ordered topic without starting a different package', async () => {
+    mockParams.voice = 'opi';
+    const ordered = { ...topic, cards: [...topic.cards, { id: 'next-card', taskTitle: 'Next', audioText: 'Next question' }] };
+    mockTopicState = { status: 'ready', topic: ordered, retry: mockTopicRetry };
+    await render(<Page />);
+    expect(mockStudyProps.voiceEntry).toBe(true);
+    expect(mockStudyProps.topic).toBe(ordered);
+    expect(mockStudyProps.topic.cards.map((card: { id: string }) => card.id)).toEqual(['card', 'next-card']);
+    expect(mockStudyProps.studyPackage).toBeUndefined();
+  });
+
+  it('ignores the AI route flag outside OPI', async () => {
+    mockParams = { ...mockParams, bankId: 'radiotelephony', voice: 'opi' };
+    const other = { ...dataset, id: 'radiotelephony' } as QuestionBankDataset;
+    mockBankState = { status: 'ready', data: other, catalog: other, source: 'remote', retry: mockBankRetry };
+    await render(<Page />);
+    expect(mockStudyProps.voiceEntry).toBe(false);
   });
 
   it('keeps the existing study screen for available questions', async () => {

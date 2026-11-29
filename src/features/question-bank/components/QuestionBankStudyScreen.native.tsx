@@ -81,6 +81,7 @@ import { StudyWorkbench, type StudyWorkbenchHandle, type StudyWorkbenchFeedbackC
 import { Screen } from '@/components/ui/Screen';
 
 type NavigationProps = {
+  voiceEntry?: boolean;
   loginResume?: string;
   onReturn?: () => void;
   returnTo?: 'annotations' | 'radio';
@@ -904,7 +905,7 @@ function StudyContent(props: Props) {
   return (
     <SafeAreaView edges={['top']} style={styles.root}>
       <AppContentFrame style={styles.contentFrame}>
-      {!examMode && (dataset?.id === 'sentences900' || dataset?.id === 'opi') ? <VoiceStudyPanel compact mode={dataset.id === 'opi' ? 'opi' : 'agent'} /> : null}
+      {!examMode && (dataset?.id === 'sentences900' || dataset?.id === 'opi') ? <VoiceStudyPanel compact consentRequestKey={props.voiceEntry && dataset.id === 'opi' ? `${category.id}/${topic.id}` : undefined} mode={dataset.id === 'opi' ? 'opi' : 'agent'} /> : null}
       <View style={styles.topBar}>
         <Pressable accessibilityLabel={returnLabel ?? (returnTo === 'radio' ? '返回随身听' : returnTo === 'annotations' ? '返回我的标注' : '返回题库目录')} disabled={finishing || taskInteractionActive} onPress={() => void leaveStudy()} style={({ pressed }) => [returnTo === 'radio' ? styles.returnToRadioButton : styles.circleButton, pressed ? styles.topBarPressed : null]}><ChevronLeft color={colors.foreground} size={21} />{returnTo === 'radio' ? <AppText variant="button">返回随身听</AppText> : null}</Pressable>
         <View style={styles.topSpacer} />

@@ -1,10 +1,10 @@
 {
   "summary": {
-    "words": 1652,
-    "questionBankExamples": 1091,
-    "reviewedExamples": 561,
-    "collocations": 129,
-    "derivatives": 296,
+    "words": 1667,
+    "questionBankExamples": 1095,
+    "reviewedExamples": 572,
+    "collocations": 133,
+    "derivatives": 297,
     "roots": 109
   },
   "entries": [
@@ -7870,15 +7870,60 @@
       ]
     },
     {
-      "id": "v3-d6035ba78420e4b7",
-      "word": "abdominal",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
+      "id": "v4-d6709cd49ed87966",
+      "word": "landing",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 16-AFR113 [发动机失效，乘客中风]-16",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1056",
+        "cardId": "radiotelephony-fzy-177344",
+        "field": "audioText"
+      },
+      "missing": [
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-70ad3de50a55e77d",
+      "word": "gear",
+      "example": "question-bank",
+      "collocations": "available",
       "derivatives": "unverified",
       "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 230-18",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0105",
+        "cardId": "atc-scenario-0105-card-main-1820",
+        "field": "audioText"
+      },
       "missing": [
-        "collocations",
         "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-0487c249731a7d90",
+      "word": "procedure",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 24-QFA653 [雷暴，前轮故障]-14",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-773",
+        "cardId": "radiotelephony-fzy-152288",
+        "field": "audioText"
+      },
+      "missing": [
         "roots"
       ]
     },
@@ -7897,6 +7942,2580 @@
         "cardId": "radiotelephony-fzy-152486",
         "field": "audioText"
       },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "icao4-0011",
+      "word": "affirmative",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 303-8",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0104",
+        "cardId": "atc-scenario-0104-card-main-1790",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-109d79437bb9079b",
+      "word": "aid",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · BAW 203-10",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0027",
+        "cardId": "atc-scenario-0027-card-main-470",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0035",
+      "word": "altimeter",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · AFR 896-17",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0022",
+        "cardId": "atc-scenario-0022-card-main-391",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "v3-eaf4242791d184c6",
+      "word": "amend",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · ACA 123-5",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0107",
+        "cardId": "atc-scenario-0107-card-main-1842",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-a9cf514d4a610d5e",
+      "word": "anti-icing",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒陆空通话-248",
+        "bankId": "listening",
+        "topicId": "listening-topic-02",
+        "cardId": "listening-fzy-219607",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-62179ff35782860a",
+      "word": "autobrake",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 43-CSN371 [自动刹车告警，手册问题]-6 · 参考回答",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-791",
+        "cardId": "radiotelephony-fzy-152575",
+        "field": "referenceText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "icao4-0059",
+      "word": "autoland",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "qbcore-13ffbb2f9bba",
+      "word": "blade",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 7. BAW038 · 外来物吸入-5",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-635",
+        "cardId": "radiotelephony-fzy-111649",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-680f2c08fd03",
+      "word": "bleed",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 14. CCA991 · 天气与发动机起火-12",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-642",
+        "cardId": "radiotelephony-fzy-111793",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-f08dd851c430",
+      "word": "bound",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 12. CSN6306 · 天气与放油-1",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-640",
+        "cardId": "radiotelephony-fzy-111745",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-b24d916c2d187353",
+      "word": "breathable",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-464",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-906",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0114",
+      "word": "broken",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 22-ACA526 [复飞，改航]-14",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-774",
+        "cardId": "radiotelephony-fzy-152304",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-04e027e4990a",
+      "word": "bus",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 502",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-502",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-d668a4c0391d",
+      "word": "CB",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 46-UAL811 [传话，积雨云]-5",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1381",
+        "cardId": "radiotelephony-fzy-200666",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-cc57fc1903e4",
+      "word": "chart",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 470",
+        "bankId": "sentences900",
+        "topicId": "sentence900-5级-main",
+        "cardId": "sentence900-main-470",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-888f50850db70b00",
+      "word": "chock",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 102-3",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0083",
+        "cardId": "atc-scenario-0083-card-main-1424",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-398d1bf02cb0d0b7",
+      "word": "clearway",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒航空英语-148",
+        "bankId": "listening",
+        "topicId": "listening-topic-03",
+        "cardId": "listening-fzy-110629",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0147",
+      "word": "coach",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-19",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-075",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-9d248136bfbecd67",
+      "word": "commence",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 303-9",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0104",
+        "cardId": "atc-scenario-0104-card-main-1791",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-3a55a1b23f271097",
+      "word": "comply",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 76-JAL503 [气球，火山爆发]-4",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1689",
+        "cardId": "radiotelephony-fzy-224651",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0163",
+      "word": "continuous",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒陆空通话-179",
+        "bankId": "listening",
+        "topicId": "listening-topic-02",
+        "cardId": "listening-fzy-116337",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-2676e6e68a8ebfb9",
+      "word": "conventional",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 364",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-364",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-9c0ae7448ec8caad",
+      "word": "corrective",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-58",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-184",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-14da5d70daaa665e",
+      "word": "cue",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-384",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-817",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-1b0cf192c14f7e5c",
+      "word": "damp",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 208",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-208",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-00a6009aac697f11",
+      "word": "defect",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "OPI · 运行-绕机检查-7",
+        "bankId": "opi",
+        "topicId": "opi-topic-0099",
+        "cardId": "opi-extra-053",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-e036eb64fdb9067e",
+      "word": "degrade",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 596",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-596",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-872f0076c7e4835f",
+      "word": "dew",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒航空英语-37",
+        "bankId": "listening",
+        "topicId": "listening-topic-03",
+        "cardId": "listening-fzy-110789",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-2c61ce10527af51c",
+      "word": "differential",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 613",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-613",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0212",
+      "word": "dim",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 230-6",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0105",
+        "cardId": "atc-scenario-0105-card-main-1808",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "icao4-0216",
+      "word": "discomfort",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-473",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-915",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-db8d1b6d64e4",
+      "word": "dispatch",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "OPI · 机场安检-4",
+        "bankId": "opi",
+        "topicId": "opi-fzy-568",
+        "cardId": "opi-fzy-110267",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0225",
+      "word": "dive",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-5b64f9747762fbbc",
+      "word": "downstream",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒航空英语-108",
+        "bankId": "listening",
+        "topicId": "listening-topic-03",
+        "cardId": "listening-fzy-116597",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-457020499ea391ea",
+      "word": "elderly",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 814",
+        "bankId": "sentences900",
+        "topicId": "sentence900-5级-main",
+        "cardId": "sentence900-main-814",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-ed157486b875d92c",
+      "word": "electrical",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CCA 321-17",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0185",
+        "cardId": "atc-scenario-0185-card-main-3199",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-967dd4a091e2d8c8",
+      "word": "emit",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-23b701e12adce4be",
+      "word": "endanger",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-345",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-770",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-9d245c3cace5892e",
+      "word": "erroneous",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 736",
+        "bankId": "sentences900",
+        "topicId": "sentence900-5级-main",
+        "cardId": "sentence900-main-736",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-3a19589098bc0e3a",
+      "word": "establish",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 7. BAW038 · 外来物吸入-15",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-635",
+        "cardId": "radiotelephony-fzy-111659",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "icao4-0292",
+      "word": "evacuation",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 557-18",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0112",
+        "cardId": "atc-scenario-0112-card-main-1937",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-9b0c4bc6ed5a9af9",
+      "word": "exchanger",
+      "example": "reviewed-vocabulary",
+      "collocations": "available",
+      "derivatives": "available",
+      "roots": "unverified",
+      "missing": [
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-3592f48abb93",
+      "word": "exhaust",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 622",
+        "bankId": "sentences900",
+        "topicId": "sentence900-4级-main",
+        "cardId": "sentence900-main-622",
+        "field": "audioText"
+      },
+      "missing": [
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0304",
+      "word": "extreme",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CCA 101-2",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0057",
+        "cardId": "atc-scenario-0057-card-main-975",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0310",
+      "word": "fault",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 8. QFA029 · 拖把故障-20",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-636",
+        "cardId": "radiotelephony-fzy-111682",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-9ec1600e60d2aba3",
+      "word": "faulty",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0320",
+      "word": "fire engine / fire truck",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 23. BAW951 · 乘客患病与发动机起火-15",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-606",
+        "cardId": "radiotelephony-fzy-111112",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0331",
+      "word": "fireworks",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-31ebea79d1a0",
+      "word": "flammable",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 34. SIA151 · 易燃液体-7",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-617",
+        "cardId": "radiotelephony-fzy-111307",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-8a1eb3d0b3d5c74a",
+      "word": "flock",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 19-BAW871 [风挡破裂，APU故障]-9",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-870",
+        "cardId": "radiotelephony-fzy-153587",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-5e0502adfb96",
+      "word": "fluid",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 3102-9",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0115",
+        "cardId": "atc-scenario-0115-card-main-1986",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-d7bf0c9ea6ea590f",
+      "word": "frost",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 15. UAL895 · 自动油门故障-16",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-643",
+        "cardId": "radiotelephony-fzy-111818",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0414",
+      "word": "gust",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 52-BAW120 [皮托管，风切变]-14",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-862",
+        "cardId": "radiotelephony-fzy-153179",
+        "field": "audioText"
+      },
+      "missing": [
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-1f31b57b4718ebe0",
+      "word": "gusty",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-218",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-583",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-652607e18162",
+      "word": "hazard",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-319",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-736",
+        "field": "audioText"
+      },
+      "missing": [
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-75c28dd7def9",
+      "word": "hazardous",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 771",
+        "bankId": "sentences900",
+        "topicId": "sentence900-5级-main",
+        "cardId": "sentence900-main-771",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0427",
+      "word": "headache",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · UAL 813-8",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0176",
+        "cardId": "atc-scenario-0176-card-main-3037",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-2b0d221ea282a3ba",
+      "word": "hydraulic",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CCA 102-7",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0100",
+        "cardId": "atc-scenario-0100-card-main-1732",
+        "field": "audioText"
+      },
+      "missing": [
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-5b8af9e5e9615759",
+      "word": "ignite",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 524",
+        "bankId": "sentences900",
+        "topicId": "sentence900-4级-main",
+        "cardId": "sentence900-main-524",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-3fe9a8dfca0f4e96",
+      "word": "ignition",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒航空英语-109",
+        "bankId": "listening",
+        "topicId": "listening-topic-03",
+        "cardId": "listening-fzy-116598",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "icao4-0470",
+      "word": "illusion",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-68abf767d52f6ca8",
+      "word": "inboard",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · ACA 412-15",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0106",
+        "cardId": "atc-scenario-0106-card-main-1836",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0484",
+      "word": "injured passenger",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · BAW 203-12",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0027",
+        "cardId": "atc-scenario-0027-card-main-472",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-fb6be3ee9600e47d",
+      "word": "inlet",
+      "example": "reviewed-vocabulary",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-8cd0afb35166df2f",
+      "word": "insufficient",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒航空英语-30",
+        "bankId": "listening",
+        "topicId": "listening-topic-03",
+        "cardId": "listening-fzy-110782",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-d0854ad1c7e2",
+      "word": "intensity",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CES 728-15",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0134",
+        "cardId": "atc-scenario-0134-card-main-2321",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-7200ba2827444d68",
+      "word": "landmark",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒航空英语-140",
+        "bankId": "listening",
+        "topicId": "listening-topic-03",
+        "cardId": "listening-fzy-110827",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-c2144d41e618fba8",
+      "word": "lateral",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 591",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-591",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-0908baa8f902e8b3",
+      "word": "life raft / liferaft",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-dd05f523db2f",
+      "word": "liftoff",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 817-6",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0074",
+        "cardId": "atc-scenario-0074-card-main-1272",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-a5b892799b0e8ca6",
+      "word": "logbook",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-156",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-441",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0542",
+      "word": "male",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 40. ACA989 · 颠簸与乘客心脏病-13",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-623",
+        "cardId": "radiotelephony-fzy-111421",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0543",
+      "word": "malfunction",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 102-5",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0077",
+        "cardId": "atc-scenario-0077-card-main-1322",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-ed5b81206016",
+      "word": "marker",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 5. CES5102 · 巨响与人员受伤-17",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-633",
+        "cardId": "radiotelephony-fzy-111625",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "icao4-0556",
+      "word": "medical personnel / medical staff",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 102-21",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0085",
+        "cardId": "atc-scenario-0085-card-main-1478",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-273ec5dfeac4293c",
+      "word": "mishear",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "v3-5f79dd044972d958",
+      "word": "misidentify",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "v3-83994df47bee4b73",
+      "word": "misjudge",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "preview-0568",
+      "word": "missed approach",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 24-QFA653 [雷暴，前轮故障]-14",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-773",
+        "cardId": "radiotelephony-fzy-152288",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0570",
+      "word": "mist",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-d0cda6559bb347db",
+      "word": "navigate",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 469",
+        "bankId": "sentences900",
+        "topicId": "sentence900-4级-main",
+        "cardId": "sentence900-main-469",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0594",
+      "word": "offload",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 353-1",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0081",
+        "cardId": "atc-scenario-0081-card-main-1387",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-059d49674f2e2802",
+      "word": "onboard",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 61-UAL221 [颠簸，乘客心脏病]-10",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1516",
+        "cardId": "radiotelephony-fzy-219477",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0603",
+      "word": "option",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 73-CSN905 [冷锋，位置报]-8",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1675",
+        "cardId": "radiotelephony-fzy-224093",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-b271e98a6bdd756c",
+      "word": "outboard",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CCA 101-8",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0066",
+        "cardId": "atc-scenario-0066-card-main-1141",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-26223c60d8e76ece",
+      "word": "outflow",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 78-SIA708 [紧急下降，客舱烟雾]-6",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1692",
+        "cardId": "radiotelephony-fzy-224708",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "icao4-0611",
+      "word": "overcast",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-c7ddbff7604d3d8f",
+      "word": "overfly",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 80-BAW390 [拖把，积云，乘客受伤]-17",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1694",
+        "cardId": "radiotelephony-fzy-224757",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-fbb8f6fde16b35bb",
+      "word": "overtake",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 4-CCA1432 [雷暴，复飞]-13",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-777",
+        "cardId": "radiotelephony-fzy-216911",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-055ccbcb7f467208",
+      "word": "overwater",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "OPI · 特情-水上迫降-8",
+        "bankId": "opi",
+        "topicId": "opi-topic-0079",
+        "cardId": "opi-core-793",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-9a2e4a8654f35ebd",
+      "word": "overwing",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0619",
+      "word": "panel",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 832",
+        "bankId": "sentences900",
+        "topicId": "sentence900-4级-main",
+        "cardId": "sentence900-main-832",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-cbc471ca60092bbe",
+      "word": "passport",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0628",
+      "word": "patient",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10秒航空英语-268",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-029",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0630",
+      "word": "permission",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 426-5",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0102",
+        "cardId": "atc-scenario-0102-card-main-1761",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-4008294739162e8f",
+      "word": "pipe",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-a8817071845b3943",
+      "word": "prohibit",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CCA 321-4",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0185",
+        "cardId": "atc-scenario-0185-card-main-3186",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-0b203c464bb32a27",
+      "word": "pump",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 543",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-543",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "icao4-0670",
+      "word": "pure oxygen",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 62-UAL887 [积雨云，怀孕乘客]-7",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1517",
+        "cardId": "radiotelephony-fzy-219491",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0690",
+      "word": "readability",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s陆空通话-218",
+        "bankId": "listening",
+        "topicId": "listening-topic-04",
+        "cardId": "listening-main-1119",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-32b36ae43a5ea489",
+      "word": "rear",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · AFR 332-9",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0167",
+        "cardId": "atc-scenario-0167-card-main-2891",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-81bae876b705",
+      "word": "receiver",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 9. JAL220 · 信息转达、鸟击与辅助动力装置故障-1",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-637",
+        "cardId": "radiotelephony-fzy-111685",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-77ede212aeb4c099",
+      "word": "regulate",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-408",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-843",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-824ef7874151e9c8",
+      "word": "rescue",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 196",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-196",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0700",
+      "word": "resolve",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 82-CSN3347 [发动机启动问题，地面障碍物]-23",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1708",
+        "cardId": "radiotelephony-fzy-225027",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-f329e3a317eee6a8",
+      "word": "restore",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10s航空英语-503",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-main-980",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-86c0c46bd552e693",
+      "word": "restrain",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 26. CES586 · 醉酒乘客与积状云-17",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-609",
+        "cardId": "radiotelephony-fzy-111168",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-f811eb5c56eeb90a",
+      "word": "rough",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 20秒陆空通话-194",
+        "bankId": "listening",
+        "topicId": "listening-topic-02",
+        "cardId": "listening-fzy-116666",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0713",
+      "word": "rubbish / garbage / trash",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0714",
+      "word": "rudder",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10秒陆空通话-64",
+        "bankId": "listening",
+        "topicId": "listening-topic-04",
+        "cardId": "listening-fzy-110713",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-081eaf2b6619",
+      "word": "say again",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · SIA 223-11",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0186",
+        "cardId": "atc-scenario-0186-card-main-3212",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-c7567ce69f1b1b77",
+      "word": "selector",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-7a79a693dec7b88b",
+      "word": "shear",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 52-BAW120 [皮托管，风切变]-15",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-862",
+        "cardId": "radiotelephony-fzy-153180",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0762",
+      "word": "smog",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-19ca78eb7940d30d",
+      "word": "snowtam",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-bbf7cf0f2758f170",
+      "word": "stabilize",
+      "example": "reviewed-vocabulary",
+      "collocations": "available",
+      "derivatives": "available",
+      "roots": "unverified",
+      "missing": [
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-4ff9961269bf",
+      "word": "starter",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 16. SIA635 · 发动机起动机故障-3",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-599",
+        "cardId": "radiotelephony-fzy-110976",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-01f542f9e3cd",
+      "word": "steering",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 8. QFA029 · 拖把故障-15",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-636",
+        "cardId": "radiotelephony-fzy-111677",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v4-9c05ce79d0bfe037",
+      "word": "stuck",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 36-CSN557 [液压油泄漏]-11",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1390",
+        "cardId": "radiotelephony-fzy-202683",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0811",
+      "word": "switch",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 510",
+        "bankId": "sentences900",
+        "topicId": "sentence900-5级-main",
+        "cardId": "sentence900-main-510",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "icao4-0820",
+      "word": "TCAS",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 28-UAL835 [TCAS爬升，乘客受伤]-11",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-908",
+        "cardId": "radiotelephony-fzy-164704",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0840",
+      "word": "touch and go",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · SIA 223-13",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0186",
+        "cardId": "atc-scenario-0186-card-main-3214",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "preview-0880",
+      "word": "unmanned",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · CSN 542-14",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0113",
+        "cardId": "atc-scenario-0113-card-main-1951",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "v3-d0358af9d7d72c38",
+      "word": "unruly",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "OPI · 运行-旅客异常情况处置-4",
+        "bankId": "opi",
+        "topicId": "opi-topic-0092",
+        "cardId": "opi-extra-006",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "v4-629e3fc948fb5ca5",
+      "word": "unsafe",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "available",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "九百句 · 语句 176",
+        "bankId": "sentences900",
+        "topicId": "sentence900-3级-main",
+        "cardId": "sentence900-main-176",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives"
+      ]
+    },
+    {
+      "id": "v4-86fb8a2cd1f9cedc",
+      "word": "violent",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "qbcore-51391bf0ab33",
+      "word": "wake",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 53-CSN3102 [延误，热水烫伤乘客]-11",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1460",
+        "cardId": "radiotelephony-fzy-210829",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-f168ccdd9154",
+      "word": "company",
+      "example": "question-bank",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · BAW 931-9",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0028",
+        "cardId": "atc-scenario-0028-card-main-488",
+        "field": "audioText"
+      },
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-ccdc7d45ea61",
+      "word": "Hudson",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-ad936fcbed63",
+      "word": "group",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · SIA 223-17",
+        "bankId": "radiotelephony",
+        "topicId": "atc-scenario-0186",
+        "cardId": "atc-scenario-0186-card-main-3218",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-4b3d4a0dd732",
+      "word": "solid",
+      "example": "reviewed-vocabulary",
+      "collocations": "available",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-875b9380866e",
+      "word": "development",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "available",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "陆空通话 · 61-UAL221 [颠簸，乘客心脏病]-10",
+        "bankId": "radiotelephony",
+        "topicId": "atc-fzy-1516",
+        "cardId": "radiotelephony-fzy-219477",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-a0cf62162857",
+      "word": "Daxing",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-2c810fd03484",
+      "word": "popular",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-828408e40d4f",
+      "word": "interest",
+      "example": "question-bank",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "exampleSource": {
+        "kind": "question-bank",
+        "label": "听力 · 10秒航空英语-200",
+        "bankId": "listening",
+        "topicId": "listening-topic-01",
+        "cardId": "listening-fzy-116570",
+        "field": "audioText"
+      },
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "v3-d6035ba78420e4b7",
+      "word": "abdominal",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
       "missing": [
         "collocations",
         "derivatives",
@@ -8334,26 +10953,6 @@
       ]
     },
     {
-      "id": "icao4-0011",
-      "word": "affirmative",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 303-8",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0104",
-        "cardId": "atc-scenario-0104-card-main-1790",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-50b276546269fb4a",
       "word": "AGL",
       "example": "question-bank",
@@ -8366,27 +10965,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-03",
         "cardId": "listening-main-1017",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-109d79437bb9079b",
-      "word": "aid",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · BAW 203-10",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0027",
-        "cardId": "atc-scenario-0027-card-main-470",
         "field": "audioText"
       },
       "missing": [
@@ -8651,47 +11229,6 @@
       ]
     },
     {
-      "id": "preview-0035",
-      "word": "altimeter",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · AFR 896-17",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0022",
-        "cardId": "atc-scenario-0022-card-main-391",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives"
-      ]
-    },
-    {
-      "id": "v3-eaf4242791d184c6",
-      "word": "amend",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · ACA 123-5",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0107",
-        "cardId": "atc-scenario-0107-card-main-1842",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "qbcore-895f7dcdf72d",
       "word": "analog",
       "example": "question-bank",
@@ -8767,27 +11304,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-01",
         "cardId": "listening-fzy-116765",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-a9cf514d4a610d5e",
-      "word": "anti-icing",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒陆空通话-248",
-        "bankId": "listening",
-        "topicId": "listening-topic-02",
-        "cardId": "listening-fzy-219607",
         "field": "audioText"
       },
       "missing": [
@@ -9022,38 +11538,6 @@
         "collocations",
         "derivatives",
         "roots"
-      ]
-    },
-    {
-      "id": "v3-62179ff35782860a",
-      "word": "autobrake",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 43-CSN371 [自动刹车告警，手册问题]-6 · 参考回答",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-791",
-        "cardId": "radiotelephony-fzy-152575",
-        "field": "referenceText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives"
-      ]
-    },
-    {
-      "id": "icao4-0059",
-      "word": "autoland",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "missing": [
-        "collocations",
-        "derivatives"
       ]
     },
     {
@@ -9302,26 +11786,6 @@
       ]
     },
     {
-      "id": "qbcore-13ffbb2f9bba",
-      "word": "blade",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 7. BAW038 · 外来物吸入-5",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-635",
-        "cardId": "radiotelephony-fzy-111649",
-        "field": "audioText"
-      },
-      "missing": [
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-982d3cec0c8e060d",
       "word": "blast",
       "example": "question-bank",
@@ -9338,26 +11802,6 @@
       },
       "missing": [
         "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-680f2c08fd03",
-      "word": "bleed",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 14. CCA991 · 天气与发动机起火-12",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-642",
-        "cardId": "radiotelephony-fzy-111793",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
         "roots"
       ]
     },
@@ -9484,27 +11928,6 @@
       ]
     },
     {
-      "id": "qbcore-f08dd851c430",
-      "word": "bound",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 12. CSN6306 · 天气与放油-1",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-640",
-        "cardId": "radiotelephony-fzy-111745",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-3da83d37afaeb057",
       "word": "brace",
       "example": "reviewed-vocabulary",
@@ -9539,27 +11962,6 @@
       ]
     },
     {
-      "id": "v3-b24d916c2d187353",
-      "word": "breathable",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-464",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-906",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-30d143d2c650c9af",
       "word": "breathalyzer",
       "example": "reviewed-vocabulary",
@@ -9585,27 +11987,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-04",
         "cardId": "listening-main-092",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0114",
-      "word": "broken",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 22-ACA526 [复飞，改航]-14",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-774",
-        "cardId": "radiotelephony-fzy-152304",
         "field": "audioText"
       },
       "missing": [
@@ -9746,26 +12127,6 @@
       ]
     },
     {
-      "id": "qbcore-04e027e4990a",
-      "word": "bus",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 502",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-502",
-        "field": "audioText"
-      },
-      "missing": [
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "preview-0121",
       "word": "business flight",
       "example": "reviewed-vocabulary",
@@ -9858,11 +12219,10 @@
       "id": "v3-5803587e6791c119",
       "word": "carrier",
       "example": "reviewed-vocabulary",
-      "collocations": "unverified",
+      "collocations": "available",
       "derivatives": "available",
       "roots": "unverified",
       "missing": [
-        "collocations",
         "roots"
       ]
     },
@@ -9934,27 +12294,6 @@
         "bankId": "radiotelephony",
         "topicId": "atc-fzy-630",
         "cardId": "radiotelephony-fzy-111563",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-d668a4c0391d",
-      "word": "CB",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 46-UAL811 [传话，积雨云]-5",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1381",
-        "cardId": "radiotelephony-fzy-200666",
         "field": "audioText"
       },
       "missing": [
@@ -10108,48 +12447,6 @@
       ]
     },
     {
-      "id": "qbcore-cc57fc1903e4",
-      "word": "chart",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 470",
-        "bankId": "sentences900",
-        "topicId": "sentence900-5级-main",
-        "cardId": "sentence900-main-470",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-888f50850db70b00",
-      "word": "chock",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 102-3",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0083",
-        "cardId": "atc-scenario-0083-card-main-1424",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-b16795d6b37ee1ad",
       "word": "circling",
       "example": "question-bank",
@@ -10217,27 +12514,6 @@
       ]
     },
     {
-      "id": "v3-398d1bf02cb0d0b7",
-      "word": "clearway",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒航空英语-148",
-        "bankId": "listening",
-        "topicId": "listening-topic-03",
-        "cardId": "listening-fzy-110629",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-469baa511b0da92e",
       "word": "clockwise",
       "example": "reviewed-vocabulary",
@@ -10284,27 +12560,6 @@
         "bankId": "radiotelephony",
         "topicId": "atc-fzy-774",
         "cardId": "radiotelephony-fzy-152303",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0147",
-      "word": "coach",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-19",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-075",
         "field": "audioText"
       },
       "missing": [
@@ -10435,27 +12690,6 @@
       ]
     },
     {
-      "id": "v3-9d248136bfbecd67",
-      "word": "commence",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 303-9",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0104",
-        "cardId": "atc-scenario-0104-card-main-1791",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "qbcore-d955ef4df6a0",
       "word": "compartment",
       "example": "question-bank",
@@ -10542,26 +12776,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-03",
         "cardId": "listening-main-564",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-3a55a1b23f271097",
-      "word": "comply",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 76-JAL503 [气球，火山爆发]-4",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1689",
-        "cardId": "radiotelephony-fzy-224651",
         "field": "audioText"
       },
       "missing": [
@@ -10893,27 +13107,6 @@
       ]
     },
     {
-      "id": "preview-0163",
-      "word": "continuous",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒陆空通话-179",
-        "bankId": "listening",
-        "topicId": "listening-topic-02",
-        "cardId": "listening-fzy-116337",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "qbcore-881d5fb60090",
       "word": "control column",
       "example": "question-bank",
@@ -10968,27 +13161,6 @@
         "bankId": "sentences900",
         "topicId": "sentence900-4级-main",
         "cardId": "sentence900-main-726",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-2676e6e68a8ebfb9",
-      "word": "conventional",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 364",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-364",
         "field": "audioText"
       },
       "missing": [
@@ -11062,26 +13234,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-01",
         "cardId": "listening-main-462",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-9c0ae7448ec8caad",
-      "word": "corrective",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-58",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-184",
         "field": "audioText"
       },
       "missing": [
@@ -11234,27 +13386,6 @@
       ]
     },
     {
-      "id": "v3-14da5d70daaa665e",
-      "word": "cue",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-384",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-817",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-53732879dad141bb",
       "word": "cumuliform",
       "example": "question-bank",
@@ -11288,27 +13419,6 @@
         "bankId": "radiotelephony",
         "topicId": "atc-fzy-1694",
         "cardId": "radiotelephony-fzy-224756",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-1b0cf192c14f7e5c",
-      "word": "damp",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 208",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-208",
         "field": "audioText"
       },
       "missing": [
@@ -11478,27 +13588,6 @@
       ]
     },
     {
-      "id": "v3-00a6009aac697f11",
-      "word": "defect",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "OPI · 运行-绕机检查-7",
-        "bankId": "opi",
-        "topicId": "opi-topic-0099",
-        "cardId": "opi-extra-053",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-1242033f8edfae7b",
       "word": "defective",
       "example": "question-bank",
@@ -11609,26 +13698,6 @@
         "bankId": "sentences900",
         "topicId": "sentence900-3级-main",
         "cardId": "sentence900-main-634",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-e036eb64fdb9067e",
-      "word": "degrade",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 596",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-596",
         "field": "audioText"
       },
       "missing": [
@@ -11770,27 +13839,6 @@
       ]
     },
     {
-      "id": "v3-872f0076c7e4835f",
-      "word": "dew",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒航空英语-37",
-        "bankId": "listening",
-        "topicId": "listening-topic-03",
-        "cardId": "listening-fzy-110789",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-00a02fc515ab4e3f",
       "word": "diameter",
       "example": "question-bank",
@@ -11824,47 +13872,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-01",
         "cardId": "listening-main-766",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-2c61ce10527af51c",
-      "word": "differential",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 613",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-613",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0212",
-      "word": "dim",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 230-6",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0105",
-        "cardId": "atc-scenario-0105-card-main-1808",
         "field": "audioText"
       },
       "missing": [
@@ -11920,27 +13927,6 @@
         "bankId": "radiotelephony",
         "topicId": "atc-scenario-0066",
         "cardId": "atc-scenario-0066-card-main-1141",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "icao4-0216",
-      "word": "discomfort",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-473",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-915",
         "field": "audioText"
       },
       "missing": [
@@ -12008,26 +13994,6 @@
         "bankId": "opi",
         "topicId": "opi-topic-0129",
         "cardId": "opi-extra-233",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-db8d1b6d64e4",
-      "word": "dispatch",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "OPI · 机场安检-4",
-        "bankId": "opi",
-        "topicId": "opi-fzy-568",
-        "cardId": "opi-fzy-110267",
         "field": "audioText"
       },
       "missing": [
@@ -12176,19 +14142,6 @@
       ]
     },
     {
-      "id": "preview-0225",
-      "word": "dive",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "icao4-0230",
       "word": "domestic flight",
       "example": "question-bank",
@@ -12201,27 +14154,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-03",
         "cardId": "listening-main-988",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-5b64f9747762fbbc",
-      "word": "downstream",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒航空英语-108",
-        "bankId": "listening",
-        "topicId": "listening-topic-03",
-        "cardId": "listening-fzy-116597",
         "field": "audioText"
       },
       "missing": [
@@ -12449,47 +14381,6 @@
       ]
     },
     {
-      "id": "v3-457020499ea391ea",
-      "word": "elderly",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 814",
-        "bankId": "sentences900",
-        "topicId": "sentence900-5级-main",
-        "cardId": "sentence900-main-814",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-ed157486b875d92c",
-      "word": "electrical",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CCA 321-17",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0185",
-        "cardId": "atc-scenario-0185-card-main-3199",
-        "field": "audioText"
-      },
-      "missing": [
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "qbcore-bcaee9d9573a",
       "word": "elevation",
       "example": "question-bank",
@@ -12582,39 +14473,6 @@
       },
       "missing": [
         "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-967dd4a091e2d8c8",
-      "word": "emit",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-23b701e12adce4be",
-      "word": "endanger",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-345",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-770",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
         "roots"
       ]
     },
@@ -12716,27 +14574,6 @@
       ]
     },
     {
-      "id": "v3-9d245c3cace5892e",
-      "word": "erroneous",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 736",
-        "bankId": "sentences900",
-        "topicId": "sentence900-5级-main",
-        "cardId": "sentence900-main-736",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-fb725b859f6e28ee",
       "word": "eruption",
       "example": "question-bank",
@@ -12770,27 +14607,6 @@
         "bankId": "sentences900",
         "topicId": "sentence900-3级-main",
         "cardId": "sentence900-main-872",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-3a19589098bc0e3a",
-      "word": "establish",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 7. BAW038 · 外来物吸入-15",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-635",
-        "cardId": "radiotelephony-fzy-111659",
         "field": "audioText"
       },
       "missing": [
@@ -12842,26 +14658,6 @@
       ]
     },
     {
-      "id": "icao4-0292",
-      "word": "evacuation",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 557-18",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0112",
-        "cardId": "atc-scenario-0112-card-main-1937",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-1c1562cadad1127a",
       "word": "exceedance",
       "example": "question-bank",
@@ -12878,17 +14674,6 @@
       },
       "missing": [
         "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-9b0c4bc6ed5a9af9",
-      "word": "exchanger",
-      "example": "reviewed-vocabulary",
-      "collocations": "available",
-      "derivatives": "available",
-      "roots": "unverified",
-      "missing": [
         "roots"
       ]
     },
@@ -12931,25 +14716,6 @@
       "missing": [
         "collocations",
         "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-3592f48abb93",
-      "word": "exhaust",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 622",
-        "bankId": "sentences900",
-        "topicId": "sentence900-4级-main",
-        "cardId": "sentence900-main-622",
-        "field": "audioText"
-      },
-      "missing": [
         "roots"
       ]
     },
@@ -13075,27 +14841,6 @@
       ]
     },
     {
-      "id": "preview-0304",
-      "word": "extreme",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CCA 101-2",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0057",
-        "cardId": "atc-scenario-0057-card-main-975",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-6f3f7092cd7a5fc0",
       "word": "FAA",
       "example": "reviewed-vocabulary",
@@ -13165,38 +14910,6 @@
         "cardId": "listening-main-1011",
         "field": "audioText"
       },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0310",
-      "word": "fault",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 8. QFA029 · 拖把故障-20",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-636",
-        "cardId": "radiotelephony-fzy-111682",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-9ec1600e60d2aba3",
-      "word": "faulty",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
       "missing": [
         "collocations",
         "roots"
@@ -13279,27 +14992,6 @@
       ]
     },
     {
-      "id": "preview-0320",
-      "word": "fire engine / fire truck",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 23. BAW951 · 乘客患病与发动机起火-15",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-606",
-        "cardId": "radiotelephony-fzy-111112",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "icao4-0322",
       "word": "fire extinguisher / extinguisher",
       "example": "question-bank",
@@ -13345,40 +15037,6 @@
         "bankId": "opi",
         "topicId": "opi-topic-0133",
         "cardId": "opi-extra-283",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0331",
-      "word": "fireworks",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-31ebea79d1a0",
-      "word": "flammable",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 34. SIA151 · 易燃液体-7",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-617",
-        "cardId": "radiotelephony-fzy-111307",
         "field": "audioText"
       },
       "missing": [
@@ -13540,27 +15198,6 @@
       ]
     },
     {
-      "id": "v3-8a1eb3d0b3d5c74a",
-      "word": "flock",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 19-BAW871 [风挡破裂，APU故障]-9",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-870",
-        "cardId": "radiotelephony-fzy-153587",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-1c15188a89e3d177",
       "word": "floodlight",
       "example": "reviewed-vocabulary",
@@ -13610,27 +15247,6 @@
       },
       "missing": [
         "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-5e0502adfb96",
-      "word": "fluid",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 3102-9",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0115",
-        "cardId": "atc-scenario-0115-card-main-1986",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
         "roots"
       ]
     },
@@ -13928,27 +15544,6 @@
       ]
     },
     {
-      "id": "v3-d7bf0c9ea6ea590f",
-      "word": "frost",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 15. UAL895 · 自动油门故障-16",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-643",
-        "cardId": "radiotelephony-fzy-111818",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "icao4-0372",
       "word": "fuel consumption",
       "example": "question-bank",
@@ -14090,26 +15685,6 @@
       },
       "missing": [
         "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-70ad3de50a55e77d",
-      "word": "gear",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 230-18",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0105",
-        "cardId": "atc-scenario-0105-card-main-1820",
-        "field": "audioText"
-      },
-      "missing": [
         "derivatives",
         "roots"
       ]
@@ -14306,25 +15881,6 @@
       ]
     },
     {
-      "id": "preview-0414",
-      "word": "gust",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 52-BAW120 [皮托管，风切变]-14",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-862",
-        "cardId": "radiotelephony-fzy-153179",
-        "field": "audioText"
-      },
-      "missing": [
-        "roots"
-      ]
-    },
-    {
       "id": "v3-4d57310740c3fcf4",
       "word": "gust front",
       "example": "reviewed-vocabulary",
@@ -14334,26 +15890,6 @@
       "missing": [
         "collocations",
         "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-1f31b57b4718ebe0",
-      "word": "gusty",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-218",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-583",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
         "roots"
       ]
     },
@@ -14496,45 +16032,6 @@
       ]
     },
     {
-      "id": "qbcore-652607e18162",
-      "word": "hazard",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-319",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-736",
-        "field": "audioText"
-      },
-      "missing": [
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-75c28dd7def9",
-      "word": "hazardous",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 771",
-        "bankId": "sentences900",
-        "topicId": "sentence900-5级-main",
-        "cardId": "sentence900-main-771",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
       "id": "preview-0423",
       "word": "haze",
       "example": "question-bank",
@@ -14547,27 +16044,6 @@
         "bankId": "sentences900",
         "topicId": "sentence900-5级-main",
         "cardId": "sentence900-main-755",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0427",
-      "word": "headache",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · UAL 813-8",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0176",
-        "cardId": "atc-scenario-0176-card-main-3037",
         "field": "audioText"
       },
       "missing": [
@@ -14836,25 +16312,6 @@
       ]
     },
     {
-      "id": "v4-2b0d221ea282a3ba",
-      "word": "hydraulic",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CCA 102-7",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0100",
-        "cardId": "atc-scenario-0100-card-main-1732",
-        "field": "audioText"
-      },
-      "missing": [
-        "roots"
-      ]
-    },
-    {
       "id": "icao4-0451",
       "word": "hydraulic lines",
       "example": "question-bank",
@@ -14991,46 +16448,6 @@
       ]
     },
     {
-      "id": "v3-5b8af9e5e9615759",
-      "word": "ignite",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 524",
-        "bankId": "sentences900",
-        "topicId": "sentence900-4级-main",
-        "cardId": "sentence900-main-524",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-3fe9a8dfca0f4e96",
-      "word": "ignition",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒航空英语-109",
-        "bankId": "listening",
-        "topicId": "listening-topic-03",
-        "cardId": "listening-fzy-116598",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
       "id": "icao4-0469",
       "word": "illumination",
       "example": "question-bank",
@@ -15047,19 +16464,6 @@
       },
       "missing": [
         "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "icao4-0470",
-      "word": "illusion",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
         "roots"
       ]
     },
@@ -15143,27 +16547,6 @@
         "bankId": "sentences900",
         "topicId": "sentence900-5级-main",
         "cardId": "sentence900-main-769",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-68abf767d52f6ca8",
-      "word": "inboard",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · ACA 412-15",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0106",
-        "cardId": "atc-scenario-0106-card-main-1836",
         "field": "audioText"
       },
       "missing": [
@@ -15358,39 +16741,6 @@
       ]
     },
     {
-      "id": "preview-0484",
-      "word": "injured passenger",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · BAW 203-12",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0027",
-        "cardId": "atc-scenario-0027-card-main-472",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-fb6be3ee9600e47d",
-      "word": "inlet",
-      "example": "reviewed-vocabulary",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-dd789c4701e9a799",
       "word": "inoperable",
       "example": "reviewed-vocabulary",
@@ -15450,47 +16800,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-01",
         "cardId": "listening-main-787",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-8cd0afb35166df2f",
-      "word": "insufficient",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒航空英语-30",
-        "bankId": "listening",
-        "topicId": "listening-topic-03",
-        "cardId": "listening-fzy-110782",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-d0854ad1c7e2",
-      "word": "intensity",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CES 728-15",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0134",
-        "cardId": "atc-scenario-0134-card-main-2321",
         "field": "audioText"
       },
       "missing": [
@@ -15852,67 +17161,6 @@
       ]
     },
     {
-      "id": "v4-d6709cd49ed87966",
-      "word": "landing",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 16-AFR113 [发动机失效，乘客中风]-16",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1056",
-        "cardId": "radiotelephony-fzy-177344",
-        "field": "audioText"
-      },
-      "missing": [
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-7200ba2827444d68",
-      "word": "landmark",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒航空英语-140",
-        "bankId": "listening",
-        "topicId": "listening-topic-03",
-        "cardId": "listening-fzy-110827",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-c2144d41e618fba8",
-      "word": "lateral",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 591",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-591",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "preview-0836",
       "word": "lavatory / restroom / toilet",
       "example": "question-bank",
@@ -15993,19 +17241,6 @@
       ]
     },
     {
-      "id": "v3-0908baa8f902e8b3",
-      "word": "life raft / liferaft",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-660b3a0c7d02763c",
       "word": "lifesaving",
       "example": "question-bank",
@@ -16018,27 +17253,6 @@
         "bankId": "opi",
         "topicId": "opi-topic-0079",
         "cardId": "opi-core-794",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-dd05f523db2f",
-      "word": "liftoff",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 817-6",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0074",
-        "cardId": "atc-scenario-0074-card-main-1272",
         "field": "audioText"
       },
       "missing": [
@@ -16152,27 +17366,6 @@
       ]
     },
     {
-      "id": "v3-a5b892799b0e8ca6",
-      "word": "logbook",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-156",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-441",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-2f0bfc28874b822d",
       "word": "longitudinal",
       "example": "question-bank",
@@ -16227,48 +17420,6 @@
         "bankId": "sentences900",
         "topicId": "sentence900-5级-main",
         "cardId": "sentence900-main-838",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0542",
-      "word": "male",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 40. ACA989 · 颠簸与乘客心脏病-13",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-623",
-        "cardId": "radiotelephony-fzy-111421",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0543",
-      "word": "malfunction",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 102-5",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0077",
-        "cardId": "atc-scenario-0077-card-main-1322",
         "field": "audioText"
       },
       "missing": [
@@ -16386,27 +17537,6 @@
       ]
     },
     {
-      "id": "qbcore-ed5b81206016",
-      "word": "marker",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 5. CES5102 · 巨响与人员受伤-17",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-633",
-        "cardId": "radiotelephony-fzy-111625",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-279a4f0535b85967",
       "word": "marshal",
       "example": "question-bank",
@@ -16461,27 +17591,6 @@
         "bankId": "radiotelephony",
         "topicId": "atc-scenario-0107",
         "cardId": "atc-scenario-0107-card-main-1849",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "icao4-0556",
-      "word": "medical personnel / medical staff",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 102-21",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0085",
-        "cardId": "atc-scenario-0085-card-main-1478",
         "field": "audioText"
       },
       "missing": [
@@ -16766,44 +17875,8 @@
       ]
     },
     {
-      "id": "v3-273ec5dfeac4293c",
-      "word": "mishear",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "missing": [
-        "collocations",
-        "derivatives"
-      ]
-    },
-    {
-      "id": "v3-5f79dd044972d958",
-      "word": "misidentify",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "missing": [
-        "collocations",
-        "derivatives"
-      ]
-    },
-    {
       "id": "v3-3b59b34df23a68f8",
       "word": "misinterpret",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "missing": [
-        "collocations",
-        "derivatives"
-      ]
-    },
-    {
-      "id": "v3-83994df47bee4b73",
-      "word": "misjudge",
       "example": "reviewed-vocabulary",
       "collocations": "unverified",
       "derivatives": "unverified",
@@ -16838,26 +17911,6 @@
       ]
     },
     {
-      "id": "preview-0568",
-      "word": "missed approach",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 24-QFA653 [雷暴，前轮故障]-14",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-773",
-        "cardId": "radiotelephony-fzy-152288",
-        "field": "audioText"
-      },
-      "missing": [
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "preview-0569",
       "word": "missed approach point",
       "example": "question-bank",
@@ -16872,19 +17925,6 @@
         "cardId": "listening-main-506",
         "field": "audioText"
       },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0570",
-      "word": "mist",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
       "missing": [
         "collocations",
         "derivatives",
@@ -17080,26 +18120,6 @@
       "missing": [
         "collocations",
         "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-d0cda6559bb347db",
-      "word": "navigate",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 469",
-        "bankId": "sentences900",
-        "topicId": "sentence900-4级-main",
-        "cardId": "sentence900-main-469",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
         "roots"
       ]
     },
@@ -17385,27 +18405,6 @@
       ]
     },
     {
-      "id": "preview-0594",
-      "word": "offload",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 353-1",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0081",
-        "cardId": "atc-scenario-0081-card-main-1387",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-1978cdb7ce99e607",
       "word": "omnidirectional",
       "example": "question-bank",
@@ -17418,27 +18417,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-03",
         "cardId": "listening-fzy-116589",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-059d49674f2e2802",
-      "word": "onboard",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 61-UAL221 [颠簸，乘客心脏病]-10",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1516",
-        "cardId": "radiotelephony-fzy-219477",
         "field": "audioText"
       },
       "missing": [
@@ -17482,27 +18460,6 @@
       ]
     },
     {
-      "id": "preview-0603",
-      "word": "option",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 73-CSN905 [冷锋，位置报]-8",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1675",
-        "cardId": "radiotelephony-fzy-224093",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-c59cf32b132c815c",
       "word": "orientation",
       "example": "question-bank",
@@ -17515,27 +18472,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-03",
         "cardId": "listening-main-863",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-b271e98a6bdd756c",
-      "word": "outboard",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CCA 101-8",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0066",
-        "cardId": "atc-scenario-0066-card-main-1141",
         "field": "audioText"
       },
       "missing": [
@@ -17566,42 +18502,8 @@
       ]
     },
     {
-      "id": "v3-26223c60d8e76ece",
-      "word": "outflow",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 78-SIA708 [紧急下降，客舱烟雾]-6",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1692",
-        "cardId": "radiotelephony-fzy-224708",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-7647af7af268c583",
       "word": "outlet",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "icao4-0611",
-      "word": "overcast",
       "example": "reviewed-vocabulary",
       "collocations": "unverified",
       "derivatives": "unverified",
@@ -17630,27 +18532,6 @@
       "missing": [
         "collocations",
         "derivatives"
-      ]
-    },
-    {
-      "id": "v3-c7ddbff7604d3d8f",
-      "word": "overfly",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 80-BAW390 [拖把，积云，乘客受伤]-17",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1694",
-        "cardId": "radiotelephony-fzy-224757",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
       ]
     },
     {
@@ -17734,47 +18615,6 @@
       ]
     },
     {
-      "id": "v3-fbb8f6fde16b35bb",
-      "word": "overtake",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 4-CCA1432 [雷暴，复飞]-13",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-777",
-        "cardId": "radiotelephony-fzy-216911",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-055ccbcb7f467208",
-      "word": "overwater",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "OPI · 特情-水上迫降-8",
-        "bankId": "opi",
-        "topicId": "opi-topic-0079",
-        "cardId": "opi-core-793",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "preview-0616",
       "word": "overweight",
       "example": "question-bank",
@@ -17792,39 +18632,6 @@
       "missing": [
         "collocations",
         "derivatives"
-      ]
-    },
-    {
-      "id": "v3-9a2e4a8654f35ebd",
-      "word": "overwing",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0619",
-      "word": "panel",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 832",
-        "bankId": "sentences900",
-        "topicId": "sentence900-4级-main",
-        "cardId": "sentence900-main-832",
-        "field": "audioText"
-      },
-      "missing": [
-        "derivatives",
-        "roots"
       ]
     },
     {
@@ -17925,39 +18732,6 @@
       ]
     },
     {
-      "id": "v4-cbc471ca60092bbe",
-      "word": "passport",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0628",
-      "word": "patient",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10秒航空英语-268",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-029",
-        "field": "audioText"
-      },
-      "missing": [
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-ff2188e7af137b40",
       "word": "pavement",
       "example": "reviewed-vocabulary",
@@ -17993,26 +18767,6 @@
       "missing": [
         "collocations",
         "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0630",
-      "word": "permission",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 426-5",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0102",
-        "cardId": "atc-scenario-0102-card-main-1761",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
         "roots"
       ]
     },
@@ -18088,19 +18842,6 @@
       },
       "missing": [
         "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-4008294739162e8f",
-      "word": "pipe",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
         "roots"
       ]
     },
@@ -18506,52 +19247,12 @@
       ]
     },
     {
-      "id": "v4-0487c249731a7d90",
-      "word": "procedure",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 24-QFA653 [雷暴，前轮故障]-14",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-773",
-        "cardId": "radiotelephony-fzy-152288",
-        "field": "audioText"
-      },
-      "missing": [
-        "roots"
-      ]
-    },
-    {
       "id": "v3-486956c50136fc45",
       "word": "proficiency",
       "example": "reviewed-vocabulary",
       "collocations": "unverified",
       "derivatives": "unverified",
       "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-a8817071845b3943",
-      "word": "prohibit",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CCA 321-4",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0185",
-        "cardId": "atc-scenario-0185-card-main-3186",
-        "field": "audioText"
-      },
       "missing": [
         "collocations",
         "derivatives",
@@ -18620,47 +19321,6 @@
       "collocations": "unverified",
       "derivatives": "unverified",
       "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-0b203c464bb32a27",
-      "word": "pump",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 543",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-543",
-        "field": "audioText"
-      },
-      "missing": [
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "icao4-0670",
-      "word": "pure oxygen",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 62-UAL887 [积雨云，怀孕乘客]-7",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1517",
-        "cardId": "radiotelephony-fzy-219491",
-        "field": "audioText"
-      },
       "missing": [
         "collocations",
         "derivatives",
@@ -18920,27 +19580,6 @@
       ]
     },
     {
-      "id": "preview-0690",
-      "word": "readability",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s陆空通话-218",
-        "bankId": "listening",
-        "topicId": "listening-topic-04",
-        "cardId": "listening-main-1119",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-9a46d3ff3e39cd5b",
       "word": "readout",
       "example": "question-bank",
@@ -18982,27 +19621,6 @@
       ]
     },
     {
-      "id": "v4-32b36ae43a5ea489",
-      "word": "rear",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · AFR 332-9",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0167",
-        "cardId": "atc-scenario-0167-card-main-2891",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-df09e9cc59fb4d30",
       "word": "reassess",
       "example": "question-bank",
@@ -19040,26 +19658,6 @@
       "missing": [
         "collocations",
         "derivatives"
-      ]
-    },
-    {
-      "id": "qbcore-81bae876b705",
-      "word": "receiver",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 9. JAL220 · 信息转达、鸟击与辅助动力装置故障-1",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-637",
-        "cardId": "radiotelephony-fzy-111685",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
       ]
     },
     {
@@ -19174,26 +19772,6 @@
       "missing": [
         "collocations",
         "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-77ede212aeb4c099",
-      "word": "regulate",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-408",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-843",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
         "roots"
       ]
     },
@@ -19364,27 +19942,6 @@
       ]
     },
     {
-      "id": "v4-824ef7874151e9c8",
-      "word": "rescue",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 196",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-196",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-39870674d1b15045",
       "word": "resequence",
       "example": "question-bank",
@@ -19456,67 +20013,6 @@
       "missing": [
         "collocations",
         "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0700",
-      "word": "resolve",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 82-CSN3347 [发动机启动问题，地面障碍物]-23",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1708",
-        "cardId": "radiotelephony-fzy-225027",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-f329e3a317eee6a8",
-      "word": "restore",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10s航空英语-503",
-        "bankId": "listening",
-        "topicId": "listening-topic-01",
-        "cardId": "listening-main-980",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-86c0c46bd552e693",
-      "word": "restrain",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 26. CES586 · 醉酒乘客与积状云-17",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-609",
-        "cardId": "radiotelephony-fzy-111168",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
         "roots"
       ]
     },
@@ -19765,27 +20261,6 @@
       ]
     },
     {
-      "id": "v4-f811eb5c56eeb90a",
-      "word": "rough",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 20秒陆空通话-194",
-        "bankId": "listening",
-        "topicId": "listening-topic-02",
-        "cardId": "listening-fzy-116666",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "icao4-0711",
       "word": "RPM",
       "example": "question-bank",
@@ -19823,39 +20298,6 @@
       },
       "missing": [
         "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0713",
-      "word": "rubbish / garbage / trash",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0714",
-      "word": "rudder",
-      "example": "question-bank",
-      "collocations": "available",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "听力 · 10秒陆空通话-64",
-        "bankId": "listening",
-        "topicId": "listening-topic-04",
-        "cardId": "listening-fzy-110713",
-        "field": "audioText"
-      },
-      "missing": [
         "derivatives",
         "roots"
       ]
@@ -19948,27 +20390,6 @@
       "collocations": "unverified",
       "derivatives": "unverified",
       "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-081eaf2b6619",
-      "word": "say again",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · SIA 223-11",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0186",
-        "cardId": "atc-scenario-0186-card-main-3212",
-        "field": "audioText"
-      },
       "missing": [
         "collocations",
         "derivatives",
@@ -20170,18 +20591,6 @@
       ]
     },
     {
-      "id": "v3-c7567ce69f1b1b77",
-      "word": "selector",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
       "id": "qbcore-ca73f61034af",
       "word": "sensor",
       "example": "question-bank",
@@ -20208,27 +20617,6 @@
       "collocations": "unverified",
       "derivatives": "unverified",
       "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-7a79a693dec7b88b",
-      "word": "shear",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 52-BAW120 [皮托管，风切变]-15",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-862",
-        "cardId": "radiotelephony-fzy-153180",
-        "field": "audioText"
-      },
       "missing": [
         "collocations",
         "derivatives",
@@ -20393,32 +20781,6 @@
         "cardId": "atc-scenario-0105-card-main-1819",
         "field": "audioText"
       },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0762",
-      "word": "smog",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v3-19ca78eb7940d30d",
-      "word": "snowtam",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
       "missing": [
         "collocations",
         "derivatives",
@@ -20664,18 +21026,6 @@
       ]
     },
     {
-      "id": "v3-bbf7cf0f2758f170",
-      "word": "stabilize",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "roots"
-      ]
-    },
-    {
       "id": "preview-0788",
       "word": "stairway",
       "example": "reviewed-vocabulary",
@@ -20719,26 +21069,6 @@
       "missing": [
         "collocations",
         "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-4ff9961269bf",
-      "word": "starter",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "available",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 16. SIA635 · 发动机起动机故障-3",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-599",
-        "cardId": "radiotelephony-fzy-110976",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
         "roots"
       ]
     },
@@ -20825,27 +21155,6 @@
       "collocations": "unverified",
       "derivatives": "unverified",
       "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-01f542f9e3cd",
-      "word": "steering",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 8. QFA029 · 拖把故障-15",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-636",
-        "cardId": "radiotelephony-fzy-111677",
-        "field": "audioText"
-      },
       "missing": [
         "collocations",
         "derivatives",
@@ -20948,27 +21257,6 @@
         "bankId": "listening",
         "topicId": "listening-topic-02",
         "cardId": "listening-fzy-110927",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "v4-9c05ce79d0bfe037",
-      "word": "stuck",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 36-CSN557 [液压油泄漏]-11",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1390",
-        "cardId": "radiotelephony-fzy-202683",
         "field": "audioText"
       },
       "missing": [
@@ -21160,27 +21448,6 @@
       ]
     },
     {
-      "id": "preview-0811",
-      "word": "switch",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 510",
-        "bankId": "sentences900",
-        "topicId": "sentence900-5级-main",
-        "cardId": "sentence900-main-510",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "qbcore-b093720ae253",
       "word": "symptom",
       "example": "question-bank",
@@ -21251,27 +21518,6 @@
       "derivatives": "unverified",
       "roots": "unverified",
       "missing": [
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "icao4-0820",
-      "word": "TCAS",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 28-UAL835 [TCAS爬升，乘客受伤]-11",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-908",
-        "cardId": "radiotelephony-fzy-164704",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
         "derivatives",
         "roots"
       ]
@@ -21427,27 +21673,6 @@
         "bankId": "radiotelephony",
         "topicId": "atc-fzy-1514",
         "cardId": "radiotelephony-fzy-219168",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "preview-0840",
-      "word": "touch and go",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · SIA 223-13",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0186",
-        "cardId": "atc-scenario-0186-card-main-3214",
         "field": "audioText"
       },
       "missing": [
@@ -21967,26 +22192,6 @@
       ]
     },
     {
-      "id": "preview-0880",
-      "word": "unmanned",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · CSN 542-14",
-        "bankId": "radiotelephony",
-        "topicId": "atc-scenario-0113",
-        "cardId": "atc-scenario-0113-card-main-1951",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives"
-      ]
-    },
-    {
       "id": "v3-7ef0cf482e197490",
       "word": "unpressurized",
       "example": "question-bank",
@@ -22019,46 +22224,6 @@
         "bankId": "sentences900",
         "topicId": "sentence900-3级-main",
         "cardId": "sentence900-main-101",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives"
-      ]
-    },
-    {
-      "id": "v3-d0358af9d7d72c38",
-      "word": "unruly",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "OPI · 运行-旅客异常情况处置-4",
-        "bankId": "opi",
-        "topicId": "opi-topic-0092",
-        "cardId": "opi-extra-006",
-        "field": "audioText"
-      },
-      "missing": [
-        "collocations",
-        "derivatives"
-      ]
-    },
-    {
-      "id": "v4-629e3fc948fb5ca5",
-      "word": "unsafe",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "available",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "九百句 · 语句 176",
-        "bankId": "sentences900",
-        "topicId": "sentence900-3级-main",
-        "cardId": "sentence900-main-176",
         "field": "audioText"
       },
       "missing": [
@@ -22369,19 +22534,6 @@
       ]
     },
     {
-      "id": "v4-86fb8a2cd1f9cedc",
-      "word": "violent",
-      "example": "reviewed-vocabulary",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
       "id": "v3-34659f4c438d27d7",
       "word": "virga",
       "example": "question-bank",
@@ -22569,27 +22721,6 @@
       "collocations": "unverified",
       "derivatives": "unverified",
       "roots": "unverified",
-      "missing": [
-        "collocations",
-        "derivatives",
-        "roots"
-      ]
-    },
-    {
-      "id": "qbcore-51391bf0ab33",
-      "word": "wake",
-      "example": "question-bank",
-      "collocations": "unverified",
-      "derivatives": "unverified",
-      "roots": "unverified",
-      "exampleSource": {
-        "kind": "question-bank",
-        "label": "陆空通话 · 53-CSN3102 [延误，热水烫伤乘客]-11",
-        "bankId": "radiotelephony",
-        "topicId": "atc-fzy-1460",
-        "cardId": "radiotelephony-fzy-210829",
-        "field": "audioText"
-      },
       "missing": [
         "collocations",
         "derivatives",
@@ -22811,6 +22942,58 @@
     {
       "id": "v3-c14b37ab7a1b7181",
       "word": "yoke",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-1a1ddb9780be",
+      "word": "flag carrier",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-cf65d1e659d2",
+      "word": "clean aircraft",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-990b23e81455",
+      "word": "division",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-9844ba6f1487",
+      "word": "stabilized approach",
       "example": "reviewed-vocabulary",
       "collocations": "unverified",
       "derivatives": "unverified",
@@ -29668,6 +29851,45 @@
     {
       "id": "v3-d4434ab9b4c3ea6f",
       "word": "wreckage",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-f2ec3e85b72d",
+      "word": "illustrate",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-69f81619d0ef",
+      "word": "organic",
+      "example": "reviewed-vocabulary",
+      "collocations": "unverified",
+      "derivatives": "unverified",
+      "roots": "unverified",
+      "missing": [
+        "collocations",
+        "derivatives",
+        "roots"
+      ]
+    },
+    {
+      "id": "opi-vocab-20261111-bd21059c22fa",
+      "word": "miscellaneous",
       "example": "reviewed-vocabulary",
       "collocations": "unverified",
       "derivatives": "unverified",

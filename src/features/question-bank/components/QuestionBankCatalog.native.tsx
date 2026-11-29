@@ -18,6 +18,7 @@ import { QuestionBankCategoryIcon } from './QuestionBankCategoryIcon';
 import { SentenceExportScreen } from '../export/SentenceExportScreen';
 import {
   Download,
+  Mic,
   SlidersHorizontal,
   Check,
   ChevronDown,
@@ -141,15 +142,16 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
   }
 
   const login = useLoginEntry();
-  function openTopic(category: QuestionBankCategory, topic: QuestionBankTopic) {
+  function openTopic(category: QuestionBankCategory, topic: QuestionBankTopic, voiceMode?: 'opi') {
+    const voice = dataset.id === 'opi' && voiceMode === 'opi';
     if (isLocked(topic)) {
-      const next = `/question-bank/${dataset.id}/study/${category.id}/${topic.id}`;
+      const next = `/question-bank/${dataset.id}/study/${category.id}/${topic.id}${voice ? '?voice=opi' : ''}`;
       login(`/account/membership?next=${encodeURIComponent(next)}`, '登录后查看会员题库');
       return;
     }
     router.push({
       pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]',
-      params: { bankId: dataset.id, categoryId: category.id, topicId: topic.id },
+      params: { bankId: dataset.id, categoryId: category.id, topicId: topic.id, ...(voice ? { voice: 'opi' } : {}) },
     });
   }
 
@@ -241,15 +243,18 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
                     {singleTopic ? <ChevronRight color={colors.mutedForeground} size={20} /> : <ChevronDown color={colors.mutedForeground} size={20} />}
                   </View>
                 </Pressable>
+                {dataset.id === 'opi' && singleTopic ? <View style={styles.singleTopicVoice}>
+                  <TopicVoiceAction name={singleTopic.name} onPress={() => openTopic(category, singleTopic, 'opi')} />
+                </View> : null}
                 {isExpanded ? (
                   <View style={styles.topicList}>
                     {category.topics.map((topic, topicIndex) => {
                       const topicProgress = progress[topic.id] ?? { learned: 0, total: topic.declaredCardCount };
                       const label = accessLabel(topic);
                       return (
+                        <View key={topic.id} style={styles.topicRow}>
                         <Pressable
                           accessibilityRole="button"
-                          key={topic.id}
                           onPress={() => openTopic(category, topic)}
                           style={({ pressed }) => [styles.topic, pressed ? styles.pressed : null]}
                         >
@@ -269,6 +274,8 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
                           </View>
                           <ChevronRight color={colors.mutedForeground} size={17} />
                         </Pressable>
+                        {dataset.id === 'opi' ? <TopicVoiceAction name={topic.name} onPress={() => openTopic(category, topic, 'opi')} /> : null}
+                        </View>
                       );
                     })}
                   </View>
@@ -281,6 +288,12 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
       <CatalogBottomNav onNavigate={(route) => router.dismissTo(route)} />
     </Screen>
   );
+}
+
+function TopicVoiceAction({ name, onPress }: { name: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`与${name}进行 AI 对练`} onPress={onPress} style={({ pressed }) => [styles.voiceAction, pressed ? styles.pressed : null]}>
+    <Mic size={15} color={colors.primary} /><AppText variant="caption" color={colors.primary}>AI 对练</AppText>
+  </Pressable>;
 }
 
 function CatalogBottomNav({ onNavigate }: { onNavigate: (route: '/(tabs)' | '/(tabs)/discover' | '/(tabs)/profile') => void }) {
@@ -314,7 +327,10 @@ const styles = StyleSheet.create({
   rotated: { transform: [{ rotate: '180deg' }] },
   unrotated: { transform: [{ rotate: '0deg' }] },
   topicList: { borderTopColor: colors.border, borderTopWidth: 1 },
-  topic: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: spacing[3], minHeight: 62, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
+  topicRow: { flexDirection: 'row', alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
+  singleTopicVoice: { alignItems: 'flex-end', paddingBottom: spacing[3] },
+  voiceAction: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], padding: spacing[2], marginRight: spacing[3], minHeight: 40, borderRadius: radii.full, backgroundColor: colors.primary08 },
+  topic: { flex: 1, alignItems: 'center', flexDirection: 'row', gap: spacing[3], minHeight: 62, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
   topicNumber: { alignItems: 'center', backgroundColor: colors.secondary, borderRadius: radii.full, height: 25, justifyContent: 'center', width: 25 },
   topicNumberText: { color: colors.mutedForeground, fontFamily: fonts.sansSemibold },
   topicCopy: { flex: 1, minWidth: 0 },

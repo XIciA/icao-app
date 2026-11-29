@@ -1,5 +1,5 @@
 import { bindVoiceStudyBridge } from '../study-bridge';
-import { deactivateVoiceStudySession, executeVoiceAction, finishVoiceAnswer, startVoiceSession, stopVoiceSession, voiceSnapshot } from '../voice-session';
+import { deactivateVoiceStudySession, executeVoiceAction, finishVoiceAnswer, startVoiceSession, stopVoiceSession, voiceSnapshot, setVoiceOpenSentences } from '../voice-session';
 const mockSave = jest.fn();
 const mockStart = jest.fn();
 const mockStop = jest.fn(async () => undefined);
@@ -74,4 +74,12 @@ it('cancel while requesting a connection cannot reopen the microphone later', as
   expect(resolveTicket).toBeDefined(); const count = mockStart.mock.calls.length;
   await stopVoiceSession(); resolveTicket({ ticket: 'late', socketPath: '/socket' }); await opening;
   expect(mockStart).toHaveBeenCalledTimes(count); expect(voiceSnapshot().status).toBe('idle');
+});
+
+it('reports a not-ready sentence catalog instead of claiming a navigation occurred', async () => {
+  mockSave.mockResolvedValue({ id: 'saved' });
+  const open = jest.fn(() => false); setVoiceOpenSentences(open);
+  const result = await executeVoiceAction({ action: 'open_sentences' });
+  expect(open).toHaveBeenCalledTimes(1); expect(result).toContain('目录尚未就绪');
+  expect(result).not.toContain('已请求打开');
 });

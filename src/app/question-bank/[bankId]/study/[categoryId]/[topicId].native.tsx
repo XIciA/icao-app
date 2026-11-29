@@ -29,11 +29,11 @@ function NativeQuestionBankStudyRouteBody() {
   const router = useRouter();
   const login = useLoginEntry();
   const openMembership = () => {
-    const next = `/question-bank/${bankId}/study/${categoryId}/${topicId}${cardId ? `?cardId=${encodeURIComponent(cardId)}` : ''}`;
+    const next = `/question-bank/${bankId}/study/${categoryId}/${topicId}${cardId ? `?cardId=${encodeURIComponent(cardId)}` : ''}${bankId === 'opi' && voice === 'opi' ? `${cardId ? '&' : '?'}voice=opi` : ''}`;
     login(`/account/membership?next=${encodeURIComponent(next)}`, '登录后查看会员题库');
   };
   const scope = normalizeStudyScope(useProfile().studyScope);
-  const { bankId, categoryId, topicId, cardId, returnTo, guide, loginResume } = useLocalSearchParams<{
+  const { bankId, categoryId, topicId, cardId, returnTo, guide, loginResume, voice } = useLocalSearchParams<{
     bankId: QuestionBankId;
     categoryId: string;
     topicId: string;
@@ -41,6 +41,7 @@ function NativeQuestionBankStudyRouteBody() {
     loginResume?: string;
     guide?: string;
     returnTo?: 'annotations' | 'radio';
+    voice?: string;
   }>();
   const packageContinuation = useRef(peekStudyLoginPackage(loginResume, auth.account?.accountId)).current;
   const resuming = useRef(Boolean(packageContinuation || peekStudyLogin(loginResume, `${bankId}/${topicId}`, auth.account?.accountId))).current;
@@ -143,7 +144,7 @@ function NativeQuestionBankStudyRouteBody() {
   if (failure) {
     return stateScreen(<CenteredState onReturn={returnToSource} kind={failure.kind}
       actionLabel={failure.action === 'none' ? undefined : failure.action === 'login' ? '重新登录' : failure.action === 'membership' ? '查看会员' : failure.action === 'retry' ? '重试' : '前往下载管理'}
-      onAction={failure.action === 'none' ? undefined : failure.action === 'login' ? () => login(`/question-bank/${bankId}/study/${categoryId}/${topicId}${cardId ? `?cardId=${encodeURIComponent(cardId)}` : ''}`, '重新登录后继续学习') : failure.action === 'membership' ? openMembership : failure.action === 'retry' ? () => { bankState.retry(); topicState.retry(); } : () => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: bankId } })} />);
+      onAction={failure.action === 'none' ? undefined : failure.action === 'login' ? () => login(`/question-bank/${bankId}/study/${categoryId}/${topicId}${cardId ? `?cardId=${encodeURIComponent(cardId)}` : ''}${bankId === 'opi' && voice === 'opi' ? `${cardId ? '&' : '?'}voice=opi` : ''}`, '重新登录后继续学习') : failure.action === 'membership' ? openMembership : failure.action === 'retry' ? () => { bankState.retry(); topicState.retry(); } : () => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: bankId } })} />);
   }
   if (bankState.status === 'error' || topicState.status === 'error' || !category || !topic || targetCardMissing) {
     return stateScreen(
@@ -163,5 +164,5 @@ function NativeQuestionBankStudyRouteBody() {
       />
     );
   }
-  return <QuestionBankStudyScreen category={category} dataset={(manualTeaching || resuming) ? rawCatalog! : bankState.data} initialCardId={cardId} loginResume={loginResume} returnTo={returnTo} topic={topic} />;
+  return <QuestionBankStudyScreen voiceEntry={bankId === 'opi' && voice === 'opi'} category={category} dataset={(manualTeaching || resuming) ? rawCatalog! : bankState.data} initialCardId={cardId} loginResume={loginResume} returnTo={returnTo} topic={topic} />;
 }

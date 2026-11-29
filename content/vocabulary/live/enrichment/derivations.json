@@ -400,6 +400,58 @@
       ]
     },
     {
+      "fromId": "opi-vocab-20261111-875b9380866e",
+      "toId": "lookup-947726dd63187532",
+      "fromTerm": "development",
+      "toTerm": "develop",
+      "evidence": [
+        {
+          "fromSynset": "00250259n",
+          "toSynset": "01738774v"
+        },
+        {
+          "fromSynset": "00250259n",
+          "toSynset": "00411020v"
+        },
+        {
+          "fromSynset": "00948206n",
+          "toSynset": "00171852v"
+        },
+        {
+          "fromSynset": "07423560n",
+          "toSynset": "00339464v"
+        },
+        {
+          "fromSynset": "08549070n",
+          "toSynset": "00171852v"
+        },
+        {
+          "fromSynset": "13464557n",
+          "toSynset": "02138766v"
+        },
+        {
+          "fromSynset": "13464820n",
+          "toSynset": "00543410v"
+        },
+        {
+          "fromSynset": "13489037n",
+          "toSynset": "00252019v"
+        },
+        {
+          "fromSynset": "13489037n",
+          "toSynset": "00094460v"
+        },
+        {
+          "fromSynset": "14422871n",
+          "toSynset": "01074701v"
+        },
+        {
+          "fromSynset": "14422871n",
+          "toSynset": "01074509v"
+        }
+      ]
+    },
+    {
       "fromId": "preview-0033",
       "toId": "v3-85e9ae4f72c18887",
       "fromTerm": "alert",

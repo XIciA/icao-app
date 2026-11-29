@@ -1,12 +1,25 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {validateVocabularyLiveContent,vocabularyTerms} from '../packages/contracts/src/vocabulary-live.ts';
+import {canonicalVocabularyJson,validateVocabularyLiveContent,validateVocabularyPolicyTransition,vocabularyTerms} from '../packages/contracts/src/vocabulary-live.ts';
 import {migrateVocabularyDocument} from '../packages/contracts/src/vocabulary-migration.ts';
 import {compileRule,matchOccurrences} from './question-bank-vocabulary.mjs';
 const json=path=>JSON.parse(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
 const release=json('content/vocabulary/live/release.json'),source=json('content/vocabulary/live/source.json');
 const words=release.dataset.books.flatMap(book=>book.words),find=term=>words.find(word=>vocabularyTerms(word).some(value=>value.toLowerCase()===term.toLowerCase()));
+
+test('enrichment preserves the complete published catalog, editorial updates and migration history',()=>{
+ const baseline=json(source.publishedBaseline.path);
+ assert.equal(validateVocabularyPolicyTransition(baseline,release),release);
+ const before=structuredClone(release);
+ before.version=baseline.version;before.dataset.version=baseline.version;before.policy.version=baseline.version;
+ for(const book of before.dataset.books)for(const word of book.words)delete word.learningContent;
+ assert.equal(canonicalVocabularyJson(before),canonicalVocabularyJson(baseline));
+ assert.equal(words.length,1667);
+ for(const term of ['company','Hudson','group','solid','development','Daxing','popular','interest','flag carrier','clean aircraft','division','stabilized approach','illustrate','organic','miscellaneous'])assert.ok(find(term)?.learningContent,term);
+ assert.ok(find('development').learningContent.derivatives.some(word=>word.word==='develop'));
+ assert.match(find('haul').meaning,/航程/u);
+});
 
 test('all reviewed live cards have complete bilingual content, valid frequency and a matching example',()=>{
  assert.equal(validateVocabularyLiveContent(release),release);

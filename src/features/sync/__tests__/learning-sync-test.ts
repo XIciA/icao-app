@@ -33,7 +33,8 @@ import {
   resetLearningSyncForTests,
   runLearningSync,
   setLearningSyncActiveUser,
-} from '../learning-sync';
+  switchLearningSyncAccount,
+} from '../learning-sync.native';
 
 const bank = getEmbeddedQuestionBanks()[0]!;
 const topic = bank.categories[0]!.topics[0]!;
@@ -168,9 +169,11 @@ describe('learning sync', () => {
 
   it('never sends a bound account outbox with a different active account', async () => {
     mockValues.set('icao.learning.v3.sync.meta', JSON.stringify({ schemaVersion: 3, boundUserId: 'user-1', cursor: 0, versions: {} }));
-    setLearningSyncActiveUser('user-1');
+    await switchLearningSyncAccount('user-1');
     await enqueueLearningRecord(learningRecord('private answer', '2026-07-15T00:00:01.000Z'));
 
+    // Identity invalidation alone must not activate the previous owner's queue.
+    // The next account's physical workspace has intentionally not been restored.
     setLearningSyncActiveUser('user-2');
     await runLearningSync();
 
@@ -180,7 +183,7 @@ describe('learning sync', () => {
 
   it('pushes an answer enqueued while pull is in flight before the run completes', async () => {
     mockValues.set('icao.learning.v3.sync.meta', JSON.stringify({ schemaVersion: 3, boundUserId: 'user-1', cursor: 0, versions: {} }));
-    setLearningSyncActiveUser('user-1');
+    await switchLearningSyncAccount('user-1');
     let releaseFirstPull!: () => void;
     let signalFirstPull!: () => void;
     const firstPullStarted = new Promise<void>((resolve) => { signalFirstPull = resolve; });

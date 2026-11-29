@@ -131,6 +131,8 @@ function assertSyncIdentity(userId: string | undefined, epoch: number) {
   }
 }
 
+/** Immediately invalidate old-owner work. This does not restore a workspace;
+ * authenticated entry points must await switchLearningSyncAccount before use. */
 export function setLearningSyncActiveUser(userId?: string) {
   setProfileAccount(userId);
   if (activeUserId === userId) return;

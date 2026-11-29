@@ -347,6 +347,28 @@ for row in entries.values():
     row['relatedExpressions'] = list(dict.fromkeys(row['relatedExpressions']))
 
 source = {'schemaVersion': 1, 'version': 5, 'reviewChecksum': hashlib.sha256(review_bytes).hexdigest(), 'editorialChecksums': {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in [editorial_path, meanings_path, decompositions_path]}, 'books': [{k: v for k, v in book.items() if k != 'words'} for book in old_dataset['books']], 'entries': sorted(entries.values(), key=lambda e: (rank[e['bookId']], e['word'].lower())), 'retiredIds': retired, 'retiredFavoriteKeys': favorite_aliases}
+# Existing server publications contain later editorial decisions. Enrichment is
+# additive: the reviewed snapshot owns its words, book placement and migrations.
+baseline_path = BASE / 'published-baseline.json'
+if baseline_path.exists():
+    baseline = json.loads(baseline_path.read_text())
+    canonical = json.dumps(baseline, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    source['publishedBaseline'] = {'path': str(baseline_path.relative_to(ROOT)), 'version': baseline['version'], 'checksum': hashlib.sha256(canonical.encode()).hexdigest()}
+    source['version'] = baseline['version'] + 1
+    source['books'] = [{k: v for k, v in book.items() if k != 'words'} for book in baseline['dataset']['books']]
+    current = []
+    for book in baseline['dataset']['books']:
+        for word in book['words']:
+            original = entries.get(word['id'], {})
+            if original and original['word'] != word['word']:
+                raise RuntimeError('published_vocabulary_identity_changed:' + word['id'])
+            rules = original.get('frequencyRules', {'forms': word['word'].split(' / ')})
+            rules = {**rules, 'forms': list(dict.fromkeys(rules['forms'] + word.get('relatedExpressions', [])))}
+            current.append({**original, **word, 'frequencyRules': rules})
+    source['entries'] = current
+    source['retiredIds'] = baseline['policy']['retiredIds']
+    source['retiredFavoriteKeys'] = baseline['policy']['retiredFavoriteKeys']
+    entries = {row['id']: row for row in current}
 report = {'words': len(entries), 'books': dict(collections.Counter(row['bookId'] for row in entries.values())), 'decisions': decisions, 'consistency': consistency, 'missing': missing}
 for name, value in [('editorial-report.json', report), ('draft-source.json', source)]:
     (OUT / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')

@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, BottomSheet, Button } from '@/components/ui';
 import { Mic, MicOff, PhoneOff } from '@/components/ui/icons';
@@ -6,10 +6,15 @@ import { colors, radii, spacing } from '@/theme';
 import { acceptAiConsent, hasAiConsent } from '@/features/ai/ai-client.native';
 import { prepareVoiceSessionAudio, startVoiceSession, stopVoiceSession, subscribeVoiceSession, toggleVoiceMute, voiceSnapshot } from './voice-session';
 
-export function VoiceStudyPanel({ mode = 'free', compact = false }: { mode?: 'free' | 'opi' | 'agent'; compact?: boolean }) {
+export function VoiceStudyPanel({ mode = 'free', compact = false, consentRequestKey }: { mode?: 'free' | 'opi' | 'agent'; compact?: boolean; consentRequestKey?: string }) {
   const state = useSyncExternalStore(subscribeVoiceSession, voiceSnapshot, voiceSnapshot);
   const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const active = state.status === 'connected' || state.status === 'connecting';
+  const handledConsentRequest = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (mode !== 'opi' || !consentRequestKey || active || handledConsentRequest.current === consentRequestKey) return;
+    handledConsentRequest.current = consentRequestKey; setConfirm(true);
+  }, [mode, consentRequestKey, active]);
   async function connect() {
     setBusy(true); setError('');
     try { await prepareVoiceSessionAudio(); if (!await hasAiConsent()) await acceptAiConsent(); setConfirm(false); await startVoiceSession(mode); }

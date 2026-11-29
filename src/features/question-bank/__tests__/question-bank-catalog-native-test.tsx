@@ -169,3 +169,29 @@ it('repeatedly switches scene and level presentation without reloading learning 
   }
   expect(jest.mocked(loadCatalogProgress).mock.calls.length).toBe(reads);
 });
+
+it('opens the selected OPI topic from its AI action without changing ordinary topic navigation', async () => {
+  mockPush.mockClear();
+  const unlocked = { ...dataset, access: { ...dataset.access!, membershipActive: true } };
+  const screen = await render(<QuestionBankCatalog dataset={unlocked} />);
+  await fireEvent.press(screen.getByLabelText('与应急设备进行 AI 对练'));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]', params: { bankId: 'opi', categoryId: 'opi-category-01', topicId: 'opi-topic-0004', voice: 'opi' } });
+  await screen.unmount();
+  const ordinary = await render(<QuestionBankCatalog dataset={unlocked} />);
+  await fireEvent.press(ordinary.getByText('会员话题'));
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]', params: { bankId: 'opi', categoryId: 'opi-category-01', topicId: 'opi-topic-0004' } });
+});
+
+it('AI actions select the exact expanded OPI topic and retain membership checks', async () => {
+  mockPush.mockClear();
+  const category = { ...dataset.categories[0], declaredTopicCount: 2, topics: [dataset.categories[0].topics[0], { ...dataset.categories[0].topics[0], id: 'second-topic', name: '低能见度' }] };
+  const screen = await render(<QuestionBankCatalog dataset={{ ...dataset, categories: [category] }} />);
+  await fireEvent.press(screen.getByLabelText('会员话题，展开'));
+  await fireEvent.press(screen.getByLabelText('与低能见度进行 AI 对练'));
+  expect(mockPush).toHaveBeenLastCalledWith('/account/membership?next=%2Fquestion-bank%2Fopi%2Fstudy%2Fopi-category-01%2Fsecond-topic%3Fvoice%3Dopi', '登录后查看会员题库');
+});
+
+it('does not add an OPI AI entry to other question banks', async () => {
+  const screen = await render(<QuestionBankCatalog dataset={{ ...dataset, id: 'radiotelephony' }} />);
+  expect(screen.queryByText('AI 对练')).toBeNull();
+});
