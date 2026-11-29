@@ -30,6 +30,9 @@ export async function prepareVoiceSessionAudio() {
   await preparedAudio.prepare?.();
 }
 let socket: WebSocket | undefined, lease: AudioLease | undefined, cleanup: (() => void) | undefined;
+// Ownership transfer may fail after deactivation. Keep the old token until stop can
+// release it outside the orchestrator callback (a successful transfer makes this a no-op).
+let relinquishedLease: AudioLease | undefined;
 let startIntent = 0;
 let epoch = 0, answerChunks: Uint8Array[] = [], answerBytes = 0, answerTranscript = '', answerBridge: VoiceStudyBridge | undefined;
 let saving: Promise<void> | undefined;
@@ -84,9 +87,9 @@ export async function finishVoiceAnswer() {
 }
 export async function stopVoiceSession(): Promise<boolean> {
   ++startIntent; const stoppingEpoch = ++epoch;
-  const closingSocket = socket, closingAudio = audio, closingPrepared = preparedAudio, closingLease = lease, dispose = cleanup;
+  const closingSocket = socket, closingAudio = audio, closingPrepared = preparedAudio, closingLease = lease ?? relinquishedLease, dispose = cleanup;
   preparedAudio = undefined;
-  socket = undefined; lease = undefined; cleanup = undefined;
+  socket = undefined; lease = undefined; relinquishedLease = undefined; cleanup = undefined;
   update({ recording: false, muted: true });
   let cleanupFailed = false;
   try { closingSocket?.close(); } catch { cleanupFailed = true; }
@@ -148,10 +151,32 @@ export async function startVoiceSession(mode: State['mode']) {
   update({ status: 'connecting', mode, message: '正在连接', transcript: '' });
   seenCalls.clear(); boundStudySession = getVoiceStudyBridge()?.sessionId; turnContext = getVoiceStudyBridge()?.key; latestContext = turnContext; packet = new Uint8Array(0); audio = prepared ?? newVoiceAudio();
   const sessionAudio = audio;
+  let sessionConnection: WebSocket | undefined;
   try {
     const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voiceConsent: true, mode, context: getVoiceStudyBridge()?.context ?? '' }) });
     if (generation !== epoch) return;
-    const unregister = (await audioManager()).register('voice', { deactivate: async () => { await sessionAudio.stop(); lease = undefined; update({ muted: true, recording: false, message: '语音已暂停，点击麦克风恢复' }); send({ type: 'input_audio_mute.commit' }); } });
+    const unregister = audioManager().register('voice', { deactivate: async () => {
+      // Manual capture/playback must not race an old tool call or overwrite an unsaved answer.
+      // Never release/acquire here: the orchestrator is awaiting this callback in its own queue.
+      ++startIntent; const handoffEpoch = ++epoch;
+      const handingOffLease = lease;
+      if (handingOffLease) relinquishedLease = handingOffLease;
+      update({ muted: true, recording: false, message: '正在保存回答并切换到手动操作' });
+      if (socket === sessionConnection) socket = undefined;
+      let cleanupFailed = false;
+      try { sessionConnection?.close(); } catch { cleanupFailed = true; }
+      try { await sessionAudio.stop(); } catch { cleanupFailed = true; }
+      try {
+        await finishVoiceAnswer();
+        if (cleanupFailed) throw new Error('voice_audio_cleanup_failed');
+      } catch (error) {
+        if (epoch === handoffEpoch) fail(error);
+        throw error; // Fail closed: retain the lease and PCM so manual capture cannot start.
+      }
+      opiPrevious = undefined;
+      if (lease === handingOffLease) lease = undefined;
+      if (epoch === handoffEpoch) update({ status: 'connected', muted: true, recording: false, message: '语音已暂停，点击麦克风恢复' });
+    } });
     cleanup = unregister;
     const acquired = await audioManager().acquire('voice', 'voice-study');
     if (generation !== epoch) { unregister(); await audioManager().release(acquired); return; }
@@ -160,7 +185,7 @@ export async function startVoiceSession(mode: State['mode']) {
     const unsubscribe = subscribeNativeCommerceEnvironment(() => { const next = getNativeCommerceEnvironmentState(); if (next.accountId !== owner.accountId || next.environment !== owner.environment || next.status !== 'active') void stopVoiceSession(); });
     cleanup = () => { unregister(); app.remove(); unsubscribe(); };
     const url = `${getApiBaseUrl()?.replace(/^http/, 'ws')}${ticket.socketPath}`;
-    const connection = new WebSocket(url, [`icao-ticket.${ticket.ticket}`]); socket = connection;
+    const connection = new WebSocket(url, [`icao-ticket.${ticket.ticket}`]); socket = sessionConnection = connection;
     connection.onmessage = event => {
       if (generation !== epoch) return;
       let payload: Record<string, unknown>; try { payload = JSON.parse(String(event.data)); } catch { return; }

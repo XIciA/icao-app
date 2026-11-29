@@ -96,7 +96,7 @@ public class IcaoVoiceAudioModule: Module {
   }
 
   private func play(_ base64: String) throws {
-    guard let data = Data(base64Encoded: base64), data.count % 2 == 0, data.count < 2_000_000,
+    guard let data = Data(base64Encoded: base64), !data.isEmpty, data.count % 2 == 0, data.count < 2_000_000,
           let player, let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24000, channels: 1, interleaved: false),
           let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(data.count / 2)) else { return }
     // Bound buffered output; a stalled route must never accumulate a whole session.
