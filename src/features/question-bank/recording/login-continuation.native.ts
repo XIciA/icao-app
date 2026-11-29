@@ -1,5 +1,5 @@
 import type { RecordingAsset } from './types';
-import type { CardLearningState } from '../types';
+import type { CardLearningState, QuestionBankStudyPackage } from '../types';
 
 export type StudyLoginContinuation = {
   key: string;
@@ -8,6 +8,11 @@ export type StudyLoginContinuation = {
   states: Record<string, CardLearningState>;
   answers: Record<string, string>;
   recordings: Record<string, RecordingAsset>;
+  accountId?: string;
+  currentItemId?: string;
+  visitedItemIds?: string[];
+  studyPackage?: QuestionBankStudyPackage;
+  returnPath?: string;
 };
 // In-memory, one-use navigation handoff. Audio still belongs to RecordingRepository.
 // Nothing is uploaded or added to the synchronized LearningRecord contract.
@@ -19,9 +24,13 @@ export function retainStudyForLogin(value: StudyLoginContinuation, owner: { reta
   owner.retainSessionForLogin(value.sessionId);
   return token;
 }
-export function peekStudyLogin(token: string | undefined, key: string) {
+export function peekStudyLogin(token: string | undefined, key: string, accountId?: string) {
   const value = token ? pending.get(token) : undefined;
-  return value?.value.key === key ? value.value : undefined;
+  return value?.value.key === key && (!value.value.accountId || value.value.accountId === accountId) ? value.value : undefined;
+}
+export function peekStudyLoginPackage(token: string | undefined, accountId?: string) {
+  const value = token ? pending.get(token)?.value : undefined;
+  return value?.studyPackage && (!value.accountId || value.accountId === accountId) ? value : undefined;
 }
 export function finishStudyLogin(token: string | undefined) {
   const value = token ? pending.get(token) : undefined;

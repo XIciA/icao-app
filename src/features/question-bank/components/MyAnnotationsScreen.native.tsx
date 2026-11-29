@@ -6,13 +6,14 @@ import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter'
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useFocusEffect } from 'expo-router';
 import { BookOpenText, Highlighter, NotebookPen, Search, Tag as TagIcon, type LucideIcon } from '@/components/ui/icons';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { colors, fonts, radii, spacing } from '@/theme';
 
 import { getEmbeddedQuestionBanks } from '../data/repository';
-import type { QuestionBankId } from '../types';
+import type { QuestionBankId, QuestionBankStudyPackage } from '../types';
+import { annotationStudyPackage } from '../lib/annotation-study-package';
 import { annotationToneColors } from '../annotations/colors';
 import { questionBankCardTargetKey } from '../annotations/card-index.native';
 import { useCardReferences } from '../annotations/use-card-references.native';
@@ -23,8 +24,7 @@ import { QuestionBankSwitcherHeader } from './QuestionBankSwitcherHeader';
 
 type AnnotationSegment = 'tags' | 'highlights' | 'notes';
 type BankFilter = QuestionBankId | 'all';
-
-
+const CollectionStudyScreen = lazy(() => import('./QuestionBankStudyScreen.native').then(module => ({ default: module.QuestionBankStudyScreen })));
 
 const segments: { id: AnnotationSegment; label: string; icon: LucideIcon }[] = [
   { id: 'tags', label: '标签', icon: TagIcon },
@@ -41,6 +41,8 @@ export function MyAnnotationsScreen() {
   const [bankId, setBankId] = useState<BankFilter>('all');
   const [segment, setSegment] = useState<AnnotationSegment>('tags');
   const [colorFilter, setColorFilter] = useState<string[]>([]);
+  const [studyPackage, setStudyPackage] = useState<QuestionBankStudyPackage>();
+  const scrollY = useRef(0);
   const switcherItems = useMemo(() => [
     { icon: BookOpenText, label: '全部题库', summary: '汇总五套题库的标注与笔记', value: 'all' as const },
     ...banks.map((item) => ({ icon: bankIcons[item.icon], label: item.title, summary: item.summary, value: item.id })),
@@ -108,22 +110,31 @@ export function MyAnnotationsScreen() {
     const resolved = references.values?.get(cardIdentityKey(entry));
     if (resolved?.status === 'membership-required') { router.push('/account/membership'); return; }
     if (resolved?.status !== 'ready' || !resolved.location) { references.retry(); return; }
-    const location = resolved.location;
+    const next = annotationStudyPackage(visibleEntries, references.values!, banks, entry,
+      segment === 'tags' ? '标签题目练习' : segment === 'highlights' ? '高亮题目练习' : '笔记题目练习');
+    if (!next) {
+      const locked = visibleEntries.some(target => references.values?.get(cardIdentityKey(target))?.status === 'membership-required');
+      Alert.alert('练习范围暂未准备好', locked ? '当前筛选范围包含会员题目，请确认会员权限后继续。标注会保留。' : '部分原题尚未加载或已不可用。请重试，或调整筛选范围后继续。标注会保留。', [
+        { text: '返回列表', style: 'cancel' },
+        { text: locked ? '查看会员' : '重试', onPress: () => locked ? router.push('/account/membership') : references.retry() },
+      ]);
+      return;
+    }
     guide?.event('recap-question');
-    router.push({
-      pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]',
-      params: { bankId: location.bankId, categoryId: location.categoryId, topicId: location.topicId, cardId: location.cardId, returnTo: 'annotations' },
-    });
+    setStudyPackage(next);
   }
 
   const visibleEntries = segment === 'tags' ? visibleTagEntries : segment === 'highlights' ? visibleHighlightEntries : noteEntries;
   useEffect(() => { if (guide?.current === 'recap' && guide.step !== 'recap-record' && annotations.hydrated && !annotations.loadErrorMessage) guide.checkpoint({ recapEmpty: visibleEntries.length === 0 }); }, [annotations.hydrated, annotations.loadErrorMessage, guide, visibleEntries.length]);
 
+  if (studyPackage) return <Suspense fallback={<GlobalLoadingScreen />}><CollectionStudyScreen studyPackage={studyPackage}
+    sourceRoute="/annotations" returnTo="annotations" returnLabel="返回我的标注" onReturn={() => { setStudyPackage(undefined); void refreshAnnotations(); }} /></Suspense>;
+
   return (
     <Screen contentStyle={styles.screen}>
       <QuestionBankSwitcherHeader items={switcherItems} onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')} onSelect={chooseBank} value={bankId} />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentOffset={{ x: 0, y: scrollY.current }} onScroll={event => { scrollY.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.segmented}><GuideAnchor id="recap-filter" />
           {segments.map((item) => {
             const active = segment === item.id;

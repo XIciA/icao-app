@@ -33,6 +33,7 @@ export type CommerceRuntimeErrorCode =
   | 'not-supported'
   | 'catalog-unavailable'
   | 'catalog-invalid'
+  | 'storefront-unavailable'
   | 'operation-busy'
   | 'operation-cancelled'
   | 'purchase-cancelled'

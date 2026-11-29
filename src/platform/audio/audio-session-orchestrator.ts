@@ -2,7 +2,7 @@ import { setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 
 import { emitAudioDiagnostic } from './audio-diagnostics';
 
-export type AudioOwner = 'radio' | 'study' | 'recording' | 'recordingPlayback' | 'wordSpeech';
+export type AudioOwner = 'voice' | 'radio' | 'study' | 'recording' | 'recordingPlayback' | 'wordSpeech';
 
 export type AudioLease = Readonly<{
   owner: AudioOwner;
@@ -40,6 +40,7 @@ type BlockedTransition = {
 };
 
 const profiles = {
+  voice: { allowsRecording: true, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false },
   wordSpeech: { allowsRecording: false, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false },
   idle: { allowsRecording: false, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false },
   radio: { allowsRecording: false, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: true, shouldRouteThroughEarpiece: false },

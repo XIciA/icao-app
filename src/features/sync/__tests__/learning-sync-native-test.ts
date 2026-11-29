@@ -29,7 +29,7 @@ import { getLearningRecords, loadLearningRecordReview, upsertLearningRecord, res
 import { captureStudyReview } from '@/features/question-bank/lib/study-review.native';
 import data from '@/features/question-bank/data/question-bank.json';
 import type { LearningRecord, QuestionBankDataset } from '@/features/question-bank/types';
-import { bindLearningSync, mutateVocabularyInCurrentWorkspace, applyPrivacyAiResultReset, deleteLocalAiResult, applyPrivacyLearningDataReset, captureLearningWriteContext, assertLearningWriteContext, clearPersonalLearningData, deleteLearningHistory, enqueueAnnotationStore, enqueueAccountProfile, enqueueLearningRecord, getLearningSyncStatus, resetLearningSyncForTests, runLearningSync, setLearningSyncActiveUser, switchLearningSyncAccount, switchLearningSyncToGuest } from '../learning-sync.native';
+import { inCurrentLearningWorkspace, inLocalLearningWorkspace, bindLearningSync, mutateVocabularyInCurrentWorkspace, applyPrivacyAiResultReset, deleteLocalAiResult, applyPrivacyLearningDataReset, captureLearningWriteContext, assertLearningWriteContext, clearPersonalLearningData, deleteLearningHistory, enqueueAnnotationStore, enqueueAccountProfile, enqueueLearningRecord, getLearningSyncStatus, resetLearningSyncForTests, runLearningSync, setLearningSyncActiveUser, switchLearningSyncAccount, switchLearningSyncToGuest } from '../learning-sync.native';
 const bank = data[0] as QuestionBankDataset;
 const category = bank.categories[0]; const topic = category.topics[0]; const card = topic.cards[0];
 const history = (): LearningRecord => ({ id: 'history-one', sessionId: 'session-one', recordType: 'session', bankId: bank.id, bankTitle: bank.title, categoryTitle: category.name, topicTitle: topic.name, createdAt: '2026-09-09T00:00:00.000Z', durationSeconds: 1, reason: 'abort', completedCount: 0, totalCount: 1, correctCount: 0, studyReview: captureStudyReview([{ id: card.id, card, topic, category, dataset: bank }], {}, {}) });
@@ -600,4 +600,181 @@ it('a cloud generation reset clears concurrent vocabulary edits without resurrec
   expect((await readVocabularyState()).words).toEqual({});
   expect((await getLearningSyncStatus()).pendingCount).toBe(0);
   await expect(mutateVocabularyInCurrentWorkspace(oldContext, async () => vocabularyAt(true))).rejects.toThrow('learning_owner_or_generation_changed');
+});
+
+it('saves and reads annotations before a blocked pull returns, retaining the newer edit across server rebase', async () => {
+  await switchLearningSyncAccount('A');
+  const started = deferred(), gate = deferred();
+  let pulls = 0;
+  mockApiRequest.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.includes('/push')) {
+      const mutation = JSON.parse(String(init?.body)).mutations[0];
+      expect(mutation.payload.document.entries[annotationKey].note).toBe('刚写的笔记');
+      expect(mutation.payload.version).toBeGreaterThan(50);
+      return { results: [{ mutationId: mutation.mutationId, status: 'accepted', authoritative: mutation.payload }] };
+    }
+    if (++pulls === 1) {
+      started.release(); await gate.promise;
+      return { changes: [{ kind: 'document', payload: { documentKey: 'annotations', document: noteStore('旧的云端笔记'), version: 50 } }], cursor: 1, hasMore: false };
+    }
+    return { changes: [], cursor: 2, hasMore: false };
+  });
+  const syncing = runLearningSync('A'); await started.promise;
+  await saveNote('刚写的笔记');
+  expect((await readAnnotationStore()).entries[annotationKey].note).toBe('刚写的笔记');
+  expect(await flushPendingAnnotationSaves()).toBe(true);
+  gate.release(); await syncing;
+  expect((await readAnnotationStore()).entries[annotationKey].note).toBe('刚写的笔记');
+  expect((await getLearningSyncStatus()).pendingCount).toBe(0);
+});
+
+it('coalesces repeated card and annotation snapshots while retaining distinct cards and records', async () => {
+  await switchLearningSyncAccount('A');
+  for (let index = 0; index < 12; index++) {
+    await saveNote(`笔记 ${index}`);
+    await sqliteLearningStore.saveCardState(topic.id, card.id, { visited: true, completed: false, note: `${index}`, updatedAt: history().createdAt }, bank.id);
+  }
+  await sqliteLearningStore.addRecord(history());
+  await sqliteLearningStore.addRecord({ ...history(), id: 'other-bank-session', sessionId: 'other-bank-session', bankId: 'sentences900' });
+  const outbox = JSON.parse(mockValues.get('icao.learning.v3.sync.outbox')!);
+  expect(outbox).toHaveLength(4);
+  expect(outbox.find((item: { kind: string }) => item.kind === 'document').payload.document.entries[annotationKey].note).toBe('笔记 11');
+  expect(outbox.find((item: { kind: string }) => item.kind === 'card_state').payload.state.note).toBe('11');
+  expect((await getLearningRecords()).map(record => record.id)).toEqual(expect.arrayContaining(['history-one', 'other-bank-session']));
+});
+
+it('keeps a failed local annotation edit available for retry when an older push finishes', async () => {
+  await switchLearningSyncAccount('A'); await saveNote('已落盘');
+  const started = deferred(), gate = deferred(); let pushes = 0;
+  mockApiRequest.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (!path.includes('/push')) return { changes: [], cursor: 2, hasMore: false };
+    const mutation = JSON.parse(String(init?.body)).mutations[0];
+    if (++pushes === 1) { started.release(); await gate.promise; }
+    return { results: [{ mutationId: mutation.mutationId, status: 'accepted', authoritative: { ...mutation.payload, version: 50 + pushes } }] };
+  });
+  const syncing = runLearningSync('A'); await started.promise;
+  jest.mocked(NativeStorage.multiSet).mockRejectedValueOnce(new Error('disk_busy'));
+  await expect(saveNote('失败但可重试')).rejects.toThrow('disk_busy');
+  gate.release(); await syncing;
+  expect((await readAnnotationStore()).entries[annotationKey].note).toBe('失败但可重试');
+  expect(await flushPendingAnnotationSaves()).toBe(false);
+  await retryAnnotationStoreWrite(); await runLearningSync('A');
+  expect(JSON.parse(mockValues.get(ANNOTATION_STORAGE_KEY)!).entries[annotationKey].note).toBe('失败但可重试');
+});
+
+it('bounds a large upload round and retains the remaining durable queue', async () => {
+  await switchLearningSyncAccount('A');
+  for (let index = 0; index < 410; index++) await enqueueLearningRecord({ ...history(), id: `batch-${index}`, sessionId: `batch-${index}` });
+  mockApiRequest.mockImplementation(async (_path: string, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    return { results: body.mutations.map((mutation: { mutationId: string }) => ({ mutationId: mutation.mutationId, status: 'accepted' })) };
+  });
+  await runLearningSync('A');
+  expect(mockApiRequest).toHaveBeenCalledTimes(8);
+  expect((await getLearningSyncStatus()).pendingCount).toBe(10);
+});
+
+it('combines this device listening record with another device sentence record and retains both reviews', async () => {
+  await switchLearningSyncAccount('A');
+  const local = history();
+  const remote = { ...history(), id: 'web-sentence-record', sessionId: 'web-sentence-session', bankId: 'sentences900' };
+  await sqliteLearningStore.addRecord(local);
+  let pulled = false;
+  mockApiRequest.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.includes('/push')) {
+      const mutations = JSON.parse(String(init?.body)).mutations;
+      expect(mutations.map((mutation: { payload: { recordId: string } }) => mutation.payload.recordId)).toContain(local.id);
+      return { results: mutations.map((mutation: { mutationId: string }) => ({ mutationId: mutation.mutationId, status: 'accepted' })) };
+    }
+    const changes = pulled ? [] : [{ kind: 'learning_record', payload: { recordId: remote.id, record: remote, version: 1 } }];
+    pulled = true;
+    return { changes, cursor: 1, hasMore: false };
+  });
+  await runLearningSync('A');
+  await runLearningSync('A'); // Repeating reconciliation never duplicates or replaces the other session.
+  const records = await getLearningRecords();
+  expect(records.map(record => record.id).sort()).toEqual([local.id, remote.id].sort());
+  for (const record of records) expect((await loadLearningRecordReview(record)).studyReview?.items).toHaveLength(1);
+});
+
+
+it('allows the unauthorized request itself to await local recovery without waiting for its own sync', async () => {
+  await switchLearningSyncAccount('A');
+  let saved = false;
+  mockApiRequest.mockImplementation(async () => {
+    await inLocalLearningWorkspace(captureLearningWriteContext(), async () => {
+      await NativeStorage.setItem('recovery-recording', 'retained');
+      saved = true;
+    });
+    return { changes: [], cursor: 0, hasMore: false };
+  });
+  await runLearningSync('A');
+  expect(saved).toBe(true);
+  expect(mockValues.get('recovery-recording')).toBe('retained');
+});
+
+it('allows a 401 local checkpoint past a privacy operation waiting for that same HTTP request', async () => {
+  await switchLearningSyncAccount('A');
+  const context = captureLearningWriteContext();
+  const events: string[] = [];
+  let beginRecovery!: () => void;
+  let requestStarted!: () => void;
+  const started = new Promise<void>(resolve => { requestStarted = resolve; });
+  const unauthorized = new Promise<void>(resolve => { beginRecovery = resolve; });
+  mockApiRequest.mockImplementation(async () => {
+    requestStarted();
+    await unauthorized;
+    await inLocalLearningWorkspace(context, async () => {
+      await NativeStorage.setItem('recording-checkpoint', 'saved');
+      events.push('saved locally');
+    });
+    events.push('HTTP rejected');
+    throw new Error('unauthorized');
+  });
+  const sync = runLearningSync('A').catch(() => undefined);
+  await started;
+  const privacy = inCurrentLearningWorkspace(context, async () => { events.push('privacy commit'); });
+  beginRecovery();
+  for (let index = 0; index < 300 && !events.includes('saved locally'); index++) await Promise.resolve();
+  expect(events).toContain('saved locally');
+  await sync;
+  await privacy;
+  expect(events).toEqual(['saved locally', 'HTTP rejected', 'privacy commit']);
+});
+
+it('rejects new-owner local reads and writes while HTTP still holds the previous physical workspace', async () => {
+  await switchLearningSyncAccount('A');
+  const topicKey = `icao.learning.v2.topic.${topic.id}`;
+  const state = { visited: true, completed: false, note: 'Only A', updatedAt: history().createdAt };
+  await sqliteLearningStore.saveCardState(topic.id, card.id, state, bank.id);
+  mockValues.set(`icao.learning.v2.migrated.${topic.id}`, '1');
+  let respond!: (value: unknown) => void;
+  let requestStarted!: () => void;
+  const started = new Promise<void>(resolve => { requestStarted = resolve; });
+  mockApiRequest.mockImplementation(() => new Promise(resolve => { respond = resolve; requestStarted(); }));
+  const sync = runLearningSync('A');
+  await started;
+  const switching = switchLearningSyncAccount('B');
+  const newOwner = captureLearningWriteContext('B');
+  const localRead = jest.fn(async () => NativeStorage.getItem(topicKey));
+  const vocabularyEdit = jest.fn(async () => createEmptyVocabularyState());
+
+  expect(() => inLocalLearningWorkspace(newOwner, localRead)).toThrow('learning_owner_or_generation_changed');
+  await expect(readAnnotationStore({ force: true })).rejects.toThrow('learning_owner_or_generation_changed');
+  await expect(updateAnnotationStore(() => createEmptyAnnotationStore())).rejects.toThrow('learning_owner_or_generation_changed');
+  await expect(mutateVocabularyInCurrentWorkspace(newOwner, vocabularyEdit)).rejects.toThrow('learning_owner_or_generation_changed');
+  await expect(sqliteLearningStore.getCardState(topic.id, card.id)).rejects.toThrow('learning_owner_or_generation_changed');
+  await expect(sqliteLearningStore.saveCardState(topic.id, card.id, { ...state, note: 'From B' }, bank.id, newOwner))
+    .rejects.toThrow('learning_owner_or_generation_changed');
+  expect(localRead).not.toHaveBeenCalled();
+  expect(vocabularyEdit).not.toHaveBeenCalled();
+  expect(JSON.parse(mockValues.get(topicKey)!)[card.id].note).toBe('Only A');
+
+  respond({ changes: [], cursor: 0, hasMore: false });
+  await sync;
+  await switching;
+  await expect(inLocalLearningWorkspace(captureLearningWriteContext('B'), async () => 'ready')).resolves.toBe('ready');
+  expect(await sqliteLearningStore.getCardState(topic.id, card.id)).toBeUndefined();
+  await switchLearningSyncAccount('A');
+  expect((await sqliteLearningStore.getCardState(topic.id, card.id))?.note).toBe('Only A');
 });

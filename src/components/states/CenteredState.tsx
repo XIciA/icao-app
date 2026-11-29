@@ -14,6 +14,10 @@ const states = {
   scope: { title: '不在当前学习范围', icon: BookX },
   'account-deletion': { title: '账号正在注销', icon: UserRound },
   account: { title: '暂时无法确认账号状态', icon: RefreshCw },
+  login: { title: '请重新登录后继续', icon: UserRound },
+  network: { title: '暂时无法连接网络', icon: WifiOff },
+  service: { title: '服务暂时繁忙', icon: RefreshCw },
+  permission: { title: '当前账号无法访问这部分内容', icon: Shield },
 } as const;
 export type IntermediateStateKind = keyof typeof states;
 type Props = {

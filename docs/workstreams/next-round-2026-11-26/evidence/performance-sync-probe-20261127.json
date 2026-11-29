@@ -1,0 +1,26 @@
+{
+  "scope": "Actual current learning-sync.native.ts transpiled without modifications; in-memory Storage, gated mock API, timers disabled. No production access, not a device benchmark.",
+  "sourcePath": "src/features/sync/learning-sync.native.ts",
+  "sourceSha256": "fdda4060b07ecceb7320114e38a9a6f1cbefac246e2340e6326550df38a09cf8",
+  "blockedLocalWrite": {
+    "beforeNetworkReleased": {
+      "requests": 1,
+      "localActionExecuted": false
+    },
+    "afterNetworkReleased": {
+      "requests": 1,
+      "localActionExecuted": true,
+      "pendingCount": 1
+    }
+  },
+  "syntheticOutbox": {
+    "cards": 100,
+    "highlightsPerCard": 10,
+    "edits": 40,
+    "documentBytes": 190571,
+    "queuedSnapshots": 40,
+    "outboxBytes": 7630103,
+    "storageWrites": 80,
+    "cumulativeSerializedStorageBytes": 156422403
+  }
+}

@@ -14,6 +14,7 @@ import { buildWordFavoriteItems, type WordFavoriteItem } from './favorites';
 import { migrateLegacyVocabularyFavorites, useWordFavorites } from './progress-store.native';
 import { useVocabularyCatalog } from './use-vocabulary-catalog';
 import { WordCollectionRow } from './components/WordCollectionRow.native';
+import { VocabularyLearningDetails } from './components/VocabularyLearningDetails';
 import { collectionStyles } from '@/components/learning/CollectionList.native';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 
@@ -27,6 +28,7 @@ export function WordFavoritesScreen() {
   const save = useSaveAction();
   const { loadResult, loadError, retry } = useVocabularyCatalog();
   const books = useMemo(() => loadResult?.dataset.books ?? [], [loadResult]);
+  const wordsById = useMemo(() => new Map(books.flatMap(book => book.words.map(word => [word.id, word] as const))), [books]);
 
   useEffect(() => {
     if (favorites.ready && books.length) void migrateLegacyVocabularyFavorites(books).catch(() => undefined);
@@ -77,8 +79,10 @@ export function WordFavoritesScreen() {
               details={item.generalMeaning || item.example || item.exampleTranslation || item.bookNames.length || item.aviationMeaning && item.meaning !== item.aviationMeaning ? <>
                 {item.aviationMeaning && item.meaning !== item.aviationMeaning ? <AppText variant="caption">词书释义：{item.meaning}</AppText> : null}
                 {item.generalMeaning ? <AppText variant="caption">常用释义：{item.generalMeaning}</AppText> : null}
-                {item.example ? <AppText variant="caption">{item.example}</AppText> : null}
-                {item.exampleTranslation ? <AppText variant="caption">{item.exampleTranslation}</AppText> : null}
+                {wordsById.get(item.wordIds[0])?.learningContent ? <VocabularyLearningDetails word={wordsById.get(item.wordIds[0])!} /> : <>
+                  {item.example ? <AppText variant="caption">{item.example}</AppText> : null}
+                  {item.exampleTranslation ? <AppText variant="caption">{item.exampleTranslation}</AppText> : null}
+                </>}
                 {item.bookNames.length ? <AppText variant="micro">词书：{item.bookNames.join('、')}</AppText> : null}
               </> : undefined}>
               <AppText variant="micro" color={colors.mutedForeground}>来源：{item.sources.map(source => source === 'lookup' ? '题库查词' : '单词学习').join('、')}</AppText>

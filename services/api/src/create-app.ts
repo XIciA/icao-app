@@ -1,3 +1,4 @@
+import { VoiceStudyService } from './voice-study/voice-study.service';
 import { registerDirectoryClientContext } from './content-access/directory-client-context';
 import { registerRequestPerformance } from './performance/request-performance';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -32,6 +33,7 @@ export async function createApp(config: ApiConfig = loadConfig()) {
   app.enableShutdownHooks();
   await app.get(DatabaseService).assertMinimumSchemaVersion();
   await app.init();
+  app.get(VoiceStudyService).attach(app.getHttpServer(), config.corsOrigins);
   await app.getHttpAdapter().getInstance().ready();
   return app;
 }

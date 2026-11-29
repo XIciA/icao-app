@@ -2,7 +2,7 @@ import { storageTarget } from '../data/directory-storage-identity';
 import { normalizeAnnotationDefinitions } from '@icao/contracts/annotation-management';
 import Storage from '@/platform/storage';
 
-import { assertLearningWriteContext, captureLearningWriteContext, inCurrentLearningWorkspace, mutateAnnotationsInCurrentWorkspace, type LearningWriteContext } from '@/features/sync/learning-sync.native';
+import { assertLearningWriteContext, captureLearningWriteContext, inAnnotationWorkspace, mutateAnnotationsInCurrentWorkspace, type LearningWriteContext } from '@/features/sync/learning-sync.native';
 
 import { getEmbeddedQuestionBanks } from '../data/repository';
 import type { QuestionBankId } from '../types';
@@ -23,6 +23,11 @@ const listeners = new Set<() => void>();
 let cachedStore: QuestionBankAnnotationStore | undefined;
 let cachedOwner: string | undefined;
 let latestSave: { ownerToken: string; result: Promise<boolean> } | undefined;
+let unsavedStore: { ownerToken: string; value: QuestionBankAnnotationStore } | undefined;
+
+export function hasUnsavedAnnotationChanges() {
+  return unsavedStore?.ownerToken === captureLearningWriteContext().ownerToken;
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -130,6 +135,7 @@ function publishStore(store: QuestionBankAnnotationStore, context: LearningWrite
 }
 
 async function readInWorkspace(context: LearningWriteContext, force = false) {
+  if (unsavedStore?.ownerToken === context.ownerToken) return unsavedStore.value;
   if (!force && cachedStore && cachedOwner === context.ownerToken) return cachedStore;
   const store = (await readStoredValue()) ?? createEmptyAnnotationStore();
   publishStore(store, context);
@@ -139,7 +145,7 @@ async function readInWorkspace(context: LearningWriteContext, force = false) {
 export async function readAnnotationStore({ force = false }: { force?: boolean } = {}) {
   const context = captureLearningWriteContext();
   try {
-    const store = await inCurrentLearningWorkspace(context, () => readInWorkspace(context, force));
+    const store = await inAnnotationWorkspace(context, () => readInWorkspace(context, force));
     return context.ownerToken === captureLearningWriteContext().ownerToken ? store : createEmptyAnnotationStore();
   } catch (error) {
     // A subscription may have queued this read just before logout/reset. Its
@@ -157,11 +163,15 @@ export async function updateAnnotationStore(updater: (store: QuestionBankAnnotat
     // Keep a failed local write available to the existing Retry action, scoped
     // to this owner. A reset or account restoration replaces this same cache.
     publishStore(next, context);
+    unsavedStore = { ownerToken: context.ownerToken, value: next };
     return next;
   });
   // Observe the existing workspace operation; do not introduce another queue.
   // Its result includes both the local document and the automatic-sync outbox.
-  latestSave = { ownerToken: context.ownerToken, result: operation.then(() => true, () => false) };
+  latestSave = { ownerToken: context.ownerToken, result: operation.then(store => {
+    if (unsavedStore?.value === store) unsavedStore = undefined;
+    return true;
+  }, () => false) };
   return operation;
 }
 
@@ -183,10 +193,15 @@ export async function flushPendingAnnotationSaves(context = captureLearningWrite
 }
 
 /** Called only by the sync owner while its pull/reset/workspace operation owns the workspace. */
-export async function replaceAnnotationStoreFromSync(value: unknown) {
+export async function replaceAnnotationStoreFromSync(value: unknown, persist = (store: QuestionBankAnnotationStore) => Storage.setItem(ANNOTATION_STORAGE_KEY, JSON.stringify(store))) {
+  const context = captureLearningWriteContext();
   const next = normalizeAnnotationStore(value);
-  await Storage.setItem(ANNOTATION_STORAGE_KEY, JSON.stringify(next));
-  publishStore(next, captureLearningWriteContext());
+  await persist(next);
+  // A workspace swap may be requested while the disk transaction finishes.
+  // Never label the previous owner's document with the new owner's token.
+  if (context.ownerToken !== captureLearningWriteContext().ownerToken) return next;
+  unsavedStore = undefined;
+  publishStore(next, context);
   return next;
 }
 
@@ -228,6 +243,7 @@ export function createAnnotationDefinitionId(prefix: 'tag' | 'highlight') {
 }
 
 export function resetAnnotationStoreCacheForTests() {
+  unsavedStore = undefined;
   cachedStore = undefined;
   cachedOwner = undefined;
   latestSave = undefined;

@@ -61,6 +61,7 @@ export function InteractiveStudyText({
   const originRef = useRef<{ x: number; y: number } | undefined>(undefined);
   const dragRef = useRef<DragSelection | undefined>(undefined);
   const [dragSelection, setDragSelection] = useState<DragSelection>();
+  const [pendingHighlights, setPendingHighlights] = useState<Map<number, string | undefined>>(() => new Map());
 
   const wordAt = useCallback((x: number, y: number) => {
     for (const [wordIndex, box] of boxes) {
@@ -93,8 +94,17 @@ export function InteractiveStudyText({
   const commitDrag = useCallback(() => {
     const current = dragRef.current;
     if (!current) return;
+    // Hand the brush preview to a pending overlay until the persisted props
+    // arrive. Finalizing the gesture must not briefly erase the user's stroke.
+    setPendingHighlights(previous => {
+      const next = new Map(previous);
+      for (let index = Math.min(current.startWordIndex, current.endWordIndex); index <= Math.max(current.startWordIndex, current.endWordIndex); index += 1) {
+        next.set(index, current.action === 'apply' ? activeHighlightId : undefined);
+      }
+      return next;
+    });
     onHighlightRange({ ...current, blockId, sourceText: text });
-  }, [blockId, onHighlightRange, text]);
+  }, [activeHighlightId, blockId, onHighlightRange, text]);
 
   const clearDrag = useCallback(() => {
     dragRef.current = undefined;
@@ -104,8 +114,19 @@ export function InteractiveStudyText({
 
   useEffect(() => {
     clearDrag();
+    setPendingHighlights(new Map());
   }, [text, blockId, clearDrag]);
   useEffect(() => { clearDrag(); }, [highlightMode, activeHighlightId, clearDrag]);
+  useEffect(() => {
+    setPendingHighlights(previous => {
+      if (!previous.size) return previous;
+      const next = new Map(previous);
+      for (const [index, colorId] of previous) {
+        if (highlightMap.get(index)?.colorId === colorId || (colorId && !definitionMap.has(colorId))) next.delete(index);
+      }
+      return next.size === previous.size ? previous : next;
+    });
+  }, [definitionMap, highlightMap]);
 
   const dragGesture = useMemo(() => Gesture.Pan()
     .enabled(highlightMode)
@@ -136,6 +157,10 @@ export function InteractiveStudyText({
     const previewed = wordIndex >= previewStart && wordIndex <= previewEnd;
     if (previewed && dragSelection?.action === 'remove') return undefined;
     if (previewed && dragSelection?.action === 'apply') return activeTone;
+    if (pendingHighlights.has(wordIndex)) {
+      const id = pendingHighlights.get(wordIndex);
+      return id ? definitionMap.get(id)?.color ?? 'green' : undefined;
+    }
     const highlight = highlightMap.get(wordIndex);
     return highlight ? definitionMap.get(highlight.colorId)?.color ?? 'green' : undefined;
   };
