@@ -21,7 +21,7 @@ const changes = new Set<() => void>();
 const announce = () => changes.forEach(fn => fn());
 function useCommunity(item: QuestionBankStudyItem) {
   const owner = useSyncExternalStore(subscribeNativeCommerceEnvironment, getNativeCommerceEnvironmentState, getNativeCommerceEnvironmentState);
-  const ownerKey = `${owner.accountId}:${owner.generation}:${owner.status}`;
+  const ownerKey = `${owner.accountId}:${owner.generation}:${owner.status}:${item.dataset.id}:${item.card.id}`;
   const [response, setResponse] = useState<{ ownerKey: string; data: CommunitySummary }>();
   const data = response?.ownerKey === ownerKey ? response.data : undefined;
   const [error, setError] = useState(false);
