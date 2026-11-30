@@ -1,6 +1,6 @@
 # 项目管理概览与产品状态
 
-核对日期：2026-11-29（北京时间；本次更新学习体验升级的测试交付，正式渠道保留各自最近记录）
+核对日期：2026-12-01（北京时间；本次更新学习、共学及教学协作的测试交付，正式渠道保留各自最近记录）
 
 本页汇总管理所需的产品状态、交付和待验事项。依据是仓库实现与已保存的发布证据，
 各渠道按各自最近证据更新；本轮记录 develop 整合、独立测试 API／词库、本地测试 Web 和 iOS 候选状态；正式渠道与基础监控保留各自最近记录；
@@ -29,21 +29,21 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 | Android 正式版 | 1.3.2 / 3596177，源码 `89d46fd2`，11 月 13 日正式 APK 与更新清单已发布 | 对齐 iOS 1.3.2（3596176）的课程与模拟录音回顾；正式更新打开官网下载并尝试自动下载，保留手动入口。身份／签名、公开摘要与 Chrome 实际下载已验证，Android 真机覆盖安装及体验待验收。[记录](../../records/releases/20261113-course-remote-content.md) |
 | App Store | 正式 1.3.2 / 3596176；11 月 14 日公开商店可下载，13:46 已同步正式更新清单 | 苹果正式链接保持 App Store；安卓正式清单维持 1.3.2 / 3596177。公开回读核对通过，旧版真机更新提示与跳转待用户验收。[记录](../../records/releases/20261113-course-remote-content.md) |
 | Android 提前体验 | 官网测试入口已按用户要求移除，主下载改为正式 3596176 | 历史同身份体验包 3596175 保留记录；独立 `.test` 渠道 3596173 未改，不卸载或清数据。[记录](../../records/releases/20261104-targeted-mobile-fixes-1.3.1.md) |
-| iOS TestFlight | 1.3.3 / 3596180，源码 `4bd324df0527`；11 月 30 日 18:00 回读 Apple VALID / IN_BETA_TESTING，内部“测试”组可用 | 独立 testing 数据环境；本地保存与同步、学习流程、词汇内容及语音样板；包含 11 月 30 日登录恢复、作答保存和评分回传补修。代码、制品与既有 AI live 检查通过；真机体验待验；豆包已开通，Web 自由通话已获用户确认，OPI／Agent 完整学习流程待验。未提交 App Store 正式审核。[实施与交付记录](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
+| iOS TestFlight | **1.3.3 / 3596181**，源码 `13af39cc9b05`；12 月 1 日 07:03 回读 Apple `VALID / IN_BETA_TESTING`，内部“测试”组可用 | 独立 testing 数据环境。本轮学习设置、听力恢复、原文例句朗读、新 AI 通话、共学及飞猪教学协作已交付；Agent 语音操控已移除。代码、制品和真实服务检查通过，新版真机体验待验；未提交 App Store 审核。[实施与交付记录](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
 | EdgeOne 产品 Web | 源码 `1b139ae6`，deployment `dpshq1pa1y7y`，11 月 21 日已上线 | 仅在首页底部新增 ICP 备案号与工信部链接；桌面/手机布局、正式脚本和完整检查通过。未改 ECS、API、数据库或移动端。上轮录音评分真实体验仍待用户验收。[页脚记录](../../records/releases/20261121-web-icp-footer.md)／[上轮修复](../../records/releases/20261120-web-ai-upload-hotfix.md) |
 | 宣传站 | 11 月 28 日上线 ICAO 4 复考包过班和冲刺班更新，源码 `58cf780f` | 包过班 6999 元／无限课时，冲刺班 3600 元／12 节课＋1 次模拟测试。两个入口的跳转、卡片和详情均通过桌面与手机尺寸复查。[本轮发布记录](../../records/releases/20261128-promo-icao4-retake-course-alignment.md)／[基础班发布记录](../../records/releases/20261128-promo-icao4-retake-foundation.md) |
 | ECS API | `offline-sync-reliability-20261104-c841dbae`，源码 `c841dbae`，11 月 4 日经授权部署 | 五题库凭据／音频、限流冷却及真实 AI 验证通过；无迁移，热点 v33、OPI v29／预览 v30 及词表保持。[本轮记录](../../records/releases/20261104-offline-sync-reliability-1.3.1.md) |
 | 题库 | 正式 OPI、陆空通话仍 v29；OPI v30 已导入为不激活测试候选 | 237→223 话题、443 卡迁移；2365 卡内容/ID、最全/精选/冲刺及免费范围、图片题保持。无用户表改写，正式 active 仍 v29；本轮新 Web 与 iOS 候选按已有请求头使用 v30 预览，其他题库版本不变；目录及旧数据体验待用户验收。[记录](../../records/2026-11-02-opi-directory-v30.md) |
 | 基础监控 | 10 月 22 日部署 `74d1d5d4`，五分钟采集 CPU、内存、磁盘及服务状态，余额缓存读取正常 | 自动定时运行验证通过，告警仅留服务器；部署后磁盘可用约 14 GiB，未删除回滚与备份。[记录](../../records/20261022-stability-dashboard.md) |
 | 运营后台 | `voucher-reasons-20261115-f4d58bae`，源码 `f4d58bae`，11 月 15 日 14:01 已上线 | 增加四条代金券快捷备注。已用生产页面与浏览器内模拟账号逐条核对填入和编辑；普通 App API 镜像及启动时间保持，公网健康正常。[本轮记录](../../records/releases/20261115-ops-voucher-reasons.md) |
-| 独立测试 API／词库 | develop `4bd324df0527`，`testing-4bd324df0527` 于 11 月 30 日 17:39 部署；测试词库 v9 已发布，1667 词、3263 项原音频就绪 | PR #388／#395／#396、最终 CI 及本次版本真实腾讯 ASR／既有 AI live 验证通过。豆包已开通，三种模式经测试代理获得真实语音；Web 自由通话用户确认可用，完整学习操作待验；未部署正式环境。[实施与测试交付](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
-| 本地测试 Web | 干净 develop `4bd324df0527` 测试 clone 启动 `http://localhost:8082`，连接独立 testing 数据（8081 由另一任务使用） | 已检查单词多选／收藏组合、例句与来源、OPI AI 入口和取消；九百句分类双向切换检查通过。入口依赖本机进程运行，用户验收待完成。[实施与测试交付](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
+| 独立测试 API／词库 | develop `13af39cc9b05`，`testing-13af39cc9b05` 于 12 月 1 日 06:14 部署；63 项迁移当前、无漂移；测试词库 v9 保持，892 条原文例句合成音频已就绪 | PR #398 与 CI 通过；真实师生 API、录音上传回听、手动同步／答疑／作业、共学撤回及既有 ASR／AI live 验证通过。Agent 语音学习已移除；直接豆包 free／OPI 探针通过，最新通话界面真机验收待完成。[实施与测试交付](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
+| 本地测试 Web | 干净 develop `13af39cc9b05` 测试 clone 启动 `http://localhost:8082`，连接独立 testing 数据 | 两个临时师生账号真实 UI 7 组通过，含课程单、作业往返、五库只读空间、答疑、发现页和专项训练；16 张截图。临时账号及音频已清理。网页验证不等于 iOS 真机验收，入口依赖本机进程。[实施与测试交付](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
 
 ## 当前关注与下一步
 
-- **11 项学习体验升级（11 月 29 日）**：已通过 PR #388 合入 develop，测试 API、词库 v9 与本地 Web 已就绪。iOS 最新补修 1.3.3／3596180 已交付 TestFlight，Apple VALID／内部测试组可用。重点验收慢网标注与切题、返回／结束后的记录回看、固定收藏范围、多选筛选及九百句原分类卡死路径；跨端同步须用连接 testing 的新版候选与本地 Web、同一测试账号比较。豆包已开通并配置测试账号，Web 自由通话已由用户确认，OPI／Agent 完整学习流程仍待验，正式环境保持原状。[交付状态与简短验收路径](../../workstreams/next-round-2026-11-26/implementation-plan.md)
+- **本轮学习／共学／飞猪教学升级（12 月 1 日）**：PR #398 已进入 develop，测试 API 与本地 Web 已更新，TestFlight 1.3.3（3596181）已完成 Apple 处理并对内部测试组可用。新功能包括学习设置、听力答题恢复、当前题卡定位、原文例句朗读、新 AI 通话界面、共学及师生学习空间／答疑／课程作业；旧 Agent 语音操控已移除。已通过的高亮／标签流畅度、范围练习、多选及九百句分类体验保持用户原确认状态；App／Web 同步、登录续接和本轮新功能仍需最终候选验收，不自动标记通过。[交付状态](../../workstreams/next-round-2026-11-26/implementation-plan.md)
 
-- **下次大改上线前：修复更新机制（本次延期）**：用户于 11 月 5 日确认这次不改，下一次较大修改、需要上线新版本时一并处理。当前 1.3.1 仍保留失败后等待 24 小时、检查结果丢失及展示前记录导致漏弹的问题；尚未修复。[接续要求与验证范围](../../workstreams/app-update-reliability/requirements.md)。
+- **更新机制（R27，本轮不处理）**：用户 12 月 1 日再次明确只记录，稍后讨论，覆盖此前“下次大改处理”的历史安排。本轮未调整更新检测、提示或渠道；后续参考[已有问题记录](../../workstreams/app-update-reliability/requirements.md)重新确认方案。[本轮需求清单](../../workstreams/next-round-2026-11-26/requirements.md)
 
 - **安卓局部视觉修复与正式交付（11 月 5 日）**：用户反馈 3596175 基本正常，批准仅补查词文字按压灰色反馈，并将 3596176 作为官网正式下载、移除测试入口。高亮模式及彩色标记保持，后端、下载、同步、单词学习和苹果未改。代码、制品与官网验证通过；按用户要求未做模拟器验收，实际按压和安装由用户真机验收。[记录](../../records/releases/20261104-targeted-mobile-fixes-1.3.1.md)。
 
