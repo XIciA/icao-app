@@ -812,7 +812,7 @@ function StudyContent(props: Props) {
           return target && getVoiceStudyBridge()?.key === target.id ? `已切换到第${index + 1}题。` : '切题尚未完成，请以当前页面为准重试。';
         }
         if (action.action === 'review') {
-          session.revealCurrent(true);
+          session.revealCurrent();
           // The answer workbench mounts when revealed; keep the action on this
           // question while React commits that existing UI transition.
           for (let attempt = 0; attempt < 40 && !workbenchRef.current && getVoiceStudyBridge()?.key === item.id; attempt++) await new Promise(resolve => setTimeout(resolve, 25));
