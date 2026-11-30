@@ -94,5 +94,14 @@
 - [PR #395](https://github.com/XIciA/icao-app/pull/395) 修复上游工具 schema 数字 enum 不兼容，已整合到 develop `22bdfb90cbff`，并部署 `testing-22bdfb90cbff`。三种模式经真实测试网关均收到语音，临时验证账号已清理；模型真实识别 0.5 倍速重播指令并返回工具参数。
 - 本地页面使用 `http://localhost:8082`（8081 已被另一任务使用）。指定测试账号已登录并启用；用户明确确认自由对话“能正常对话”。用户另已确认 Agent 语音打开九百句并正常播放原音。这不代表 OPI、Agent 作答保存／评分与切题已验收，详见[语音样板记录](voice-study-implementation.md)。
 - 真实登录联调同时发现工作区恢复通知早于标注可读时机、运行时组件 key 重复，已在本任务功能分支修复，54 项相关回归及类型检查通过；OPI 等开口再录答案、语音轮次区分和失败保留录音已通过 22 项语音回归及 11 项 API 协议检查。此次修复不包含待讨论的 R03-A 首次恢复页面方案。
-- 评分回传复用已有工作台结果，反馈保存成功后才交给语音老师；自动展开当前题目，无需学生手动操作。26 项工作台检查（含 5 项新增回归）、类型检查与相关 lint 通过。下一份 iOS 候选沿用 1.3.3，构建号已准备为 3596180；尚未上传，不作为已交付记录。
+- 评分回传复用已有工作台结果，反馈保存成功后才交给语音老师；自动展开当前题目，无需学生手动操作。26 项工作台检查（含 5 项新增回归）、类型检查与相关 lint 通过。本轮 iOS 候选沿用 1.3.3，构建号为 3596180；交付状态见下方补记。
 - 长评分及长题目共用字符／UTF-8 消息预算，保留有效 JSON 和真实结果，防止 WS 限制导致连接关闭；语音保存边界检查累计 24 项通过。
+
+### 联调补修与测试交付
+
+- [PR #396](https://github.com/XIciA/icao-app/pull/396) 已合入 develop `4bd324df052781a61cf9133253d9b60e90818023`；[最终 CI](https://github.com/XIciA/icao-app/actions/runs/46390532876) 通过。包括登录恢复通知时序、语音命令与答案分离、实际评分回传、当前题自动展开和长消息预算修复。
+- 11 月 30 日 17:39 部署独立测试 API `testing-4bd324df0527`；镜像 SHA-256 为 `c62d07585860d458a64ff93c7c939e88f495483136484257a194bdb36745d8f7`。数据库迁移核对 61 项，待执行 0、漂移 0。没有改写正式服务或数据库。
+- 本地 Web `http://localhost:8082` 使用同一 develop 提交和独立测试配置；真实自由通话、OPI、Agent 网关均收到音频，临时验证账号已清理，保留指定体验账号权限。针对本次 API 版本的既有腾讯 ASR／AI live 验证通过。
+- iOS 候选源码同为 `4bd324df052781a61cf9133253d9b60e90818023`，版本 `1.3.3 (3596180)`，Bundle ID `com.readyoufife.ios`，只连接 testing。归档、签名／隐私／SDK 检查、导出及 Apple 上传前校验通过。IPA SHA-256：`2344bac162f9d23f8e8aedd05bbbcb70fe1d33116516e0ef3ffb55f984a16054`。11 月 30 日 18:00 回读 Apple `VALID`／`IN_BETA_TESTING`，内部“测试”组可访问；上传脚本退出码 0。不可变 annotated tag：`release/ios-testflight/v1.3.3-b3596180-testing`，已推送。
+- 本机候选与审计证据：测试工作目录 `.generated/testflight/candidate.json`、`.generated/testflight/archive-audit-3596180-20261130T094312Z.json`、`.generated/critical-capabilities/testing/ai-live.json`；构建上传日志为 `.generated/learning-upgrade/testflight-3596180.log`，Apple 回读为 `.generated/learning-upgrade/asc-status-3596180.json`。
+- 用户已确认的体验仅为 Web 自由通话、Agent 打开九百句与播放原音；OPI 连续作答→评分反馈→切题→返回回看回答及录音，以及 Agent 完整作答与 iOS 真机体验仍待验收。未将程序检查或候选交付写作用户验收。
