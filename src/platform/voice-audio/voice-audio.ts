@@ -16,7 +16,6 @@ export function createVoiceAudio(): VoiceAudio {
     async stop() { ++generation; listener?.remove(); listener = undefined; await nativeVoiceAudio?.stop(); },
     setMuted(muted) { nativeVoiceAudio?.setMuted(muted); },
     async play(audio) { await nativeVoiceAudio?.play(audio); },
-    async playReference(uri, speed) { if (!nativeVoiceAudio) throw new Error('voice_native_build_required'); await nativeVoiceAudio.playReference(uri, speed); },
     async clearOutput() { await nativeVoiceAudio?.clearOutput(); },
   };
 }

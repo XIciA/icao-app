@@ -21,11 +21,9 @@ const processor = `class Capture extends AudioWorkletProcessor {
 
 export function createVoiceAudio(): VoiceAudio {
   let context: AudioContext | undefined, stream: MediaStream | undefined, capture: AudioWorkletNode | undefined;
-  let reference: AudioBufferSourceNode | undefined; let cancelReference: (() => void) | undefined; let referenceGeneration = 0; let fetchController: AbortController | undefined;
-  const stopReference = () => { referenceGeneration++; fetchController?.abort(); fetchController = undefined; try { reference?.stop(); } catch {} reference = undefined; const cancel = cancelReference; cancelReference = undefined; cancel?.(); };
   let captureGeneration = 0;
   let muted = false, cursor = 0; const sources = new Set<AudioBufferSourceNode>();
-  const stop = async () => { ++captureGeneration; stopReference(); capture?.disconnect(); capture = undefined; stream?.getTracks().forEach(track => track.stop()); stream = undefined; for (const source of sources) { try { source.stop(); } catch {} } sources.clear(); await context?.close(); context = undefined; };
+  const stop = async () => { ++captureGeneration; capture?.disconnect(); capture = undefined; stream?.getTracks().forEach(track => track.stop()); stream = undefined; for (const source of sources) { try { source.stop(); } catch {} } sources.clear(); await context?.close(); context = undefined; };
   return {
     async prepare() { context ??= new AudioContext({ sampleRate: 48000 }); await context.resume(); },
     async start(onPcm) {
@@ -45,23 +43,7 @@ export function createVoiceAudio(): VoiceAudio {
       } catch (error) { await stop(); throw error; }
     }, stop,
     setMuted(value) { muted = value; },
-    async playReference(uri, speed) {
-      stopReference(); const generation = referenceGeneration; const owner = context;
-      if (!owner) throw new Error('voice_audio_not_active');
-      const controller = new AbortController(); fetchController = controller;
-      const response = await fetch(uri, { signal: controller.signal });
-      if (!response.ok) throw new Error('voice_reference_unavailable');
-      const bytes = await response.arrayBuffer();
-      const decoded = await owner.decodeAudioData(bytes);
-      if (generation !== referenceGeneration || context !== owner) throw new Error('voice_playback_interrupted');
-      const source = owner.createBufferSource(); reference = source; source.buffer = decoded; source.playbackRate.value = speed; source.connect(owner.destination);
-      await new Promise<void>((resolve, reject) => {
-        cancelReference = () => reject(new Error('voice_playback_interrupted'));
-        source.onended = () => { if (generation === referenceGeneration) { cancelReference = undefined; reference = undefined; resolve(); } };
-        source.start();
-      });
-    },
-    async clearOutput() { stopReference(); for (const source of sources) { try { source.stop(); } catch {} } sources.clear(); cursor = context?.currentTime ?? 0; },
+    async clearOutput() { for (const source of sources) { try { source.stop(); } catch {} } sources.clear(); cursor = context?.currentTime ?? 0; },
     async play(audio) {
       if (!context) return;
       const bytes = decodePcm(audio); if (bytes.length % 2) return;

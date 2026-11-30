@@ -1,3 +1,4 @@
+import { FeizhuIcon } from '@/components/ui/FeizhuIcon';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { AppText, Card } from '@/components/ui';
@@ -8,7 +9,9 @@ import { GuideAnchor } from '@/features/usage-guide/GuideBindings';
 import { colors, radii, spacing } from '@/theme';
 import { MembershipStatus } from './MembershipStatus.native';
 
-export function ProfileIdentityCard({ profile, accountLabel, onOpenProfile }: {
+export function ProfileIdentityCard({ profile, accountLabel, onOpenProfile, teachingRole, onOpenTeaching }: {
+  teachingRole?: 'student' | 'teacher';
+  onOpenTeaching?: () => void;
   profile: UserProfile;
   accountLabel: string;
   onOpenProfile: () => void;
@@ -18,6 +21,7 @@ export function ProfileIdentityCard({ profile, accountLabel, onOpenProfile }: {
   const compact = (width ?? window.width) / window.fontScale < 560;
   const badges = <View pointerEvents="box-none" style={styles.badges}>
     <MembershipStatus pill />
+    {teachingRole ? <Pressable accessibilityRole="button" accessibilityLabel={teachingRole === 'teacher' ? '飞猪教师，进入课程' : '飞猪学员，进入课程'} onPress={(event) => { event.stopPropagation(); onOpenTeaching?.(); }} style={styles.teachingBadge}><FeizhuIcon size={16} /><AppText color={colors.primary} variant="caption">{teachingRole === 'teacher' ? '飞猪教师' : '飞猪学员'}</AppText></Pressable> : null}
   </View>;
 
   return <Card onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.card}>
@@ -43,6 +47,7 @@ export function ProfileIdentityCard({ profile, accountLabel, onOpenProfile }: {
 }
 
 const styles = StyleSheet.create({
+  teachingBadge: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing[2], borderRadius: radii.full, paddingHorizontal: spacing[3], backgroundColor: colors.primary06, borderWidth: 1, borderColor: colors.primary10 },
   card: { borderRadius: radii.xl, gap: spacing[3], backgroundColor: colors.card },
   profileTarget: { borderRadius: radii.xl },
   pressed: { backgroundColor: colors.primary06 },

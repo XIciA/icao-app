@@ -1,11 +1,11 @@
 import { bindVoiceStudyBridge } from '../study-bridge';
-import { deactivateVoiceStudySession, executeVoiceAction, finishVoiceAnswer, startVoiceSession, stopVoiceSession, voiceSnapshot, setVoiceOpenSentences, voiceToolResultText, voiceStudyContext } from '../voice-session';
+import { deactivateVoiceStudySession, executeVoiceAction, finishVoiceAnswer, startVoiceSession, stopVoiceSession, voiceSnapshot, voiceToolResultText, voiceStudyContext } from '../voice-session';
 const mockSave = jest.fn();
 const mockStart = jest.fn();
 const mockStop = jest.fn(async () => undefined);
 const mockPlay = jest.fn(async () => undefined);
 const mockPersistAnswer = jest.fn(async (_asset: unknown, _transcript: string) => undefined);
-const mockAudio = { start: mockStart, stop: mockStop, play: mockPlay, playReference: mockPlay, clearOutput: jest.fn(async () => undefined), setMuted: jest.fn() };
+const mockAudio = { start: mockStart, stop: mockStop, play: mockPlay, clearOutput: jest.fn(async () => undefined), setMuted: jest.fn() };
 const mockOwner = { accountId: 'student', environment: 'sandbox', status: 'active' };
 jest.mock('@/platform/api-client', () => ({ apiRequest: jest.fn(async () => ({ ticket: 'test', socketPath: '/socket' })), getApiBaseUrl: () => 'https://test.invalid' }));
 jest.mock('@/platform/audio', () => ({ audioSessionOrchestrator: { register: jest.fn(() => () => {}), acquire: jest.fn(async () => ({ owner: 'voice', token: 1 })), release: jest.fn(async () => undefined) } }));
@@ -30,8 +30,10 @@ beforeEach(async () => {
   global.WebSocket = FakeSocket as unknown as typeof WebSocket;
   mockSave.mockReset(); mockPersistAnswer.mockReset(); navigate.mockClear(); mockStart.mockImplementation(async (callback) => { pcm = callback; });
   unbind = bindVoiceStudyBridge({ key: 'q1', sessionId: 'session', context: '{}', audioUri: 'https://test.invalid/audio.m4a', saveAnswer: mockPersistAnswer, execute: navigate });
-  await startVoiceSession('agent'); socket.onmessage?.({ data: JSON.stringify({ type: 'session.created' }) }); await Promise.resolve(); await Promise.resolve();
-  await executeVoiceAction({ action: 'record' }); pcm(btoa(String.fromCharCode(...new Uint8Array(16_000))));
+  await startVoiceSession('opi'); socket.onmessage?.({ data: JSON.stringify({ type: 'session.created' }) }); await Promise.resolve(); await Promise.resolve();
+  socket.onmessage?.({ data: JSON.stringify({ type: 'conversation.item.input_audio_transcription.started', item_id: 'setup' }) }); pcm(btoa(String.fromCharCode(...new Uint8Array(16_000))));
+  socket.onmessage?.({ data: JSON.stringify({ type: 'response.done' }) });
+  for (let index = 0; index < 20; index++) await Promise.resolve();
 });
 afterEach(async () => { mockSave.mockResolvedValue({ id: 'saved' }); await finishVoiceAnswer(); await stopVoiceSession(); unbind(); global.WebSocket = originalSocket; });
 it('never navigates or discards PCM when saving fails; retry reuses the same answer', async () => {
@@ -42,9 +44,9 @@ it('never navigates or discards PCM when saving fails; retry reuses the same ans
   await executeVoiceAction({ action: 'next' });
   expect(mockSave.mock.calls[1][0]).toBe(originalChunks); expect(navigate).toHaveBeenCalledTimes(1);
 });
-it('does not replay over an unsaved answer', async () => {
+it('does not review over an unsaved answer', async () => {
   mockPlay.mockClear(); mockSave.mockRejectedValueOnce(new Error('disk-full'));
-  await expect(executeVoiceAction({ action: 'play', speed: 0.5 })).rejects.toThrow('voice_answer_save_failed');
+  await expect(executeVoiceAction({ action: 'review' })).rejects.toThrow('voice_answer_save_failed');
   expect(mockPlay).not.toHaveBeenCalled();
 });
 
@@ -70,19 +72,11 @@ it('cancel while requesting a connection cannot reopen the microphone later', as
   const api = jest.requireMock('@/platform/api-client').apiRequest as jest.Mock;
   let resolveTicket!: (value: unknown) => void;
   api.mockImplementationOnce(() => new Promise(resolve => { resolveTicket = resolve; }));
-  const opening = startVoiceSession('agent');
+  const opening = startVoiceSession('opi');
   for (let index = 0; index < 20 && !resolveTicket; index++) await Promise.resolve();
   expect(resolveTicket).toBeDefined(); const count = mockStart.mock.calls.length;
   await stopVoiceSession(); resolveTicket({ ticket: 'late', socketPath: '/socket' }); await opening;
   expect(mockStart).toHaveBeenCalledTimes(count); expect(voiceSnapshot().status).toBe('idle');
-});
-
-it('reports a not-ready sentence catalog instead of claiming a navigation occurred', async () => {
-  mockSave.mockResolvedValue({ id: 'saved' });
-  const open = jest.fn(() => false); setVoiceOpenSentences(open);
-  const result = await executeVoiceAction({ action: 'open_sentences' });
-  expect(open).toHaveBeenCalledTimes(1); expect(result).toContain('目录尚未就绪');
-  expect(result).not.toContain('已请求打开');
 });
 
 it('settles the voice draft before manual capture and never rewrites the newer manual answer', async () => {
@@ -160,10 +154,9 @@ const speak = (id: string, text: string) => {
   receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: id, text });
 };
 const tool = (action: string, utteranceKind?: string, callId = action) => ({ name: 'study_action', call_id: callId, arguments: JSON.stringify({ action, utteranceKind }) });
-it.each(['agent', 'opi'] as const)('does not save a next command as a %s answer', async mode => {
+it.each(['opi'] as const)('does not save a next command as a %s answer', async mode => {
   mockSave.mockResolvedValue({ id: 'setup' }); await stopVoiceSession(); mockSave.mockClear(); mockPersistAnswer.mockClear();
   await startVoiceSession(mode); receive({ type: 'session.created' }); await settleTools();
-  if (mode === 'agent') await executeVoiceAction({ action: 'record' });
   speak('command', '下一题');
   receive({ type: 'response.function_call_arguments.done', items: [tool('next', 'command')] });
   receive({ type: 'response.done' }); await settleTools();
@@ -182,7 +175,7 @@ it('a finish-recording command does not become the answer and missing classifica
   speak('command', '结束录音');
   receive({ type: 'response.function_call_arguments.done', items: [tool('finish_answer', 'command')] });
   receive({ type: 'response.done' }); await settleTools(); expect(mockSave).not.toHaveBeenCalled();
-  await executeVoiceAction({ action: 'record' }); speak('unknown', 'Please evaluate this answer.');
+  speak('unknown', 'Please evaluate this answer.');
   receive({ type: 'response.function_call_arguments.done', items: [tool('finish_answer', undefined, 'legacy-finish')] });
   receive({ type: 'response.done' }); await settleTools(); expect(mockSave).not.toHaveBeenCalled();
 });

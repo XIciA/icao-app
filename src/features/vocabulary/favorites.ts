@@ -1,6 +1,7 @@
 import type { StaticWordLookupEntry } from '@/features/question-bank/static-word-lookup/repository';
 import { vocabularyRetiredFavoriteKeys } from '@icao/contracts';
 import { currentVocabularyFavoriteOwner, currentVocabularyPolicy } from './live-catalog';
+import { primaryOriginalExampleFor } from './original-examples';
 
 import type { VocabularyBook, VocabularyState, VocabularyWord, VocabularyWordProgress } from './types';
 
@@ -107,6 +108,7 @@ export function buildWordFavoriteItems({
 
   return Array.from(favoriteWords, ([canonicalWord, updatedAt]) => {
     const vocabulary = vocabularyByWord.get(canonicalWord);
+    const example = vocabulary ? primaryOriginalExampleFor(vocabulary.word) : undefined;
     const lookup = lookupByWord.get(canonicalWord);
     if (!vocabulary && !lookup) return undefined;
     const sources: WordFavoriteItem['sources'] = [
@@ -118,8 +120,7 @@ export function buildWordFavoriteItems({
       word: vocabulary?.word.word ?? lookup!.word,
       meaning: vocabulary?.word.meaning ?? lookup!.aviationMeaning,
       ...(lookup ? { ipa: lookup.ipa, aviationMeaning: lookup.aviationMeaning, generalMeaning: lookup.generalMeaning } : {}),
-      ...(vocabulary?.word.example ? { example: vocabulary.word.example } : {}),
-      ...(vocabulary?.word.exampleTranslation ? { exampleTranslation: vocabulary.word.exampleTranslation } : {}),
+      ...(example ? { example: example.text, exampleTranslation: example.translation } : {}),
       bookNames: vocabulary ? Array.from(vocabulary.bookNames) : [],
       wordIds: vocabulary ? [vocabulary.word.id] : [],
       sources,

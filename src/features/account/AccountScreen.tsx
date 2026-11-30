@@ -1,3 +1,4 @@
+import { CommunityBulkSetting } from '@/features/learning-collaboration/StudyCollaboration';
 import { DownloadManagementScreen } from '@/features/question-bank/downloads/DownloadManagementScreen';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { DEFAULT_TENCENT_ASR_MODEL, maskChinaMobile, normalizeChinaMobile } from '@icao/contracts';
@@ -14,7 +15,6 @@ import { isValidPhonePassword, PHONE_PASSWORD_MIN_LENGTH, PHONE_PASSWORD_MAX_LEN
 import { getCachedAiConsentHint, hasAiConsent, withdrawAiConsent } from '@/features/ai/ai-client';
 import { MembershipRoutePage } from '@/features/native-commercial-testflight/MembershipRoutePage';
 import { ContactRow } from '@/features/profile/ContactRow.native';
-import { AutoTranscriptionSetting } from '@/features/ai/AutoTranscriptionSetting';
 import { sqliteLearningStore } from '@/features/question-bank/platform/learning-store';
 import { getLearningSyncStatus, runLearningSync } from '@/features/sync/learning-sync';
 import { colors, radii, spacing } from '@/theme';
@@ -93,13 +93,13 @@ function SettingsPage() {
 
   return (
     <Page title="设置">
+      <CommunityBulkSetting />
       <View style={styles.content}>
         <Section title="账号">
           <Row first icon={Shield} label="账号安全" onPress={() => router.push('/account/security')} />
           <Row icon={Shield} label="隐私与数据" onPress={() => router.push('/account/privacy')} />
         </Section>
         <Section title="AI">
-          <AutoTranscriptionSetting />
           <Row first hint="当前由服务端统一使用通用英语模型" icon={Cloud} label="腾讯 ASR 模型" value={DEFAULT_TENCENT_ASR_MODEL} />
         </Section>
         <Section title="其他">

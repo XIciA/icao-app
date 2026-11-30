@@ -12,6 +12,7 @@ import { colors, radii, spacing } from '@/theme';
 
 import { isWordFavorite } from '../favorites';
 import { progressFor } from '../progress-store';
+import { primaryOriginalExampleFor } from '../original-examples';
 import { speakVocabulary, speakVocabularyWithFeedback, stopVocabularySpeech } from '../speech';
 import type { VocabularyState, VocabularyWord, VocabularyWordStatus } from '../types';
 import { VocabularyFrequency } from './VocabularyFrequency';
@@ -78,7 +79,7 @@ export function VocabularyStudyView({
 
   const choose = (status: Exclude<VocabularyWordStatus, 'new' | 'wrong'>) => {
     void onChoose(status);
-    void speakVocabulary(word.pronunciationText ?? word.word, word.example);
+    void speakVocabulary(word.pronunciationText ?? word.word, primaryOriginalExampleFor(word)?.text);
   };
 
   return (

@@ -1,3 +1,4 @@
+import { primaryOriginalExampleFor } from '../original-examples';
 import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
 import { VocabularyOrderSelector } from './VocabularyOrderSelector';
 import type { VocabularyStudyOrder } from '../study-order';
@@ -249,7 +250,7 @@ export function VocabularyWordListView({
               </Pressable>
               {open ? (
                 <View style={styles.wordDetail}>
-                  <View style={styles.rowBetween}><AppText style={styles.wordMeaning} variant="cardTitle">{word.meaning}</AppText><Pressable accessibilityLabel={`播放${word.word}及例句`} onPress={() => { void speakVocabularyWithFeedback(word.pronunciationText ?? word.word, word.example); }} style={styles.sound}><Volume2 color={colors.primary} size={18} /></Pressable></View>
+                  <View style={styles.rowBetween}><AppText style={styles.wordMeaning} variant="cardTitle">{word.meaning}</AppText><Pressable accessibilityLabel={`播放${word.word}${primaryOriginalExampleFor(word) ? '及原文例句' : '发音'}`} onPress={() => { void speakVocabularyWithFeedback(word.pronunciationText ?? word.word, primaryOriginalExampleFor(word)?.text); }} style={styles.sound}><Volume2 color={colors.primary} size={18} /></Pressable></View>
                   {word.relatedExpressions?.length ? <AppText variant="caption">相关表达：{word.relatedExpressions.join('、')}</AppText> : null}
                   <VocabularyFrequency key={word.id} word={word} /><VocabularyLearningDetails word={word} />
                 </View>

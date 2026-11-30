@@ -10,8 +10,14 @@ def normalize(text):
     return re.sub(r'\s+', ' ', re.sub(r'[()（）]', ' ', text.replace('/', ' or '))).strip()
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+def collect_original_examples():
+    release = json.loads((ROOT/'content/vocabulary/live/release.json').read_text())
+    return sorted({normalize(example['text'])
+        for book in release['dataset']['books'] for word in book['words']
+        for example in word.get('learningContent', {}).get('examples', [])
+        if example['source']['kind'] == 'question-bank' and example['text'].strip()})
 def collect():
-    texts = set()
+    texts = set(collect_original_examples())
     for book in json.loads((ROOT/'content/vocabulary/dataset.json').read_text())['books']:
         for word in book['words']:
             texts.update(normalize(word[k]) for k in ('word', 'example') if word.get(k))
@@ -31,11 +37,18 @@ def collect():
         texts.update(normalize(entry[k]) for k in ('word', 'example') if isinstance(entry.get(k), str) and entry[k].strip())
     return sorted(texts)
 def main():
-    parser = argparse.ArgumentParser(); parser.add_argument('--check', action='store_true'); args = parser.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--check', action='store_true')
+    parser.add_argument('--original-examples-only', action='store_true', help='Only materialize verified original vocabulary examples')
+    parser.add_argument('--missing-only', action='store_true', help='Generate only texts absent from the immutable manifest; preserve all existing rows without rewriting them')
+    args = parser.parse_args()
     manifest_path = OUT/'manifest.json'
     old = json.loads(manifest_path.read_text()) if manifest_path.exists() else {'files': []}
     existing = {r['text']: r for r in old['files']}
-    texts = collect()
+    texts = collect_original_examples() if args.original_examples_only else collect()
+    if args.missing_only:
+        if args.check: parser.error('--missing-only is a generation option, not an asset verification')
+        texts = [text for text in texts if text not in existing]
     if args.check:
         for text in texts:
             row = existing.get(text)

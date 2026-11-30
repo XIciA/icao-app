@@ -178,20 +178,12 @@ const productionMigrationApply = await readFile('scripts/apply-production-migrat
 const productionSchemaVerifier = await readFile('services/api/scripts/verify-production-schema-contract.mjs', 'utf8');
 const productionSchemaContractLib = await readFile('services/api/scripts/production-schema-contract-lib.mjs', 'utf8');
 const productionSchemaContractTests = await readFile('services/api/scripts/production-schema-contract-tests.mjs', 'utf8');
-const clientTableGrantRevocation = (await Promise.all([
-  'services/api/drizzle/0034_revoke_client_table_grants.sql',
-  'services/api/drizzle/0035_lowly_microbe.sql',
-  'services/api/drizzle/0042_weekly_ai_allowance.sql',
-  'services/api/drizzle/0043_app_content_releases.sql',
-  'services/api/drizzle/0044_account_login_methods.sql',
-  'services/api/drizzle/0046_wechat_payment_attempts.sql',
-  'services/api/drizzle/0047_local_admin_statistics.sql',
-  'services/api/drizzle/0048_ai_trial_eligibility_reason.sql',
-  'services/api/drizzle/0049_admin_global_allowances.sql',
-  'services/api/drizzle/0052_content_work_orders.sql',
-  'services/api/drizzle/0054_bouncy_xavin.sql',
-  'services/api/drizzle/0056_vocabulary_live_releases.sql',
-].map((file) => readFile(file, 'utf8')))).join('\n');
+// The baseline revokes all then-existing client table access; every later migration
+// must revoke newly introduced tables too. Read the ordered journal, not a stale allowlist.
+const accessMigrationJournal = JSON.parse(await readFile('services/api/drizzle/meta/_journal.json','utf8'));
+const clientTableGrantRevocation = (await Promise.all(accessMigrationJournal.entries
+  .filter(entry=>entry.idx>=34).sort((a,b)=>a.idx-b.idx)
+  .map(entry=>readFile(`services/api/drizzle/${entry.tag}.sql`,'utf8')))).join('\n');
 const postgresBackup = await readFile('infra/backup/backup-postgres.sh', 'utf8');
 const isolatedRestore = await readFile('infra/backup/restore-isolated.sh', 'utf8');
 const postgresBackupService = await readFile('infra/backup/icao-postgres-backup.service', 'utf8');
@@ -562,6 +554,7 @@ if (
   || defaultAclStatements[0] !== postgresDefaultAclRevocation
   || clientTableGrantRevocation.includes('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin')
   || clientTableGrantRevocation.includes('FROM service_role')
+  || /\bGRANT\b[^;]*\bTO\s+(?:anon|authenticated)\b/giu.test(clientTableGrantRevocation)
 ) {
   throw new Error('The production client-table grant revocation migration is incomplete.');
 }

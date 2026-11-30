@@ -1368,3 +1368,53 @@ export const vocabularyReleases = pgTable('vocabulary_releases', {
   check('vocabulary_releases_version_positive', sql`${table.version} > 0`),
   check('vocabulary_releases_checksum_sha256', sql`${table.checksum} ~ '^[a-f0-9]{64}$'`),
 ]).enableRLS();
+
+
+// Teaching snapshots are explicitly shared copies, never another owner's live workspace.
+export const teachingProfiles = pgTable('teaching_profiles', {
+  userId: uuid('user_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
+  role: text('role').notNull(), name: text('name').notNull(), phone: text('phone').notNull(),
+  status: text('status').notNull(), inviteCode: text('invite_code').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [check('teaching_role_check', sql`${t.role} IN ('student','teacher')`),
+  check('teaching_status_check', sql`${t.status} IN ('pending','approved')`)]).enableRLS();
+export const teachingLinks = pgTable('teaching_links', {
+  studentId: uuid('student_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  teacherId: uuid('teacher_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  sharedAt: timestamp('shared_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [primaryKey({ columns: [t.studentId, t.teacherId] })]).enableRLS();
+export const teachingItems = pgTable('teaching_items', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  studentId: uuid('student_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  teacherId: uuid('teacher_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(), title: text('title').notNull(), status: text('status').notNull(),
+  data: jsonb('data').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [index('teaching_items_student').on(t.studentId), index('teaching_items_teacher').on(t.teacherId),
+  check('teaching_items_kind', sql`${t.kind} IN ('lesson','homework','question')`)]).enableRLS();
+export const teachingSnapshots = pgTable('teaching_snapshots', {
+  studentId: uuid('student_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  teacherId: uuid('teacher_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  bankId: text('bank_id').notNull(), cardId: text('card_id').notNull(), data: jsonb('data').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [primaryKey({ columns: [t.studentId,t.teacherId,t.bankId,t.cardId] })]).enableRLS();
+export const collaborationMedia = pgTable('collaboration_media', {
+  id: uuid('id').primaryKey(), userId: uuid('user_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  objectKey: text('object_key').notNull().unique(), mimeType: text('mime_type').notNull(), name: text('name').notNull(),
+  byteSize: integer('byte_size').notNull(), durationMillis: integer('duration_millis').notNull(),
+  bankId: text('bank_id'), cardId: text('card_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, t=>[index('collaboration_media_owner').on(t.userId)]).enableRLS();
+export const communityPreferences = pgTable('community_preferences', {
+  userId: uuid('user_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  bankId: text('bank_id').notNull(), cardId: text('card_id').notNull(), enabled: boolean('enabled').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, t=>[primaryKey({columns:[t.userId,t.bankId,t.cardId]})]).enableRLS();
+
+// Durable private-audio deletion work created atomically with learning-data reset.
+export const collaborationMediaCleanup = pgTable('collaboration_media_cleanup', {
+  objectKey: text('object_key').primaryKey(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}).enableRLS();

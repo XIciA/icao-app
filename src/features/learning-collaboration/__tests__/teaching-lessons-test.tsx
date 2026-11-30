@@ -1,0 +1,53 @@
+import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { TeachingLessons, validateLesson, type LessonDraft } from '../TeachingLessons';
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true }) }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => '10000000-0000-4000-8000-000000000001' }));
+const student = '10000000-0000-4000-8000-000000000002';
+const teacher = '10000000-0000-4000-8000-000000000003';
+const dashboard: TeachingDashboard = { profile: { userId: teacher, role: 'teacher', name: 'Teacher', status: 'approved', inviteCode: 'CODE' }, relations: [{ studentId: student, teacherId: teacher, name: 'Student', sharedAt: null }], items: [] };
+const valid: LessonDraft = { id: 'id', studentId: student, date: '2026-11-30', start: '23:30', end: '00:30', number: 1, score: 0, comment: '', note: '' };
+it('validates overnight completed lessons and zero/decimal scores without accepting invalid dates or future lessons', () => {
+  expect(validateLesson(valid, new Date('2026-12-01T01:00:00+08:00'))).toBeUndefined();
+  expect(validateLesson({ ...valid, score: 4.125 }, new Date('2026-12-01T01:00:00+08:00'))).toBeUndefined();
+  expect(validateLesson(valid, new Date('2026-12-01T00:00:00+08:00'))).toContain('结束');
+  expect(validateLesson({ ...valid, date: '2026-02-30' })).toContain('日期');
+  expect(validateLesson({ ...valid, start: '26:00' })).toContain('时间');
+  expect(validateLesson({ ...valid, score: NaN })).toContain('评分');
+  expect(validateLesson({ ...valid, number: 1.5 })).toContain('正整数');
+});
+it('does not submit empty required score and preserves entered fields when the server rejects', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const onCreate = jest.fn().mockRejectedValue(new Error('暂时无法保存'));
+  const screen = await render(<TeachingLessons dashboard={dashboard} onBack={jest.fn()} onCreate={onCreate} initialMode="create" />);
+  await fireEvent.changeText(screen.getByLabelText('上课日期'), '2020-01-01');
+  await fireEvent.changeText(screen.getByLabelText('开始时间'), '09:00');
+  await fireEvent.changeText(screen.getByLabelText('结束时间'), '10:00');
+  await fireEvent.press(screen.getByText('提交课程单'));
+  expect(onCreate).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText('综合评分'), '0');
+  await fireEvent.changeText(screen.getByLabelText('评语'), 'Needs practice');
+  await fireEvent.press(screen.getByText('提交课程单'));
+  await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ score: 0, comment: 'Needs practice', studentId: student })));
+  expect(screen.getByDisplayValue('Needs practice')).toBeTruthy();
+  expect(Alert.alert).toHaveBeenCalledWith('课程单未提交', '暂时无法保存');
+});
+it('student course detail never renders teacher-only score and internal notes', async () => {
+  const now = new Date(); const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+  const studentDashboard: TeachingDashboard = { ...dashboard, profile: { ...dashboard.profile!, role: 'student', userId: student }, items: [{ id: 'lesson', kind: 'lesson', studentId: student, teacherId: teacher, title: '第 1 课时', status: 'completed', createdAt: date, updatedAt: date, data: { date, start: '09:00', end: '10:00', score: 4.7, note: 'private teacher note', comment: 'visible comment' } }] };
+  const screen = await render(<TeachingLessons dashboard={studentDashboard} onBack={jest.fn()} onCreate={jest.fn()} />);
+  await fireEvent.press(screen.getByText('第 1 课时'));
+  expect(screen.getByText('visible comment')).toBeTruthy();
+  expect(screen.queryByText('private teacher note')).toBeNull();
+  expect(screen.queryByText('综合评分')).toBeNull();
+  expect(screen.queryByText('填写课程单')).toBeNull();
+});
+
+it('opens a new lesson form instead of a previously viewed lesson', async () => {
+  const oldLesson = { id: 'old', kind: 'lesson' as const, studentId: student, teacherId: teacher, title: '旧课程', status: 'completed' as const, createdAt: '2020-01-01', updatedAt: '2020-01-01', data: {} };
+  const screen = await render(<TeachingLessons dashboard={{ ...dashboard, items: [oldLesson] }} onBack={jest.fn()} onCreate={jest.fn()} initialMode="create" initialItemId="old" />);
+  expect(screen.getByLabelText('上课日期')).toBeTruthy();
+  expect(screen.queryByText('旧课程')).toBeNull();
+});

@@ -16,7 +16,8 @@
     "./ops-stability": "./src/ops-stability.ts",
     "./vocabulary-live": "./src/vocabulary-live.ts",
     "./vocabulary-edit": "./src/vocabulary-edit.ts",
-    "./vocabulary-admin": "./src/vocabulary-admin.ts"
+    "./vocabulary-admin": "./src/vocabulary-admin.ts",
+    "./learning-collaboration": "./src/learning-collaboration.ts"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

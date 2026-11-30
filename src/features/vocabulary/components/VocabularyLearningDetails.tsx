@@ -4,14 +4,15 @@ import { Volume2 } from '@/components/ui/icons';
 import { colors, spacing } from '@/theme';
 import type { VocabularyWord } from '../types';
 import { speakVocabularyWithFeedback } from '../speech';
+import { originalExamplesFor } from '../original-examples';
 
 /** Shared by the native/Web word list and study card; older cached catalogs still render. */
 export function VocabularyLearningDetails({ word }: { word: VocabularyWord }) {
   const content = word.learningContent;
-  const examples = content?.examples ?? [{ text: word.example, translation: word.exampleTranslation, source: { kind: 'reviewed-vocabulary', label: '航空例句' } }];
+  const examples = originalExamplesFor(word);
   return <View style={styles.sections}>
     {examples.map((example, index) => <View key={`${word.id}:example:${index}`} style={styles.section}>
-      <View style={styles.heading}><AppText variant="button">{example.source.kind === 'question-bank' ? '题库例句' : index > 0 ? '补充例句' : '航空例句'}</AppText>{example.text === word.example ? <Pressable accessibilityRole="button" accessibilityLabel={index > 0 ? '播放补充例句' : '播放例句'} onPress={() => { void speakVocabularyWithFeedback(example.text); }} style={styles.sound}><Volume2 color={colors.primary} size={17} /></Pressable> : null}</View>
+      <View style={styles.heading}><AppText variant="button">原文例句</AppText><Pressable accessibilityRole="button" accessibilityLabel="播放原文例句" onPress={() => { void speakVocabularyWithFeedback(example.text); }} style={styles.sound}><Volume2 color={colors.primary} size={17} /></Pressable></View>
       <AppText>{example.text}</AppText>
       <AppText variant="caption">{example.translation}</AppText>
       <AppText variant="caption" color={colors.mutedForeground}>来源：{example.source.label}</AppText>

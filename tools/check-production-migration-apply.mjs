@@ -10,8 +10,6 @@ const [
   migrateSource,
   rehearsalSource,
   databaseSchemaSource,
-  clientTableGrantRevocationBase,
-  clientTableGrantRevocationExtension,
   schemaVerifierSource,
   schemaContractLibSource,
   schemaContractTestSource,
@@ -24,8 +22,6 @@ const [
   readFile('services/api/scripts/migrate.mjs', 'utf8'),
   readFile('scripts/rehearse-production-migrations.sh', 'utf8'),
   readFile('services/api/src/database/schema.ts', 'utf8'),
-  readFile('services/api/drizzle/0034_revoke_client_table_grants.sql', 'utf8'),
-  readFile('services/api/drizzle/0035_lowly_microbe.sql', 'utf8'),
   readFile('services/api/scripts/verify-production-schema-contract.mjs', 'utf8'),
   readFile('services/api/scripts/production-schema-contract-lib.mjs', 'utf8'),
   readFile('services/api/scripts/production-schema-contract-tests.mjs', 'utf8'),
@@ -34,13 +30,8 @@ const [
   readFile('package.json', 'utf8'),
   readFile('services/api/package.json', 'utf8'),
 ]);
-const clientTableGrantRevocationSource = [
-  clientTableGrantRevocationBase,
-  clientTableGrantRevocationExtension,
-  ...await Promise.all(['0042_weekly_ai_allowance', '0043_app_content_releases',
-    '0044_account_login_methods', '0046_wechat_payment_attempts', '0047_local_admin_statistics', '0048_ai_trial_eligibility_reason', '0049_admin_global_allowances', '0052_content_work_orders', '0054_bouncy_xavin', '0056_vocabulary_live_releases']
-    .map(tag => readFile(`services/api/drizzle/${tag}.sql`, 'utf8'))),
-].join('\n');
+const accessJournal = JSON.parse(await readFile('services/api/drizzle/meta/_journal.json', 'utf8'));
+const clientTableGrantRevocationSource = (await Promise.all(accessJournal.entries.filter(entry => entry.idx >= 34).sort((a, b) => a.idx - b.idx).map(entry => readFile(`services/api/drizzle/${entry.tag}.sql`, 'utf8')))).join('\n');
 
 for (const contract of [
   'check-mainline-release.mjs',
@@ -604,7 +595,7 @@ const schemaPublicTables = [...databaseSchemaSource.matchAll(/pgTable\('([^']+)'
   .map((match) => match[1])
   .sort();
 if (
-  schemaPublicTables.length !== 68
+  schemaPublicTables.length !== 75
   || JSON.stringify(schemaPublicTables) !== JSON.stringify(SERVER_ONLY_PUBLIC_TABLES)
   || JSON.stringify(Object.keys(PUBLIC_TABLE_ACCESS_CLASSIFICATION).sort())
     !== JSON.stringify(schemaPublicTables)
@@ -628,6 +619,7 @@ const assertClientTableGrantRevocationContract = (source) => {
     || defaultAclStatements[0] !== postgresDefaultAclRevocation
     || source.includes('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin')
     || source.includes('FROM service_role')
+    || /\bGRANT\b[^;]*\bTO\s+(?:anon|authenticated)\b/giu.test(source)
   ) {
     throw new Error('production_schema_client_table_grant_revocation_incomplete');
   }

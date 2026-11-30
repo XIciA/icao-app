@@ -7,7 +7,7 @@ describe('voice preview authorization and protocol', () => {
   afterEach(() => { process.env = { ...original }; });
   it('requires explicit new provider consent and bounds context', () => {
     expect(voiceRequestSchema.safeParse({ mode: 'agent' }).success).toBe(false);
-    expect(voiceRequestSchema.safeParse({ mode: 'agent', voiceConsent: true }).success).toBe(true);
+    expect(voiceRequestSchema.safeParse({ mode: 'agent', voiceConsent: true }).success).toBe(false);
     expect(voiceRequestSchema.safeParse({ mode: 'opi', voiceConsent: true, context: 'x'.repeat(24001) }).success).toBe(false);
   });
   it('rejects client prompt/tool injection and arbitrary events', () => {
@@ -26,7 +26,7 @@ describe('voice preview authorization and protocol', () => {
     expect(opi.session.instructions).toContain('只有学生明确同意');
     expect(opi.session.audio.output.format.type).toBe('pcm_s16le');
   });
-  it.each(['opi', 'agent'] as const)('sends provider-compatible schema enums for %s', mode => {
+  it.each(['opi'] as const)('sends provider-compatible schema enums for %s', mode => {
     const tools = voiceSession(mode, '', 'voice').session.tools;
     // The live provider rejects numeric enum members before creating a session.
     const inspect = (value: unknown) => {
@@ -37,7 +37,7 @@ describe('voice preview authorization and protocol', () => {
       }
     };
     inspect(tools);
-    expect(tools?.[0]?.parameters.properties.speed.type).toBe('number');
+    expect(tools?.[0]?.parameters.properties.action.enum).toEqual(['finish_answer', 'review', 'next']);
   });
   it('fails closed without provider configuration or preview user authorization', () => {
     delete process.env.ICAO_VOICE_STUDY_ENABLED; delete process.env.DOUBAO_REALTIME_API_KEY;

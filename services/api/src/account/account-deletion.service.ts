@@ -1,3 +1,4 @@
+import { COLLABORATION_OBJECT_PREFIX, removeCollaborationObjects } from '../learning-collaboration/media.service';
 import { observeBackground } from '../performance/request-performance';
 import { createHmac, randomUUID } from 'node:crypto';
 
@@ -11,6 +12,7 @@ import { RecentAuthService } from '../auth/recent-auth.service';
 import { PersistentCommerceBenefitsService } from '../commerce/persistent-commerce-benefits.service';
 import { API_CONFIG, type ApiConfig } from '../config';
 import {
+  collaborationMedia, communityPreferences, teachingProfiles, teachingItems, teachingLinks, teachingSnapshots,
   accountContentCredentialRevocations,
   accountDeletionAuthUsers,
   accountDeletionJobs,
@@ -129,7 +131,8 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
         .from(feedbackAttachments)
         .innerJoin(feedbackTickets, eq(feedbackTickets.id, feedbackAttachments.ticketId))
         .where(eq(feedbackTickets.userId, source.user.id));
-      const objectKeys = [...new Set(objectRows.map(({ objectKey }) => objectKey))];
+      const recordings = await transaction.select({objectKey:collaborationMedia.objectKey}).from(collaborationMedia).where(eq(collaborationMedia.userId,source.user.id));
+      const objectKeys = [...new Set([...objectRows.map(({ objectKey }) => objectKey),...recordings.map(row=>COLLABORATION_OBJECT_PREFIX+row.objectKey)])];
       const [job] = await transaction.insert(accountDeletionJobs).values({
         accountId: source.user.id,
         requestedByAuthUserId: source.authUserId,
@@ -317,7 +320,10 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
         : [];
       if (objectKeys.length > 0) {
         try {
-          await this.feedback.removeObjects(objectKeys);
+          const recordingKeys=objectKeys.filter(key=>key.startsWith(COLLABORATION_OBJECT_PREFIX)).map(key=>key.slice(COLLABORATION_OBJECT_PREFIX.length));
+          const feedbackKeys=objectKeys.filter(key=>!key.startsWith(COLLABORATION_OBJECT_PREFIX));
+          if(feedbackKeys.length)await this.feedback.removeObjects(feedbackKeys);
+          await removeCollaborationObjects(this.config,recordingKeys);
         } catch {
           if (!await this.ownsLease(job.id, leaseToken)) return this.responseFor(await this.requireJob(jobId));
           await this.database.db.update(accountDeletionJobs).set({
@@ -385,6 +391,12 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
         await transaction.delete(feedbackAttachments).where(inArray(feedbackAttachments.ticketId, ticketIds));
       }
       await transaction.delete(feedbackTickets).where(eq(feedbackTickets.userId, job.accountId));
+      await transaction.delete(teachingSnapshots).where(or(eq(teachingSnapshots.studentId,job.accountId),eq(teachingSnapshots.teacherId,job.accountId)));
+      await transaction.delete(teachingItems).where(or(eq(teachingItems.studentId,job.accountId),eq(teachingItems.teacherId,job.accountId)));
+      await transaction.delete(teachingLinks).where(or(eq(teachingLinks.studentId,job.accountId),eq(teachingLinks.teacherId,job.accountId)));
+      await transaction.delete(teachingProfiles).where(eq(teachingProfiles.userId,job.accountId));
+      await transaction.delete(communityPreferences).where(eq(communityPreferences.userId,job.accountId));
+      await transaction.delete(collaborationMedia).where(eq(collaborationMedia.userId,job.accountId));
       await transaction.delete(userCardStates).where(eq(userCardStates.userId, job.accountId));
       await transaction.delete(learningRecords).where(eq(learningRecords.userId, job.accountId));
       await transaction.delete(syncMutations).where(eq(syncMutations.userId, job.accountId));

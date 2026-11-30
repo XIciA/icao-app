@@ -21,6 +21,7 @@ const mockTopicRetry = jest.fn();
 let mockCanGoBack = true;
 let mockParams: { bankId: string; categoryId: string; topicId: string; cardId?: string; guide?: string; voice?: string; loginResume?: string; returnTo?: 'radio' | 'annotations' };
 let mockStudyProps: any;
+let mockVoiceProps: {initialCategoryId?:string;initialTopicId?:string}|undefined;
 let mockBankState: Omit<Extract<ReturnType<typeof useQuestionBank>, { status: 'ready' }>, 'catalog'> & { catalog?: QuestionBankDataset } | Exclude<ReturnType<typeof useQuestionBank>, { status: 'ready' }>;
 let mockTopicState: ReturnType<typeof useQuestionBankTopic>;
 
@@ -29,6 +30,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({ back: mockBack, replace: mockReplace, dismissTo: mockDismissTo, push: mockPush, canGoBack: () => mockCanGoBack }),
 }));
+// Route tests assert the selected voice boundary; provider/audio behavior is covered by voice feature tests.
+jest.mock('@/features/voice-study/VoiceStudyHomeScreen', () => ({ VoiceStudyHomeScreen: (props: {initialCategoryId?:string;initialTopicId?:string}) => { mockVoiceProps=props;const {View}=jest.requireActual('react-native');return <View testID="voice-call-screen"/>; } }));
 jest.mock('@/features/question-bank/hooks/useQuestionBank.native', () => ({ useQuestionBank: () => mockBankState }));
 jest.mock('@/features/question-bank/hooks/useQuestionBankTopic.native', () => ({ useQuestionBankTopic: () => mockTopicState }));
 jest.mock('@/features/account/profile-store.native', () => ({ useProfile: () => ({ studyScope: 'selected' }) }));
@@ -62,6 +65,7 @@ function Page() {
 describe('Native study route recovery', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockStudyProps=undefined;mockVoiceProps=undefined;
     cancelStudyLogin();
     mockCanGoBack = true;
     mockParams = { bankId: 'opi', categoryId: 'category', topicId: 'topic' };
@@ -117,15 +121,12 @@ describe('Native study route recovery', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('passes an explicit OPI AI entry to the same ordered topic without starting a different package', async () => {
-    mockParams.voice = 'opi';
-    const ordered = { ...topic, cards: [...topic.cards, { id: 'next-card', taskTitle: 'Next', audioText: 'Next question' }] };
-    mockTopicState = { status: 'ready', topic: ordered, retry: mockTopicRetry };
-    await render(<Page />);
-    expect(mockStudyProps.voiceEntry).toBe(true);
-    expect(mockStudyProps.topic).toBe(ordered);
-    expect(mockStudyProps.topic.cards.map((card: { id: string }) => card.id)).toEqual(['card', 'next-card']);
-    expect(mockStudyProps.studyPackage).toBeUndefined();
+  it('opens the approved call surface scoped to the explicit OPI category and topic', async () => {
+    mockParams.voice='opi';
+    const screen=await render(<Page/>);
+    expect(screen.getByTestId('voice-call-screen')).toBeTruthy();
+    expect(screen.queryByTestId('existing-study-screen')).toBeNull();
+    expect(mockVoiceProps).toEqual({initialCategoryId:'category',initialTopicId:'topic'});
   });
 
   it('ignores the AI route flag outside OPI', async () => {
@@ -133,7 +134,8 @@ describe('Native study route recovery', () => {
     const other = { ...dataset, id: 'radiotelephony' } as QuestionBankDataset;
     mockBankState = { status: 'ready', data: other, catalog: other, source: 'remote', retry: mockBankRetry };
     await render(<Page />);
-    expect(mockStudyProps.voiceEntry).toBe(false);
+    expect(mockStudyProps.topic).toBe(topic);
+    expect(mockVoiceProps).toBeUndefined();
   });
 
   it('keeps the existing study screen for available questions', async () => {

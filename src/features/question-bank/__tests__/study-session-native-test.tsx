@@ -30,12 +30,12 @@ it('saves an AI recovery parent without ending study, then serializes final save
   expect(first.id).toBe(second.id); expect(first.studyReview?.answers[topic.cards[0].id]).toBe('AI input');
   expect(second.studyReview?.answers[topic.cards[0].id]).toBe('final edited answer'); expect(hook.result.current.report).toBe(second);
 });
-it('does not import old answers; opening/read-only study counts as studied and captures only encountered questions', async () => {
+it('restores ordinary listening selections without counting old answers as a new attempt', async () => {
   const persistence = store();
   jest.mocked(persistence.getTopicStates).mockResolvedValue({ [topic.cards[0].id]: { visited: true, completed: true, selectedChoiceIndex: 1, note: '', updatedAt: '2026-08-01T00:00:00.000Z' } });
   const hook = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence }));
   await waitFor(() => expect(hook.result.current.cardState?.visited).toBe(true));
-  expect(hook.result.current.cardState?.selectedChoiceIndex).toBeUndefined();
+  expect(hook.result.current.cardState?.selectedChoiceIndex).toBe(1);
   await act(async () => { await hook.result.current.finish('abort'); });
   const saved = jest.mocked(persistence.addRecord).mock.calls[0][0];
   expect(saved.studyReview?.items).toHaveLength(1);
@@ -198,7 +198,7 @@ it('saving a new local comparison on a historical answer creates its own parent 
   expect(hook.result.current.report?.studyReview?.answers[topic.cards[0].id]).toBe('original answer');
 });
 
-it('resumes ordinary practice by stable card identity without restoring old answers, and explicit links win', async () => {
+it('resumes ordinary listening by stable card identity with its selected option, and explicit links win', async () => {
   const persistence = store();
   jest.mocked(persistence.getTopicStates).mockResolvedValue({
     [topic.cards[2].id]: { visited: true, completed: true, selectedChoiceIndex: 1, note: '', updatedAt: '2026-10-01T10:00:00.000Z', lastVisitedAt: '2026-10-01T10:00:00.000Z' },
@@ -206,7 +206,7 @@ it('resumes ordinary practice by stable card identity without restoring old answ
   const hook = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence }));
   await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
   expect(hook.result.current.currentIndex).toBe(2);
-  expect(hook.result.current.cardState?.selectedChoiceIndex).toBeUndefined();
+  expect(hook.result.current.cardState?.selectedChoiceIndex).toBe(1);
   await act(() => hook.result.current.goTo(0));
   await waitFor(() => expect(persistence.saveCardState).toHaveBeenCalledWith(topic.id, topic.cards[0].id, expect.objectContaining({ lastVisitedAt: expect.any(String) }), dataset.id, expect.anything()));
   await hook.unmount();
@@ -243,13 +243,13 @@ it('keeps progress and recording evidence on the original card when topic order 
   await hook.unmount();
 });
 
-it('exposes cumulative learned indexes without importing earlier answers or adding them to this attempt', async () => {
+it('exposes cumulative listening choices without adding unvisited questions to this attempt', async () => {
   const persistence = store();
   jest.mocked(persistence.getTopicStates).mockResolvedValue({[topic.cards[1].id]: {visited:true,completed:true,selectedChoiceIndex:1,note:'',updatedAt:'2026-08-01T00:00:00.000Z'}});
   const hook = await renderHook(() => useStudySession({dataset,category,topic,store:persistence,initialCardId:topic.cards[0].id}));
   await waitFor(() => expect(hook.result.current.cardState?.visited).toBe(true));
   expect(hook.result.current.learnedIndexes).toEqual(new Set([0,1]));
-  expect(hook.result.current.states[topic.cards[1].id]?.selectedChoiceIndex).toBeUndefined();
+  expect(hook.result.current.states[topic.cards[1].id]?.selectedChoiceIndex).toBe(1);
   expect(hook.result.current.visitedIndexes).toEqual(new Set([0]));
 });
 
@@ -378,4 +378,53 @@ it('resumes the original filtered collection even if the live collection changes
   expect(resumed.result.current.currentIndex).toBe(1);
   await act(() => resumed.result.current.goTo(0));
   expect(resumed.result.current.answerText).toBe('first collection answer');
+});
+
+
+it('keeps a saved listening selection across return and finish while a fresh mock remains unanswered', async () => {
+  const persistence = store();
+  const saved: Record<string, import('../types').CardLearningState> = {};
+  jest.mocked(persistence.getTopicStates).mockImplementation(async () => ({ ...saved }));
+  jest.mocked(persistence.saveCardState).mockImplementation(async (_topic, cardId, state) => { saved[cardId] = state; });
+  for (const reason of ['abort', 'complete'] as const) {
+    const practice = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence }));
+    await waitFor(() => expect(practice.result.current.hydrated).toBe(true));
+    await act(() => practice.result.current.chooseOption(2));
+    await act(async () => { await practice.result.current.finish(reason); });
+    await practice.unmount();
+    const resumed = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence }));
+    await waitFor(() => expect(resumed.result.current.hydrated).toBe(true));
+    expect(resumed.result.current.cardState?.selectedChoiceIndex).toBe(2);
+    expect(resumed.result.current.revealed).toBe(true);
+    await act(() => resumed.result.current.goTo(1));
+    await act(() => resumed.result.current.goTo(0));
+    expect(resumed.result.current.cardState?.selectedChoiceIndex).toBe(2);
+    await resumed.unmount();
+  }
+  const paper = examPaper();
+  const mock = await renderHook(() => useStudySession({ studyPackage: paper, store: persistence }));
+  await waitFor(() => expect(mock.result.current.hydrated).toBe(true));
+  expect(mock.result.current.cardState?.selectedChoiceIndex).toBeUndefined();
+  expect(mock.result.current.revealed).toBe(false);
+});
+
+it('shares answer and memorize state while allowing autoplay to be disabled independently', async () => {
+  const persistence = store();
+  const hook = await renderHook(() => useStudySession({ dataset, category, topic, store: persistence }));
+  await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
+  await act(() => hook.result.current.setMemorizeMode(true));
+  expect(hook.result.current.autoReveal).toBe(true);
+  expect(hook.result.current.revealed).toBe(true);
+  await act(() => hook.result.current.setAutoPlay(false));
+  const token = hook.result.current.playRequestToken;
+  await act(() => hook.result.current.goTo(1));
+  expect(hook.result.current.playRequestToken).toBe(token);
+  expect(hook.result.current.revealed).toBe(true);
+  await act(() => hook.result.current.toggleAnswers());
+  expect(hook.result.current.autoReveal).toBe(false);
+  await act(() => hook.result.current.goTo(2));
+  expect(hook.result.current.revealed).toBe(false);
+  await act(() => hook.result.current.setAutoPlay(true));
+  await act(() => hook.result.current.goTo(0));
+  expect(hook.result.current.playRequestToken).toBeGreaterThan(token);
 });

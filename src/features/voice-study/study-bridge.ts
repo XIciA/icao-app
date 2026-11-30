@@ -1,5 +1,5 @@
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
-export type StudyVoiceAction = { action: 'open_sentences' | 'play' | 'record' | 'finish_answer' | 'review' | 'next' | 'previous' | 'jump' | 'favorite' | 'highlight'; speed?: number; index?: number; word?: string };
+export type StudyVoiceAction = { action: 'finish_answer' | 'review' | 'next' };
 export type VoiceStudyBridge = {
   key: string; sessionId: string; context: string; audioUri?: string;
   saveAnswer(asset: RecordingAsset, transcript: string): Promise<void>;

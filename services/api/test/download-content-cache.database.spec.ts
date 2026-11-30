@@ -7,8 +7,8 @@ import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { normalizeVocabularyPronunciation, vocabularyLivePayload } from '@icao/contracts/vocabulary-live';
-import type { OfflineDownloadScope } from '@icao/contracts';
+import { canonicalVocabularyJson, normalizeVocabularyPronunciation, vocabularyLivePayload } from '@icao/contracts/vocabulary-live';
+import type { OfflineDownloadScope, OfflineManifest } from '@icao/contracts';
 import { ContentAccessService } from '../src/content-access/content-access.service';
 import { QuestionBankService } from '../src/question-bank/question-bank.service';
 import { VocabularyLiveService, vocabularyContentChecksum } from '../src/vocabulary/vocabulary-live.service';
@@ -76,7 +76,7 @@ beforeAll(async () => {
   }
   const words = vocabulary.baseline();
   await db.insert(schema.vocabularyReleases).values({ version: words.version, checksum: words.checksum, payload: vocabularyLivePayload(words), active: true, createdAt: new Date('2026-10-01') });
-  const pronunciations = [...new Set(words.dataset.books.flatMap(book => book.words.flatMap(word => [word.pronunciationText || word.word, word.example].filter(Boolean).map(normalizeVocabularyPronunciation))))];
+  const pronunciations = [...new Set(words.dataset.books.flatMap(book => book.words.flatMap(word => [word.pronunciationText || word.word, word.example, ...(word.learningContent?.examples ?? []).filter(example => example.source.kind === 'question-bank').map(example => example.text)].filter(Boolean).map(normalizeVocabularyPronunciation))))];
   resources.push(...pronunciations.map(text => ({ objectKey: `vocab/${hash(text)}`, module: 'vocabulary', sourcePath: `/pronunciation-assets/${hash(text)}.mp3`, checksum: hash(text), sizeBytes: 100, mimeType: 'audio/mpeg', createdAt: new Date('2026-10-02') })));
   for (let offset = 0; offset < resources.length; offset += 500) await db.insert(schema.resourceObjects).values(resources.slice(offset, offset + 500));
 }, 60000);
@@ -87,7 +87,26 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-it('keeps all ten shipped bank scope manifests and three vocabulary manifests equal to latest stable code', async () => {
+
+// The content release stays immutable. New clients download sourced-example speech in
+// addition to every legacy word/supplemental asset; only resource size/fingerprint grow.
+function expectVocabularyExtension(actual: OfflineManifest, stable: OfflineManifest) {
+  const { resources, sizeBytes, fingerprint, ...metadata } = actual;
+  const { resources: oldResources, sizeBytes: oldBytes, fingerprint: oldFingerprint, ...oldMetadata } = stable;
+  expect(json(metadata)).toEqual(json(oldMetadata));
+  for (const old of oldResources) expect(resources.find(row => row.publicPath === old.publicPath)).toEqual(old);
+  const book = vocabulary.baseline().dataset.books.find(value => value.id === actual.scope)!;
+  const sourcePaths = book.words.flatMap(word => (word.learningContent?.examples ?? [])
+    .filter(example => example.source.kind === 'question-bank')
+    .map(example => `/pronunciation-assets/${hash(normalizeVocabularyPronunciation(example.text))}.mp3`));
+  expect(resources.map(row => row.publicPath)).toEqual([...new Set([...oldResources.map(row => row.publicPath), ...sourcePaths])].sort());
+  const added = resources.filter(row => !oldResources.some(old => old.publicPath === row.publicPath));
+  expect(sizeBytes).toBe(oldBytes + added.reduce((sum, row) => sum + row.sizeBytes, 0));
+  expect(fingerprint).toBe(hash(canonicalVocabularyJson({ vocabulary: actual.vocabulary, resources })));
+  if (added.length) expect(fingerprint).not.toBe(oldFingerprint);
+}
+
+it('keeps bank manifests stable and extends vocabulary manifests only with original-example audio', async () => {
   expect(json(await summaries.list())).toEqual(json(await oldSummaries.list()));
   for (const bank of shipped) {
     const scopes: OfflineDownloadScope[] = bank.id === 'sentences900' ? ['icao4', 'icao5'] : ['selected', 'all'];
@@ -99,8 +118,8 @@ it('keeps all ten shipped bank scope manifests and three vocabulary manifests eq
   }
   for (const book of ['preview', 'icao4', 'icao5']) {
     const expected = await oldVocabulary.offlineManifest(book);
-    expect(json(await vocabulary.offlineManifest(book))).toEqual(json(expected));
-    expect(json(await vocabulary.offlineManifest(book))).toEqual(json(expected));
+    expectVocabularyExtension(await vocabulary.offlineManifest(book), expected);
+    expectVocabularyExtension(await vocabulary.offlineManifest(book), expected);
   }
   queries.length = 0;
   await summaries.list();
@@ -135,7 +154,7 @@ it('rechecks word release changes, rollback and live resource replacements indep
   await db.insert(schema.vocabularyReleases).values({ version: release.version, checksum: vocabularyContentChecksum(release), payload: release, active: true, createdAt: new Date('2026-10-04') });
   const changed = await vocabulary.offlineManifest('preview');
   expect(changed.vocabulary?.wordChecksums[word.id]).not.toBe(before.vocabulary?.wordChecksums[word.id]);
-  expect(json(changed)).toEqual(json(await oldVocabulary.offlineManifest('preview')));
+  expectVocabularyExtension(changed, await oldVocabulary.offlineManifest('preview'));
   await client`update vocabulary_releases set active=false`;
   await client`update vocabulary_releases set active=true where version=${before.version}`;
   expect(json(await vocabulary.offlineManifest('preview'))).toEqual(json(before));
@@ -144,5 +163,5 @@ it('rechecks word release changes, rollback and live resource replacements indep
   const replaced = await vocabulary.offlineManifest('preview');
   expect(replaced.fingerprint).not.toBe(before.fingerprint);
   expect(replaced.publishedAt).toBe('2026-10-05T00:00:00.000Z');
-  expect(json(replaced)).toEqual(json(await oldVocabulary.offlineManifest('preview')));
+  expectVocabularyExtension(replaced, await oldVocabulary.offlineManifest('preview'));
 });

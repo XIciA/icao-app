@@ -18,11 +18,11 @@ import type {
   SyncPushResult,
 } from '@icao/contracts';
 import { createHash } from 'node:crypto';
-import { and, asc, desc, eq, gt, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DatabaseService } from '../database/database.service';
-import { accounts, aiPointReservations, learningRecords, privacyActionReceipts, profiles, syncChanges, syncMutations, userCardStates, userDocuments } from '../database/schema';
+import { accounts, aiPointReservations, collaborationMedia, collaborationMediaCleanup, communityPreferences, teachingItems, teachingLinks, teachingSnapshots, learningRecords, privacyActionReceipts, profiles, syncChanges, syncMutations, userCardStates, userDocuments } from '../database/schema';
 import { mergeVocabularyDocuments, vocabularyDocumentSchema, vocabularyDocumentForPolicy } from './vocabulary-document';
 import { VocabularyLiveService, VOCABULARY_PUBLICATION_LOCK } from '../vocabulary/vocabulary-live.service';
 import type { VocabularyMigrationPolicy } from '@icao/contracts/vocabulary-live';
@@ -576,10 +576,14 @@ export class SyncService {
         dataGeneration: accounts.learningDataGeneration,
       }).from(accounts).where(eq(accounts.id, userId)).limit(1);
       if (!account) throw new ConflictException('sync_user_mismatch');
-      const rows = await tx.select().from(syncChanges)
+      // Pull is a state restore, not an event replay. Sending superseded snapshots
+      // makes a clean installation visibly walk through every historical version.
+      // Compact before pagination, retaining the latest tombstone as well as writes.
+      // The global sequence still fences pagination and subsequent incremental pulls.
+      const latest = tx.selectDistinctOn([syncChanges.kind, syncChanges.entityKey]).from(syncChanges)
         .where(and(eq(syncChanges.userId, userId), gt(syncChanges.sequence, cursor)))
-        .orderBy(asc(syncChanges.sequence))
-        .limit(limit + 1);
+        .orderBy(syncChanges.kind, syncChanges.entityKey, desc(syncChanges.sequence)).as('latest_changes');
+      const rows = await tx.select().from(latest).orderBy(asc(latest.sequence)).limit(limit + 1);
       const page = rows.slice(0, limit);
       const hasVocabulary = page.some(row => row.kind === 'document' && (row.payload as Record<string, unknown>).documentKey === VOCABULARY_DOCUMENT_KEY);
       const policy = hasVocabulary ? (await this.liveVocabulary.get(tx)).policy : undefined;
@@ -591,7 +595,33 @@ export class SyncService {
         version: row.version,
         changedAt: row.createdAt.toISOString(),
       }));
+      const bootstrapChanges: SyncChange[] = [];
+      if (cursor === 0) {
+        // Restore the latest session first without skipping any ordinary cursor pages.
+        // Canonical rows exclude tombstones/AI children and include their full saved detail.
+        const [recent] = await tx.select().from(learningRecords).where(and(
+          eq(learningRecords.userId, userId),
+          sql`coalesce(${learningRecords.payload}->>'deleted', 'false') <> 'true'`,
+          sql`${learningRecords.payload}->>'recordType' is distinct from 'ai_result'`,
+        )).orderBy(desc(learningRecords.occurredAt), desc(learningRecords.clientRecordId)).limit(1);
+        if (recent) bootstrapChanges.push({ cursor: 0, kind: 'learning_record', entityKey: recent.clientRecordId,
+          payload: sanitizeRetiredSyncPayload('learning_record', { recordId: recent.clientRecordId, record: recent.payload,
+            occurredAt: recent.occurredAt.toISOString(), updatedAt: recent.updatedAt.toISOString(), version: recent.version }),
+          version: recent.version, changedAt: recent.updatedAt.toISOString() });
+        // Ordinary topic practice resumes from lastVisitedAt. One latest location per
+        // bank makes the five recent positions usable while older progress restores.
+        const recentCards = await tx.selectDistinctOn([userCardStates.bankId]).from(userCardStates).where(and(
+          eq(userCardStates.userId, userId),
+          inArray(userCardStates.bankId, ['listening', 'sentences900', 'radiotelephony', 'storytelling', 'opi']),
+          sql`${userCardStates.state}->>'visited' = 'true'`,
+        )).orderBy(userCardStates.bankId,
+          desc(sql`coalesce(${userCardStates.state}->>'lastVisitedAt', ${userCardStates.state}->>'updatedAt', '')`), desc(userCardStates.updatedAt));
+        for (const card of recentCards) bootstrapChanges.push({ cursor: 0, kind: 'card_state', entityKey: `${card.bankId}:${card.topicId}:${card.cardId}`,
+          payload: sanitizeRetiredSyncPayload('card_state', { bankId: card.bankId, topicId: card.topicId, cardId: card.cardId, state: card.state,
+            updatedAt: card.updatedAt.toISOString(), version: card.version }), version: card.version, changedAt: card.updatedAt.toISOString() });
+      }
       return {
+        ...(cursor === 0 ? { bootstrapChanges } : {}),
         changes,
         cursor: changes.at(-1)?.cursor ?? cursor,
         hasMore: rows.length > limit,
@@ -669,6 +699,29 @@ export class SyncService {
         .where(eq(learningRecords.userId, userId)).returning({ id: learningRecords.id });
       const documents = await tx.delete(userDocuments)
         .where(and(eq(userDocuments.userId, userId), ne(userDocuments.documentKey, ACCOUNT_PROFILE_KEY), ne(userDocuments.documentKey, 'legal-consent'))).returning({ userId: userDocuments.userId });
+      // Serialize against explicit student sharing before withdrawing its snapshot.
+      await tx.select({ studentId: teachingLinks.studentId }).from(teachingLinks)
+        .where(eq(teachingLinks.studentId, userId)).for('update');
+      await tx.delete(teachingSnapshots).where(eq(teachingSnapshots.studentId, userId));
+      await tx.update(teachingLinks).set({ sharedAt: null }).where(eq(teachingLinks.studentId, userId));
+      await tx.delete(communityPreferences).where(eq(communityPreferences.userId, userId));
+      // Preserve recordings already delivered in a question or homework snapshot.
+      // The account lock also serializes media upload and teaching-item submission.
+      const obsoleteMedia = await tx.select({ id: collaborationMedia.id, objectKey: collaborationMedia.objectKey })
+        .from(collaborationMedia).where(and(
+          eq(collaborationMedia.userId, userId), isNotNull(collaborationMedia.bankId),
+          sql`not exists (select 1 from ${teachingItems}
+            where ${teachingItems.kind} in ('question', 'homework') and (
+              jsonb_path_exists(${teachingItems.data}, '$.**.mediaIds[*] ? (@ == $id)'::jsonpath,
+                jsonb_build_object('id', ${collaborationMedia.id}::text))
+              or jsonb_path_exists(${teachingItems.data}, '$.**.recordingIds[*] ? (@ == $id)'::jsonpath,
+                jsonb_build_object('id', ${collaborationMedia.id}::text))))`,
+        ));
+      for (let offset = 0; offset < obsoleteMedia.length; offset += 200) {
+        const batch = obsoleteMedia.slice(offset, offset + 200);
+        await tx.insert(collaborationMediaCleanup).values(batch.map(({ objectKey }) => ({ objectKey }))).onConflictDoNothing();
+        await tx.delete(collaborationMedia).where(inArray(collaborationMedia.id, batch.map(({ id }) => id)));
+      }
       await tx.delete(syncMutations).where(eq(syncMutations.userId, userId));
       await tx.delete(syncChanges).where(eq(syncChanges.userId, userId));
       // Account identity/profile is independent of learning reset generations.
