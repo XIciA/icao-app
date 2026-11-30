@@ -279,3 +279,54 @@ it('keeps guest answers and recording on a failed login handoff and allows retry
   expect(mockTranscribe).not.toHaveBeenCalled();
   expect(mockCombined).not.toHaveBeenCalled();
 });
+
+
+it('returns the actual local comparison to voice and saves that result before resolving', async () => {
+  const ref = createRef<StudyWorkbenchHandle>();
+  await render(<Harness kind="exact-match" initialAnswer="Question" workbenchRef={ref} />);
+  let result: string | undefined;
+  await act(async () => { result = await ref.current!.reviewFromVoice(); });
+  expect(result).toContain('与原文逐词一致');
+  expect(result).toContain('不评价发音');
+  expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ feedbackCount: 1, aiResult: expect.objectContaining({ transcript: 'Question', analyzedTranscript: 'Question' }) }), expect.anything());
+  expect(mockReview).not.toHaveBeenCalled();
+});
+
+it('awaits recovered transcription and the subsequent comparison for a voice review', async () => {
+  mockTranscribe.mockResolvedValueOnce({ transcript: 'Question' });
+  const ref = createRef<StudyWorkbenchHandle>();
+  await render(<Harness kind="exact-match" initialAnswer="" workbenchRef={ref} />);
+  let result: string | undefined;
+  await act(async () => { result = await ref.current!.reviewFromVoice(); });
+  expect(result).toContain('与原文逐词一致');
+  expect(mockTranscribe).toHaveBeenCalledTimes(1);
+  expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ feedbackCount: 1, aiResult: expect.objectContaining({ transcript: 'Question' }) }), expect.anything());
+});
+
+it('returns existing cloud analysis to voice only after saving the same feedback', async () => {
+  const ref = createRef<StudyWorkbenchHandle>();
+  await render(<Harness workbenchRef={ref} />);
+  let result: string | undefined;
+  await act(async () => { result = await ref.current!.reviewFromVoice(); });
+  expect(result).toContain('We are ready to depart.');
+  expect(result).toContain('不添加不存在的分数');
+  expect(mockReview).toHaveBeenCalledTimes(1);
+  expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ aiResult: expect.objectContaining({ polishedText: 'We are ready to depart.' }) }), expect.anything());
+});
+
+it('does not report successful voice scoring if its result cannot be saved', async () => {
+  const ref = createRef<StudyWorkbenchHandle>();
+  await render(<Harness kind="exact-match" initialAnswer="Question" workbenchRef={ref} />);
+  mockSave.mockRejectedValueOnce(new Error('disk_unavailable'));
+  await act(async () => { await expect(ref.current!.reviewFromVoice()).rejects.toThrow('voice_answer_save_failed'); });
+});
+
+it('reports unavailable voice scoring without inventing a result after provider failure', async () => {
+  const ref = createRef<StudyWorkbenchHandle>();
+  await render(<Harness workbenchRef={ref} />);
+  mockReview.mockRejectedValueOnce(new Error('network_error'));
+  let result: string | undefined;
+  await act(async () => { result = await ref.current!.reviewFromVoice(); });
+  expect(result).toContain('评分未完成');
+  expect(result).not.toContain('We are ready');
+});

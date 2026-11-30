@@ -17,7 +17,7 @@ import { apiRequest } from '@/platform/api-client';
 import { getEmbeddedQuestionBanks, loadQuestionBank } from '@/features/question-bank/data/repository.native';
 import { createCardDirectory } from '@/features/question-bank/data/card-directory';
 import { findQuestionBankCardReference } from '@/features/question-bank/annotations/card-index.native';
-import { createEmptyAnnotationStore, hasUnsavedAnnotationChanges, normalizeAnnotationStore, replaceAnnotationStoreFromSync } from '@/features/question-bank/annotations/annotation-store.native';
+import { createEmptyAnnotationStore, hasUnsavedAnnotationChanges, normalizeAnnotationStore, notifyAnnotationWorkspaceRestored, replaceAnnotationStoreFromSync } from '@/features/question-bank/annotations/annotation-store.native';
 import type { QuestionBankAnnotationStore } from '@/features/question-bank/annotations/types';
 import {
   clearAiResultRecords,
@@ -112,12 +112,15 @@ let learningResetEpoch = 0;
 let aiResetEpoch = 0;
 
 export type LearningWriteContext = { ownerToken: string; aiToken: number };
+export function isLearningWorkspaceRestored() {
+  return restoredWorkspaceEpoch === identityEpoch;
+}
 export function captureLearningWriteContext(accountId?: string): LearningWriteContext {
   if (accountId !== undefined && activeUserId !== accountId) throw new Error('learning_owner_or_generation_changed');
   return { ownerToken: `${identityEpoch}:${learningResetEpoch}`, aiToken: aiResetEpoch };
 }
 export function assertLearningWriteContext(context: LearningWriteContext, aiResult = false) {
-  if (restoredWorkspaceEpoch !== identityEpoch || context.ownerToken !== captureLearningWriteContext().ownerToken || (aiResult && context.aiToken !== aiResetEpoch)) {
+  if (!isLearningWorkspaceRestored() || context.ownerToken !== captureLearningWriteContext().ownerToken || (aiResult && context.aiToken !== aiResetEpoch)) {
     throw new Error('learning_owner_or_generation_changed');
   }
 }
@@ -425,6 +428,7 @@ async function switchLearningWorkspace(userId?: string): Promise<void> {
     if (previous.boundUserId === userId) {
       restoredWorkspaceEpoch = epoch;
       await finishClaim();
+      notifyAnnotationWorkspaceRestored();
       if (userId) scheduleLearningSync();
       return;
     }
@@ -460,6 +464,7 @@ async function switchLearningWorkspace(userId?: string): Promise<void> {
     // Guest data is claimed once by the account that completes login. Archive
     // remains available for recovery until the merge and outbox writes finish.
     await finishClaim();
+    notifyAnnotationWorkspaceRestored();
     if (userId) scheduleLearningSync();
   });
   return operation;

@@ -1,5 +1,5 @@
 import { bindVoiceStudyBridge } from '../study-bridge';
-import { deactivateVoiceStudySession, executeVoiceAction, finishVoiceAnswer, startVoiceSession, stopVoiceSession, voiceSnapshot, setVoiceOpenSentences } from '../voice-session';
+import { deactivateVoiceStudySession, executeVoiceAction, finishVoiceAnswer, startVoiceSession, stopVoiceSession, voiceSnapshot, setVoiceOpenSentences, voiceToolResultText, voiceStudyContext } from '../voice-session';
 const mockSave = jest.fn();
 const mockStart = jest.fn();
 const mockStop = jest.fn(async () => undefined);
@@ -150,4 +150,111 @@ it('releases the relinquished voice token on stop if the next owner cannot activ
   expect(manager.release).toHaveBeenLastCalledWith(voiceLease);
   await stopVoiceSession();
   expect(manager.release).toHaveBeenCalledTimes(releaseCount + 1);
+});
+
+const receive = (event: object) => socket.onmessage?.({ data: JSON.stringify(event) });
+const settleTools = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
+const speak = (id: string, text: string) => {
+  receive({ type: 'conversation.item.input_audio_transcription.started', item_id: id });
+  pcm(btoa(String.fromCharCode(...new Uint8Array(16_000))));
+  receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: id, text });
+};
+const tool = (action: string, utteranceKind?: string, callId = action) => ({ name: 'study_action', call_id: callId, arguments: JSON.stringify({ action, utteranceKind }) });
+it.each(['agent', 'opi'] as const)('does not save a next command as a %s answer', async mode => {
+  mockSave.mockResolvedValue({ id: 'setup' }); await stopVoiceSession(); mockSave.mockClear(); mockPersistAnswer.mockClear();
+  await startVoiceSession(mode); receive({ type: 'session.created' }); await settleTools();
+  if (mode === 'agent') await executeVoiceAction({ action: 'record' });
+  speak('command', '下一题');
+  receive({ type: 'response.function_call_arguments.done', items: [tool('next', 'command')] });
+  receive({ type: 'response.done' }); await settleTools();
+  expect(mockSave).not.toHaveBeenCalled(); expect(mockPersistAnswer).not.toHaveBeenCalled(); expect(navigate).toHaveBeenCalledTimes(1);
+});
+it('keeps the genuine answer and supports finish then review in one provider batch', async () => {
+  mockSave.mockResolvedValue({ id: 'answer' });
+  speak('answer', 'Our instruments indicate excessive high cabin altitude.');
+  receive({ type: 'response.function_call_arguments.done', items: [tool('finish_answer', 'answer'), tool('review', 'answer')] });
+  receive({ type: 'response.done' }); await settleTools();
+  expect(mockPersistAnswer).toHaveBeenCalledTimes(1);
+  expect(mockPersistAnswer).toHaveBeenCalledWith(expect.anything(), 'Our instruments indicate excessive high cabin altitude.');
+  expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ action: 'review' }));
+});
+it('a finish-recording command does not become the answer and missing classification preserves an unresolved draft', async () => {
+  speak('command', '结束录音');
+  receive({ type: 'response.function_call_arguments.done', items: [tool('finish_answer', 'command')] });
+  receive({ type: 'response.done' }); await settleTools(); expect(mockSave).not.toHaveBeenCalled();
+  await executeVoiceAction({ action: 'record' }); speak('unknown', 'Please evaluate this answer.');
+  receive({ type: 'response.function_call_arguments.done', items: [tool('finish_answer', undefined, 'legacy-finish')] });
+  receive({ type: 'response.done' }); await settleTools(); expect(mockSave).not.toHaveBeenCalled();
+});
+it('preserves a failed raw draft when a subsequent spoken retry is classified as a command', async () => {
+  mockSave.mockRejectedValueOnce(new Error('disk-full'));
+  await expect(executeVoiceAction({ action: 'next' })).rejects.toThrow('voice_answer_save_failed');
+  const originalChunks = mockSave.mock.calls[0][0];
+  speak('retry', '下一题'); mockSave.mockResolvedValue({ id: 'retried' });
+  receive({ type: 'response.function_call_arguments.done', items: [tool('next', 'command')] }); await settleTools();
+  expect(mockSave.mock.calls[1][0]).toBe(originalChunks); expect(navigate).toHaveBeenCalledTimes(1);
+});
+it('ignores a late completed transcript from an older utterance', async () => {
+  speak('old', 'old text');
+  receive({ type: 'conversation.item.input_audio_transcription.started', item_id: 'new' });
+  receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'old', text: 'late old text' });
+  expect(voiceSnapshot().transcript).not.toBe('late old text');
+  receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'new', text: 'current text' });
+  expect(voiceSnapshot().transcript).toBe('current text');
+});
+
+it('does not attribute an unlabelled late tool to a newer overlapping utterance', async () => {
+  speak('first', '第一句'); speak('second', '第二句');
+  receive({ type: 'response.function_call_arguments.done', items: [tool('next', 'command')] });
+  receive({ type: 'response.done' }); await settleTools();
+  expect(navigate).not.toHaveBeenCalled(); expect(mockSave).not.toHaveBeenCalled();
+  expect(voiceSnapshot().message).toContain('再说一次');
+});
+
+it('does not save the OPI greeting or waiting silence as a student answer', async () => {
+  mockSave.mockResolvedValue({ id: 'setup' }); await stopVoiceSession(); mockSave.mockClear(); mockPersistAnswer.mockClear();
+  await startVoiceSession('opi'); receive({ type: 'session.created' }); await settleTools();
+  pcm(btoa(String.fromCharCode(...new Uint8Array(16_000)))); receive({ type: 'response.done' }); await settleTools();
+  await stopVoiceSession(); expect(mockSave).not.toHaveBeenCalled(); expect(mockPersistAnswer).not.toHaveBeenCalled();
+});
+
+it('budgets tool replies by encoded JSON length and preserves the full score before context', () => {
+  const result = '真实评分。'.repeat(1000);
+  const current = JSON.stringify({ current: 4, total: 900, title: '九百句', question: '航空原文'.repeat(10_000), reference: 'reference'.repeat(1000) });
+  const encoded = voiceToolResultText(result, current);
+  expect(encoded.length).toBeLessThanOrEqual(24_000);
+  const reply = JSON.parse(encoded); expect(reply.result).toBe(result); expect(reply.currentTruncated).toBe(true);
+  expect(JSON.parse(reply.current)).toEqual(expect.objectContaining({ current: 4, total: 900, title: '九百句' }));
+});
+it('keeps escaped context valid and explicitly bounds exceptionally large escaped results', () => {
+  const result = '\u0000"\\\n'.repeat(7000);
+  const encoded = voiceToolResultText(result, JSON.stringify({ current: 1, question: 'long' }));
+  expect(encoded.length).toBeLessThanOrEqual(24_000);
+  const reply = JSON.parse(encoded); expect(reply.resultTruncated).toBe(true); expect(result.startsWith(reply.result)).toBe(true);
+  const contextReply = voiceToolResultText('已评分', JSON.stringify({ current: 2, total: 900, question: '\u0000"\\\n'.repeat(7000) }));
+  expect(contextReply.length).toBeLessThanOrEqual(24_000); expect(() => JSON.parse(JSON.parse(contextReply).current)).not.toThrow();
+});
+it('keeps ordinary replies intact and handles oversized plain-text context safely', () => {
+  expect(JSON.parse(voiceToolResultText('已完成', '{"current":1}'))).toEqual({ result: '已完成', current: '{"current":1}' });
+  const encoded = voiceToolResultText('已评分', 'plain context'.repeat(10_000));
+  expect(encoded.length).toBeLessThanOrEqual(24_000); expect(JSON.parse(encoded).result).toBe('已评分');
+});
+
+it.each(['评分'.repeat(3000), '"'.repeat(6000)])('bounds the full UTF-8 websocket frame and preserves a 6000-character score', result => {
+  const callId = '\u0000'.repeat(200);
+  const text = voiceToolResultText(result, JSON.stringify({ current: 4, total: 900, title: '航空题目', question: '中文"\\'.repeat(7000) }), callId);
+  const wire = JSON.stringify({ type: 'conversation.item.create', items: [{ role: 'tool', call_id: callId, content: [{ type: 'input_text', text }] }] });
+  expect(text.length).toBeLessThanOrEqual(24_000);
+  expect(new TextEncoder().encode(wire).byteLength).toBeLessThan(40_000);
+  const reply = JSON.parse(JSON.parse(wire).items[0].content[0].text);
+  expect(reply.result).toBe(result);
+  expect(JSON.parse(reply.current)).toEqual(expect.objectContaining({ current: 4, total: 900 }));
+});
+
+it('budgets study.context with the same valid-JSON field priority and full UTF-8 wire limit', () => {
+  const context = voiceStudyContext(JSON.stringify({ current: 6, total: 900, title: '九百句', question: '中文"\\'.repeat(10_000), reference: '航空参考'.repeat(5000) }));
+  const wire = JSON.stringify({ type: 'study.context', context });
+  expect(context.length).toBeLessThanOrEqual(24_000);
+  expect(new TextEncoder().encode(wire).byteLength).toBeLessThan(40_000);
+  expect(JSON.parse(context)).toEqual(expect.objectContaining({ current: 6, total: 900, title: '九百句', truncated: true }));
 });

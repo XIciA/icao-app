@@ -2,7 +2,7 @@ import { storageTarget } from '../data/directory-storage-identity';
 import { normalizeAnnotationDefinitions } from '@icao/contracts/annotation-management';
 import Storage from '@/platform/storage';
 
-import { assertLearningWriteContext, captureLearningWriteContext, inAnnotationWorkspace, mutateAnnotationsInCurrentWorkspace, type LearningWriteContext } from '@/features/sync/learning-sync.native';
+import { assertLearningWriteContext, captureLearningWriteContext, inAnnotationWorkspace, isLearningWorkspaceRestored, mutateAnnotationsInCurrentWorkspace, type LearningWriteContext } from '@/features/sync/learning-sync.native';
 
 import { getEmbeddedQuestionBanks } from '../data/repository';
 import type { QuestionBankId } from '../types';
@@ -113,7 +113,15 @@ export function normalizeAnnotationStore(value: unknown): QuestionBankAnnotation
 }
 
 function emitChange() {
+  // Workspace restoration replaces the cache in stages. Its intermediate
+  // notifications must not ask mounted screens to read an unavailable owner.
+  if (!isLearningWorkspaceRestored()) return;
   listeners.forEach((listener) => listener());
+}
+
+/** The sync owner calls this after the physical account workspace is ready. */
+export function notifyAnnotationWorkspaceRestored() {
+  emitChange();
 }
 
 async function readStoredValue() {

@@ -45,7 +45,14 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
     let active = true;
     const sync = () => {
       void readAnnotationStore().then((next) => {
-        if (active) setStore(next);
+        if (!active) return;
+        setStore(next);
+        setLoadErrorMessage(undefined);
+        setHydrated(true);
+      }, () => {
+        if (!active) return;
+        setLoadErrorMessage('本机标注读取失败，请重试。');
+        setHydrated(true);
       });
     };
     void refresh();

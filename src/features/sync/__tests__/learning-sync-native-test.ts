@@ -21,7 +21,7 @@ jest.mock('@/platform/api-client', () => ({ getApiBaseUrl: () => undefined, apiR
 import * as repository from '@/features/question-bank/data/repository.native';
 import { createEmptyVocabularyState, readVocabularyState, writeVocabularyState } from '@/features/vocabulary/persistence';
 import NativeStorage from 'expo-sqlite/kv-store';
-import { ANNOTATION_STORAGE_KEY, createEmptyAnnotationEntry, createEmptyAnnotationStore, flushPendingAnnotationSaves, readAnnotationStore, updateAnnotationStore, retryAnnotationStoreWrite, setAnnotationEntry, resetAnnotationStoreCacheForTests } from '@/features/question-bank/annotations/annotation-store.native';
+import { ANNOTATION_STORAGE_KEY, createEmptyAnnotationEntry, createEmptyAnnotationStore, flushPendingAnnotationSaves, readAnnotationStore, updateAnnotationStore, retryAnnotationStoreWrite, setAnnotationEntry, resetAnnotationStoreCacheForTests, subscribeAnnotationStore } from '@/features/question-bank/annotations/annotation-store.native';
 import { questionBankCardTargetKey } from '@/features/question-bank/annotations/card-index';
 import { readProfile } from '@/features/account/profile-store.native';
 import { sqliteLearningStore, readLearningProgressStats } from '@/features/question-bank/platform/learning-store.native';
@@ -150,6 +150,38 @@ function deferred() {
   const promise = new Promise<void>(resolve => { release = resolve; });
   return { promise, release };
 }
+it('notifies annotation subscribers only after an account workspace is readable, including logout', async () => {
+  await switchLearningSyncAccount('B');
+  await saveNote('B 的笔记');
+  await switchLearningSyncAccount('A');
+  await saveNote('A 的笔记');
+  const reads: ReturnType<typeof readAnnotationStore>[] = [];
+  const unsubscribe = subscribeAnnotationStore(() => { reads.push(readAnnotationStore()); });
+  const entered = deferred(); const gate = deferred();
+  jest.mocked(NativeStorage.multiRemove).mockImplementationOnce(async keys => {
+    entered.release();
+    await gate.promise;
+    keys.forEach(key => mockValues.delete(key));
+  });
+  try {
+    const switching = switchLearningSyncAccount('B');
+    await entered.promise;
+    expect(reads).toHaveLength(0);
+    gate.release();
+    await switching;
+    expect(reads).toHaveLength(1);
+    expect((await Promise.all(reads)).map(store => store.entries[annotationKey]?.note)).toEqual(['B 的笔记']);
+    reads.length = 0;
+    await switchLearningSyncToGuest();
+    expect(reads).toHaveLength(1);
+    expect((await Promise.all(reads))[0].entries).toEqual({});
+    await switchLearningSyncAccount('A');
+    expect((await readAnnotationStore()).entries[annotationKey].note).toBe('A 的笔记');
+  } finally {
+    gate.release();
+    unsubscribe();
+  }
+});
 it('archives an accepted annotation write and its outbox before restoring the next account', async () => {
   await switchLearningSyncAccount('A');
   const started = deferred(); const gate = deferred();
