@@ -6,6 +6,9 @@ export const voiceRequestSchema = z.object({
   context: z.string().max(24_000).default(''),
 }).strict();
 export const voiceActions = ['open_sentences', 'play', 'record', 'finish_answer', 'review', 'next', 'previous', 'jump', 'favorite', 'highlight'] as const;
+// Seeduplex currently decodes schema enums as string arrays. Keep speed numeric
+// for the App contract, describe its choices here, and validate them in the App.
+const playbackSpeedSchema = { type: 'number', description: '原文播放倍速，仅支持 0.5、0.75、1、1.25、1.5；不指定时为 1。' };
 export function voiceSession(mode: 'free' | 'opi' | 'agent', context: string, voice: string) {
   const instructions = mode === 'free'
     ? '你是一位友好自然的航空英语口语陪练，和学生自由交流，回答简洁。不要声称具有应用操作能力。'
@@ -15,7 +18,7 @@ export function voiceSession(mode: 'free' | 'opi' | 'agent', context: string, vo
     session: {
       model: '1.2.6.1', instructions,
       audio: { input: { format: { type: 'pcm', rate: 16000 } }, output: { format: { type: 'pcm_s16le', rate: 24000 }, voice } },
-      ...(mode === 'free' ? {} : { tools: [{ type: 'function', name: 'study_action', description: '操作学生当前学习页面，必须根据学生意图执行，结果以工具回传为准。', parameters: { type: 'object', properties: { action: { type: 'string', enum: voiceActions }, speed: { type: 'number', enum: [0.5, 0.75, 1, 1.25, 1.5] }, index: { type: 'integer', minimum: 1 }, word: { type: 'string', maxLength: 100 } }, required: ['action'], additionalProperties: false } }] }),
+      ...(mode === 'free' ? {} : { tools: [{ type: 'function', name: 'study_action', description: '操作学生当前学习页面，必须根据学生意图执行，结果以工具回传为准。', parameters: { type: 'object', properties: { action: { type: 'string', enum: voiceActions }, speed: playbackSpeedSchema, index: { type: 'integer', minimum: 1 }, word: { type: 'string', maxLength: 100 } }, required: ['action'], additionalProperties: false } }] }),
     },
   };
 }
