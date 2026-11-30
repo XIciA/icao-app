@@ -811,7 +811,14 @@ function StudyContent(props: Props) {
           for (let attempt = 0; attempt < 40 && getVoiceStudyBridge()?.key !== target?.id; attempt++) await new Promise(resolve => setTimeout(resolve, 25));
           return target && getVoiceStudyBridge()?.key === target.id ? `已切换到第${index + 1}题。` : '切题尚未完成，请以当前页面为准重试。';
         }
-        if (action.action === 'review') { await workbenchRef.current?.reviewFromVoice(); return '已请求现有评分流程，请学生查看页面上的结果；此回执不代表评分成功，不要编造评分。'; }
+        if (action.action === 'review') {
+          session.revealCurrent();
+          // The answer workbench mounts when revealed; keep the action on this
+          // question while React commits that existing UI transition.
+          for (let attempt = 0; attempt < 40 && !workbenchRef.current && getVoiceStudyBridge()?.key === item.id; attempt++) await new Promise(resolve => setTimeout(resolve, 25));
+          if (getVoiceStudyBridge()?.key !== item.id) return '题目已切换，本次评分已取消；不要编造评分。';
+          return await workbenchRef.current?.reviewFromVoice() ?? '当前题目的作答区域尚未就绪，请重试评分；不要编造评分。';
+        }
         if (action.action === 'favorite') {
           let id = annotations.tagDefinitions.find(value => value.label === '收藏')?.id;
           if (!id) {

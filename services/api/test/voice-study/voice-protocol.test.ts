@@ -21,6 +21,8 @@ describe('voice preview authorization and protocol', () => {
     expect(voiceSession('free', '', 'voice').session.tools).toBeUndefined();
     const opi = voiceSession('opi', 'question', 'voice');
     expect(opi.session.tools?.[0]?.name).toBe('study_action');
+    expect(opi.session.tools?.[0]?.parameters.required).toContain('utteranceKind');
+    expect(opi.session.tools?.[0]?.parameters.properties.utteranceKind.enum).toEqual(['answer', 'command']);
     expect(opi.session.instructions).toContain('只有学生明确同意');
     expect(opi.session.audio.output.format.type).toBe('pcm_s16le');
   });
@@ -67,6 +69,10 @@ describe('untrusted websocket boundaries', () => {
     expect(allowedClientEvent({ type: 'study.context', context: '', instructions: 'injected' })).toBe(false);
     expect(allowedClientEvent({ type: 'conversation.item.create', items: [{ role: 'tool', call_id: '1', content: [{ type: 'input_text', text: 'ok', hidden: 'injected' }] }] })).toBe(false);
     expect(allowedClientEvent({ type: 'conversation.item.create', items: [{ role: 'tool', call_id: '1', instructions: 'injected', content: [{ type: 'input_text', text: 'ok' }] }] })).toBe(false);
+  });
+  it('preserves bounded transcription item identity without leaking provider metadata', () => {
+    expect(safeProviderEvent({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'turn-2', text: 'answer', secret: 'hidden' })).toEqual({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'turn-2', text: 'answer' });
+    expect(safeProviderEvent({ type: 'conversation.item.input_audio_transcription.started', item_id: 'x'.repeat(201) })).toEqual({ type: 'conversation.item.input_audio_transcription.started' });
   });
   it('rejects malformed upstream objects and strips diagnostics before forwarding', () => {
     for (const value of [null, 1, [], {}, { type: 42 }]) expect(() => safeProviderEvent(value)).toThrow('voice_provider_protocol');

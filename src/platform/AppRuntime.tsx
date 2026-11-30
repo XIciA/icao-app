@@ -30,8 +30,8 @@ export function AppRuntime({ children }: PropsWithChildren) {
 
   return (
     <CommerceRuntimeProvider>
-      <DownloadRuntime key={auth.account?.accountId} />
-      {auth.canAccessApp ? <NativeAiRecovery key={auth.account?.accountId} /> : null}
+      <DownloadRuntime key={`downloads:${auth.account?.accountId ?? 'guest'}`} />
+      {auth.canAccessApp ? <NativeAiRecovery key={`ai-recovery:${auth.account?.accountId ?? 'guest'}`} /> : null}
       {auth.canAccessApp ? <AppUpdatePrompt /> : null}
       <RadioPlayerProvider>{children}{auth.canAccessApp ? <RadioMiniPlayer /> : null}</RadioPlayerProvider>
     </CommerceRuntimeProvider>

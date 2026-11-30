@@ -149,7 +149,7 @@ type Props = {
 };
 
 export type StudyWorkbenchHandle = {
-  reviewFromVoice: () => Promise<void>;
+  reviewFromVoice: () => Promise<string>;
   flushAutoSave: () => Promise<boolean>;
 };
 
@@ -198,7 +198,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const feedbackCacheOwner = useRef<StudyWorkbenchFeedbackCache>(feedbackCacheRef?.current ?? { sessionId, cards: new Map() });
   const [feedbackCache, setFeedbackCache] = useState(feedbackCacheOwner.current);
   const feedback = (feedbackCache.sessionId === sessionId ? feedbackCache.cards.get(cardKey) : undefined) ?? initialCardFeedback(initialFeedback);
-  const { aiOperation, rawTranscript, analyzedTranscript, matchMessage } = feedback;
+  const { rawTranscript, analyzedTranscript, matchMessage } = feedback;
   const aiReview = feedback.analyzedTranscript && feedback.analyzedTranscript !== answerText ? undefined : feedback.aiReview;
   const updateFeedback = useCallback((patch: Partial<CardFeedback>) => {
     const current = feedbackCacheOwner.current;
@@ -227,7 +227,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const queuedReview = useRef(false);
   const lastAutomaticToken = useRef<string | undefined>(undefined);
   const [needsReview, setNeedsReview] = useState(false);
-  const actionRef = useRef<(action: AiAction, automatic?: boolean, text?: string) => Promise<void>>(async () => undefined);
+  const actionRef = useRef<(action: AiAction, automatic?: boolean, text?: string) => Promise<string | undefined>>(async () => undefined);
   const answerInputRef = useRef<TextInput>(null);
   const noteInputRef = useRef<TextInput>(null);
   const currentCardKey = useRef(cardKey);
@@ -241,53 +241,57 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   currentCardKey.current = cardKey;
 
   const resultId = stableResultId(sessionId, cardKey);
-  // Historical feedback is a display seed, never a newly generated result.
-  const savedReview = feedback.inherited ? undefined : aiReview;
-  const savedRawTranscript = feedback.inherited ? undefined : rawTranscript;
-  const savedAnalyzedTranscript = feedback.inherited ? undefined : analyzedTranscript;
-  const fingerprint = JSON.stringify({
-    answerText,
-    aiReview: savedReview,
-    matchMessage,
-    aiOperation,
-    resumeOperationId: feedback.resumeOperationId,
-    rawTranscript: savedRawTranscript,
-    analyzedTranscript: savedAnalyzedTranscript,
-  });
-  latestSnapshot.current = {
-    cardKey,
-    fingerprint,
-    record: {
-      schemaVersion: 5,
-      id: resultId,
-      sessionId,
-      cardId: sourceCardId,
-      bankId,
-      bankTitle,
-      categoryTitle,
-      topicTitle,
-      completedCount: 1,
-      totalCount: 1,
-      correctCount: 0,
-      feedbackCount: savedReview || matchMessage ? 1 : 0,
-      durationSeconds: Math.max(0, Math.round((Date.now() - Date.parse(sessionStartedAt)) / 1000)),
-      reason: 'complete',
-      createdAt: sessionStartedAt,
-      recordType: 'ai_result',
-      aiOperation,
-      aiResult: {
-        questionId: sourceCardId,
-        transcript: answerText,
-        itemId: cardKey,
-        analyzedTranscript: savedAnalyzedTranscript,
-        rawTranscript: savedRawTranscript,
-        grammar: savedReview?.grammar,
-        polishedText: savedReview?.polishedText,
-        analysis: savedReview?.analysis,
-        resumeOperationId: feedback.resumeOperationId,
+  // Share one snapshot builder between render and an immediately completed voice
+  // review: its result must be persisted even before React commits the new feedback.
+  function createSnapshot(text: string, value: CardFeedback): AutoSaveSnapshot {
+    const savedReview = value.inherited || (value.analyzedTranscript && value.analyzedTranscript !== text) ? undefined : value.aiReview;
+    const savedRawTranscript = value.inherited ? undefined : value.rawTranscript;
+    const savedAnalyzedTranscript = value.inherited ? undefined : value.analyzedTranscript;
+    const fingerprint = JSON.stringify({
+      answerText: text,
+      aiReview: savedReview,
+      matchMessage: value.matchMessage,
+      aiOperation: value.aiOperation,
+      resumeOperationId: value.resumeOperationId,
+      rawTranscript: savedRawTranscript,
+      analyzedTranscript: savedAnalyzedTranscript,
+    });
+    return {
+      cardKey,
+      fingerprint,
+      record: {
+        schemaVersion: 5,
+        id: resultId,
+        sessionId,
+        cardId: sourceCardId,
+        bankId,
+        bankTitle,
+        categoryTitle,
+        topicTitle,
+        completedCount: 1,
+        totalCount: 1,
+        correctCount: 0,
+        feedbackCount: savedReview || value.matchMessage ? 1 : 0,
+        durationSeconds: Math.max(0, Math.round((Date.now() - Date.parse(sessionStartedAt)) / 1000)),
+        reason: 'complete',
+        createdAt: sessionStartedAt,
+        recordType: 'ai_result',
+        aiOperation: value.aiOperation,
+        aiResult: {
+          questionId: sourceCardId,
+          transcript: text,
+          itemId: cardKey,
+          analyzedTranscript: savedAnalyzedTranscript,
+          rawTranscript: savedRawTranscript,
+          grammar: savedReview?.grammar,
+          polishedText: savedReview?.polishedText,
+          analysis: savedReview?.analysis,
+          resumeOperationId: value.resumeOperationId,
+        },
       },
-    },
-  };
+    };
+  }
+  latestSnapshot.current = createSnapshot(answerText, feedback);
 
   const markDirty = useCallback(() => {
     dirty.current = true;
@@ -336,7 +340,12 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
     return persistCurrent();
   }, [persistCurrent]);
 
-  useImperativeHandle(ref, () => ({ flushAutoSave, reviewFromVoice: async () => { await actionRef.current('review'); await flushAutoSave(); } }), [flushAutoSave]);
+  useImperativeHandle(ref, () => ({ flushAutoSave, reviewFromVoice: async () => {
+    const result = await actionRef.current('review');
+    if (!result) return '评分未完成或已取消，请处理页面提示后重试；不要编造评分。';
+    if (!await flushAutoSave()) throw new Error('voice_answer_save_failed');
+    return result;
+  } }), [flushAutoSave]);
 
   useEffect(() => {
     const controller = activeRequest.current;
@@ -439,7 +448,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const auth = useAuth();
   const login = useLoginEntry();
   const preparingLogin = useRef(false);
-  async function performAi(action: AiAction, automatic = false, textOverride?: string) {
+  async function performAi(action: AiAction, automatic = false, textOverride?: string): Promise<string | undefined> {
     if (!auth.canAccessApp) {
       if (automatic || preparingLogin.current) return;
       preparingLogin.current = true;
@@ -482,10 +491,12 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
       if (!valid()) return;
       if (action === 'review' && reviewKind === 'exact-match' && text.trim()) {
         const result = exactMatch(questionText, text);
-        updateFeedback({ inherited: false, aiReview: undefined, analyzedTranscript: text,
-          matchMessage: result.exact ? '与原文逐词一致。此结果不评价发音。' :
-            `缺失 ${result.summary.missing}、多余 ${result.summary.extra}、错词 ${result.summary.replace}、语序 ${result.summary.order}。\n${result.differences.map((item) => item.operation === 'missing' ? `漏词：${item.expected}` : item.operation === 'extra' ? `多词：${item.actual}` : item.operation === 'order' ? `语序：${item.actual ?? item.expected}` : `${item.actual} → ${item.expected}`).join('；')}` });
-        setNeedsReview(false); onFeedback(); markDirty(); return;
+        const message = result.exact ? '与原文逐词一致。此结果不评价发音。' :
+          `缺失 ${result.summary.missing}、多余 ${result.summary.extra}、错词 ${result.summary.replace}、语序 ${result.summary.order}。\n${result.differences.map((item) => item.operation === 'missing' ? `漏词：${item.expected}` : item.operation === 'extra' ? `多词：${item.actual}` : item.operation === 'order' ? `语序：${item.actual ?? item.expected}` : `${item.actual} → ${item.expected}`).join('；')}`;
+        updateFeedback({ inherited: false, aiReview: undefined, analyzedTranscript: text, matchMessage: message });
+        latestSnapshot.current = createSnapshot(text, feedbackCacheOwner.current.cards.get(cardKey)!);
+        setNeedsReview(false); onFeedback(); markDirty();
+        return `文字比对已完成；仅评价文字与原文是否一致，不评价发音，也没有考试分数。${message}`;
       }
       const module = bankId === 'radiotelephony' ? 'atc' : bankId === 'storytelling' ? 'story' : 'opi';
       const input = { mode: reviewKind === 'opi-analysis' ? 'opi' as const : 'grammar' as const, module: module as 'atc' | 'story' | 'opi',
@@ -532,8 +543,10 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
         aiReview: review ? { grammar: review.grammar, polishedText: review.polishedText, analysis: review.analysis } : undefined,
         analyzedTranscript: review ? text : undefined, matchMessage: undefined,
         ...('transcript' in result ? { rawTranscript: 'rawTranscript' in result && typeof result.rawTranscript === 'string' ? result.rawTranscript : result.transcript } : {}) });
+      latestSnapshot.current = createSnapshot(text, feedbackCacheOwner.current.cards.get(cardKey)!);
       setNeedsReview(false); if (review) onFeedback(); markDirty();
       if (action === 'review' && reviewKind === 'exact-match') queuedReview.current = true;
+      if (review) return `评分分析已完成，以下为实际结果，请据此简短反馈，不添加不存在的分数：${JSON.stringify({ grammar: review.grammar, polishedText: review.polishedText, analysis: review.analysis }).slice(0, 6000)}`;
     } catch (error) {
       if (!valid()) return;
       const capability: AiCapability = action === 'transcribe' ? 'transcribe' : reviewKind === 'opi-analysis' ? 'polish' : 'grammar';
@@ -569,7 +582,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
         if (currentCardKey.current === requestCardKey) setBusy(undefined);
         const follow = queuedReview.current && completedTranscript && !controller.signal.aborted;
         queuedReview.current = false;
-        if (follow) void actionRef.current('review', false, completedTranscript);
+        if (follow) return actionRef.current('review', false, completedTranscript);
       }
     }
   }

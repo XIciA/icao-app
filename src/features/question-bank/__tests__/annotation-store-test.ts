@@ -1,5 +1,6 @@
 import Storage from 'expo-sqlite/kv-store';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import * as annotationStore from '../annotations/annotation-store';
 
 import {
   ANNOTATION_STORAGE_KEY,
@@ -149,6 +150,27 @@ describe('annotation store', () => {
       });
     });
     expect(hook.result.current.entry?.highlights.map((item) => item.wordIndex)).toEqual([1]);
+  });
+
+  it('reports a failed subscription read and clears the error when a later notification succeeds', async () => {
+    jest.mocked(sqliteLearningStore.getTopicStates).mockResolvedValue({});
+    const hook = await renderHook(() => useQuestionAnnotations(target));
+    await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
+    const read = jest.spyOn(annotationStore, 'readAnnotationStore').mockRejectedValueOnce(new Error('local_storage_unavailable'));
+    try {
+      await act(async () => {
+        await updateAnnotationStore(store => setAnnotationEntry(store, target, { ...createEmptyAnnotationEntry(target), note: '第一次保存' }));
+      });
+      expect(hook.result.current.loadErrorMessage).toBe('本机标注读取失败，请重试。');
+      await act(async () => {
+        await updateAnnotationStore(store => setAnnotationEntry(store, target, { ...createEmptyAnnotationEntry(target), note: '恢复后的笔记' }));
+      });
+      expect(hook.result.current.loadErrorMessage).toBeUndefined();
+      expect(hook.result.current.entry?.note).toBe('恢复后的笔记');
+    } finally {
+      read.mockRestore();
+      await hook.unmount();
+    }
   });
 
   it('removes the same highlight color and replaces a different color', async () => {
