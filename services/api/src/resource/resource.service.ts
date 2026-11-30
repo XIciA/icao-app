@@ -66,6 +66,12 @@ export class ResourceService {
     return results;
   }
 
+  /** Only called after a collaboration endpoint verifies the frozen snapshot and active relationship. */
+  async resolveSharedSnapshot(publicPath:string,checksum:string):Promise<ResolvedResource>{
+    const [resource]=await this.database.db.select().from(resourceObjects).where(and(eq(resourceObjects.sourcePath,publicPath),eq(resourceObjects.checksum,checksum),inArray(resourceObjects.status,['ready','superseded']))).orderBy(desc(resourceObjects.createdAt)).limit(1);
+    if(!resource)throw new NotFoundException('resource_not_found');return this.signResource(resource,publicPath,60);
+  }
+
   private async authorizeAndSign(resource: typeof resourceObjects.$inferSelect | undefined,
     accountId: string | undefined, publicPath: string, sessionId: string | undefined, environment: CommerceEnvironment): Promise<ResolvedResource> {
     if (!resource) throw new NotFoundException('resource_not_found');
@@ -78,7 +84,11 @@ export class ResourceService {
         environment,
       ));
     }
-    const { data, error } = await timed('resource.sign', () => this.storage.storage.from(resource.storageBucket).createSignedUrl(resource.objectKey, EXPIRES_IN_SECONDS));
+    return this.signResource(resource,publicPath,EXPIRES_IN_SECONDS);
+  }
+
+  private async signResource(resource:typeof resourceObjects.$inferSelect,publicPath:string,expiresIn:number):Promise<ResolvedResource>{
+    const { data, error } = await timed('resource.sign', () => this.storage.storage.from(resource.storageBucket).createSignedUrl(resource.objectKey, expiresIn));
     if (error || !data.signedUrl) throw new ServiceUnavailableException('resource_signing_failed');
     return {
       publicPath,
@@ -87,7 +97,7 @@ export class ResourceService {
       sizeBytes: resource.sizeBytes,
       mimeType: resource.mimeType,
       url: data.signedUrl.replace(this.internalUrl, this.publicUrl),
-      expiresIn: EXPIRES_IN_SECONDS,
+      expiresIn,
     };
   }
 }

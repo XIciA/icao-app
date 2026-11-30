@@ -25,11 +25,11 @@ import { ANNOTATION_STORAGE_KEY, createEmptyAnnotationEntry, createEmptyAnnotati
 import { questionBankCardTargetKey } from '@/features/question-bank/annotations/card-index';
 import { readProfile } from '@/features/account/profile-store.native';
 import { sqliteLearningStore, readLearningProgressStats } from '@/features/question-bank/platform/learning-store.native';
-import { getLearningRecords, loadLearningRecordReview, upsertLearningRecord, resetLearningRecordStorageForTests } from '@/features/question-bank/platform/learning-record-storage.native';
+import { batchLearningRecordNotifications, subscribeLearningRecords, getLearningRecords, loadLearningRecordReview, upsertLearningRecord, resetLearningRecordStorageForTests } from '@/features/question-bank/platform/learning-record-storage.native';
 import { captureStudyReview } from '@/features/question-bank/lib/study-review.native';
 import data from '@/features/question-bank/data/question-bank.json';
 import type { LearningRecord, QuestionBankDataset } from '@/features/question-bank/types';
-import { inCurrentLearningWorkspace, inLocalLearningWorkspace, bindLearningSync, mutateVocabularyInCurrentWorkspace, applyPrivacyAiResultReset, deleteLocalAiResult, applyPrivacyLearningDataReset, captureLearningWriteContext, assertLearningWriteContext, clearPersonalLearningData, deleteLearningHistory, enqueueAnnotationStore, enqueueAccountProfile, enqueueLearningRecord, getLearningSyncStatus, resetLearningSyncForTests, runLearningSync, setLearningSyncActiveUser, switchLearningSyncAccount, switchLearningSyncToGuest } from '../learning-sync.native';
+import { getLearningDataGeneration, inCurrentLearningWorkspace, inLocalLearningWorkspace, bindLearningSync, mutateVocabularyInCurrentWorkspace, applyPrivacyAiResultReset, deleteLocalAiResult, applyPrivacyLearningDataReset, captureLearningWriteContext, assertLearningWriteContext, clearPersonalLearningData, deleteLearningHistory, enqueueAnnotationStore, enqueueAccountProfile, enqueueLearningRecord, getLearningSyncStatus, resetLearningSyncForTests, runLearningSync, setLearningSyncActiveUser, switchLearningSyncAccount, switchLearningSyncToGuest } from '../learning-sync.native';
 const bank = data[0] as QuestionBankDataset;
 const category = bank.categories[0]; const topic = category.topics[0]; const card = topic.cards[0];
 const history = (): LearningRecord => ({ id: 'history-one', sessionId: 'session-one', recordType: 'session', bankId: bank.id, bankTitle: bank.title, categoryTitle: category.name, topicTitle: topic.name, createdAt: '2026-09-09T00:00:00.000Z', durationSeconds: 1, reason: 'abort', completedCount: 0, totalCount: 1, correctCount: 0, studyReview: captureStudyReview([{ id: card.id, card, topic, category, dataset: bank }], {}, {}) });
@@ -809,4 +809,56 @@ it('rejects new-owner local reads and writes while HTTP still holds the previous
   expect(await sqliteLearningStore.getCardState(topic.id, card.id)).toBeUndefined();
   await switchLearningSyncAccount('A');
   expect((await sqliteLearningStore.getCardState(topic.id, card.id))?.note).toBe('Only A');
+});
+
+it('notifies the history screen once after a durable page and releases batching after a failed change', async () => {
+  const changed = jest.fn();
+  const unsubscribe = subscribeLearningRecords(changed);
+  try {
+    await batchLearningRecordNotifications(async () => {
+      await upsertLearningRecord(history());
+      await upsertLearningRecord({ ...history(), id: 'history-two' });
+      expect(changed).not.toHaveBeenCalled();
+      expect(await getLearningRecords()).toHaveLength(2);
+    });
+    expect(changed).toHaveBeenCalledTimes(1);
+    await expect(batchLearningRecordNotifications(async () => {
+      await upsertLearningRecord({ ...history(), id: 'history-three' });
+      throw new Error('next change failed');
+    })).rejects.toThrow('next change failed');
+    expect(changed).toHaveBeenCalledTimes(2);
+    await upsertLearningRecord({ ...history(), id: 'history-four' });
+    expect(changed).toHaveBeenCalledTimes(3);
+  } finally { unsubscribe(); }
+});
+
+it('reads an account-fenced attachment generation locally and advances it after reset', async () => {
+  await switchLearningSyncAccount('A');
+  expect(await getLearningDataGeneration()).toBe(0);
+  await applyPrivacyLearningDataReset({ dataGeneration: 4, aiResultGeneration: 1 });
+  expect(await getLearningDataGeneration()).toBe(4);
+  expect(mockApiRequest).not.toHaveBeenCalled();
+  const original = jest.mocked(NativeStorage.getItem).getMockImplementation()!;
+  jest.mocked(NativeStorage.getItem).mockImplementationOnce(async key => {
+    setLearningSyncActiveUser('B');
+    return original(key);
+  });
+  await expect(getLearningDataGeneration()).rejects.toThrow('learning_owner_or_generation_changed');
+});
+
+it('shows the newest bootstrap record before older restore pages and ignores a stale later copy without skipping the cursor', async () => {
+  await switchLearningSyncAccount('A');
+  const newest = {...history(),id:'latest',sessionId:'latest-session',topicTitle:'Latest answer',createdAt:'2026-12-01T00:00:00.000Z'};
+  const change = (record: LearningRecord, version: number, cursor: number) => ({kind:'learning_record',entityKey:record.id,version,cursor,changedAt:record.createdAt,payload:{recordId:record.id,record,version,occurredAt:record.createdAt,updatedAt:record.createdAt}});
+  let nextPage!: (value: unknown)=>void;let entered!:()=>void;
+  const nextPageStarted = new Promise<void>(resolve=>{entered=resolve;});
+  mockApiRequest.mockImplementationOnce(async()=>({ bootstrapChanges:[change(newest,5,99999)],changes:Array.from({length:200},(_,i)=>change({...history(),id:`old-${i}`,sessionId:`old-${i}`},1,i+1)),cursor:200,hasMore:true,dataGeneration:0,aiResultGeneration:0 }))
+    .mockImplementationOnce(()=>{entered();return new Promise(resolve=>{nextPage=resolve;});});
+  const sync = runLearningSync('A');await nextPageStarted;
+  expect(mockApiRequest.mock.calls[1][0]).toContain('cursor=200');
+  expect((await getLearningRecords())[0]).toMatchObject({id:'latest',topicTitle:'Latest answer'});
+  nextPage({changes:[change({...newest,topicTitle:'Stale old answer'},1,201),change({...history(),id:'old-last'},1,202)],cursor:202,hasMore:false,dataGeneration:0,aiResultGeneration:0});
+  await sync;
+  expect((await getLearningRecords())[0]).toMatchObject({id:'latest',topicTitle:'Latest answer'});
+  expect((await getLearningSyncStatus()).cursor).toBe(202);
 });

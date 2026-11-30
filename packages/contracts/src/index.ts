@@ -755,6 +755,8 @@ export type SyncChange = {
 };
 
 export type SyncPullResponse = {
+  /** First-restore previews; apply with normal version fences, never advance the cursor from these. */
+  bootstrapChanges?: SyncChange[];
   changes: SyncChange[];
   cursor: number;
   hasMore: boolean;

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { X } from '@/components/ui/icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, BottomSheet } from '@/components/ui';
@@ -14,12 +15,13 @@ type Props = {
 };
 export function AnswerCardSheet(props: Props) {
   const { visible, total, current, marked, results, tagColors, highlightColors, onSelect, onClose } = props;
+  const [gridTop, setGridTop] = useState(0);
   const learned = Array.from(marked).filter(index => index >= 0 && index < total).length;
-  return <BottomSheet accessibilityLabel="答题卡" visible={visible} onClose={onClose}>
+  return <BottomSheet dismissOnHandleDrag initialScrollY={current >= 10 ? gridTop + Math.max(0, Math.floor(current / 5) - 2) * 72 : 0} accessibilityLabel="答题卡" visible={visible} onClose={onClose}>
     <View style={styles.header}><AppText variant="sectionTitle">答题卡</AppText><Pressable accessibilityLabel="关闭答题卡" onPress={onClose} style={styles.close}><X size={20} color={colors.foreground} /></Pressable></View>
     <View style={styles.stats}><AppText variant="body">共 {total} 题</AppText><AppText variant="body">已学习 {learned}</AppText><AppText variant="body">未学习 {total - learned}</AppText></View>
     <View style={styles.legend}><Legend label="当前" current />{results ? <><Legend label="答对" result="correct" /><Legend label="答错" result="incorrect" /></> : null}<Legend label="已学习" learned /><Legend label="未学习" /></View>
-    <View style={styles.grid}>{Array.from({ length: total }, (_, index) => {
+    <View onLayout={({ nativeEvent }) => setGridTop(nativeEvent.layout.y)} style={styles.grid}>{Array.from({ length: visible ? total : 0 }, (_, index) => {
       const studied = marked.has(index), selected = current === index;
       const result = results?.[index];
       const resultColor = result === 'correct' ? colors.answerCorrect : result === 'incorrect' ? colors.destructive : undefined;

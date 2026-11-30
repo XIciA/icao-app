@@ -4,6 +4,5 @@ export type VoiceAudio = {
   stop(): Promise<void>;
   setMuted(muted: boolean): void;
   play(audio: string): Promise<void>;
-  playReference(uri: string, speed: number): Promise<void>;
   clearOutput(): Promise<void>;
 };

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check, X } from '@/components/ui/icons';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -26,10 +27,11 @@ type Props = {
 };
 
 export function AnswerCardSheet({ visible, total, current, marked, results, tagColors, markedLabel = '已学', unmarkedLabel = '未学', onSelect, onClose }: Props) {
+  const [gridTop, setGridTop] = useState(0);
   const vercelLegacyWeb = isVercelLegacyWeb(Platform.OS);
   const showResults = results?.some(Boolean);
   return (
-    <BottomSheet accessibilityLabel="答题卡" onClose={onClose} visible={visible}>
+    <BottomSheet dismissOnHandleDrag initialScrollY={current >= 10 ? gridTop + Math.max(0, Math.floor(current / 5) - 2) * 52 : 0} accessibilityLabel="答题卡" onClose={onClose} visible={visible}>
       <View style={styles.header}><AppText variant="sectionTitle">答题卡</AppText><Pressable accessibilityLabel="关闭答题卡" onPress={onClose} style={styles.close}><X color={colors.foreground} size={20} /></Pressable></View>
       <View style={[styles.legend, styles.legendWrap]}>
         <Legend color={colors.primary} label="当前" />
@@ -40,8 +42,8 @@ export function AnswerCardSheet({ visible, total, current, marked, results, tagC
         <Legend color={colors.primary10} label={markedLabel} />
         <Legend color={colors.background} label={unmarkedLabel} outlined />
       </View>
-      <View style={[styles.grid, Platform.OS === 'web' ? answerCardWebGridStyle : null]}>
-        {Array.from({ length: total }, (_, index) => {
+      <View onLayout={({ nativeEvent }) => setGridTop(nativeEvent.layout.y)} style={[styles.grid, Platform.OS === 'web' ? answerCardWebGridStyle : null]}>
+        {Array.from({ length: visible ? total : 0 }, (_, index) => {
           const isCurrent = index === current;
           const isMarked = marked.has(index);
           const result = results?.[index];

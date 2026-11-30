@@ -21,6 +21,8 @@ export { default as CaptionsOff } from 'lucide-react-native/icons/captions-off';
 export { default as CaseUpper } from 'lucide-react-native/icons/case-upper';
 export { default as Check } from 'lucide-react-native/icons/check';
 export { default as CheckCircle2 } from 'lucide-react-native/icons/circle-check';
+export { default as ClipboardList } from 'lucide-react-native/icons/clipboard-list';
+export { default as ArrowUpRight } from 'lucide-react-native/icons/arrow-up-right';
 export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
 export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
@@ -113,4 +115,5 @@ export { default as PlaneLanding } from 'lucide-react-native/icons/plane-landing
 export { default as ChevronUp } from 'lucide-react-native/icons/chevron-up';
 
 export { default as MicOff } from 'lucide-react-native/icons/mic-off';
-export { default as PhoneOff } from 'lucide-react-native/icons/phone-off';
+
+export { default as Crown } from 'lucide-react-native/icons/crown';

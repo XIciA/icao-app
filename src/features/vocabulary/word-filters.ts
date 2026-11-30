@@ -1,5 +1,6 @@
 import type { VocabularyState, VocabularyWord, VocabularyWordStatus } from './types';
 import { isWordFavorite } from './favorites';
+import { originalExamplesFor } from './original-examples';
 
 export type VocabularyWordFilters = {
   statuses: readonly VocabularyWordStatus[];
@@ -18,7 +19,7 @@ export function filterVocabularyWords(words: readonly VocabularyWord[], state: V
     if (filters.statuses.length && !filters.statuses.includes(state.words[word.id]?.status ?? 'new')) return false;
     if (filters.favoritesOnly && !isWordFavorite({ word: word.word, wordId: word.id }, state)) return false;
     if (!needle) return true;
-    const examples = word.learningContent?.examples.map(example => `${example.text} ${example.translation}`).join(' ') ?? '';
-    return `${word.word} ${word.meaning} ${word.example} ${word.exampleTranslation} ${examples}`.toLocaleLowerCase().includes(needle);
+    const examples = originalExamplesFor(word).map(example => `${example.text} ${example.translation}`).join(' ');
+    return `${word.word} ${word.meaning} ${examples}`.toLocaleLowerCase().includes(needle);
   });
 }

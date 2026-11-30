@@ -20,13 +20,23 @@ it('lets students combine labels, retain favorite-only when clearing familiarity
  await fireEvent.press(screen.getByLabelText(`展开${book.words[0].word}`));expect(screen.getByText(book.words[0].learningContent!.examples[0].text)).toBeTruthy();
 });
 
-it('keeps the prerecorded playback button attached to the supplemental sentence, never the new bank sentence',async()=>{
+it('shows and plays the sourced original sentence, without exposing the legacy supplemental sentence',async()=>{
  const {VocabularyLearningDetails}=jest.requireActual('../components/VocabularyLearningDetails') as typeof import('../components/VocabularyLearningDetails');
  const word=book.words.find(item=>item.learningContent?.examples.length===2)!;
  expect(word).toBeDefined();
  const screen=await render(<VocabularyLearningDetails word={word}/>);
- expect(screen.queryByLabelText('播放例句')).toBeNull();
- await fireEvent.press(screen.getByLabelText('播放补充例句'));
- expect(jest.requireMock('../speech').speakVocabularyWithFeedback).toHaveBeenLastCalledWith(word.example);
+ expect(screen.queryByText(word.example)).toBeNull();
+ expect(screen.queryByText('补充例句')).toBeNull();
+ expect(screen.getByText('原文例句')).toBeTruthy();
+ await fireEvent.press(screen.getByLabelText('播放原文例句'));
+ expect(jest.requireMock('../speech').speakVocabularyWithFeedback).toHaveBeenLastCalledWith(word.learningContent!.examples[0].text);
  expect(screen.getByText(word.learningContent!.examples[0].text)).toBeTruthy();
+});
+
+it('does not invent a fallback when a cached word has no sourced original example',async()=>{
+ const {VocabularyLearningDetails}=jest.requireActual('../components/VocabularyLearningDetails') as typeof import('../components/VocabularyLearningDetails');
+ const word={...book.words[0],learningContent:undefined};
+ const screen=await render(<VocabularyLearningDetails word={word}/>);
+ expect(screen.queryByText(word.example)).toBeNull();
+ expect(screen.queryByLabelText('播放原文例句')).toBeNull();
 });

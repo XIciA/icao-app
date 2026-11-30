@@ -428,6 +428,20 @@
       "when": 1793614540349,
       "tag": "0060_membership_offline_credential_window",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796062805823,
+      "tag": "0061_learning_collaboration",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796064350523,
+      "tag": "0062_collaboration_media_cleanup",
+      "breakpoints": true
     }
   ]
 }

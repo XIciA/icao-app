@@ -128,6 +128,7 @@ export const DISABLED_SMS_CONFIG: SmsConfig = {
 };
 
 export type ApiConfig = {
+  teachingAutoApprove?: boolean;
   databaseUrl: string;
   host: string;
   nodeEnv: 'development' | 'test' | 'production';
@@ -504,6 +505,7 @@ export function loadConfig(
   }
 
   return {
+    teachingAutoApprove: parsed.data.ICAO_DATA_ENVIRONMENT === 'testing',
     databaseUrl: parsed.data.DATABASE_URL,
     host: parsed.data.HOST,
     nodeEnv: parsed.data.NODE_ENV,

@@ -43,7 +43,7 @@ describe('<DiscoverTab />', () => {
   });
   it('exposes the course catalog below learning resources', async () => {
     const screen = await render(<DiscoverTab />);
-    ['单词学习', '随身听', '模拟练习', 'OPI 热点', '资源分享', '体系课程'].forEach((label) => {
+    ['AI 对练', '专项训练', '单词学习', '随身听', '模拟练习', 'OPI 热点', '资源分享', '体系课程'].forEach((label) => {
       expect(screen.getByText(label)).toBeTruthy();
     });
     expect(screen.queryByText('AI 模考')).toBeNull();
@@ -51,6 +51,11 @@ describe('<DiscoverTab />', () => {
     expect(screen.getByText('飞猪 ICAO · 从入门到冲刺')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('打开体系课程'));
     expect(mockPush).toHaveBeenCalledWith('/content/courses');
+  });
+  it('opens the supplied training catalog directly', async () => {
+    const screen = await render(<DiscoverTab />);
+    await fireEvent.press(screen.getByLabelText('打开专项训练'));
+    expect(mockPush).toHaveBeenCalledWith('/content/training');
   });
 });
 

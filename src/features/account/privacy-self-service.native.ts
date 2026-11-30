@@ -1,4 +1,6 @@
+import { clearTeachingLocalData } from '@/features/learning-collaboration/recording-archive';
 import type { PrivacyDeletionResponse } from '@icao/contracts';
+import { clearTrainingProgress } from '@/features/content/training/progress';
 
 import { recordingRepository } from '@/features/question-bank/recording/recording-repository';
 import { clearRadioPlayerAccountData } from '@/features/radio-player/radio-player-storage';
@@ -63,6 +65,8 @@ export async function clearLearningData(accountId: string) {
   await applyPrivacyLearningDataReset(response, context, async () => {
     recordingRepository.clearAll();
     await clearRadioPlayerAccountData();
+    await clearTrainingProgress(accountId);
+    await clearTeachingLocalData(accountId);
   });
   await completePrivacyAction(pending);
   await runLearningSync(accountId).catch(() => undefined);

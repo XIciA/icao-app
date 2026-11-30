@@ -20,6 +20,7 @@ import { findQuestionBankCardReference } from '@/features/question-bank/annotati
 import { createEmptyAnnotationStore, hasUnsavedAnnotationChanges, normalizeAnnotationStore, notifyAnnotationWorkspaceRestored, replaceAnnotationStoreFromSync } from '@/features/question-bank/annotations/annotation-store.native';
 import type { QuestionBankAnnotationStore } from '@/features/question-bank/annotations/types';
 import {
+  batchLearningRecordNotifications,
   clearAiResultRecords,
   clearLearningRecords,
   deleteLearningRecord,
@@ -1122,10 +1123,13 @@ export async function runLearningSync(userId?: string): Promise<LearningSyncStat
               }
             });
           }
-          for (const change of response.changes) {
-            assertSyncIdentity(expectedUserId, epoch);
-            await applyChange(change, meta);
-          }
+          await batchLearningRecordNotifications(async () => {
+            // Bootstrap is a bounded preview only; the page cursor remains authoritative.
+            for (const change of [...(meta.cursor === 0 ? response.bootstrapChanges ?? [] : []), ...response.changes]) {
+              assertSyncIdentity(expectedUserId, epoch);
+              await applyChange(change, meta);
+            }
+          });
           meta.cursor = Math.max(meta.cursor, response.cursor);
           hasMore = response.hasMore;
           await queuedUpdate((latestMeta) => {
@@ -1177,6 +1181,19 @@ export function setLearningSyncAvailability(foreground: boolean, online: boolean
   syncOnline = online;
   if (!foreground || !online) scheduler.cancel();
   else if (changed) scheduler.schedule(0);
+}
+
+/** Local generation fence for durable attachments; never starts a network sync. */
+export async function getLearningDataGeneration(): Promise<number> {
+  const owner = activeUserId;
+  if (!owner) throw new Error('learning_owner_or_generation_changed');
+  const context = captureLearningWriteContext(owner);
+  assertLearningWriteContext(context);
+  await writeQueue.catch(() => undefined);
+  const meta = await readMeta();
+  assertLearningWriteContext(context);
+  if (meta.boundUserId !== owner) throw new Error('learning_owner_or_generation_changed');
+  return meta.dataGeneration;
 }
 
 export async function getLearningSyncStatus(): Promise<LearningSyncStatus> {

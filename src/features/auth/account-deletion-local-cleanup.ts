@@ -1,3 +1,5 @@
+import { clearTeachingLocalData } from '@/features/learning-collaboration/recording-archive';
+import { clearTrainingProgress } from '@/features/content/training/progress';
 import { clearProfile } from '@/features/account/profile-store.native';
 import { clearPendingPrivacyActionsForAccount } from '@/features/account/privacy-action-state';
 import { clearLocalAiConsent } from '@/features/ai/ai-client';
@@ -11,6 +13,7 @@ import { clearLegalConsentReceipt } from '@/features/app-content/legal-consent.n
 
 export async function clearDeletedAccountLocalData(accountId?: string) {
   await clearPersonalLearningData(accountId);
+  if (accountId) { await clearTrainingProgress(accountId); await clearTeachingLocalData(accountId); }
   await clearLocalAiConsent();
   await clearProfile(accountId);
   if (accountId) await clearLegalConsentReceipt(accountId);

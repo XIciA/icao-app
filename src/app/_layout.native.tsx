@@ -159,6 +159,7 @@ export function AppStack() {
                 options={{ gestureEnabled: Platform.OS !== 'ios' }}
               />
               <Stack.Screen name="learning-records" />
+              <Stack.Screen name="teaching" />
               <Stack.Screen name="annotations" />
               <Stack.Screen name="word-favorites" />
               <Stack.Screen name="content/[slug]" />

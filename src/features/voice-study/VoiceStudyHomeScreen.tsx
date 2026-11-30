@@ -1,32 +1,40 @@
-import { useFocusEffect } from 'expo-router';
+import { contentReleaseOf } from '@/features/question-bank/data/content-version.native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
-import { AppText, Button, Screen } from '@/components/ui';
-import { useAppRouter } from '@/components/navigation/useAppRouter';
-import { useQuestionBank } from '@/features/question-bank/hooks/useQuestionBank.native';
-import { VoiceStudyPanel } from './VoiceStudyPanel';
-import { setVoiceOpenSentences, stopVoiceSession } from './voice-session';
-import { spacing } from '@/theme';
-export function VoiceStudyHomeScreen() {
-  const [mode, setMode] = useState<'free' | 'agent'>('free');
-  const handoff = useRef(false);
-  useFocusEffect(useCallback(() => { handoff.current = false; return () => { if (!handoff.current) void stopVoiceSession(); }; }, []));
-  const router = useAppRouter(); const bank = useQuestionBank('sentences900');
-  useEffect(() => {
-    setVoiceOpenSentences(() => {
-      if (bank.status !== 'ready') return false;
-      const category = bank.data.categories.find(item => item.topics.length > 0), topic = category?.topics[0];
-      if (category && topic) { handoff.current = true; router.push({ pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]', params: { bankId: 'sentences900', categoryId: category.id, topicId: topic.id } }); return true; }
-      return false;
-    });
-  }, [bank, router]);
-  return <Screen scroll contentStyle={{ gap: spacing[5] }}>
-    <AppText variant="pageTitle">AI 语音对练</AppText>
-    <View style={{ flexDirection: 'row', gap: spacing[3] }}>
-      <Button variant={mode === 'free' ? 'primary' : 'outline'} onPress={() => { void stopVoiceSession(); setMode('free'); }}>自由对话</Button>
-      <Button variant={mode === 'agent' ? 'primary' : 'outline'} onPress={() => { void stopVoiceSession(); setMode('agent'); }}>语音学习</Button>
-    </View>
-    <AppText>{mode === 'free' ? '像打电话一样练习航空英语。' : '开启通话后说“我要学习九百句”，再说“开始播放”。也可以直接打开题目，用语音播放、重播和切题。'}</AppText>
-    <VoiceStudyPanel mode={mode} />
-  </Screen>;
+import { VoiceCallSurface } from './VoiceStudyPanel';
+import { OpiCallSession } from './OpiCallSession';
+import { Screen, AppText, Button } from '@/components/ui';
+import { loadQuestionBank, questionBankRepository } from '@/features/question-bank/data/repository.native';
+import type { QuestionBankStudyPackage, QuestionBankTopic } from '@/features/question-bank/types';
+import { setVoiceScenarioContext } from './voice-session';
+export function VoiceStudyHomeScreen({ initialCategoryId, initialTopicId }: { initialCategoryId?: string; initialTopicId?: string } = {}) {
+  const selectionGeneration = useRef(0);
+  useEffect(() => () => { selectionGeneration.current++; }, []);
+  const [scope, setScope] = useState<QuestionBankStudyPackage>();
+  const [loadError, setLoadError] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(Boolean(initialCategoryId));
+  const select = useCallback(async (categoryId?: string, topicId?: string) => {
+    const generation = ++selectionGeneration.current;
+    if (!categoryId) { setVoiceScenarioContext(''); setScope(undefined); return; }
+    const result = await loadQuestionBank('opi');
+    const category = result?.dataset.categories.find(item => item.id === categoryId);
+    if (!result || !category) throw new Error('voice_scenario_missing');
+    const topics = category.topics.filter(item => !topicId || item.id === topicId);
+    const loaded: QuestionBankTopic[] = [];
+    for (let offset = 0; offset < topics.length; offset += 3) {
+      if (generation !== selectionGeneration.current) return;
+      const batch = await Promise.all(topics.slice(offset, offset + 3).map(async topic => {
+        const full = await questionBankRepository.getTopic('opi', category.id, topic.id, contentReleaseOf(result.dataset));
+        if (!full || full.cards.length === 0) throw new Error('voice_scenario_unavailable');
+        return full;
+      }));
+      loaded.push(...batch);
+    }
+    if (generation !== selectionGeneration.current) return;
+    const items = loaded.flatMap(topic => topic.cards.filter(card => !card.retired && card.kind !== 'image').map(card => ({ id: `opi/${category.id}/${topic.id}/${card.id}`, dataset: result.dataset, category, topic, card })));
+    if (!items.length) throw new Error('voice_scenario_empty');
+    setScope({ id: `opi-call-${Date.now()}`, startedAt: new Date().toISOString(), progressMode: 'persistent', items, record: { bankId: 'opi', bankTitle: result.dataset.title, categoryTitle: category.name, topicTitle: topicId ? loaded[0].name : category.name, source: 'question-bank' } });
+  }, []);
+  useEffect(() => { if (initialCategoryId) void select(initialCategoryId, initialTopicId).catch(() => setLoadError(true)).finally(() => setInitialLoading(false)); }, [initialCategoryId, initialTopicId, select]);
+  if (initialLoading || loadError) return <Screen><AppText>{loadError ? '题目暂时无法加载' : '正在准备题目'}</AppText><Button onPress={() => { setLoadError(false); setInitialLoading(true); void select(initialCategoryId, initialTopicId).catch(() => setLoadError(true)).finally(() => setInitialLoading(false)); }}>重试</Button></Screen>;
+  return <Screen>{scope ? <OpiCallSession key={scope.id} scope={scope} onSelect={select} /> : <VoiceCallSurface onSelectScenario={select} />}</Screen>;
 }

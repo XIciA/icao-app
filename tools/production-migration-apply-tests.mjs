@@ -182,20 +182,20 @@ test('derives the target from the immutable journal and binds 0034 through 0041 
   }), /entry_invalid/u);
 });
 
-test('binds minimumSchemaVersion to the required membership offline credential migration', async () => {
+test('binds minimumSchemaVersion to the required collaboration audio cleanup migration', async () => {
   const [journalSource, migrationSource, databaseServiceSource] = await Promise.all([
     readFile(new URL('../services/api/drizzle/meta/_journal.json', import.meta.url), 'utf8'),
-    readFile(new URL('../services/api/drizzle/0060_membership_offline_credential_window.sql', import.meta.url), 'utf8'),
+    readFile(new URL('../services/api/drizzle/0062_collaboration_media_cleanup.sql', import.meta.url), 'utf8'),
     readFile(new URL('../services/api/src/database/database.service.ts', import.meta.url), 'utf8'),
   ]);
   const journal = JSON.parse(journalSource);
-  const entry = journal.entries.find(candidate => candidate.idx === 60);
+  const entry = journal.entries.find(candidate => candidate.idx === 62);
   const hash = createHash('sha256').update(migrationSource).digest('hex');
-  assert.equal(entry.idx, 60);
-  assert.equal(entry.tag, '0060_membership_offline_credential_window');
-  assert.equal(entry.when, 1793614540349);
+  assert.equal(entry.idx, 62);
+  assert.equal(entry.tag, '0062_collaboration_media_cleanup');
+  assert.equal(entry.when, 1796064350523);
   assert.ok(databaseServiceSource.includes(`MINIMUM_DATABASE_SCHEMA_VERSION = ${entry.idx}`));
-  assert.ok(databaseServiceSource.includes('createdAt: 1793614540349'));
+  assert.ok(databaseServiceSource.includes('createdAt: 1796064350523'));
   assert.ok(databaseServiceSource.includes(`hash: '${hash}'`));
 });
 
@@ -222,7 +222,7 @@ test('classifies every public Drizzle table as server-only with no unclassified 
   const schemaTables = [...schemaSource.matchAll(/pgTable\('([^']+)'/gu)]
     .map((match) => match[1])
     .sort();
-  assert.equal(schemaTables.length, 68);
+  assert.equal(schemaTables.length, 75);
   assert.deepEqual(SERVER_ONLY_PUBLIC_TABLES, schemaTables);
   assert.deepEqual(
     Object.keys(PUBLIC_TABLE_ACCESS_CLASSIFICATION).sort(),

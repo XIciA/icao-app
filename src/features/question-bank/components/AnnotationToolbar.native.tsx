@@ -20,6 +20,7 @@ type ToolbarProps = {
   highlightDefinitions: AnnotationDefinition[];
   highlightMode: boolean;
   leading?: ReactNode;
+  trailing?: ReactNode;
   onCreateHighlight: (label: string, color: AnnotationToneKey) => void;
   onCreateTag: (label: string, color: AnnotationToneKey) => void;
   onDictionaryModeChange: (value: boolean) => void;
@@ -61,6 +62,7 @@ export function AnnotationToolbar({
   dictionaryMode,
   highlightMode,
   leading,
+  trailing,
   onDictionaryModeChange,
   onHighlightModeChange,
   onTagModeChange,
@@ -135,6 +137,7 @@ export function AnnotationToolbar({
           <AppText color={tagMode ? colors.primary : colors.mutedForeground} variant="caption">标签</AppText>
         </Pressable>
       ) : null}
+      {trailing}
     </View>
   );
 }

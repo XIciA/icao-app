@@ -39,3 +39,12 @@ it('retains a full accessible name for long nicknames and supports a recertifica
   expect(screen.queryByText('ICAO 4 · 复考')).toBeNull();
   expect(screen.getAllByText('VIP · 剩余 25 天')).toHaveLength(1);
 });
+
+it('opens approved teaching space from its own badge without opening account details', async () => {
+  const onOpen = jest.fn(), teaching = jest.fn(), stopPropagation = jest.fn();
+  const screen = await render(<ProfileIdentityCard profile={DEFAULT_PROFILE} accountLabel="已登录" onOpenProfile={onOpen} teachingRole="teacher" onOpenTeaching={teaching} />);
+  await fireEvent.press(screen.getByLabelText('飞猪教师，进入课程'), { stopPropagation });
+  expect(stopPropagation).toHaveBeenCalledTimes(1);
+  expect(teaching).toHaveBeenCalledTimes(1);
+  expect(onOpen).not.toHaveBeenCalled();
+});

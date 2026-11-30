@@ -1,19 +1,9 @@
 import ExpoModulesCore
 import AVFoundation
 
-private final class VoiceReferenceDelegate: NSObject, AVAudioPlayerDelegate {
-  var onFinish: ((AVAudioPlayer, Bool) -> Void)?
-  func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { onFinish?(player, flag) }
-}
-
 public class IcaoVoiceAudioModule: Module {
-  private let referenceDelegate = VoiceReferenceDelegate()
-  private var referenceGeneration = 0
-  private var referenceTask: Task<Void, Never>?
   private var captureGeneration = 0
   private let captureLock = NSLock()
-  private var referencePlayer: AVAudioPlayer?
-  private var referencePromise: Promise?
   private var engine: AVAudioEngine?
   private var player: AVAudioPlayerNode?
   private var muted = false
@@ -30,32 +20,7 @@ public class IcaoVoiceAudioModule: Module {
     AsyncFunction("stop") { () in self.stopAudio() }.runOnQueue(.main)
     Function("setMuted") { (muted: Bool) in self.captureLock.lock(); self.muted = muted; self.captureLock.unlock() }
     AsyncFunction("play") { (base64: String) in try self.play(base64) }.runOnQueue(.main)
-    AsyncFunction("playReference") { (uri: String, speed: Double, promise: Promise) in
-      self.cancelReference()
-      let generation = self.referenceGeneration
-      self.referencePromise = promise
-      self.referenceTask = Task {
-        do {
-          guard let url = URL(string: uri), ["https", "file"].contains(url.scheme ?? "") else { throw NSError(domain: "IcaoVoiceAudio", code: 2) }
-          let data: Data
-          if url.isFileURL { data = try Data(contentsOf: url) } else { data = try await URLSession.shared.data(from: url).0 }
-          guard !Task.isCancelled else { return }
-          await MainActor.run {
-            guard self.referenceGeneration == generation, self.engine != nil else { return }
-            do {
-              let player = try AVAudioPlayer(data: data); self.referenceDelegate.onFinish = { [weak self] player, flag in self?.finishReference(player, successfully: flag) }; player.delegate = self.referenceDelegate; player.enableRate = true; player.rate = Float(max(0.5, min(1.5, speed)))
-              self.referencePlayer = player
-              if !player.play() { throw NSError(domain: "IcaoVoiceAudio", code: 3) }
-            } catch { self.referencePromise?.reject("voice_reference_unavailable", "Audio playback unavailable"); self.referencePromise = nil }
-          }
-        } catch {
-          await MainActor.run {
-            if self.referenceGeneration == generation { self.referencePromise?.reject("voice_reference_unavailable", "Audio unavailable"); self.referencePromise = nil }
-          }
-        }
-      }
-    }.runOnQueue(.main)
-    AsyncFunction("clearOutput") { () in self.cancelReference(); self.outputGeneration += 1; self.player?.stop(); self.pendingOutputFrames = 0; self.player?.play() }.runOnQueue(.main)
+    AsyncFunction("clearOutput") { () in self.outputGeneration += 1; self.player?.stop(); self.pendingOutputFrames = 0; self.player?.play() }.runOnQueue(.main)
     OnDestroy { self.stopAudio() }
   }
 
@@ -120,19 +85,9 @@ public class IcaoVoiceAudioModule: Module {
     if !player.isPlaying { player.play() }
   }
 
-  private func finishReference(_ player: AVAudioPlayer, successfully flag: Bool) {
-    guard player === referencePlayer else { return }
-    if flag { referencePromise?.resolve(nil) } else { referencePromise?.reject("voice_reference_unavailable", "Playback failed") }; referencePromise = nil
-  }
-
-  private func cancelReference() {
-    referenceGeneration += 1; referenceTask?.cancel(); referenceTask = nil
-    referencePlayer?.stop(); referencePromise?.reject("voice_playback_interrupted", "Playback interrupted"); referencePromise = nil; referencePlayer = nil
-  }
-
   private func stopAudio() {
     captureLock.lock(); captureGeneration += 1; captureLock.unlock()
-    cancelReference(); outputGeneration += 1
+    outputGeneration += 1
     if let engine { engine.inputNode.removeTap(onBus: 0); engine.stop() }
     player?.stop(); engine = nil; player = nil; pendingOutputFrames = 0
   }

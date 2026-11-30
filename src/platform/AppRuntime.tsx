@@ -1,3 +1,4 @@
+import { CollaborationRuntime } from '@/features/learning-collaboration/CollaborationRuntime';
 import { DownloadRuntime } from '@/features/question-bank/downloads/DownloadRuntime';
 import { AppUpdatePrompt } from '@/features/app-updates/AppUpdatePrompt';
 import { useEffect, type PropsWithChildren } from 'react';
@@ -30,6 +31,7 @@ export function AppRuntime({ children }: PropsWithChildren) {
 
   return (
     <CommerceRuntimeProvider>
+      {auth.canAccessApp ? <CollaborationRuntime /> : null}
       <DownloadRuntime key={`downloads:${auth.account?.accountId ?? 'guest'}`} />
       {auth.canAccessApp ? <NativeAiRecovery key={`ai-recovery:${auth.account?.accountId ?? 'guest'}`} /> : null}
       {auth.canAccessApp ? <AppUpdatePrompt /> : null}

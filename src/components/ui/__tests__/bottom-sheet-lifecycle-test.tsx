@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { BottomSheet } from '../BottomSheet';
 jest.mock('@/components/platform/AppModal',()=>{
   const {View,Text,Pressable}=jest.requireActual('react-native');
@@ -44,4 +44,22 @@ it('retains closing content and footer until exit completes, without accepting h
   await screen.rerender(tree(false,'cleared again'));await act(async()=>{jest.advanceTimersByTime(300);});
   expect(screen.getByText('modal-closed')).toBeTruthy();expect(closed).toHaveBeenCalledTimes(1);
  } finally {jest.useRealTimers();}
+});
+
+
+it('positions a long answer sheet only after layout and content are ready, without resetting later scrolls', async () => {
+  const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+  try {
+    const screen = await render(<BottomSheet visible initialScrollY={1944} dismissOnHandleDrag onClose={() => undefined}><Text>Question 146</Text></BottomSheet>);
+    const scroll = screen.getByTestId('bottom-sheet-scroll');
+    expect(scrollTo).not.toHaveBeenCalled();
+    await fireEvent(scroll, 'layout', { nativeEvent: { layout: { width: 360, height: 600 } } });
+    expect(scrollTo).not.toHaveBeenCalled();
+    await fireEvent(scroll, 'contentSizeChange', 360, 8000);
+    expect(scrollTo).toHaveBeenCalledWith({ y: 1944, animated: false });
+    await fireEvent(scroll, 'contentSizeChange', 360, 8100);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('下滑关闭弹层')).toBeTruthy();
+    await screen.unmount();
+  } finally { scrollTo.mockRestore(); }
 });

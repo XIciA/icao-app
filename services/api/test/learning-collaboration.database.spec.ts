@@ -1,0 +1,162 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import type { DatabaseService } from '../src/database/database.service';
+import type { ApiConfig } from '../src/config';
+import * as schema from '../src/database/schema';
+import { ResourceService } from '../src/resource/resource.service';
+import { AccountDeletionService } from '../src/account/account-deletion.service';
+import { CollaborationService } from '../src/learning-collaboration/collaboration.service';
+import { CollaborationMediaService } from '../src/learning-collaboration/media.service';
+import { ANNOTATION_PALETTE } from '@icao/contracts/annotation-management';
+const storageCalls=vi.hoisted(()=>({remove:vi.fn(async()=>({error:null}))}));
+vi.mock('@supabase/supabase-js',()=>({createClient:()=>({storage:{getBucket:async()=>({data:{public:false}}),from:()=>({upload:async()=>({error:null}),remove:storageCalls.remove,createSignedUrl:async(key:string,ttl:number)=>({data:{signedUrl:`https://test.invalid/${key}?ttl=${ttl}`}})})}})}));
+const root = mkdtempSync(join(tmpdir(), 'icao-collaboration-test-'));
+const data = join(root, 'data');
+let started = false;
+
+let client: ReturnType<typeof postgres>;
+let database: ReturnType<typeof drizzle<typeof schema>>;
+beforeAll(async () => {
+  const port = await new Promise<number>((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (!address || typeof address === 'string') return reject(new Error('test_port_unavailable'));
+      server.close((error) => error ? reject(error) : resolve(address.port));
+    });
+  });
+  execFileSync('initdb', ['-D', data, '-A', 'trust', '-U', 'postgres', '--no-locale'], { stdio: 'ignore' });
+  execFileSync('pg_ctl', ['-D', data, '-o', `-F -h 127.0.0.1 -k ${root} -p ${port}`, '-w', 'start'], { stdio: 'ignore' });
+  started = true;
+
+  client = postgres({ host: '127.0.0.1', port, username: 'postgres', database: 'postgres', max: 3, onnotice: () => undefined });
+  await client.unsafe(`
+    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE ROLE supabase_admin;
+    GRANT USAGE, CREATE ON SCHEMA public TO supabase_admin;
+    CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY);
+    CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL);
+    CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY,name text NOT NULL,
+      public boolean NOT NULL,file_size_limit bigint,allowed_mime_types text[]);
+  `);
+  const directory = join(process.cwd(), 'drizzle');
+  for (const file of readdirSync(directory).filter((name) => /^00\d\d_.*\.sql$/u.test(name)).sort()) {
+    await client.unsafe(readFileSync(join(directory, file), 'utf8').replaceAll('--> statement-breakpoint', ''));
+  }
+  database = drizzle(client, { schema });
+}, 30_000);
+
+afterAll(async () => {
+  if (client) await client.end();
+  if (started) execFileSync('pg_ctl', ['-D', data, '-m', 'immediate', '-w', 'stop'], { stdio: 'ignore' });
+  rmSync(root, { recursive: true, force: true });
+});
+
+const config={teachingAutoApprove:true,supabaseUrl:'https://test.invalid',supabasePublicUrl:'https://test.invalid',supabaseSecretKey:'test-only',accountIdentityHashSecret:'test-secret-32-characters-not-production'} as ApiConfig;
+const service=()=>new CollaborationService({db:database} as unknown as DatabaseService,config);
+async function account(){return (await database.insert(schema.accounts).values({}).returning())[0]!.id;}
+async function pair(){const s=service(),student=await account(),teacher=await account();await s.apply(student,{role:'student',name:'Student',phone:'12345678900'});const t=await s.apply(teacher,{role:'teacher',name:'Teacher',phone:'12345678901'});await s.link(student,{code:t.inviteCode});return {s,student,teacher};}
+const banks=['listening','sentences900','radiotelephony','storytelling','opi'];
+const dataset=(n=1)=>({categories:[{id:'category',topics:[{id:'topic',name:'Topic',cards:Array.from({length:n},(_,i)=>({id:`card-${i}`,kind:'text',audioText:`Original ${i}`,choices:['A','B'],correctChoiceIndex:1}))}]}]});
+async function publish(){for(const bankId of banks)await database.insert(schema.questionBankReleases).values({bankId,version:1,checksum:'a'.repeat(64),active:true,payload:dataset(bankId==='listening'?105:1)}).onConflictDoNothing();}
+it('auto approves only configured testing, keeps role stable under concurrent applications',async()=>{
+ const uid=await account(),s=service();const body={role:'student',name:'S',phone:'12345678900'};
+ const result=await Promise.all([s.apply(uid,body),s.apply(uid,body)]);expect(result[0]).toEqual(result[1]);expect(result[0]!.status).toBe('approved');
+ await expect(s.apply(uid,{...body,role:'teacher'})).rejects.toThrow('此账号已申请其他身份');
+ const prod=new CollaborationService({db:database} as unknown as DatabaseService,{...config,teachingAutoApprove:false});expect((await prod.apply(await account(),body)).status).toBe('pending');
+});
+it('captures immutable five-bank server snapshots, pages unseen cards, refreshes one question, protects IDOR and unlink',async()=>{
+ await publish();const {s,student,teacher}=await pair();
+ await expect(s.space(teacher,student,'listening')).rejects.toThrow('学生尚未开启');
+ await database.insert(schema.userCardStates).values({userId:student,bankId:'listening',topicId:'topic',cardId:'card-0',state:{selectedChoiceIndex:1}});
+ await database.insert(schema.userDocuments).values({userId:student,documentKey:'annotations',payload:{entries:{one:{bankId:'listening',cardId:'card-0',note:'old',tagIds:['green'],highlights:[]}},tagDefinitions:[{id:'green',color:'green',label:'重点'}]}});
+ await s.sync(student,{teacherId:teacher});
+ const page=await s.space(teacher,student,'listening');expect(page.total).toBe(105);expect(page.questions).toHaveLength(100);expect(page.nextOffset).toBe(100);expect(page.questions[0]).toMatchObject({note:'old',selectedChoiceIndex:1});
+ expect((await s.space(teacher,student,'listening',100)).questions).toHaveLength(5);
+ for(const bank of banks)expect((await s.space(teacher,student,bank)).total).toBeGreaterThan(0);
+ await database.update(schema.userDocuments).set({payload:{entries:{one:{bankId:'listening',cardId:'card-0',note:'new'}}}}).where(eq(schema.userDocuments.userId,student));
+ expect((await s.space(teacher,student,'listening')).questions[0]!.note).toBe('old');
+ const q={...page.questions[0]!,note:'single update',updatedAt:new Date().toISOString()};
+ const question=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:q,message:{id:randomUUID(),text:'Help'}});
+ expect((await s.space(teacher,student,'listening')).questions[0]!.note).toBe('single update');
+ const message={id:randomUUID(),text:'Reply'};await s.message(teacher,question.id,message);await s.message(teacher,question.id,message);
+ const replied=(await s.dashboard(student)).items.find(x=>x.id===question.id)!;expect(replied.status).toBe('replied');expect(replied.data.messages).toHaveLength(2);
+ await s.message(student,question.id,{id:randomUUID(),text:'Again',question:q});expect((await s.dashboard(teacher)).items[0]!.status).toBe('pending');
+ const other=await pair();await expect(s.space(other.teacher,student)).rejects.toThrow();await expect(s.message(other.student,question.id,{id:randomUUID(),text:'attack'})).rejects.toThrow();
+ await s.sync(student,{teacherId:teacher});expect((await s.space(teacher,student,'listening')).questions[0]!.note).toBe('new');
+ await expect(s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:{...q,cardId:'__bank__'},message:{id:randomUUID(),text:'attack'}})).rejects.toThrow();
+ await s.unlink(student,teacher);await expect(s.space(teacher,student)).rejects.toThrow();expect((await s.dashboard(teacher)).items).toHaveLength(0);
+});
+it('keeps lesson private notes and score teacher-only; rejects invalid and future lessons',async()=>{
+ const {s,student,teacher}=await pair(),lesson={id:randomUUID(),studentId:student,date:'2026-01-02',start:'10:00',end:'11:00',number:1,score:4,comment:'Student feedback',note:'Internal'};
+ await s.lesson(teacher,lesson);expect((await s.dashboard(teacher)).items[0]!.data.note).toBe('Internal');expect((await s.dashboard(student)).items[0]!.data).not.toHaveProperty('note');expect((await s.dashboard(student)).items[0]!.data).not.toHaveProperty('score');
+ await expect(s.lesson(teacher,{...lesson,id:randomUUID(),date:'2026-02-31'})).rejects.toThrow();await expect(s.lesson(teacher,{...lesson,id:randomUUID(),date:'2099-01-01'})).rejects.toThrow();
+});
+it('withdraws anonymous community data immediately, keeps twelve colors and bulk only existing catalogue',async()=>{
+ await publish();const {s,student}=await pair(),colors=Object.keys(ANNOTATION_PALETTE),definitions=colors.map(color=>({id:color,color,label:`private-${color}`}));
+ await database.insert(schema.userDocuments).values({userId:student,documentKey:'annotations',payload:{tagDefinitions:definitions,highlightDefinitions:definitions,entries:{one:{bankId:'sentences900',cardId:'card-0',tagIds:colors,note:'Public note',answerText:'NEVER',recordingIds:['NEVER'],highlights:[{blockId:'question',wordIndex:0,colorId:'cyan',quote:'Original'}]}}}});
+ let result=await s.community(student,'sentences900','card-0');expect(result.tags).toHaveLength(12);expect(JSON.stringify(result)).not.toContain(student);expect(JSON.stringify(result)).not.toContain('NEVER');expect(JSON.stringify(result)).not.toContain('private-');
+ await s.sharePreference(student,{bankId:'sentences900',cardId:'card-0',enabled:false});result=await s.community(student,'sentences900','card-0');expect(result.tags).toEqual([]);expect(result.notes).toEqual([]);
+ await s.bulkPreference(student,{enabled:false});expect((await s.community(student,'listening','card-104')).enabled).toBe(false);expect((await s.community(student,'listening','future-card')).enabled).toBe(true);
+ await s.sharePreference(student,{bankId:'sentences900',cardId:'card-0',enabled:true});expect((await s.community(student,'sentences900','card-0')).tags).toHaveLength(12);
+});
+it('serves only explicitly shared audio versions and refuses new signed URLs immediately after unlink',async()=>{
+ const {s,student,teacher}=await pair(),id=randomUUID();
+ await database.insert(schema.collaborationMedia).values({id,userId:student,objectKey:'immutable/test.wav',mimeType:'audio/wav',name:'test',byteSize:100,durationMillis:1000,bankId:'listening',cardId:'card-0'});
+ const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);
+ await expect(media.get(teacher,id)).rejects.toThrow('未共享');await s.sync(student,{teacherId:teacher});expect((await media.get(teacher,id)).url).toContain('ttl=60');
+ const newId=randomUUID();await database.insert(schema.collaborationMedia).values({id:newId,userId:student,objectKey:'immutable/new.wav',mimeType:'audio/wav',name:'new',byteSize:100,durationMillis:1000,bankId:'listening',cardId:'card-0'});await expect(media.get(teacher,newId)).rejects.toThrow('未共享');
+ await s.unlink(student,teacher);await expect(media.get(teacher,id)).rejects.toThrow('未共享');expect((await media.get(student,id)).id).toBe(id);
+});
+it('student follow-up without a client snapshot reads latest server state and updates only that question',async()=>{
+ const {s,student,teacher}=await pair();await s.sync(student,{teacherId:teacher});const before=await s.space(teacher,student,'listening');const first=before.questions[0]!;
+ const item=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:first,message:{id:randomUUID(),text:'Why'}});
+ await database.insert(schema.userDocuments).values({userId:student,documentKey:'annotations',payload:{entries:{a:{bankId:'listening',cardId:first.cardId,note:'new followup'},b:{bankId:'listening',cardId:'card-1',note:'not shared'}}}});
+ await s.message(student,item.id,{id:randomUUID(),text:'More'});const after=await s.space(teacher,student,'listening');expect(after.questions[0]!.note).toBe('new followup');expect(after.questions[1]!.note).toBe('');
+});
+it('concurrent manual sync and question update complete consistently without losing the latest requested state',async()=>{
+ const {s,student,teacher}=await pair();await s.sync(student,{teacherId:teacher});const q=(await s.space(teacher,student,'listening')).questions[0]!;
+ const outcomes=await Promise.all([s.sync(student,{teacherId:teacher}),s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:{...q,note:'new question'},message:{id:randomUUID(),text:'why'}})]);
+ expect(outcomes).toHaveLength(2);const items=(await s.dashboard(teacher)).items;expect(items[0]!.data.question!.note).toBe('new question');
+ const snapshot=(await s.space(teacher,student,'listening')).questions[0]!;expect(['','new question']).toContain(snapshot.note);
+});
+it('account deletion removes private audio using its durable cleanup job and clears teaching data despite soft account deletion',async()=>{
+ const {s,student,teacher}=await pair();await s.sync(student,{teacherId:teacher});await s.homework(teacher,{id:randomUUID(),studentId:student,title:'Homework',tasks:['Do it']});await s.sharePreference(student,{bankId:'listening',cardId:'card-0',enabled:false});
+ await database.insert(schema.collaborationMedia).values({id:randomUUID(),userId:student,objectKey:'owner/file.wav',mimeType:'audio/wav',name:'test',byteSize:100,durationMillis:1000});
+ await database.update(schema.accounts).set({status:'deleting'}).where(eq(schema.accounts.id,student));
+ const [job]=await database.insert(schema.accountDeletionJobs).values({accountId:student,idempotencyKey:randomUUID(),status:'pending',identityProvidersRevokedAt:new Date(),authUsersDeletedAt:new Date(),objectKeys:['learning-recordings://owner/file.wav']}).returning();
+ const deletion=new AccountDeletionService(config,{} as never,{} as never,{revokeAccountBenefits:async()=>undefined} as never,{db:database} as unknown as DatabaseService,{removeObjects:vi.fn()} as never,{} as never);
+ expect((await deletion.processJob(job!.id)).status).toBe('completed');expect(storageCalls.remove).toHaveBeenCalledWith(['owner/file.wav']);
+ expect(await database.select().from(schema.teachingProfiles).where(eq(schema.teachingProfiles.userId,student))).toEqual([]);expect(await database.select().from(schema.teachingSnapshots).where(eq(schema.teachingSnapshots.studentId,student))).toEqual([]);expect(await database.select().from(schema.teachingItems).where(eq(schema.teachingItems.studentId,student))).toEqual([]);expect(await database.select().from(schema.collaborationMedia).where(eq(schema.collaborationMedia.userId,student))).toEqual([]);
+});
+it('audio upload retries are idempotent but UUID reuse across content or owners is rejected',async()=>{
+ const {s,student}=await pair(),other=await pair();const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config),b=Buffer.alloc(364);b.write('RIFF');b.writeUInt32LE(356,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(320,40);
+ const input={id:randomUUID(),name:'recording',durationMillis:200,dataGeneration:0,bankId:'listening',cardId:'card-0'};
+ const [first,retry]=await Promise.all([media.upload(student,input,b,'audio/wav'),media.upload(student,input,b,'audio/wav')]);expect(first.id).toBe(retry.id);expect(await database.select().from(schema.collaborationMedia).where(eq(schema.collaborationMedia.id,input.id))).toHaveLength(1);
+ const changed=Buffer.from(b);changed[100]=1;await expect(media.upload(student,input,changed,'audio/wav')).rejects.toThrow('此录音编号');await expect(media.upload(other.student,input,b,'audio/wav')).rejects.toThrow();
+ await database.update(schema.accounts).set({learningDataGeneration:1}).where(eq(schema.accounts.id,student));await expect(media.upload(student,{...input,id:randomUUID()},b,'audio/wav')).rejects.toThrow('learning_data_generation_changed');
+});
+it('shared original media pins its content checksum, supports self/teacher and revokes access on unlink',async()=>{
+ const {s,student,teacher}=await pair(),payload=dataset(),path='/question-bank-assets/storytelling/test.mp3';
+ Object.assign(payload.categories[0]!.topics[0]!.cards[0]!,{audio:path});await database.update(schema.questionBankReleases).set({payload}).where(eq(schema.questionBankReleases.bankId,'storytelling'));
+ await database.insert(schema.resourceObjects).values({objectKey:'old-object',module:'storytelling',sourcePath:path,checksum:'b'.repeat(64),sizeBytes:100,mimeType:'audio/mpeg'});
+ const db={db:database} as unknown as DatabaseService,resource=new ResourceService(config,db,{} as never),media=new CollaborationMediaService(db,s,config,resource);
+ await expect(media.resource(teacher,student,'storytelling','card-0',path)).rejects.toThrow();await s.sync(student,{teacherId:teacher});
+ expect((await media.resource(teacher,student,'storytelling','card-0',path)).url).toContain('old-object');expect((await media.resource(student,student,'storytelling','card-0',path)).expiresIn).toBe(60);
+ await database.update(schema.resourceObjects).set({status:'superseded'}).where(eq(schema.resourceObjects.objectKey,'old-object'));await database.insert(schema.resourceObjects).values({objectKey:'new-object',module:'storytelling',sourcePath:path,checksum:'c'.repeat(64),sizeBytes:100,mimeType:'audio/mpeg'});
+ expect((await media.resource(teacher,student,'storytelling','card-0',path)).checksum).toBe('b'.repeat(64));await expect(media.resource(teacher,student,'storytelling','card-0','/secret.mp3')).rejects.toThrow();
+ await s.unlink(student,teacher);await expect(media.resource(teacher,student,'storytelling','card-0',path)).rejects.toThrow();
+});
+it('durable media cleanup preserves pending work on storage failure and removes it only after success',async()=>{
+ const {s}=await pair(),media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);await database.insert(schema.collaborationMediaCleanup).values({objectKey:'clear-pending.wav'});
+ storageCalls.remove.mockRejectedValueOnce(new Error('temporary storage failure'));await expect(media.cleanupPending()).rejects.toThrow();expect(await database.select().from(schema.collaborationMediaCleanup)).toHaveLength(1);
+ expect(await media.cleanupPending()).toBe(1);expect(await database.select().from(schema.collaborationMediaCleanup)).toHaveLength(0);
+});

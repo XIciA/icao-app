@@ -1,3 +1,4 @@
+import { VoiceStudyHomeScreen } from '@/features/voice-study/VoiceStudyHomeScreen';
 import { directoryTopicWasReorganized } from '@/features/question-bank/data/directory-storage-identity';
 import type { ReactNode } from 'react';
 import { contentFailure } from '@/features/question-bank/lib/content-failure';
@@ -164,5 +165,6 @@ function NativeQuestionBankStudyRouteBody() {
       />
     );
   }
-  return <QuestionBankStudyScreen voiceEntry={bankId === 'opi' && voice === 'opi'} category={category} dataset={(manualTeaching || resuming) ? rawCatalog! : bankState.data} initialCardId={cardId} loginResume={loginResume} returnTo={returnTo} topic={topic} />;
+  if (bankId === 'opi' && voice === 'opi') return <VoiceStudyHomeScreen initialCategoryId={category.id} initialTopicId={topic.id} />;
+  return <QuestionBankStudyScreen category={category} dataset={(manualTeaching || resuming) ? rawCatalog! : bankState.data} initialCardId={cardId} loginResume={loginResume} returnTo={returnTo} topic={topic} />;
 }

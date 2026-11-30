@@ -10,7 +10,7 @@ import postgres from 'postgres';
 import type { DatabaseService } from '../src/database/database.service';
 import * as schema from '../src/database/schema';
 import { canonicalVocabularyJson, vocabularyLivePayload } from '@icao/contracts/vocabulary-live';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { VocabularyLiveService } from '../src/vocabulary/vocabulary-live.service';
 import { VocabularyAdminService, vocabularyAudioPaths } from '../src/admin/vocabulary-admin.service';
 import { AdminAuditService } from '../src/admin/admin-audit.service';
@@ -175,4 +175,96 @@ it('rejects stale, duplicate, missing and no-op level moves and rolls back the v
   expect((await f.live.get()).version).toBe(previous.version);
   expect(await database.select().from(schema.vocabularyReleases).where(eq(schema.vocabularyReleases.active,true))).toHaveLength(1);
   await expect(f.service.historyDetail(999999)).rejects.toThrow('vocabulary_history_missing');
+});
+
+it('restores latest entity snapshots without replay, preserves tombstones and pages incremental updates', async () => {
+  const f = fixture();
+  const sync = new SyncService(f.db, f.live);
+  const [owner, other] = await database.insert(schema.accounts).values([{}, {}]).returning();
+  const userId = owner!.id;
+  const append = (entityKey: string, version: number, payload: Record<string, unknown>, id = userId) =>
+    database.insert(schema.syncChanges).values({ userId: id, kind: 'card_state', entityKey, payload, version }).returning();
+  await append('repeated', 1, { state: { selectedChoiceIndex: 0 } });
+  for (let version = 2; version <= 240; version++) await append('repeated', version, { state: { selectedChoiceIndex: 2 } });
+  await append('deleted', 1, { record: 'old' });
+  await append('deleted', 2, { deleted: true });
+  await append('private', 1, { private: true }, other!.id);
+  await database.insert(schema.syncChanges).values(Array.from({ length: 205 }, (_, index) => ({ userId, kind: 'card_state', entityKey: `page-${index}`, payload: { index }, version: 1 })));
+  const first = await sync.pull(userId);
+  expect(first.changes).toHaveLength(200);
+  expect(first.hasMore).toBe(true);
+  expect(first.changes.filter(change => change.entityKey === 'repeated')).toEqual([expect.objectContaining({ version: 240, payload: { state: { selectedChoiceIndex: 2 } } })]);
+  expect(first.changes.find(change => change.entityKey === 'deleted')?.payload).toEqual({ deleted: true });
+  // A newer write arriving between pages must survive the previous cursor.
+  await append('repeated', 241, { state: { selectedChoiceIndex: 1 } });
+  const second = await sync.pull(userId, String(first.cursor));
+  expect(second.hasMore).toBe(false);
+  expect(second.changes).toHaveLength(8);
+  expect(second.changes.at(-1)).toMatchObject({ entityKey: 'repeated', version: 241 });
+  expect([...first.changes, ...second.changes].some(change => change.entityKey === 'private')).toBe(false);
+  expect((await sync.pull(userId, String(second.cursor))).changes).toEqual([]);
+  const fresh = await sync.pull(userId);
+  expect(fresh.changes.filter(change => change.entityKey === 'repeated')).toHaveLength(0); // its latest sequence is on page two
+  const tail = await sync.pull(userId, String(fresh.cursor));
+  expect(tail.changes.filter(change => change.entityKey === 'repeated')).toEqual([expect.objectContaining({ version: 241 })]);
+});
+
+it('withdraws shared learning snapshots on a learning reset while retaining delivered teaching items', async () => {
+  const f = fixture();
+  const sync = new SyncService(f.db, f.live);
+  const [student, teacher] = await database.insert(schema.accounts).values([{}, {}]).returning();
+  await database.insert(schema.teachingLinks).values({ studentId: student!.id, teacherId: teacher!.id, sharedAt: new Date() });
+  await database.insert(schema.teachingSnapshots).values({ studentId: student!.id, teacherId: teacher!.id, bankId: 'sentences900', cardId: 'test-question', data: { note: 'private note' } });
+  await database.insert(schema.communityPreferences).values({ userId: student!.id, bankId: 'sentences900', cardId: 'test-question', enabled: true });
+  const [question] = await database.insert(schema.teachingItems).values({ studentId: student!.id, teacherId: teacher!.id, kind: 'question', title: 'An existing delivered question', status: 'pending', data: {} }).returning();
+  const media = ['unreferenced', 'question-recording', 'homework-recording', 'reply', 'other-owner'].map((name, index) => ({
+    id: randomUUID(), userId: index === 4 ? teacher!.id : student!.id, objectKey: `privacy-test/${name}-${randomUUID()}`,
+    name, mimeType: 'audio/mp4', byteSize: 30, durationMillis: 1000,
+    bankId: index === 3 ? null : 'sentences900', cardId: index === 3 ? null : 'test-question',
+  }));
+  await database.insert(schema.collaborationMedia).values(media);
+  await database.update(schema.teachingItems).set({ data: { question: { recordingIds: [media[1]!.id] } } }).where(eq(schema.teachingItems.id, question!.id));
+  await database.insert(schema.teachingItems).values({ studentId: student!.id, teacherId: teacher!.id, kind: 'homework', title: 'Delivered homework', status: 'submitted', data: { submissions: [{ mediaIds: [media[2]!.id] }] } });
+  await sync.clearLearningData(student!.id, { confirmation: '清除学习数据', idempotencyKey: '10000000-0000-4000-8000-000000000022' });
+  expect(await database.select().from(schema.collaborationMedia).where(eq(schema.collaborationMedia.id, media[0]!.id))).toEqual([]);
+  expect(await database.select().from(schema.collaborationMediaCleanup).where(eq(schema.collaborationMediaCleanup.objectKey, media[0]!.objectKey))).toHaveLength(1);
+  for (const retained of media.slice(1)) {
+    expect(await database.select().from(schema.collaborationMedia).where(eq(schema.collaborationMedia.id, retained.id))).toHaveLength(1);
+    expect(await database.select().from(schema.collaborationMediaCleanup).where(eq(schema.collaborationMediaCleanup.objectKey, retained.objectKey))).toEqual([]);
+  }
+
+  expect(await database.select().from(schema.teachingSnapshots).where(eq(schema.teachingSnapshots.studentId, student!.id))).toEqual([]);
+  expect(await database.select().from(schema.communityPreferences).where(eq(schema.communityPreferences.userId, student!.id))).toEqual([]);
+  expect((await database.select().from(schema.teachingLinks).where(eq(schema.teachingLinks.studentId, student!.id)))[0]!.sharedAt).toBeNull();
+  expect(await database.select().from(schema.teachingItems).where(eq(schema.teachingItems.id, question!.id))).toHaveLength(1);
+});
+
+it('bootstraps the newest live session and bank position before 200 older entities without advancing the page cursor', async () => {
+  const f = fixture(); const sync = new SyncService(f.db, f.live);
+  const [owner, other] = await database.insert(schema.accounts).values([{}, {}]).returning();
+  const entries = Array.from({ length: 205 }, (_, index) => {
+    const createdAt = new Date(Date.UTC(2026, 9, 1, 0, 0, index));
+    const id = `bootstrap-${index}`; const version = index === 204 ? 3 : 1;
+    return { userId: owner!.id, clientRecordId: id, payload: { id, recordType: 'session', createdAt: createdAt.toISOString(), detail: index }, occurredAt: createdAt, version };
+  });
+  await database.insert(schema.learningRecords).values(entries);
+  await database.insert(schema.syncChanges).values(entries.map(row => ({ userId: row.userId, kind: 'learning_record', entityKey: row.clientRecordId, version: row.version, payload: { recordId: row.clientRecordId, record: row.payload, occurredAt: row.occurredAt.toISOString(), updatedAt: row.occurredAt.toISOString(), version: row.version } })));
+  await database.insert(schema.learningRecords).values([
+    { userId: owner!.id, clientRecordId:'newer-ai', payload:{id:'newer-ai',recordType:'ai_result'},occurredAt:new Date('2027-01-01') },
+    { userId: owner!.id, clientRecordId:'deleted-session', payload:{id:'deleted-session',recordType:'session',deleted:true},occurredAt:new Date('2027-01-02') },
+    { userId: other!.id, clientRecordId:'other-private', payload:{id:'other-private',recordType:'session'},occurredAt:new Date('2028-01-01') },
+  ]);
+  await database.insert(schema.userCardStates).values([
+    {userId:owner!.id,bankId:'listening',topicId:'topic',cardId:'old-position',state:{visited:true,lastVisitedAt:'2026-01-01T00:00:00Z'},version:1},
+    {userId:owner!.id,bankId:'listening',topicId:'topic',cardId:'latest-position',state:{visited:true,lastVisitedAt:'2026-11-01T00:00:00Z',selectedChoiceIndex:2},version:4},
+    {userId:other!.id,bankId:'listening',topicId:'topic',cardId:'private-position',state:{visited:true,lastVisitedAt:'2027-11-01T00:00:00Z'},version:4},
+  ]);
+  const first = await sync.pull(owner!.id);
+  expect(first.changes).toHaveLength(200);expect(first.hasMore).toBe(true);
+  expect(first.bootstrapChanges?.filter(row=>row.kind==='learning_record')).toEqual([expect.objectContaining({entityKey:'bootstrap-204',version:3,payload:expect.objectContaining({record:expect.objectContaining({detail:204})})})]);
+  expect(first.bootstrapChanges?.filter(row=>row.kind==='card_state')).toEqual([expect.objectContaining({payload:expect.objectContaining({cardId:'latest-position',state:expect.objectContaining({selectedChoiceIndex:2})})})]);
+  expect(first.cursor).toBe(first.changes.at(-1)!.cursor);
+  const second = await sync.pull(owner!.id,String(first.cursor));
+  expect(second.bootstrapChanges).toBeUndefined();expect(second.changes).toHaveLength(5);expect(second.hasMore).toBe(false);
+  expect([...first.changes,...second.changes].map(row=>row.entityKey)).toEqual(entries.map(row=>row.clientRecordId));
 });

@@ -13,6 +13,21 @@ const deletedKey = (id: string) => `${LEARNING_RECORDS_KEY}.deleted.${id}`;
 const deletedSessionKey = (id: string) => `${LEARNING_RECORDS_KEY}.deleted-session.${id}`;
 let writeQueue = Promise.resolve();
 const listeners = new Set<() => void>();
+let notificationBatchDepth = 0;
+let notificationPending = false;
+function notifyRecords() {
+  if (notificationBatchDepth) { notificationPending = true; return; }
+  for (const listener of listeners) { try { listener(); } catch { /* Observers cannot prevent a saved record. */ } }
+}
+/** Batch a durable pulled page, never the network request or the whole restoration. */
+export async function batchLearningRecordNotifications<T>(operation: () => Promise<T>): Promise<T> {
+  notificationBatchDepth += 1;
+  try { return await operation(); }
+  finally {
+    notificationBatchDepth -= 1;
+    if (!notificationBatchDepth && notificationPending) { notificationPending = false; notifyRecords(); }
+  }
+}
 
 export function subscribeLearningRecords(listener: () => void) {
   listeners.add(listener);
@@ -21,7 +36,7 @@ export function subscribeLearningRecords(listener: () => void) {
 
 function queued<T>(operation: () => Promise<T>): Promise<T> {
   const result = writeQueue.catch(() => undefined).then(operation).then((value) => {
-    for (const listener of listeners) { try { listener(); } catch { /* Observers cannot prevent a saved record. */ } }
+    notifyRecords();
     return value;
   });
   writeQueue = result.then(() => undefined, () => undefined);
