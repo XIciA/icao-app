@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Header, Query, Req, UseGuards } from '@nestjs/common';
 import type { OperationsChannel, OperationsData, OperationsOrder } from '@icao/contracts';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -22,6 +22,7 @@ export const operationsFilter = z.object({ from: date, to: date }).strict().refi
 export class AdminOperationsController {
   constructor(private readonly database: DatabaseService, private readonly audit: AdminAuditService) {}
   @Get()
+  @Header('Cache-Control', 'no-store')
   async report(@Query() query: unknown, @Req() request: OpsAuthenticatedRequest) {
     const parsed = operationsFilter.safeParse(query);
     if (!parsed.success) throw new BadRequestException('invalid_operations_filter');
@@ -44,7 +45,7 @@ export class AdminOperationsController {
         where (created_at >= ${dayStart(from)}::timestamptz and created_at < ${dayStart(nextDay(to))}::timestamptz)
           or (created_at >= ${dayStart(today)}::timestamptz and created_at <= ${now.toISOString()}::timestamptz)
         group by 1`);
-      const online = await tx.execute(sql`select o.id,o.account_id,o.external_order_id,o.channel,o.product_key,o.status,o.purchased_at,
+      const online = await tx.execute(sql`select o.id,o.account_id,o.external_order_id,o.channel,o.product_key,o.duration_days,o.status,o.purchased_at,
         a.price_milliunits,a.currency,w.amount_fen,w.trade_type,w.state as wechat_state,
         d.payload->>'displayName' as display_name
         from commerce_orders o
@@ -75,7 +76,7 @@ export class AdminOperationsController {
         const channel: OperationsChannel = apple ? 'apple' : row.channel === 'wechat_pay'
           ? row.trade_type === 'APP' ? 'android' : row.trade_type === 'NATIVE' ? 'wechat_web' : 'other' : 'other';
         orders.push({ id: String(row.id), accountId: String(row.account_id), displayName: row.display_name == null ? null : String(row.display_name),
-          reference: String(row.external_order_id), channel, product: String(row.product_key), status: String(row.status),
+          reference: String(row.external_order_id), channel, product: `会员 ${row.duration_days} 天`, status: String(row.status),
           paidAt: new Date(row.purchased_at as string).toISOString(), amount, currency,
           refundedAmount: row.status === 'refunded' ? amount : 0, reason: null, review: false,
           basis: apple ? 'Apple 已验证交易' : '支付渠道已确认交易' });
