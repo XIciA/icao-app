@@ -17,6 +17,7 @@ const files = Object.fromEntries(await Promise.all([
   'infra/ops/release-state.sh',
   'infra/ops/rollback-release.sh',
   'infra/ops/verify-ops-absence.sh',
+  'infra/ops/verified-backup.py',
   'scripts/deploy-ops-release.sh',
   'services/api/src/config.ts',
   'services/api/src/admin/admin-provisioning.ts',
@@ -134,15 +135,13 @@ requireText('scripts/deploy-ops-release.sh', [
   'verify-ops-production-readiness.mjs',
   'At least one non-disabled Ops administrator is required before cutover.',
   'ops-config-preflight.js',
-  'backup-postgres.sh',
-  'restore-isolated.sh',
   'postgres-password.sh',
-  'load_ops_postgres_password',
-  'clear_ops_postgres_password',
-  'isolated_restore_ok',
   'select pg_database_size(current_database())',
   'required_before_build_bytes',
   'required_before_restore_bytes',
+  'verified-backup.py',
+  'flock -sn 7',
+  'reuse-single-verified-within-20-days',
   'snapshot-checksums.sha256',
   'release-state.sh" snapshot-previous "$attempt_dir"',
   'release-state.sh" activate "$attempt_dir"',
@@ -229,14 +228,10 @@ if (
 ) {
   throw new Error('ops_rollback_pointer_state_order_is_unsafe');
 }
-if (
-  deployment.indexOf('load_ops_postgres_password')
-    > deployment.indexOf('/bin/sh "$restore_script" "$backup_path"')
-  || deployment.indexOf('clear_ops_postgres_password')
-    < deployment.indexOf('/bin/sh "$restore_script" "$backup_path"')
-) {
-  throw new Error('ops_isolated_restore_postgres_password_lifecycle_is_unsafe');
+if (deployment.includes('backup_path=$(/bin/sh') || deployment.includes('/bin/sh "$restore_script"')) {
+  throw new Error('ops_only_release_must_not_repeat_full_backup_or_restore');
 }
+requireText('infra/ops/verified-backup.py', ['restore_verified', '20 * 86400', 'os.path.samefile', 'hashlib.sha256', 'st_uid', '0o077']);
 if (
   deployment.indexOf('cleanup-ops-uploads.sh" cleanup') < deployment.lastIndexOf('if ! flock -n 9; then')
   || deployment.indexOf('cleanup-ops-uploads.sh" cleanup')
@@ -314,7 +309,6 @@ requireText('infra/ops/postgres-password.sh', [
   'POSTGRES_PASSWORD=$(docker exec supabase-db printenv POSTGRES_PASSWORD)',
   '[ -z "$POSTGRES_PASSWORD" ]',
   'export POSTGRES_PASSWORD',
-  'clear_ops_postgres_password',
   'FAKE_POSTGRES_PASSWORD_RESULT=success',
   'for result in failure empty',
   'Ops PostgreSQL password lifecycle tests passed.',
