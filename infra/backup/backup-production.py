@@ -218,6 +218,15 @@ def backup():
         with (stage / 'restore-verification.log').open('w') as log:
             run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(dump)], stdout=log, env=env)
         del env['POSTGRES_PASSWORD']
+        internal_name = 'icao_restore_internal_' + str(os.getpid())
+        run(['docker', 'exec', 'supabase-db', 'createdb', '-U', 'supabase_admin', internal_name])
+        try:
+            with (database / '_supabase.dump').open('rb') as source:
+                run(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '-U', 'supabase_admin',
+                     '--exit-on-error', '-d', internal_name], stdin=source, stdout=subprocess.DEVNULL)
+            atomic_json(stage / 'internal-database-verification.json', {'isolated_restore_verified': True})
+        finally:
+            run(['docker', 'exec', 'supabase-db', 'dropdb', '-U', 'supabase_admin', '--if-exists', '--force', internal_name])
         current = {c['Name']: c['Image'] for c in containers() if not c['Name'].startswith('/icao-testing-')}
         if current != {c['Name']: c['Image'] for c in production}:
             raise RuntimeError('Production changed during backup; candidate not published')
