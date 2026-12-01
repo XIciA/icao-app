@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""One verified local production recovery set, with a persistent 20-day deadline."""
+import datetime as dt
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+ROOT = Path('/opt/icao/backup')
+PERIOD = 20 * 86400
+TOOLS = Path(__file__).resolve().parent
+
+
+def run(args, **kwargs):
+    result = subprocess.run(args, stderr=subprocess.PIPE, **kwargs)
+    if result.returncode:
+        # Private configuration/passwords must never appear in routine logs.
+        raise RuntimeError(f'{args[0]} failed with exit status {result.returncode}')
+    return result
+
+
+def output(args):
+    return run(args, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for block in iter(lambda: f.read(8 * 1024**2), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def checksum(path):
+    Path(str(path) + '.sha256').write_text(f'{digest(path)}  {path.name}\n')
+
+
+def atomic_json(path, data):
+    temp = path.with_name(path.name + '.next')
+    temp.write_text(json.dumps(data, indent=2) + '\n')
+    temp.replace(path)
+
+
+def due_at(manifest):
+    return manifest['completed_epoch'] + PERIOD
+
+
+def schedule(epoch):
+    when = dt.datetime.fromtimestamp(epoch, dt.timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
+    folder = Path('/etc/systemd/system/icao-postgres-backup.timer.d')
+    folder.mkdir(exist_ok=True)
+    temp = folder / '.20-day-schedule.next'
+    temp.write_text('[Timer]\nOnCalendar=\nOnCalendar=' + when + '\n')
+    temp.chmod(0o644)
+    temp.replace(folder / '20-day-schedule.conf')
+    run(['systemctl', 'daemon-reload'])
+    run(['systemctl', 'restart', 'icao-postgres-backup.timer'], stdout=subprocess.DEVNULL)
+
+
+def containers():
+    ids = output(['docker', 'ps', '-aq']).split()
+    return json.loads(output(['docker', 'inspect', *ids]))
+
+
+def latest_manifest():
+    link = ROOT / 'latest'
+    if not link.exists():
+        return None
+    if not link.is_symlink() or link.resolve().parent != ROOT.resolve():
+        raise RuntimeError('Unexpected backup/latest target')
+    manifest = json.loads((link / 'manifest.json').read_text())
+    if manifest.get('format') != 1 or not manifest.get('restore_verified'):
+        raise RuntimeError('Existing recovery set lacks verification')
+    return manifest
+
+
+def publish(stage):
+    previous = (ROOT / 'latest').resolve() if (ROOT / 'latest').exists() else None
+    if previous and (previous.parent != ROOT.resolve() or not previous.name.startswith('snapshot-')):
+        raise RuntimeError('Unmanaged previous backup')
+    final = ROOT / stage.name.removeprefix('.partial-')
+    stage.rename(final)
+    link = ROOT / '.latest.next'
+    link.unlink(missing_ok=True)
+    link.symlink_to(final.name)
+    link.replace(ROOT / 'latest')
+    if previous and previous != final:
+        shutil.rmtree(previous)
+    return final
+
+
+def backup():
+    os.umask(0o077)
+    if os.geteuid() != 0:
+        raise RuntimeError('Run on the production host as root')
+    ROOT.mkdir(mode=0o700, exist_ok=True)
+    if ROOT.is_symlink():
+        raise RuntimeError('Backup root must be a real directory')
+    lock = open('/run/lock/icao-postgres-backup.lock', 'w')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    previous = latest_manifest()
+    if os.environ.get('ICAO_BACKUP_SCHEDULED') == '1' and previous and time.time() < due_at(previous):
+        schedule(due_at(previous))
+        print('/opt/icao/backups/postgres/' + previous['database_dump'])
+        return
+    production = [c for c in containers() if not c['Name'].startswith('/icao-testing-')]
+    if not any(c['Name'] == '/supabase-db' for c in production) or any(not c['State']['Running'] for c in production):
+        raise RuntimeError('Production containers are not all running')
+    db_bytes = int(output(['docker', 'exec', 'supabase-db', 'psql', '-U', 'supabase_admin', '-d', 'postgres', '-Atc',
+                          'select pg_database_size(current_database())']))
+    storage = Path('/opt/icao/runtime/supabase/volumes/storage')
+    storage_bytes = int(output(['du', '-sb', str(storage)]).split()[0])
+    # File archive, conservative dump bound, restored temporary DB and 5 GiB headroom.
+    required = storage_bytes + 2 * db_bytes + 7 * 1024**3
+    if shutil.disk_usage(ROOT).free < required:
+        raise RuntimeError(f'Insufficient space: require {required} bytes; old backup retained')
+    name = 'snapshot-' + time.strftime('%Y%m%dT%H%M%SZ', time.gmtime()) + f'-{os.getpid()}'
+    stage = ROOT / ('.partial-' + name)
+    stage.mkdir(mode=0o700)
+    try:
+        database = stage / 'database'
+        database.mkdir()
+        dump_name = 'icao-' + name.removeprefix('snapshot-') + '.dump'
+        dump = database / dump_name
+        for dbname, path in [('postgres', dump), ('_supabase', database / '_supabase.dump')]:
+            with path.open('wb') as f:
+                run(['docker', 'exec', 'supabase-db', 'pg_dump', '-U', 'supabase_admin', '-d', dbname, '-Fc'], stdout=f)
+            if not path.stat().st_size:
+                raise RuntimeError('Empty database archive')
+            with path.open('rb') as f:
+                run(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '--list'], stdin=f, stdout=subprocess.DEVNULL)
+            checksum(path)
+        with (database / 'roles.sql').open('wb') as f:
+            run(['docker', 'exec', 'supabase-db', 'pg_dumpall', '-U', 'supabase_admin', '--roles-only'], stdout=f)
+        atomic_json(stage / 'containers.private.json', production)
+        includes = {'opt/icao/runtime', 'opt/icao/content-releases'}
+        for c in production:
+            for mount in c['Mounts']:
+                source = Path(mount['Source'])
+                if not str(source).startswith('/opt/icao/runtime/') and source.exists():
+                    includes.add(str(source).lstrip('/'))
+            for source in (c['Config'].get('Labels') or {}).get('com.docker.compose.project.config_files', '').split(','):
+                if source and not source.startswith('/opt/icao/runtime/'):
+                    includes.add(source.lstrip('/'))
+        includes.update(str(p).lstrip('/') for p in Path('/etc/systemd/system').glob('icao*'))
+        if Path('/etc/docker/daemon.json').exists():
+            includes.add('etc/docker/daemon.json')
+        excludes = ['opt/icao/runtime/supabase/volumes/db/data', 'opt/icao/runtime/supabase/volumes/storage',
+                    'opt/icao/runtime/releases', 'opt/icao/runtime/backups', 'opt/icao/runtime/content-staging',
+                    'opt/icao/runtime/production-migrations/cutovers', 'opt/icao/runtime/production-migrations/uploads',
+                    'opt/icao/runtime/backup-tools/uploads', 'opt/icao/runtime/backup-tools/rollbacks', '*/.git', '*/node_modules']
+        archive = stage / 'configuration-and-files.tar'
+        run(['tar', '--dereference', '--xattrs', '--acls', '--numeric-owner', '-cf', str(archive),
+             *['--exclude=' + x for x in excludes], '-C', '/', *sorted(includes)])
+        storage_archive = stage / 'storage.tar'
+        run(['tar', '--xattrs', '--acls', '--numeric-owner', '-cf', str(storage_archive), '-C', str(storage), '.'])
+        for item in [archive, storage_archive]:
+            run(['tar', '-tf', str(item)], stdout=subprocess.DEVNULL)
+            checksum(item)
+        run(['tar', '--xattrs', '--acls', '--compare', '-f', str(storage_archive), '-C', str(storage)], stdout=subprocess.DEVNULL)
+        env = os.environ.copy()
+        env['POSTGRES_PASSWORD'] = output(['docker', 'exec', 'supabase-db', 'printenv', 'POSTGRES_PASSWORD'])
+        env['EXPECT_USER_DATA'] = '1'
+        with (stage / 'restore-verification.log').open('w') as log:
+            run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(dump)], stdout=log, env=env)
+        del env['POSTGRES_PASSWORD']
+        current = {c['Name']: c['Image'] for c in containers() if not c['Name'].startswith('/icao-testing-')}
+        if current != {c['Name']: c['Image'] for c in production}:
+            raise RuntimeError('Production changed during backup; candidate not published')
+        images = []
+        for image_id in sorted({c['Image'] for c in production}):
+            tag = 'icao-backup:' + image_id.split(':')[1][:24]
+            run(['docker', 'tag', image_id, tag])
+            images.append({'id': image_id, 'tag': tag})
+        manifest = {'format': 1, 'completed_epoch': time.time(), 'database_dump': dump_name,
+                    'restore_verified': True, 'period_seconds': PERIOD, 'images': images,
+                    'files': {str(p.relative_to(stage)): {'bytes': p.stat().st_size, 'sha256': digest(p)}
+                              for p in stage.rglob('*') if p.is_file()}}
+        atomic_json(stage / 'manifest.json', manifest)
+        run(['sync', '-f', str(stage)])
+        publish(stage)
+        if previous:
+            current_tags = {im['tag'] for im in images}
+            for im in previous['images']:
+                if im['tag'] not in current_tags:
+                    run(['docker', 'image', 'rm', im['tag']], stdout=subprocess.DEVNULL)
+        schedule(due_at(manifest))
+        print('/opt/icao/backups/postgres/' + dump_name)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
+
+
+if __name__ == '__main__':
+    for sig in [signal.SIGTERM, signal.SIGINT, signal.SIGHUP]:
+        signal.signal(sig, lambda *_: sys.exit(1))
+    try:
+        backup()
+    except Exception as error:
+        print(f'Production backup failed: {error}', file=sys.stderr)
+        sys.exit(1)

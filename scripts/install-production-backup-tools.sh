@@ -126,7 +126,7 @@ fi
 validate_release() {
   candidate=$1
   for file in \
-    backup-postgres.sh restore-isolated.sh replicate-postgres.sh replicate-storage.sh \
+    backup-postgres.sh backup-production.py restore-isolated.sh replicate-postgres.sh replicate-storage.sh \
     icao-postgres-backup.service icao-postgres-backup.timer \
     icao-postgres-replica.service icao-postgres-replica.timer \
     icao-storage-replica.service icao-storage-replica.timer; do
@@ -318,7 +318,7 @@ test "$result" = success
 test "$status" = 0
 
 backup_root=/opt/icao/backups/postgres
-latest=$(find "$backup_root" -maxdepth 1 -type f -name 'icao-*.dump' -print | sort | tail -n 1)
+latest=$(find "$backup_root/" -maxdepth 1 -type f -name 'icao-*.dump' -print | sort | tail -n 1)
 test -n "$latest"
 backup_name=$(basename "$latest")
 (
