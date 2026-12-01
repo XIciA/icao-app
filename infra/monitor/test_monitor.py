@@ -69,10 +69,13 @@ class MonitorTests(unittest.TestCase):
                    'probes': {'api_local': True}, 'backup_age_hours': 10,
                    'api_last_5m': {'completed': 100, 'statuses': {'200': 100}, 'routes': {}}}
         self.assertEqual(alerts_for(healthy, {}), [])
+        for age in (31, 20 * 24, 20 * 24 + 6):
+            healthy['backup_age_hours'] = age
+            self.assertNotIn('critical:database_backup_stale', alerts_for(healthy, {}))
         bad = copy.deepcopy(healthy)
         bad['disk']['used_percent'] = 97
         bad['containers']['supabase-db']['health'] = 'unhealthy'
-        bad['backup_age_hours'] = 31
+        bad['backup_age_hours'] = 20 * 24 + 7
         bad['api_last_5m']['statuses'] = {'200': 95, '503': 4, '413': 1}
         alerts = alerts_for(bad, healthy)
         self.assertIn('critical:disk_space', alerts)

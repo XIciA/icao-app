@@ -1,10 +1,12 @@
 [Unit]
-Description=Run Read You 5 PostgreSQL local backup daily
+Description=Run Read You 5 backup 20 days after the last successful backup
 
 [Timer]
-OnCalendar=*-*-* 03:30:00
+# The persisted exact calendar deadline is supplied by 20-day-schedule.conf.
+# Boot checks the manifest and does not create a backup before its deadline.
+OnBootSec=5min
 Persistent=true
-RandomizedDelaySec=10m
+AccuracySec=1min
 
 [Install]
 WantedBy=timers.target
