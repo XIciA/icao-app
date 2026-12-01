@@ -64,7 +64,7 @@ if [ "$MODE" = rollback ]; then
   }
   trap cleanup_rollback_result EXIT
   trap 'exit 1' HUP INT TERM
-  ssh -i "$SSH_KEY" -o BatchMode=yes "$ECS_USER@$ECS_HOST" sh -s -- \
+  ssh -i "$SSH_KEY" -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=15 "$ECS_USER@$ECS_HOST" sh -s -- \
     "$RELEASE_ID" > "$rollback_result" <<'REMOTE_ROLLBACK'
 set -eu
 release_id=$1
@@ -171,7 +171,7 @@ remote_upload_dir=$remote_upload_root/stage-$RELEASE_ID-$upload_token
 remote_upload=$remote_upload_dir/source.tar.gz
 printf '%s  %s\n' "$archive_sha" "$(basename "$remote_upload")" > "$archive.sha256"
 chmod 600 "$archive" "$archive.sha256"
-ssh -i "$SSH_KEY" -o BatchMode=yes "$ECS_USER@$ECS_HOST" \
+ssh -i "$SSH_KEY" -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=15 "$ECS_USER@$ECS_HOST" \
   sh -s -- "$RELEASE_ID" "$upload_token" <<'REMOTE_STAGE'
 set -eu
 umask 077
@@ -284,7 +284,7 @@ REMOTE_STAGE
 scp -i "$SSH_KEY" -q "$archive" "$ECS_USER@$ECS_HOST:$remote_upload"
 scp -i "$SSH_KEY" -q "$archive.sha256" "$ECS_USER@$ECS_HOST:$remote_upload.sha256"
 
-ssh -i "$SSH_KEY" -o BatchMode=yes "$ECS_USER@$ECS_HOST" sh -s -- \
+ssh -i "$SSH_KEY" -o BatchMode=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=15 "$ECS_USER@$ECS_HOST" sh -s -- \
   "$RELEASE_ID" "$SOURCE_SHA" "$archive_sha" "$upload_token" \
   "$EXPECTED_PUBLIC_IP" "$BUILD_NPM_REGISTRY" "$OPS_PUBLIC_HOST" <<'REMOTE_DEPLOY'
 set -eu
@@ -460,6 +460,7 @@ else
     infra/ops/release-state.sh \
     infra/ops/rollback-release.sh \
     infra/ops/verify-ops-absence.sh \
+    infra/ops/verified-backup.py \
     infra/gateway/Caddyfile \
     infra/gateway/docker-compose.yml \
     services/api/scripts/migration-plan.mjs \
@@ -602,7 +603,7 @@ esac
 available_before_build_bytes=$((available_before_build_kib * 1024))
 required_before_build_bytes=$((production_database_bytes * 2 + 4 * 1024 * 1024 * 1024))
 if [ "$available_before_build_bytes" -lt "$required_before_build_bytes" ]; then
-  echo 'Insufficient ECS disk headroom for candidate images, a fresh backup, and an isolated restore.' >&2
+  echo 'Insufficient ECS disk headroom for candidate images, the Ops candidate and runtime margin.' >&2
   exit 1
 fi
 
@@ -658,52 +659,30 @@ docker run --rm \
 docker compose -f "$source_dir/infra/ops/docker-compose.runtime.yml" config >/dev/null
 docker compose -f "$source_dir/infra/gateway/docker-compose.yml" config >/dev/null
 
-backup_script=/opt/icao/runtime/backup-tools/current/backup-postgres.sh
-restore_script=/opt/icao/runtime/backup-tools/current/restore-isolated.sh
-[ -f "$backup_script" ] && [ ! -L "$backup_script" ] \
-  && [ -f "$restore_script" ] && [ ! -L "$restore_script" ] || {
-    echo 'Reviewed production backup and restore tools are missing.' >&2
-    exit 1
-  }
+# This release already passed --require-current and never migrates business data.
+# Reuse the single verified recovery set; do not run a new full backup or restore.
+# Keep the canonical snapshot stable until the switch and rollback snapshot finish.
+exec 7<>/run/lock/icao-postgres-backup.lock
+flock -sn 7 || { echo 'A backup is currently publishing; retry Ops deployment later.' >&2; exit 1; }
 systemctl is-enabled icao-postgres-backup.timer >/dev/null
 systemctl is-active icao-postgres-backup.timer >/dev/null
-backup_path=$(/bin/sh "$backup_script")
-case "$backup_path" in
-  /opt/icao/backups/postgres/icao-*.dump) ;;
-  *) echo 'Fresh backup path is invalid.' >&2; exit 1 ;;
-esac
+backup_path=$(python3 "$source_dir/infra/ops/verified-backup.py")
 backup_name=$(basename "$backup_path")
-(
-  cd /opt/icao/backups/postgres
-  sha256sum -c "$backup_name.sha256"
-)
 available_before_restore_kib=$(df -Pk /opt/icao | awk 'NR == 2 { print $4 }')
 case "$available_before_restore_kib" in
-  ''|*[!0-9]*) echo 'Pre-restore free-space evidence is invalid.' >&2; exit 1 ;;
+  ''|*[!0-9]*) echo 'Pre-switch free-space evidence is invalid.' >&2; exit 1 ;;
 esac
 available_before_restore_bytes=$((available_before_restore_kib * 1024))
-required_before_restore_bytes=$((production_database_bytes + 1024 * 1024 * 1024))
+required_before_restore_bytes=$((1024 * 1024 * 1024))
 if [ "$available_before_restore_bytes" -lt "$required_before_restore_bytes" ]; then
-  echo 'Insufficient ECS disk headroom for the isolated restore.' >&2
+  echo 'Insufficient ECS disk headroom for the Ops switch.' >&2
   exit 1
 fi
-
 attempt_id=$(date -u +%Y%m%dT%H%M%SZ)-$$
 attempt_dir=$release_dir/attempts/$attempt_id
 install -d -m 700 "$release_dir/attempts" "$attempt_dir"
-load_ops_postgres_password
-if ! EXPECT_USER_DATA=1 /bin/sh "$restore_script" "$backup_path" \
-  > "$attempt_dir/preflight-restore.log"; then
-  clear_ops_postgres_password
-  echo 'The isolated production restore failed.' >&2
-  exit 1
-fi
-clear_ops_postgres_password
-grep -F isolated_restore_ok "$attempt_dir/preflight-restore.log" >/dev/null || {
-  echo 'The isolated restore did not produce its success evidence.' >&2
-  exit 1
-}
-chmod 600 "$attempt_dir/preflight-restore.log"
+printf '%s\n' 'Existing canonical backup reused; manifest restore proof, age, hardlink identity and dump checksum verified. No new backup or restore executed.' > "$attempt_dir/backup-verification.log"
+chmod 600 "$attempt_dir/backup-verification.log"
 
 install -m 600 "$runtime_env" "$attempt_dir/runtime-env-before"
 install -m 644 "$gateway_caddy" "$attempt_dir/gateway-caddy-before"
@@ -852,7 +831,7 @@ web_image_id=$(docker inspect -f '{{.Image}}' icao-ops-web)
 gateway_config_sha=$(sha256sum "$gateway_caddy" | awk '{ print $1 }')
 deployed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 evidence_tmp=$release_dir/deployment-evidence.json.tmp.$$
-printf '{\n  "status": "deployed",\n  "releaseId": "%s",\n  "sourceSha": "%s",\n  "archiveSha256": "%s",\n  "deployedAt": "%s",\n  "hostname": "%s",\n  "backup": "%s",\n  "isolatedRestore": "verified",\n  "migrationLedger": "current-read-only",\n  "opsStaffReadiness": "verified-read-only",\n  "activeAdminCount": %s,\n  "productionDatabaseBytes": %s,\n  "availableBeforeBuildBytes": %s,\n  "requiredBeforeBuildBytes": %s,\n  "availableBeforeRestoreBytes": %s,\n  "requiredBeforeRestoreBytes": %s,\n  "previousState": "%s",\n  "opsApiImageId": "%s",\n  "opsWebImageId": "%s",\n  "gatewayConfigSha256": "%s",\n  "localHealth": "verified",\n  "publicTlsAndHealth": "verified",\n  "ordinaryApiIsolation": "verified",\n  "rollbackSnapshot": "%s"\n}\n' \
+printf '{\n  "status": "deployed",\n  "releaseId": "%s",\n  "sourceSha": "%s",\n  "archiveSha256": "%s",\n  "deployedAt": "%s",\n  "hostname": "%s",\n  "backup": "%s",\n  "isolatedRestore": "previously-verified-backup",\n  "backupPolicy": "reuse-single-verified-within-20-days",\n  "migrationLedger": "current-read-only",\n  "opsStaffReadiness": "verified-read-only",\n  "activeAdminCount": %s,\n  "productionDatabaseBytes": %s,\n  "availableBeforeBuildBytes": %s,\n  "requiredBeforeBuildBytes": %s,\n  "availableBeforeSwitchBytes": %s,\n  "requiredBeforeSwitchBytes": %s,\n  "previousState": "%s",\n  "opsApiImageId": "%s",\n  "opsWebImageId": "%s",\n  "gatewayConfigSha256": "%s",\n  "localHealth": "verified",\n  "publicTlsAndHealth": "verified",\n  "ordinaryApiIsolation": "verified",\n  "rollbackSnapshot": "%s"\n}\n' \
   "$release_id" "$source_sha" "$archive_sha" "$deployed_at" "$public_host" \
   "$backup_name" "$active_admin_count" "$production_database_bytes" "$available_before_build_bytes" \
   "$required_before_build_bytes" "$available_before_restore_bytes" \
