@@ -26,3 +26,6 @@
 .operations-data button:not(.primary):not(.link-button) { min-height: 40px; padding: 8px 14px; border: 1px solid rgba(17,22,31,.14); border-radius: 10px; background-color: #fff; color: #11161f; }
 .operations-data .operations-channel-grid button { padding: 20px; border-radius: 16px; }
 .operations-data button[aria-pressed="true"], .operations-data .operations-channel-grid button.selected { border-color: #1f5ed9; color: #1f5ed9; background-color: #f2f6fe; }
+.operations-data .rules-table { min-width: 740px; }
+.operations-data button { white-space: nowrap; }
+.operations-data > .rules-heading > button { flex-shrink: 0; }
