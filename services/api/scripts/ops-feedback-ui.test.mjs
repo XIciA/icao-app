@@ -86,7 +86,7 @@ describe('minimal ops feedback experience', () => {
   });
   it('shows focused business entries including content publishing and opens full feedback without exposing contact on the list', async () => {
     await act(async () => { root.render(createElement(App)); });
-    expect(Array.from(element.querySelectorAll('nav button')).map((value) => value.textContent)).toEqual(['稳定性看板', '用户反馈', '词库管理', '内容发布', '点击统计', 'AI 用量与费用', 'AI 规则设置', '用户权益']);
+    expect(Array.from(element.querySelectorAll('nav button')).map((value) => value.textContent)).toEqual(['运营数据', '稳定性看板', '用户反馈', '词库管理', '内容发布', '点击统计', 'AI 用量与费用', 'AI 规则设置', '用户权益']);
     expect(element.textContent).toContain('反馈摘要'); expect(element.textContent).not.toContain('contact@example.test');
     await click(element.querySelector('.feedback-row'));
     expect(element.textContent).toContain('反馈全文与所有说明'); expect(element.textContent).toContain('contact@example.test');
@@ -97,6 +97,7 @@ describe('minimal ops feedback experience', () => {
     mocks.session.staff.role = 'support';
     await act(async () => { root.render(createElement(App)); });
     expect(button('稳定性看板')).toBeUndefined();
+    expect(button('运营数据')).toBeUndefined();
     expect(button('用户反馈')).toBeTruthy();
   });
   it('protects unsaved AI inputs on tab changes and routes expired sessions to login', async () => {
