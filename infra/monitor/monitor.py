@@ -100,7 +100,7 @@ def alerts_for(snapshot, previous):
     for name, ok in snapshot['probes'].items():
         if not ok:
             alerts.append('critical:probe:' + name)
-    if snapshot['backup_age_hours'] is None or snapshot['backup_age_hours'] > 30:
+    if snapshot['backup_age_hours'] is None or snapshot['backup_age_hours'] > 20 * 24 + 6:
         alerts.append('critical:database_backup_stale')
     api = snapshot['api_last_5m']
     if api['statuses'].get('413', 0):

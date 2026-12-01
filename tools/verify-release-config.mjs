@@ -193,6 +193,7 @@ const clientTableGrantRevocation = (await Promise.all([
   'services/api/drizzle/0056_vocabulary_live_releases.sql',
 ].map((file) => readFile(file, 'utf8')))).join('\n');
 const postgresBackup = await readFile('infra/backup/backup-postgres.sh', 'utf8');
+const productionBackup = await readFile('infra/backup/backup-production.py', 'utf8');
 const isolatedRestore = await readFile('infra/backup/restore-isolated.sh', 'utf8');
 const postgresBackupService = await readFile('infra/backup/icao-postgres-backup.service', 'utf8');
 const postgresReplicaService = await readFile('infra/backup/icao-postgres-replica.service', 'utf8');
@@ -633,13 +634,13 @@ if (isolatedRestore.indexOf('created=1') > isolatedRestore.indexOf('trap cleanup
   throw new Error('The isolated restore cleanup must only be armed after creating its unique database.');
 }
 if (
-  !postgresBackup.includes('flock -n 9')
-  || postgresBackup.includes('trap cleanup EXIT HUP INT TERM')
-  || !postgresBackup.includes("trap 'exit 1' HUP INT TERM")
-  || !postgresBackup.includes('published=0')
-  || !postgresBackup.includes('published=1')
+  !postgresBackup.includes('exec python3 "$tool_dir/backup-production.py"')
+  || !productionBackup.includes('fcntl.LOCK_EX | fcntl.LOCK_NB')
+  || !productionBackup.includes("link.replace(ROOT / 'latest')")
+  || !productionBackup.includes("str(TOOLS / 'restore-isolated.sh')")
+  || !productionBackup.includes('PERIOD = 20 * 86400')
 ) {
-  throw new Error('The production backup must serialize invocations and publish dump/checksum atomically.');
+  throw new Error('The production backup must serialize, verify recovery, atomically publish and schedule every 20 days.');
 }
 if (backupToolsInstaller.includes('cleanup_partial() {')) {
   throw new Error('The retry cleanup must not disable fail-fast behavior in the caller shell.');

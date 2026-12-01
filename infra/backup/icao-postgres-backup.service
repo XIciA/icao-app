@@ -1,7 +1,8 @@
 [Unit]
-Description=Read You 5 PostgreSQL local backup
+Description=Read You 5 complete production backup (one recovery set)
 After=docker.service
 Requires=docker.service
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
@@ -9,5 +10,8 @@ UMask=0077
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7
-TimeoutStartSec=30min
+TimeoutStartSec=2h
+Environment=ICAO_BACKUP_SCHEDULED=1
+Restart=on-failure
+RestartSec=1h
 ExecStart=/bin/sh /opt/icao/runtime/backup-tools/current/backup-postgres.sh
