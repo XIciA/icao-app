@@ -4,7 +4,7 @@
 
 - `backup-postgres.sh` 是兼容现有发布／迁移流程的统一入口，实际由 `backup-production.py` 创建完整备份。
 - `/opt/icao/backup/latest` 指向唯一已验证快照；其中包含正式 PostgreSQL 与 `_supabase` 数据库、角色、业务文件、配置、容器恢复信息和校验清单。快照和私密配置仅 root 可读。
-- `/opt/icao/backups/postgres` 是 `latest/database` 的兼容链接，不额外复制数据库备份。
+- `/opt/icao/backups/postgres` 是 `latest/database` 的硬链接兼容视图，共用同一文件 inode，不额外占用一份数据库空间；保留真实目录以满足迁移安全校验。
 - 实际运行镜像使用 `icao-backup:<内容摘要前缀>` 固定引用，仍由 Docker 共享保存；不复制镜像层。恢复时必须同时保留清单中的镜像。
 - 每次成功后，把“完成时刻 + 20 天”的 UTC 日期写入 systemd timer 的 `20-day-schedule.conf`。这是跨月份、跨重启的实际截止时间。开机仅检查是否到期，不提前备份；关机错过的截止时间由 `Persistent=true` 补执行。
 - 失败保留旧备份，systemd 一小时后重试；并发操作由原有备份锁排他保护。空间预检包含新文件副本、数据库 dump、隔离恢复库和 5 GiB 运行余量。
