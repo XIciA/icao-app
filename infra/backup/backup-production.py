@@ -210,6 +210,7 @@ def backup():
             run(['tar', '-tf', str(item)], stdout=subprocess.DEVNULL)
             checksum(item)
         run(['tar', '--xattrs', '--acls', '--compare', '-f', str(storage_archive), '-C', str(storage)], stdout=subprocess.DEVNULL)
+        run(['python3', str(TOOLS / 'verify-storage-archive.py'), str(dump), str(storage_archive)], stdout=subprocess.DEVNULL)
         print('backup: isolated restore verification', file=sys.stderr, flush=True)
         env = os.environ.copy()
         env['POSTGRES_PASSWORD'] = output(['docker', 'exec', 'supabase-db', 'printenv', 'POSTGRES_PASSWORD'])

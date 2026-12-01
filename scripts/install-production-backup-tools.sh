@@ -126,7 +126,7 @@ fi
 validate_release() {
   candidate=$1
   for file in \
-    backup-postgres.sh backup-production.py RESTORE.md restore-isolated.sh replicate-postgres.sh replicate-storage.sh \
+    backup-postgres.sh backup-production.py verify-storage-archive.py RESTORE.md restore-isolated.sh replicate-postgres.sh replicate-storage.sh \
     icao-postgres-backup.service icao-postgres-backup.timer \
     icao-postgres-replica.service icao-postgres-replica.timer \
     icao-storage-replica.service icao-storage-replica.timer; do
