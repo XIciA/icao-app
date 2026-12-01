@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
@@ -100,6 +101,19 @@ def publish(stage):
     return final
 
 
+def discard_abandoned_candidates():
+    # Only after acquiring the common backup lock: recover safely from SIGKILL/reboot.
+    active = (ROOT / 'latest').resolve() if (ROOT / 'latest').exists() else None
+    for path in ROOT.iterdir():
+        if not re.fullmatch(r'(?:\.partial-)?snapshot-[0-9]{8}T[0-9]{6}Z-[0-9]+', path.name):
+            continue
+        if path == active:
+            continue
+        if path.is_symlink() or not path.is_dir() or path.stat().st_uid != 0:
+            raise RuntimeError('Unexpected abandoned backup candidate')
+        shutil.rmtree(path)
+
+
 def publish_compatibility(database, legacy=Path('/opt/icao/backups/postgres')):
     # Keep the real root-only directory required by migration security guards.
     # Hard links are a compatibility view of the same bytes, not a second backup.
@@ -129,6 +143,7 @@ def backup():
     lock = open('/run/lock/icao-postgres-backup.lock', 'w')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     previous = latest_manifest()
+    discard_abandoned_candidates()
     if os.environ.get('ICAO_BACKUP_SCHEDULED') == '1' and previous and time.time() < due_at(previous):
         schedule(due_at(previous))
         print('/opt/icao/backups/postgres/' + previous['database_dump'])
