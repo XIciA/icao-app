@@ -29,6 +29,7 @@ jobs:
       - name: Verify storage maintenance and backup safety
         run: |
           python3 -m unittest discover -s infra/backup -p 'test_*.py'
+          python3 -m unittest discover -s infra/ops -p 'test_verified_backup.py'
           python3 -m unittest discover -s infra/monitor -p 'test_*.py'
           python3 infra/maintenance/organize-storage.py --self-test
       - name: Install pnpm
