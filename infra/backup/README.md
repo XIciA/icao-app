@@ -1,23 +1,18 @@
-# 生产 ECS 内数据库备份
+# 生产环境本机完整备份
 
-- 每日由 systemd timer 运行 `backup-postgres.sh`。
-- 生产 systemd 服务只从 `/opt/icao/runtime/backup-tools/current` 读取受审备份工具。该路径由
-  `scripts/install-production-backup-tools.sh` 按 `origin/main` 提交原子切换，不依赖会被 API 发布替换的
-  `/opt/icao/runtime/source`。
-- 默认保留 7 天，备份和 SHA-256 位于 `/opt/icao/backups/postgres`，目录和文件仅 root 可读。
-- 手工、安装预检和 systemd timer 共用 `/run/lock/icao-postgres-backup.lock`，并发备份会安全失败，
-  不会竞争同一临时文件或校验和。
-- 备份先写入临时文件，并通过 `pg_restore --list` 校验后才原子发布，失败不会留下可被误用的半成品。
-- `restore-isolated.sh` 以独占锁在同一 PostgreSQL 实例中新建唯一临时空库，完整恢复并校验 public/auth、
-  代表性业务表总量、用户和迁移账本后，只删除本次成功创建的临时库；数据库密码不进入命令参数。
-- 当前只启用 ECS 本机 PostgreSQL 7 天循环备份；不启用异机数据库或 Storage 副本。
-- `replicate-postgres.sh` 与 `replicate-storage.sh` 仅作为可选工具保留。没有显式配置
-  `BACKUP_REPLICA_TARGET` 或 `STORAGE_REPLICA_TARGET` 时会安全跳过，绝不回退到旧 ECS。
-- 文件型 Supabase Storage 迁移必须同时保留 `user.supabase.cache-control` 和
-  `user.supabase.content-type` 扩展属性。若迁移工具只复制文件内容，可从 `storage.objects`
-  生成逐行 JSON 清单，并在 Storage 容器中运行 `repair-storage-xattrs.cjs apply`；完成后必须
-  再以 `check` 模式全量验证，并对代表性音频执行 Range 请求。
-- 本机备份与生产数据位于同一实例，不能抵御系统盘损坏、实例误释放或账号不可用；这是当前明确接受的风险。
+长期规则见 [服务器存储与备份](../../docs/rules/server-storage-and-backup.md)。2026-12-01 用户确认每 20 天自动备份一次，仅保留一份有效恢复集。
+
+- `backup-postgres.sh` 是兼容现有发布／迁移流程的统一入口，实际由 `backup-production.py` 创建完整备份。
+- `/opt/icao/backup/latest` 指向唯一已验证快照；其中包含正式 PostgreSQL 与 `_supabase` 数据库、角色、业务文件、配置、容器恢复信息和校验清单。快照和私密配置仅 root 可读。
+- `/opt/icao/backups/postgres` 是 `latest/database` 的兼容链接，不额外复制数据库备份。
+- 实际运行镜像使用 `icao-backup:<内容摘要前缀>` 固定引用，仍由 Docker 共享保存；不复制镜像层。恢复时必须同时保留清单中的镜像。
+- 每次成功后，把“完成时刻 + 20 天”的 UTC 日期写入 systemd timer 的 `20-day-schedule.conf`。这是跨月份、跨重启的实际截止时间。开机仅检查是否到期，不提前备份；关机错过的截止时间由 `Persistent=true` 补执行。
+- 失败保留旧备份，systemd 一小时后重试；并发操作由原有备份锁排他保护。空间预检包含新文件副本、数据库 dump、隔离恢复库和 5 GiB 运行余量。
+- 新备份必须通过校验和、文件归档检查、Storage 内容和扩展属性对比、正式数据库隔离恢复验证，才切换 `latest` 并删除前一代。隔离恢复不覆盖正式库。
+- Storage 归档保留 `user.supabase.cache-control`、`user.supabase.content-type` 等扩展属性。恢复使用 GNU tar 的 `--xattrs --acls --numeric-owner`，且先在隔离目录检查文件和权限。
+- `containers.private.json` 包含私密运行配置，只可在服务器内受保护地用于恢复，不能输出到聊天或普通日志。
+- 主机部署路径、恢复步骤和实测容量见当次存储整理记录。备份不包含测试库，也不启动异机同步。
+- 同盘备份不能抵御系统盘损坏、实例误释放或账号不可用；数据恢复点最多落后接近 20 天。
 
 ## 正式生产迁移
 
