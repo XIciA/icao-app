@@ -21,8 +21,8 @@ function UserDrawer({user,environment,onClose,onChanged}:{user:User;environment:
  {detail&&tab==='feedback'?<>{detail.feedback.map(f=><article className="rules-group" key={f.ticket_number}><h3>{f.ticket_number} · {f.category}</h3><p>{time(f.created_at)}</p><p>{f.description}</p></article>)}{!detail.feedback.length?<p>暂无反馈。</p>:null}</>:null}
  </dialog>;
 }
-export function EntitlementsPage(){
- const [query,setQuery]=useState(''),[submitted,setSubmitted]=useState(''),[environment,setEnvironment]=useState('production'),[membership,setMembership]=useState('all'),[sort,setSort]=useState('newest'),[page,setPage]=useState(1),[refresh,setRefresh]=useState(0),[listing,setListing]=useState<Listing>(),[error,setError]=useState(''),[selected,setSelected]=useState<User>(),[audit,setAudit]=useState(false);
+export function EntitlementsPage({initialQuery = ''}: {initialQuery?:string} = {}){
+ const [query,setQuery]=useState(initialQuery),[submitted,setSubmitted]=useState(initialQuery),[environment,setEnvironment]=useState('production'),[membership,setMembership]=useState('all'),[sort,setSort]=useState('newest'),[page,setPage]=useState(1),[refresh,setRefresh]=useState(0),[listing,setListing]=useState<Listing>(),[error,setError]=useState(''),[selected,setSelected]=useState<User>(),[audit,setAudit]=useState(false);
  useEffect(()=>{let active=true;setListing(undefined);setError('');const q=new URLSearchParams({query:submitted,environment,membership,sort,page:String(page)});void opsApi<Listing>(`/v1/admin/users?${q}`).then(d=>{if(active)setListing(d);}).catch(()=>{if(active)setError('用户列表加载失败，请重试。');});return()=>{active=false;};},[submitted,environment,membership,sort,page,refresh]);
  function exportPage(){
   if(!listing)return;
