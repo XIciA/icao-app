@@ -46,6 +46,18 @@ class BackupLifecycleTests(unittest.TestCase):
             self.assertTrue(old.exists())
             self.assertTrue(stage.exists())
 
+    def test_compatibility_reuses_bytes_and_removes_only_old_dump(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); database = root / 'database'; database.mkdir()
+            legacy = root / 'legacy'; legacy.mkdir()
+            (database / 'icao-new.dump').write_text('new')
+            (legacy / 'icao-old.dump').write_text('old')
+            (legacy / 'unrelated').write_text('keep')
+            backup.publish_compatibility(database, legacy)
+            self.assertEqual((database / 'icao-new.dump').stat().st_ino, (legacy / 'icao-new.dump').stat().st_ino)
+            self.assertFalse((legacy / 'icao-old.dump').exists())
+            self.assertEqual((legacy / 'unrelated').read_text(), 'keep')
+
     def test_unverified_existing_backup_blocks_replacement(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(backup, 'ROOT', Path(folder)):
             root = Path(folder)

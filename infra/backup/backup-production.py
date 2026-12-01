@@ -90,9 +90,33 @@ def publish(stage):
     link.unlink(missing_ok=True)
     link.symlink_to(final.name)
     link.replace(ROOT / 'latest')
+    directory_fd = os.open(ROOT, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory_fd)
+    finally:
+        os.close(directory_fd)
     if previous and previous != final:
         shutil.rmtree(previous)
     return final
+
+
+def publish_compatibility(database, legacy=Path('/opt/icao/backups/postgres')):
+    # Keep the real root-only directory required by migration security guards.
+    # Hard links are a compatibility view of the same bytes, not a second backup.
+    legacy.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if legacy.is_symlink():
+        raise RuntimeError('Legacy database directory must not be a symlink')
+    names = {p.name for p in database.iterdir() if p.is_file()}
+    for name in sorted(names):
+        temp = legacy / ('.' + name + '.next')
+        temp.unlink(missing_ok=True)
+        os.link(database / name, temp)
+        temp.replace(legacy / name)
+    for old in legacy.glob('icao-*.dump*'):
+        if old.name not in names:
+            if old.is_symlink() or not old.is_file():
+                raise RuntimeError('Unexpected old compatibility entry')
+            old.unlink()
 
 
 def backup():
@@ -124,6 +148,7 @@ def backup():
     stage = ROOT / ('.partial-' + name)
     stage.mkdir(mode=0o700)
     try:
+        shutil.copyfile(TOOLS / 'RESTORE.md', stage / 'RESTORE.md')
         database = stage / 'database'
         database.mkdir()
         dump_name = 'icao-' + name.removeprefix('snapshot-') + '.dump'
@@ -184,7 +209,8 @@ def backup():
                               for p in stage.rglob('*') if p.is_file()}}
         atomic_json(stage / 'manifest.json', manifest)
         run(['sync', '-f', str(stage)])
-        publish(stage)
+        final = publish(stage)
+        publish_compatibility(final / 'database')
         if previous:
             current_tags = {im['tag'] for im in images}
             for im in previous['images']:
