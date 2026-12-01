@@ -1,0 +1,24 @@
+.operations-data > h2 { margin-top: 36px; }
+.operations-data .metric-grid { margin-top: 16px; }
+.operations-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.operations-data .metric strong { font-size: 26px; overflow-wrap: anywhere; }
+.operations-data .metric small { font-size: 13px; }
+.operations-charts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.operations-chart { min-width: 0; margin: 16px 0; padding: 20px; background: #fff; border: 1px solid rgba(17,22,31,.09); border-radius: 16px; }
+.operations-chart h3 { margin: 0 0 12px; font-size: 16px; }
+.operations-chart svg { display: block; width: 100%; max-height: 300px; }
+.operations-chart text { fill: #5d636f; font: 12px system-ui; }
+.operations-channel-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 14px; margin: 20px 0; }
+.operations-channel-grid button { display: grid; gap: 12px; padding: 20px; text-align: left; background: #fff; border: 1px solid rgba(17,22,31,.12); border-radius: 16px; color: #11161f; }
+.operations-channel-grid button.selected { border-color: #1f5ed9; background: #f2f6fe; }
+.operations-channel-grid strong { font-size: 24px; }
+.operations-channel-grid small { color: #5d636f; }
+.operations-presets { display: flex; gap: 8px; }
+.operations-dialog { max-width: min(680px,calc(100vw - 32px)); width: 680px; max-height: 85vh; overflow: auto; padding: 28px; border: 1px solid #e6e4df; border-radius: 22px; background: #fbfaf7; }
+.operations-dialog::backdrop { background: rgba(17,22,31,.35); }
+.operations-dialog dt { margin-top: 18px; color: #5d636f; }
+.operations-dialog dd { margin: 6px 0 0; overflow-wrap: anywhere; }
+.operations-reason { white-space: pre-wrap; }
+.ops-tabs { max-width: 100%; overflow-x: auto; }
+@media(max-width:700px) { .operations-charts { grid-template-columns: 1fr; }.operations-metrics,.operations-data .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }.operations-data .metric { padding: 16px; }.operations-data .metric strong { font-size: 22px; }.operations-chart { padding: 12px; } }
+@media(max-width:380px) { .operations-data .metric-grid { grid-template-columns: 1fr; } }
