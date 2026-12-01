@@ -72,6 +72,8 @@ def containers():
 def latest_manifest():
     link = ROOT / 'latest'
     if not link.exists():
+        if link.is_symlink():
+            raise RuntimeError('Broken backup/latest pointer; preserve recovery candidates')
         return None
     if not link.is_symlink() or link.resolve().parent != ROOT.resolve():
         raise RuntimeError('Unexpected backup/latest target')
@@ -109,6 +111,8 @@ def discard_abandoned_candidates():
             continue
         if path == active:
             continue
+        if active is None and (path / 'manifest.json').exists():
+            raise RuntimeError('Unpublished verified candidate requires recovery; not deleted')
         if path.is_symlink() or not path.is_dir() or path.stat().st_uid != 0:
             raise RuntimeError('Unexpected abandoned backup candidate')
         shutil.rmtree(path)
@@ -164,6 +168,7 @@ def backup():
     stage.mkdir(mode=0o700)
     try:
         shutil.copyfile(TOOLS / 'RESTORE.md', stage / 'RESTORE.md')
+        print('backup: database snapshot', file=sys.stderr, flush=True)
         database = stage / 'database'
         database.mkdir()
         dump_name = 'icao-' + name.removeprefix('snapshot-') + '.dump'
@@ -195,6 +200,7 @@ def backup():
                     'opt/icao/runtime/releases', 'opt/icao/runtime/backups', 'opt/icao/runtime/content-staging',
                     'opt/icao/runtime/production-migrations/cutovers', 'opt/icao/runtime/production-migrations/uploads',
                     'opt/icao/runtime/backup-tools/uploads', 'opt/icao/runtime/backup-tools/rollbacks', '*/.git', '*/node_modules']
+        print('backup: configuration and storage archives', file=sys.stderr, flush=True)
         archive = stage / 'configuration-and-files.tar'
         run(['tar', '--dereference', '--xattrs', '--acls', '--numeric-owner', '-cf', str(archive),
              *['--exclude=' + x for x in excludes], '-C', '/', *sorted(includes)])
@@ -204,6 +210,7 @@ def backup():
             run(['tar', '-tf', str(item)], stdout=subprocess.DEVNULL)
             checksum(item)
         run(['tar', '--xattrs', '--acls', '--compare', '-f', str(storage_archive), '-C', str(storage)], stdout=subprocess.DEVNULL)
+        print('backup: isolated restore verification', file=sys.stderr, flush=True)
         env = os.environ.copy()
         env['POSTGRES_PASSWORD'] = output(['docker', 'exec', 'supabase-db', 'printenv', 'POSTGRES_PASSWORD'])
         env['EXPECT_USER_DATA'] = '1'
@@ -218,6 +225,7 @@ def backup():
             tag = 'icao-backup:' + image_id.split(':')[1][:24]
             run(['docker', 'tag', image_id, tag])
             images.append({'id': image_id, 'tag': tag})
+        print('backup: final checksums and publication', file=sys.stderr, flush=True)
         manifest = {'format': 1, 'completed_epoch': time.time(), 'database_dump': dump_name,
                     'restore_verified': True, 'period_seconds': PERIOD, 'images': images,
                     'files': {str(p.relative_to(stage)): {'bytes': p.stat().st_size, 'sha256': digest(p)}
