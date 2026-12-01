@@ -48,8 +48,8 @@ describe('operations cash accounting', () => {
       .mockResolvedValueOnce([{first:'2026-10-01T00:00:00Z'}])
       .mockResolvedValueOnce([{day:'2026-11-01',count:4}])
       .mockResolvedValueOnce([
-        {id:'a',account_id:'u',external_order_id:'wx1',channel:'wechat_pay',product_key:'month',status:'verified',purchased_at:'2026-11-01T00:00:00Z',amount_fen:6800,trade_type:'APP'},
-        {id:'b',account_id:'u',external_order_id:'wx2',channel:'wechat_pay',product_key:'month',status:'refunded',purchased_at:'2026-11-01T00:00:00Z',amount_fen:6800,trade_type:'NATIVE'},
+        {id:'a',account_id:'u',external_order_id:'wx1',channel:'wechat_pay',product_key:'month',duration_days:31,status:'verified',purchased_at:'2026-11-01T00:00:00Z',amount_fen:6800,trade_type:'APP'},
+        {id:'b',account_id:'u',external_order_id:'wx2',channel:'wechat_pay',product_key:'month',duration_days:31,status:'refunded',purchased_at:'2026-11-01T00:00:00Z',amount_fen:6800,trade_type:'NATIVE'},
       ])
       .mockResolvedValueOnce([{id:'c',account_id:'v',membership_days:31,reason:'代金券已支付18元',applied_at:'2026-11-01T00:00:00Z'},
         {id:'d',account_id:'x',membership_days:7,reason:'代金券免费开通',applied_at:'2026-11-01T00:00:00Z'},
