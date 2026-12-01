@@ -42,7 +42,7 @@ def verify(dump, archive):
                 members[member.name.removeprefix('./')] = member.size
     count = 0
     with dump.open('rb') as source:
-        process = subprocess.Popen(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '--data-only', '--schema=storage', '--table=objects'],
+        process = subprocess.Popen(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '--data-only', '--schema=storage', '--table=objects', '--file=-'],
                                    stdin=source, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         try:
             for row in object_rows(process.stdout):
