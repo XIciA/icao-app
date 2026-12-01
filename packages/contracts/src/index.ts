@@ -1109,3 +1109,5 @@ export { vocabularyRetiredIds, vocabularyRetiredFavoriteKeys } from './vocabular
 export * from './offline-download.ts';
 
 export * from './word-lookup.ts';
+
+export type { OperationsChannel, OperationsOrder, OperationsSummary, OperationsData } from './operations-data';

@@ -1,3 +1,4 @@
+import { AdminOperationsController } from './admin/admin-operations.controller';
 import { VocabularyAdminController } from './admin/vocabulary-admin.controller';
 import { VocabularyAdminService } from './admin/vocabulary-admin.service';
 import { VocabularyAudioService } from './admin/vocabulary-audio.service';
@@ -43,7 +44,7 @@ export class OpsApiModule {
   static forRoot(config: OpsApiConfig = loadOpsConfig()): DynamicModule {
     return {
       module: OpsApiModule,
-      controllers: [VocabularyAdminController, ContentWorkflowController, AdminUsersController, AdminReportsController, AdminStabilityController, AdminAiRulesController, OpsHealthController, AdminAuthController, AdminController],
+      controllers: [AdminOperationsController, VocabularyAdminController, ContentWorkflowController, AdminUsersController, AdminReportsController, AdminStabilityController, AdminAiRulesController, OpsHealthController, AdminAuthController, AdminController],
       providers: [VocabularyAdminService, VocabularyAudioService, VocabularyLiveService, ContentWorkflowService, ContentPreviewStorageService,
         { provide: OPS_API_CONFIG, useValue: config },
         {
