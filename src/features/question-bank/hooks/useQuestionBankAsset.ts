@@ -1,9 +1,10 @@
-import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react';
+import { useContext, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useConnectivity } from '../platform/use-connectivity';
 import { resolveQuestionBankAsset, resolveRemoteQuestionBankAsset } from '../platform/resource-service';
 
-export const QuestionBankAssetResolverContext = createContext<((path: string) => Promise<string | undefined>) | undefined>(undefined);
+import { QuestionBankAssetResolverContext } from './asset-resolver-context';
+export { QuestionBankAssetResolverContext } from './asset-resolver-context';
 
 type QuestionBankAssetState = {
   path?: string;
