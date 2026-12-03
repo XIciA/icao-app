@@ -68,6 +68,37 @@ const service=()=>new CollaborationService(records(),{db:database} as unknown as
 async function account(){return (await database.insert(schema.accounts).values({}).returning())[0]!.id;}
 async function pair(){const s=service(),student=await account(),teacher=await account();await s.apply(student,{role:'student',name:'Student',phone:'12345678900'});await s.apply(teacher,{role:'teacher',name:'Teacher',phone:'12345678901'});await database.update(schema.teachingProfiles).set({status:'approved'}).where(sql`${schema.teachingProfiles.userId} in (${student},${teacher})`);await database.insert(schema.teachingLinks).values({studentId:student,teacherId:teacher});return {s,student,teacher};}
 const banks=['listening','sentences900','radiotelephony','storytelling','opi'];
+it('publishes a multi-student assignment atomically with independent submissions and protects batch retries',async()=>{
+ const {s,student,teacher}=await pair(),second=await account(),outsider=await account();
+ await database.insert(schema.teachingLinks).values({studentId:second,teacherId:teacher});
+ const request={id:randomUUID(),studentIds:[student,second,student],title:'本周练习',tasks:['听力复习','口语复述']};
+ const result=await s.homework(teacher,request);if(!('items' in result))throw new Error('expected batch');
+ expect(result.items).toHaveLength(2);expect(new Set(result.items.map(item=>item.studentId))).toEqual(new Set([student,second]));
+ expect(result.items[0]!.data.tasks![0]!.id).not.toBe(result.items[1]!.data.tasks![0]!.id);
+ await expect(s.homework(teacher,request)).rejects.toThrow('作业已发布');
+ expect((await s.dashboard(teacher)).items.filter(item=>item.kind==='homework')).toHaveLength(2);
+ const failedId=randomUUID();await expect(s.homework(teacher,{...request,id:failedId,studentIds:[student,outsider]})).rejects.toThrow();
+ expect(await database.select().from(schema.teachingItems).where(eq(schema.teachingItems.id,failedId))).toEqual([]);
+ expect((await s.dashboard(teacher)).items.filter(item=>item.kind==='homework')).toHaveLength(2);
+ await expect(s.homework(student,request)).rejects.toThrow();
+});
+it('keeps homework templates private to their teacher and copies content into assignments',async()=>{
+ const {s,student,teacher}=await pair(),other=await pair();
+ const original={id:randomUUID(),title:'复述练习',tasks:['听一遍音频','录音复述']};
+ const template=await s.createHomeworkTemplate(teacher,original);
+ expect(await s.createHomeworkTemplate(teacher,original)).toEqual(template);
+ expect((await s.homeworkTemplates(teacher)).templates).toEqual([template]);
+ expect((await s.homeworkTemplates(other.teacher)).templates).toEqual([]);
+ await expect(s.homeworkTemplates(student)).rejects.toThrow();
+ await expect(s.editHomeworkTemplate(other.teacher,template.id,{title:'篡改',tasks:['篡改']})).rejects.toThrow();
+ await expect(s.deleteHomeworkTemplate(other.teacher,template.id)).rejects.toThrow();
+ const item=await s.homework(teacher,{id:randomUUID(),studentId:student,title:template.title,tasks:template.tasks});
+ await s.editHomeworkTemplate(teacher,template.id,{title:'新模板',tasks:['新任务']});
+ const published=(await s.dashboard(student)).items.find(value=>value.id===item.id)!;
+ expect(published.title).toBe(original.title);expect(published.data.tasks!.map(task=>task.text)).toEqual(original.tasks);
+ await s.deleteHomeworkTemplate(teacher,template.id);expect((await s.homeworkTemplates(teacher)).templates).toEqual([]);
+ expect((await s.dashboard(student)).items.some(value=>value.id===item.id)).toBe(true);
+});
 const dataset=(n=1)=>({categories:[{id:'category',topics:[{id:'topic',name:'Topic',cards:Array.from({length:n},(_,i)=>({id:`card-${i}`,kind:'text',audioText:`Original ${i}`,choices:['A','B'],correctChoiceIndex:1}))}]}]});
 async function publish(){for(const bankId of banks)await database.insert(schema.questionBankReleases).values({bankId,version:1,checksum:'a'.repeat(64),active:true,payload:dataset(bankId==='listening'?105:1)}).onConflictDoNothing();}
 it('always waits for manual review and keeps role stable under concurrent applications',async()=>{
@@ -199,4 +230,60 @@ it('preserves homework submissions on edits and recomputes completion when a tas
 it('shares one question before whole-bank sync without exposing the rest of the workspace',async()=>{
  await publish();const {s,student,teacher}=await pair();const q={bankId:'listening',cardId:'card-0',topicId:'topic',categoryId:'category',title:'题目',audioText:'Original 0',recordingIds:[],tags:[],highlights:[],note:'',answerText:'',updatedAt:new Date().toISOString()};
  const item=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:q,message:{id:randomUUID(),text:'请解答',mediaIds:[]}});expect(item.status).toBe('pending');expect((await records().adminSharedSpace(student,0)).questions).toHaveLength(1);expect((await s.dashboard(teacher)).items.some(i=>i.id===item.id)).toBe(true);await expect(s.space(teacher,student,'listening')).rejects.toThrow('尚未开启');
+});
+
+it('serves the shared release directory and topic pages without live-content drift or cross-teacher access', async () => {
+ await publish();
+ const {s,student,teacher}=await pair();
+ const [previous]=await database.select().from(schema.questionBankReleases).where(sql`${schema.questionBankReleases.bankId} = 'listening' and ${schema.questionBankReleases.active} = true`);
+ const original={id:'listening',title:'听力',study:{interaction:'choices',tools:{choices:true},consoleTabs:['notes']},categories:[{id:'shared-category',name:'原分类',topics:[
+  {id:'shared-topic',name:'原题组',cards:Array.from({length:103},(_,i)=>({id:`shared-${i}`,kind:'text',taskTitle:`第 ${i+1} 题`,audioText:`Shared original ${i}`,choices:['A','B'],choicesZh:['甲','乙'],audioDurationSeconds:15}))},
+  {id:'another-topic',name:'另一题组',cards:[{id:'another-card',kind:'text',taskTitle:'另一题',audioText:'Other'}]},
+ ]}]};
+ try {
+  await database.update(schema.questionBankReleases).set({payload:original}).where(eq(schema.questionBankReleases.id,previous!.id));
+  await expect(s.catalog(teacher,student)).rejects.toThrow('尚未开启');
+  await expect(s.catalog(student,student)).rejects.toThrow('开通对应');
+  await database.insert(schema.userCardStates).values({userId:student,bankId:'listening',topicId:'shared-topic',cardId:'shared-0',state:{visited:true,completed:true,recorded:false}});
+  await s.sync(student,{teacherId:teacher});
+  const catalog=await s.catalog(teacher,student),bank=catalog.banks.find(b=>b.dataset.id==='listening')!;
+  expect(bank.metadataComplete).toBe(true);
+  expect(bank.dataset.study).toEqual(original.study);
+  expect(bank.dataset.categories[0]).toMatchObject({name:'原分类',topics:[{id:'shared-topic',name:'原题组',cards:[]},{id:'another-topic',name:'另一题组',cards:[]}]});
+  expect(bank.progress['shared-0']).toEqual({visited:true,completed:true,recorded:false});
+  const first=await s.space(teacher,student,'listening',0,'shared-category','shared-topic');
+  expect(first.total).toBe(103);expect(first.questions).toHaveLength(100);expect(first.nextOffset).toBe(100);
+  expect((await s.space(teacher,student,'listening',100,'shared-category','shared-topic')).questions.map(q=>q.cardId)).toEqual(['shared-100','shared-101','shared-102']);
+  expect(first.questions[0]).toMatchObject({sourceCard:{choicesZh:['甲','乙'],audioDurationSeconds:15},sourceLocation:{categoryName:'原分类',topicName:'原题组',cardIndex:0}});
+  expect((await s.space(teacher,student,'listening',0,'shared-category','another-topic')).questions.map(q=>q.cardId)).toEqual(['another-card']);
+  await expect(s.space(teacher,student,undefined,0,'shared-category')).rejects.toThrow();
+  await expect(s.space(teacher,student,'listening',0,undefined,'shared-topic')).rejects.toThrow();
+  const updated=structuredClone(original);updated.categories[0]!.name='后来分类';updated.categories[0]!.topics[0]!.cards[0]!.audioText='Later wording';
+  await database.update(schema.questionBankReleases).set({payload:updated}).where(eq(schema.questionBankReleases.id,previous!.id));
+  expect(await s.catalog(teacher,student)).toEqual(catalog);
+  expect((await s.space(teacher,student,'listening',0,'shared-category','shared-topic')).questions[0]!.sourceCard?.audioText).toBe('Shared original 0');
+  const asked=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:{...first.questions[0]!,sourceCard:{id:'forged',audio:'/unshared'},audioText:'Forged wording',note:'new note'},message:{id:randomUUID(),text:'请看这题'}});
+  expect(asked.data.question).toMatchObject({audioText:'Later wording',sourceCard:{id:'shared-0',audioText:'Later wording'},note:'new note'});
+  const other=await pair();await expect(s.catalog(other.teacher,student)).rejects.toThrow();
+  await database.delete(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student));
+  await expect(s.catalog(teacher,student)).rejects.toThrow();
+ } finally {
+  await database.update(schema.questionBankReleases).set({payload:previous!.payload}).where(eq(schema.questionBankReleases.id,previous!.id));
+ }
+});
+
+it('orders old shared recording lists by capture time without revealing a newer private take', async () => {
+ await publish();const {s,student,teacher}=await pair();
+ const oldId=randomUUID(),newId=randomUUID(),privateId=randomUUID();
+ const mediaRow=(id:string,at:string)=>({id,userId:student,objectKey:`${student}/${id}.wav`,mimeType:'audio/wav',name:'录音',byteSize:100,durationMillis:1000,bankId:'listening',cardId:'card-0',createdAt:new Date(at)});
+ await database.insert(schema.collaborationMedia).values([mediaRow(oldId,'2026-12-01T00:00:00Z'),mediaRow(newId,'2026-12-02T00:00:00Z')]);
+ await s.sync(student,{teacherId:teacher});
+ const [row]=await database.select().from(schema.teachingSnapshots).where(sql`${schema.teachingSnapshots.studentId} = ${student} and ${schema.teachingSnapshots.bankId} = 'listening' and ${schema.teachingSnapshots.cardId} = '__bank__'`);
+ const legacy=row!.data as {questions:{cardId:string;recordingIds:string[]}[]};legacy.questions.find(q=>q.cardId==='card-0')!.recordingIds=[oldId,newId];
+ await database.update(schema.teachingSnapshots).set({data:legacy}).where(sql`${schema.teachingSnapshots.studentId} = ${student} and ${schema.teachingSnapshots.bankId} = 'listening' and ${schema.teachingSnapshots.cardId} = '__bank__'`);
+ await database.insert(schema.collaborationMedia).values(mediaRow(privateId,'2026-12-03T00:00:00Z'));
+ expect((await s.space(teacher,student,'listening')).questions.find(q=>q.cardId==='card-0')!.recordingIds).toEqual([newId,oldId]);
+ const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);
+ await expect(media.get(teacher,privateId)).rejects.toThrow('未共享');
+ expect((await media.get(teacher,newId)).id).toBe(newId);
 });

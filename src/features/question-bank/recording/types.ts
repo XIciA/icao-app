@@ -1,6 +1,8 @@
 export type RecordingFormat = 'm4a' | 'ogg' | 'wav' | 'webm';
 
 export type RecordingAsset = {
+  /** Ephemeral shared playback; never archived or persisted as a local recording. */
+  resolvePlayback?: () => Promise<RecordingAsset | undefined>;
   byteSize: number;
   cardId: string;
   createdAt: string;

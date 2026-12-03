@@ -111,6 +111,7 @@ function resetFailedOperation(failure: ReturnType<typeof toAiOperationFailure>) 
 }
 
 type Props = {
+  readOnly?: boolean;
   cardKey: string;
   sourceCardId?: string;
   reviewSource?: LearningReviewSource;
@@ -158,6 +159,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const guide = useGuide();
   const pathname = usePathname();
   const {
+    readOnly = false,
     activeTab,
     answerText,
     initialFeedback,
@@ -300,7 +302,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   }, []);
 
   const persistCurrent = useCallback(() => {
-    if (!persistAiResult) {
+    if (readOnly || !persistAiResult) {
       dirty.current = false;
       setAutoSaveError(undefined);
       return Promise.resolve(true);
@@ -333,7 +335,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
     const operation = saveQueue.current.then(saveLatest, saveLatest);
     saveQueue.current = operation.then(() => undefined, () => undefined);
     return operation;
-  }, [learningStore, persistAiResult, writeContext]);
+  }, [learningStore, persistAiResult, writeContext, readOnly]);
 
   const flushAutoSave = useCallback(async () => {
     activeRequest.current?.abort();
@@ -449,6 +451,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const login = useLoginEntry();
   const preparingLogin = useRef(false);
   async function performAi(action: AiAction, automatic = false, textOverride?: string): Promise<string | undefined> {
+    if (readOnly) return undefined;
     if (!auth.canAccessApp) {
       if (automatic || preparingLogin.current) return;
       preparingLogin.current = true;
@@ -591,7 +594,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const reviewAnswer = () => performAi('review');
 
   useEffect(() => {
-    if (!newRecordingToken || lastAutomaticToken.current === newRecordingToken || feedbackCacheOwner.current.cards.get(cardKey)?.automaticRecordingToken === newRecordingToken) return;
+    if (readOnly || !newRecordingToken || lastAutomaticToken.current === newRecordingToken || feedbackCacheOwner.current.cards.get(cardKey)?.automaticRecordingToken === newRecordingToken) return;
     lastAutomaticToken.current = newRecordingToken;
     updateFeedback({ automaticRecordingToken: newRecordingToken, aiReview: undefined, resumeOperationId: undefined, analyzedTranscript: undefined, rawTranscript: undefined, matchMessage: undefined, aiOperation: undefined });
     reviewOperationId.current = undefined;
@@ -603,7 +606,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
     return () => { active = false; };
   // A recording is a single event; callback changes must not cancel its pending preference read.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newRecordingToken, cardKey]);
+  }, [newRecordingToken, cardKey, readOnly]);
 
   const title = activeTab === 'reference' ? referenceLabel : labels[activeTab];
   const reviewLabel = 'AI评分';
@@ -655,8 +658,8 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const waitingText = busy === 'transcribe' ? '正在转写…' : !answerText.trim() && recordingUri ? '正在转写并分析…' : '正在分析回答…';
   const showRetry = activeTab === 'mine' ? Boolean(autoSaveError) : activeTab === 'notes' ? Boolean(saveError) : false;
   const showReviewAction = activeTab === 'mine' && reviewKind !== 'none';
-  const reviewDisabled = (!answerText.trim() && !recordingUri) || editing || busy === 'review';
-  const editDisabled = aiBusy || (activeTab === 'mine' && !answerText.trim());
+  const reviewDisabled = readOnly || (!answerText.trim() && !recordingUri) || editing || busy === 'review';
+  const editDisabled = readOnly || aiBusy || (activeTab === 'mine' && !answerText.trim());
   const reviewError = failedAction === 'review' ? error : undefined;
   const transcriptionError = failedAction === 'transcribe' ? error : undefined;
   const aiPrimaryText = matchMessage ? questionText : undefined;
@@ -706,7 +709,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
         <View style={styles.content} testID="study-workbench-content">
           {activeTab === 'mine' ? <View>
             <View style={styles.responseSection}>
-              {Platform.OS !== 'web' && recordingUri && !consented ? <AppText variant="micro">录音默认在点击 AI评分后上传；可在设置中开启自动转写。</AppText> : null}
+              {!readOnly && Platform.OS !== 'web' && recordingUri && !consented ? <AppText variant="micro">录音默认在点击 AI评分后上传；可在设置中开启自动转写。</AppText> : null}
               {editing ? <TextInput accessibilityLabel="我的回答" autoFocus multiline onBlur={() => { onEditingTabChange(undefined); void persistCurrent(); }} onChangeText={changeAnswer} onContentSizeChange={({ nativeEvent }) => setAnswerInputHeight(Math.max(92, Math.ceil(nativeEvent.contentSize.height)))} placeholder={busy === 'transcribe' ? '正在转写…' : '输入回答'} placeholderTextColor={colors.mutedForeground} ref={answerInputRef} scrollEnabled={false} style={[styles.input, { height: answerInputHeight }]} textAlignVertical="top" value={answerText} /> : <View accessibilityLabel="我的回答内容" style={styles.input}><AppText color={answerText ? colors.foreground : colors.mutedForeground}>{answerText || (busy ? waitingText : Platform.OS === 'web' ? '回答会显示在这里' : '录音后点击 AI评分，回答会显示在这里')}</AppText></View>}
               {feedback.resumeOperationId ? <AppText variant="micro">已保留上次转写。上次组合任务未扣费，再次评分按完整转写与分析任务结算。</AppText> : null}
               {needsReview && !aiReview ? <AppText variant="micro">回答已修改，请重新评分。</AppText> : null}

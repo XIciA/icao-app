@@ -29,7 +29,7 @@ export function validateLesson(draft: LessonDraft, now = new Date()) {
 }
 
 export function StudentPicker({ relations, value, onChange, allowAll = false }: { relations: TeachingRelation[]; value: string; onChange: (id: string) => void; allowAll?: boolean }) {
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.picker} contentContainerStyle={styles.chips}>
     {allowAll ? <Button size="sm" variant={!value ? 'primary' : 'outline'} onPress={() => onChange('')}>全部学生</Button> : null}
     {relations.map(item => <Button key={item.studentId} size="sm" variant={value === item.studentId ? 'primary' : 'outline'} onPress={() => onChange(item.studentId)}>{item.name}</Button>)}
   </ScrollView>;
@@ -124,7 +124,7 @@ function LessonForm({ dashboard, onBack, onSubmit, initial, defaultStudentId }: 
 }
 const styles = StyleSheet.create({
   page: { gap: spacing[4], paddingVertical: spacing[5] }, section: { gap: spacing[4] }, row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
-  chips: { gap: spacing[2] }, calendar: { flexDirection: 'row', flexWrap: 'wrap' }, day: { width: `${100 / 7}%`, minHeight: 68, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
+  picker: { flexGrow: 0, flexShrink: 0, minHeight: 44, maxHeight: 52 }, chips: { gap: spacing[2], alignItems: 'center' }, calendar: { flexDirection: 'row', flexWrap: 'wrap' }, day: { width: `${100 / 7}%`, minHeight: 68, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
   selectedDay: { backgroundColor: colors.primary08 }, touch: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }, marker: { height: 24, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 10, height: 10, borderRadius: radii.full }, legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] }, flex: { flex: 1 },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] }, date: { borderLeftWidth: 3, paddingLeft: spacing[2], alignItems: 'center' },

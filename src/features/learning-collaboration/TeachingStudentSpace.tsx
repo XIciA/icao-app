@@ -1,28 +1,106 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
-import type { CollaborationQuestion, TeachingDashboard } from '@icao/contracts/learning-collaboration';
+import type { CollaborationMedia, CollaborationQuestion, CollaborationStudyCatalog, TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { TopBar } from '@/components/navigation/TopBar';
-import { AppText, Button, Card, Screen } from '@/components/ui';
-import { ChevronRight, BookOpen, RefreshCw } from '@/components/ui/icons';
+import { Screen } from '@/components/ui';
+import { ArrowLeft, BookOpen, RefreshCw } from '@/components/ui/icons';
 import { colors, spacing } from '@/theme';
+import { QuestionBankHome } from '@/components/screens/TabPlaceholderScreen.native';
+import { studyDatasetIcons } from '@/features/profile/StudyBankIcon';
+import { getEmbeddedQuestionBanks } from '@/features/question-bank/data/repository.native';
+import { QuestionBankCatalog } from '@/features/question-bank/components/QuestionBankCatalog.native';
+import { QuestionBankStudyScreen } from '@/features/question-bank/components/QuestionBankStudyScreen.native';
+import { clientVisibleSignedResourceUrl } from '@/features/question-bank/platform/remote-resource-service.native';
+import type { QuestionBankCategory, QuestionBankDataset, QuestionBankStudyPackage, QuestionBankTopic } from '@/features/question-bank/types';
+import type { RecordingAsset } from '@/features/question-bank/recording/types';
 import { collaborationRequest } from './client';
-import { SharedQuestionView } from './SharedQuestionView';
 import { TeachingEmptyState } from './TeachingEmptyState';
-const banks = [['listening', '听力'], ['sentences900', '九百句'], ['radiotelephony', '陆空通话'], ['storytelling', '故事复述'], ['opi', 'OPI']] as const;
+import { sharedCatalogDatasets, sharedCatalogProgress, sharedStudyPackage } from './shared-study-adapter';
+
 type SpacePage = { questions: CollaborationQuestion[]; total: number; nextOffset: number | null; syncedAt: string };
-export function TeachingStudentSpace({ dashboard, studentId, onBack, onRefresh }: { dashboard: TeachingDashboard; studentId: string; onBack: () => void; onRefresh: () => Promise<void> }) {
-  const [bankId, setBankId] = useState<string>(); const [page, setPage] = useState<SpacePage>(); const [question, setQuestion] = useState<CollaborationQuestion>();
-  const [offset, setOffset] = useState(0); const [busy, setBusy] = useState(false); const [failed, setFailed] = useState(false); const [retry, setRetry] = useState(0);
-  const relation = dashboard.relations.find(row => row.studentId === studentId);
-  useEffect(() => { if (!bankId) return; let active = true; setBusy(true); setFailed(false); void collaborationRequest<SpacePage>(`/space/${encodeURIComponent(studentId)}?bankId=${bankId}&offset=${offset}`).then(result => { if (active) setPage(result); }).catch(() => { if (active) setFailed(true); }).finally(() => { if (active) setBusy(false); }); return () => { active = false; }; }, [bankId, offset, studentId, retry]);
-  const back = () => { if (question) setQuestion(undefined); else if (bankId) { setBankId(undefined); setPage(undefined); setOffset(0); } else onBack(); };
-  return <Screen scroll header={<TopBar title={question ? '学生学习状态' : '学生学习空间'} onBack={back} />} contentStyle={styles.page}>
-    <View style={styles.page}><AppText variant="sectionTitle">{relation?.name ?? '学生'}{bankId ? ` · ${banks.find(row => row[0] === bankId)?.[1]}` : ''}</AppText></View>
-    {!relation?.sharedAt ? <TeachingEmptyState title="学生尚未共享学习" icon={BookOpen} actionLabel="刷新" onAction={() => { void onRefresh().catch(error => Alert.alert('未能刷新', error instanceof Error ? error.message : '请稍后重试')); }} /> : question ? <SharedQuestionView question={question} studentId={studentId} /> : !bankId ? banks.map(([id, title]) => <Pressable key={id} accessibilityRole="button" onPress={() => { setPage(undefined); setBankId(id); }}><Card style={styles.row}><AppText variant="cardTitle">{title}</AppText><ChevronRight size={20} color={colors.mutedForeground} /></Card></Pressable>) : busy ? <ActivityIndicator color={colors.primary} /> : failed ? <TeachingEmptyState title="暂时无法加载" icon={RefreshCw} actionLabel="重试" onAction={() => setRetry(n => n + 1)} /> : page ? <>
-      <AppText variant="caption">共 {page.total} 题 · 同步于 {new Date(page.syncedAt).toLocaleString('zh-CN')}</AppText>
-      {!page.questions.length ? <TeachingEmptyState title="暂无学习记录" icon={BookOpen} /> : null}{page.questions.map((item, index) => <Pressable key={`${item.bankId}:${item.cardId}`} accessibilityRole="button" onPress={() => setQuestion(item)}><Card style={styles.row}><View style={styles.copy}><AppText variant="cardTitle">{offset + index + 1}. {item.title}</AppText><AppText variant="caption" numberOfLines={2}>{item.audioText || item.referenceText || '查看题目材料'}</AppText><AppText variant="caption" color={colors.mutedForeground}>{item.selectedChoiceIndex !== undefined ? `已选 ${String.fromCharCode(65 + item.selectedChoiceIndex)}` : item.answerText || item.recordingIds.length ? '已作答' : item.learningState?.completed ? '已学' : item.learningState?.visited ? '已浏览' : '未学'} · {item.tags.length} 个标签 · {item.highlights.length} 处高亮</AppText></View><ChevronRight size={18} color={colors.mutedForeground} /></Card></Pressable>)}
-      {page.total > 100 ? <View style={styles.row}><Button variant="outline" disabled={offset === 0} onPress={() => setOffset(Math.max(0, offset - 100))}>上一页</Button><Button variant="outline" disabled={page.nextOffset === null || page.nextOffset === undefined} onPress={() => setOffset(page.nextOffset ?? 0)}>下一页</Button></View> : null}
-    </> : null}
-  </Screen>;
+type StudentSpaceProps = { dashboard: TeachingDashboard; studentId: string; onBack: () => void; onRefresh: () => Promise<void> };
+export function TeachingStudentSpace(props: StudentSpaceProps) {
+  return <StudentSpace key={`${props.dashboard.profile?.userId ?? ''}:${props.studentId}`} {...props} />;
 }
-const styles = StyleSheet.create({ page: { gap: spacing[4], paddingVertical: spacing[3] }, row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] }, copy: { flex: 1, gap: spacing[2] } });
+function StudentSpace({ dashboard, studentId, onBack, onRefresh }: StudentSpaceProps) {
+  const [catalog, setCatalog] = useState<CollaborationStudyCatalog<QuestionBankDataset>>();
+  const [bankId, setBankId] = useState<string>();
+  const [selectedTopic, setSelectedTopic] = useState<{ category: QuestionBankCategory; topic: QuestionBankTopic }>();
+  const [studyPackage, setStudyPackage] = useState<QuestionBankStudyPackage>();
+  const [catalogBusy, setCatalogBusy] = useState(false); const [catalogFailed, setCatalogFailed] = useState(false);
+  const [topicBusy, setTopicBusy] = useState(false); const [topicFailed, setTopicFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const busy = catalogBusy || Boolean(selectedTopic && topicBusy);
+  const failed = catalogFailed || Boolean(selectedTopic && topicFailed);
+  const relation = dashboard.relations.find(row => row.studentId === studentId);
+  const datasets = useMemo(() => catalog ? sharedCatalogDatasets(catalog, getEmbeddedQuestionBanks()) : [], [catalog]);
+  const dataset = datasets.find(bank => bank.id === bankId);
+  const progress = useMemo(() => dataset ? sharedCatalogProgress(dataset, catalog?.banks.find(bank => bank.dataset.id === bankId)?.progress ?? {}) : {}, [dataset, catalog, bankId]);
+  useEffect(() => {
+    if (!relation?.sharedAt) return;
+    let active = true; setCatalogBusy(true); setCatalogFailed(false);
+    void collaborationRequest<CollaborationStudyCatalog<QuestionBankDataset>>(`/space/${encodeURIComponent(studentId)}/catalog`)
+      .then(result => { if (active) setCatalog(result); }).catch(() => { if (active) setCatalogFailed(true); }).finally(() => { if (active) setCatalogBusy(false); });
+    return () => { active = false; };
+  }, [studentId, relation?.sharedAt, retry]);
+  useEffect(() => {
+    if (!dataset || !selectedTopic || !catalog) return;
+    let active = true; setTopicBusy(true); setTopicFailed(false); setStudyPackage(undefined);
+    async function loadTopic() {
+      const questions: CollaborationQuestion[] = []; let offset: number | null = 0;
+      while (offset !== null && active) {
+        const result: SpacePage = await collaborationRequest(`/space/${encodeURIComponent(studentId)}?bankId=${encodeURIComponent(dataset!.id)}&categoryId=${encodeURIComponent(selectedTopic!.category.id)}&topicId=${encodeURIComponent(selectedTopic!.topic.id)}&offset=${offset}`);
+        if (!active) return;
+        if (result.syncedAt !== catalog!.syncedAt) {
+          const refreshed = await collaborationRequest<CollaborationStudyCatalog<QuestionBankDataset>>(`/space/${encodeURIComponent(studentId)}/catalog`);
+          if (active) setCatalog(refreshed);
+          return;
+        }
+        questions.push(...result.questions); offset = result.nextOffset;
+      }
+      if (!active) return;
+      const next = sharedStudyPackage(dataset!, selectedTopic!.category, selectedTopic!.topic, questions, studentId, catalog!.syncedAt);
+      const recordings: Record<string, RecordingAsset> = {};
+      for (const question of questions.filter(question => question.recordingIds.length)) {
+        recordings[question.cardId] = { id: question.recordingIds[0], cardId: question.cardId, sessionId: next.id,
+          uri: '', durationMillis: 0, mimeType: 'audio/webm', format: 'webm', byteSize: 0, createdAt: question.updatedAt, storageKind: 'web-blob',
+          resolvePlayback: async () => {
+            // Older shares may include removed recordings. The newest readable
+            // shared take remains playable without blocking this question group.
+            for (const id of question.recordingIds) {
+              try {
+                const media = await collaborationRequest<CollaborationMedia>(`/media/${encodeURIComponent(id)}`);
+                if (!media.url || !media.mimeType.startsWith('audio/')) continue;
+                return { id: media.id, cardId: question.cardId, sessionId: next.id, uri: clientVisibleSignedResourceUrl(media.url), durationMillis: media.durationMillis,
+                  mimeType: media.mimeType, format: media.mimeType.includes('wav') ? 'wav' : media.mimeType.includes('ogg') ? 'ogg' : media.mimeType.includes('mp4') ? 'm4a' : 'webm', byteSize: 0, createdAt: question.updatedAt, storageKind: 'web-blob' };
+              } catch { /* Try another take that was explicitly included in this share. */ }
+            }
+            throw new Error('shared_recording_unavailable');
+          },
+        };
+      }
+      next.readOnlySnapshot!.recordings = recordings;
+      next.readOnlySnapshot!.resolveAsset = async (path, cardId) => {
+        const question = questions.find(entry => (!cardId || entry.cardId === cardId) && (entry.audio === path || entry.image === path || entry.materials?.some(material => material.image === path) || entry.sourceCard?.audio === path || entry.sourceCard?.image === path));
+        if (!question) throw new Error('shared_resource_not_found');
+        const value = await collaborationRequest<{ url: string }>(`/space/${encodeURIComponent(studentId)}/resource?bankId=${encodeURIComponent(question.bankId)}&cardId=${encodeURIComponent(question.cardId)}&path=${encodeURIComponent(path)}`);
+        return clientVisibleSignedResourceUrl(value.url);
+      };
+      if (active) setStudyPackage(next);
+    }
+    void loadTopic().catch(() => { if (active) setTopicFailed(true); }).finally(() => { if (active) setTopicBusy(false); });
+    return () => { active = false; };
+  }, [dataset, selectedTopic, catalog, studentId, retry]);
+  const selectBank = useCallback((id: string) => { setBankId(id); setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicFailed(false); }, []);
+  const returnToBanks = useCallback(() => setBankId(undefined), []);
+  const openTopic = useCallback((category: QuestionBankCategory, topic: QuestionBankTopic) => setSelectedTopic({ category, topic }), []);
+  const sharedSource = useMemo(() => ({ datasets, progress, onBack: returnToBanks, onSelectBank: selectBank, onOpenTopic: openTopic }), [datasets, progress, returnToBanks, selectBank, openTopic]);
+  const back = () => { if (selectedTopic) { setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicFailed(false); } else if (bankId) setBankId(undefined); else onBack(); };
+  if (!relation?.sharedAt) return <Screen header={<TopBar title="学生学习空间" onBack={onBack} />}><TeachingEmptyState title="学生尚未共享学习" icon={BookOpen} actionLabel="刷新" onAction={() => { void onRefresh().catch(error => Alert.alert('未能刷新', error instanceof Error ? error.message : '请稍后重试')); }} /></Screen>;
+  if (busy || failed) return <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />} contentStyle={styles.state}>{busy ? <ActivityIndicator color={colors.primary} /> : <TeachingEmptyState title="暂时无法加载" icon={RefreshCw} actionLabel="重试" onAction={() => setRetry(n => n + 1)} />}</Screen>;
+  if (studyPackage) return studyPackage.items.length ? <QuestionBankStudyScreen key={studyPackage.id} studyPackage={studyPackage} onReturn={back} returnLabel="返回学生题库" /> : <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />}><TeachingEmptyState title="暂无共享题目" icon={BookOpen} /></Screen>;
+  if (dataset) return <QuestionBankCatalog dataset={dataset} sharedSource={sharedSource} />;
+  if (!catalog) return <View style={styles.state}><ActivityIndicator color={colors.primary} /></View>;
+  return <QuestionBankHome shared title={`${relation.name}的学习空间`} subtitle={`同步于 ${new Date(catalog.syncedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`} headerLeading={<Pressable accessibilityLabel="返回" onPress={onBack} style={styles.back}><ArrowLeft size={22} color={colors.foreground} /></Pressable>} entries={datasets.map(bank => ({ slug: bank.id, title: bank.title, description: bank.description, meta: bank.summary, icon: studyDatasetIcons[bank.icon], enabled: true }))} onEntryPress={entry => selectBank(entry.slug)} />;
+}
+const styles = StyleSheet.create({ state: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing[4] }, back: { minWidth: 44, minHeight: 44, justifyContent: 'center' } });

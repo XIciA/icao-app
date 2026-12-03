@@ -15,6 +15,7 @@ type CreatorKind = 'tag' | 'highlight';
 type FloatingMode = 'highlight' | 'tags';
 
 type ToolbarProps = {
+  readOnly?: boolean;
   activeHighlightId: string;
   dictionaryMode: boolean;
   highlightDefinitions: AnnotationDefinition[];
@@ -38,6 +39,7 @@ type ToolbarProps = {
 };
 
 type FloatingPanelProps = {
+  readOnly?: boolean;
   onManagingChange?: (editing: boolean) => void;
   exitGuardRef?: { current: (() => Promise<boolean>) | undefined };
   onSaveDefinition?: (kind: CreatorKind, id: string | undefined, label: string, color: AnnotationToneKey) => Promise<boolean>;
@@ -59,6 +61,7 @@ type FloatingPanelProps = {
 };
 
 export function AnnotationToolbar({
+  readOnly = false,
   dictionaryMode,
   highlightMode,
   leading,
@@ -118,9 +121,10 @@ export function AnnotationToolbar({
       {showHighlights ? (
         <Pressable
           accessibilityLabel={highlightMode ? '关闭高亮模式' : '开启高亮模式'}
-          accessibilityState={{ expanded: highlightMode, selected: highlightMode }}
+          disabled={readOnly}
+          accessibilityState={{ disabled: readOnly, expanded: highlightMode, selected: highlightMode }}
           onPress={() => { trackProductClick('highlight'); toggleHighlightMode(); }}
-          style={[styles.tool, highlightMode ? styles.toolActive : null]}
+          style={[styles.tool, readOnly ? { opacity: 0.45 } : null, highlightMode ? styles.toolActive : null]}
         >
           {!highlightMode ? <GuideAnchor id="sentence-highlight-tool" /> : null}<Highlighter color={highlightMode ? colors.primary : colors.mutedForeground} size={14} />
           <AppText color={highlightMode ? colors.primary : colors.mutedForeground} variant="caption">高亮</AppText>
@@ -147,7 +151,7 @@ export function AnnotationFloatingPanel(props: FloatingPanelProps) {
   return <AnnotationFloatingPanelContent key={`${props.mode}:${props.resetToken}`} {...props} mode={props.mode} />;
 }
 
-function AnnotationFloatingPanelContent({ activeHighlightId, highlightDefinitions, left, mode,
+function AnnotationFloatingPanelContent({ readOnly = false, activeHighlightId, highlightDefinitions, left, mode,
   onHighlightChange, onTagToggle, selectedTags, tagDefinitions, top, width,
   onManagingChange, onSaveDefinition, onDeleteDefinition, definitionUsage, exitGuardRef,
 }: Omit<FloatingPanelProps, 'mode'> & { mode: FloatingMode }) {
@@ -220,7 +224,7 @@ function AnnotationFloatingPanelContent({ activeHighlightId, highlightDefinition
   }
   return <View pointerEvents="box-none" style={styles.floatingLayer} testID="annotation-floating-layer">
     <View style={[styles.picker, { left, top, width }]} testID={mode === 'highlight' ? 'highlight-color-panel' : 'annotation-picker-panel'}>
-      <ToolOptions definitions={definitions} onCreate={enter}
+      <ToolOptions readOnly={readOnly} definitions={definitions} onCreate={enter}
         onSelect={(id) => { if (busy) return; const selected = definitions.find((entry) => entry.id === id); if (editing) { if (selected) { if (dirty) { setError('请先保存或取消当前修改。'); return; } setTone(selected.color); setName(selected.label); setEditingId(selected.id); setDeleting(false); setError(''); } } else if (mode === 'tags') onTagToggle(id); else onHighlightChange(id); }}
         selectedIds={editing ? definition ? [definition.id] : [] : mode === 'tags' ? selectedTags : [activeHighlightId]}
         singleSelection={mode === 'highlight'} managing={editing} />
@@ -251,7 +255,8 @@ function AnnotationFloatingPanelContent({ activeHighlightId, highlightDefinition
   </View>;
 }
 
-function ToolOptions({ definitions, onCreate, onSelect, selectedIds, singleSelection, managing = false }: {
+function ToolOptions({ readOnly = false, definitions, onCreate, onSelect, selectedIds, singleSelection, managing = false }: {
+  readOnly?: boolean;
   definitions: AnnotationDefinition[];
   onCreate: () => void;
   onSelect: (id: string) => void;
@@ -266,8 +271,9 @@ function ToolOptions({ definitions, onCreate, onSelect, selectedIds, singleSelec
           const selected = selectedIds.includes(definition.id);
           return (
             <Pressable
-              accessibilityLabel={managing ? `编辑${definition.label}` : singleSelection ? `使用${definition.label}高亮` : `${selected ? '取消选择' : '选择'}${definition.label}`}
-              accessibilityState={{ selected }}
+              disabled={readOnly}
+              accessibilityLabel={readOnly ? definition.label : managing ? `编辑${definition.label}` : singleSelection ? `使用${definition.label}高亮` : `${selected ? '取消选择' : '选择'}${definition.label}`}
+              accessibilityState={{ selected, disabled: readOnly }}
               key={definition.id}
               onPress={() => onSelect(definition.id)}
               style={[styles.pill, selected ? styles.pillSelected : null]}
@@ -279,9 +285,9 @@ function ToolOptions({ definitions, onCreate, onSelect, selectedIds, singleSelec
           );
         })}
       </ScrollView>
-      <Pressable accessibilityLabel="管理标注分类" accessibilityRole="button" onPress={onCreate} style={styles.addButton}>
+      {!readOnly ? <Pressable accessibilityLabel="管理标注分类" accessibilityRole="button" onPress={onCreate} style={styles.addButton}>
         <Pencil color={colors.mutedForeground} size={15} />
-      </Pressable>
+      </Pressable> : null}
     </View>
   );
 }

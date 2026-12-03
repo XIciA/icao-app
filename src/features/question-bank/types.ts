@@ -189,7 +189,17 @@ export type StudyReviewSnapshot = {
   answers: Record<string, string>;
 };
 
+/** A shared student view is ephemeral and never uses the viewer's learning storage. */
+export type ReadOnlyStudySnapshot = {
+  states: Record<string, CardLearningState>;
+  answers: Record<string, string>;
+  annotations: import('./annotations/types').QuestionBankAnnotationStore;
+  recordings?: Record<string, import('./recording/types').RecordingAsset>;
+  resolveAsset?: (path: string, cardId?: string) => Promise<string | undefined>;
+};
+
 export type QuestionBankStudyPackage = {
+  readOnlySnapshot?: ReadOnlyStudySnapshot;
   sentenceReplay?: import('../mock-exam/sentence-replay').SentenceReplayLedger;
   initialItemId?: string;
   id: string;

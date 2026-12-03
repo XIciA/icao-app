@@ -1,6 +1,7 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert, Platform, Text as MockText, View as MockView } from 'react-native';
 import { QuestionBankStudyScreen } from '../components/QuestionBankStudyScreen.native';
+jest.mock('@/features/learning-collaboration/TeachingRecordingControl', () => ({ TeachingRecordingControl: () => null }));
 import { sqliteLearningStore } from '../platform/learning-store.native';
 import data from '../data/question-bank.json';
 import type { QuestionBankDataset, QuestionBankStudyItem, QuestionBankStudyPackage } from '../types';
@@ -19,7 +20,7 @@ jest.mock('expo-router', () => ({ useFocusEffect: (callback: () => void) => jest
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context/jest/mock').default, SafeAreaView: MockView, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@react-navigation/native', () => ({ NavigationContext: jest.requireActual('react').createContext(undefined), usePreventRemove: (enabled: boolean, callback: () => void) => { if (enabled) mockSystemBack = callback; } }));
 jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('react-native-reanimated/mock'), useReducedMotion: () => true }));
-jest.mock('../hooks/useQuestionBankAsset', () => ({ useQuestionBankAsset: () => ({ resolving: false, retry: jest.fn() }) }));
+jest.mock('../hooks/useQuestionBankAsset', () => ({ QuestionBankAssetResolverContext: jest.requireActual('react').createContext(undefined), useQuestionBankAsset: () => ({ resolving: false, retry: jest.fn() }) }));
 jest.mock('../hooks/useQuestionBankAudioPreload', () => ({ useQuestionBankAudioPreload: jest.fn() }));
 jest.mock('../annotations/use-question-annotations-with-save.native', () => ({ useQuestionAnnotations: () => ({ flushPendingSaves: mockAnnotationFlush, toggleTag: mockToggleTag, entry: mockNote ? { note: mockNote, highlights: [], tagIds: [] } : undefined, highlightDefinitions: jest.requireActual('../annotations/types').DEFAULT_ANNOTATION_HIGHLIGHTS, tagDefinitions: jest.requireActual('../annotations/types').DEFAULT_ANNOTATION_TAGS, store: { entries: {} } }) }));
 jest.mock('../platform/network-service', () => ({ getConnectivity: async () => 'online', subscribeConnectivity: () => () => {} }));

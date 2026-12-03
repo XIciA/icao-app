@@ -1,18 +1,20 @@
 import { TeachingRecordsService, teachingItemView } from './teaching-records.service';
-import { projectLearningSnapshot, type BankSnapshot } from './snapshot';
+import { projectLearningSnapshot, snapshotDirectory, snapshotQuestions, snapshotCatalog, orderSharedQuestionRecordings, type BankSnapshot } from './snapshot';
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { and, eq, gt, ne, sql, desc, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { CollaborationQuestion, TeachingDashboard, TeachingItem, TeachingMessage, TeachingProfile } from '@icao/contracts/learning-collaboration';
+import type { CollaborationQuestion, TeachingDashboard, TeachingItem, TeachingMessage, TeachingProfile, TeachingHomeworkTemplate } from '@icao/contracts/learning-collaboration';
 import { DatabaseService } from '../database/database.service';
-import { accounts, resourceObjects, teachingProfiles, teachingLinks, teachingItems, teachingSnapshots, collaborationMedia, communityPreferences, userDocuments, questionBankReleases, userCardStates, learningRecords } from '../database/schema';
+import { accounts, resourceObjects, teachingProfiles, teachingLinks, teachingItems, teachingSnapshots, teachingHomeworkTemplates, collaborationMedia, communityPreferences, userDocuments, questionBankReleases, userCardStates, learningRecords } from '../database/schema';
 import { API_CONFIG, type ApiConfig } from '../config';
 import { bankSchema, lessonEnd, lessonSchema, messageSchema, questionSchema } from './collaboration.schemas';
 import { aggregateCommunity } from './community';
 
 type Tx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0];
 const parse=<T>(schema:z.ZodType<T>,body:unknown):T=>{const r=schema.safeParse(body);if(!r.success)throw new BadRequestException('请核对填写内容');return r.data;};
+const homeworkContent = z.object({title:z.string().trim().min(1).max(200),tasks:z.array(z.string().trim().min(1).max(20000)).min(1).max(30)});
+const templateView = (row:typeof teachingHomeworkTemplates.$inferSelect):TeachingHomeworkTemplate => ({id:row.id,title:row.title,tasks:row.tasks,updatedAt:row.updatedAt.toISOString()});
 const publicProfile=(p:typeof teachingProfiles.$inferSelect):TeachingProfile=>({userId:p.userId,role:p.role as TeachingProfile['role'],name:p.name,status:p.status as TeachingProfile['status'],inviteCode:'',phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason});
 const outputItem=(row:typeof teachingItems.$inferSelect | undefined,viewer:string):TeachingItem=>{
   if(!row)throw new NotFoundException();
@@ -58,7 +60,7 @@ export class CollaborationService {
     const paths=new Set<string>();for(const release of releases){const p=release.payload as {categories?:{topics?:{cards?:{audio?:string;image?:string}[]}[]}[]};for(const c of p.categories??[])for(const t of c.topics??[])for(const q of t.cards??[])for(const path of [q.audio,q.image])if(path)paths.add(path);}
     if(!paths.size)return [];return tx.selectDistinctOn([resourceObjects.sourcePath],{sourcePath:resourceObjects.sourcePath,checksum:resourceObjects.checksum}).from(resourceObjects).where(and(inArray(resourceObjects.sourcePath,[...paths]),eq(resourceObjects.status,'ready'))).orderBy(resourceObjects.sourcePath,desc(resourceObjects.createdAt));
   }
-  private sourceMedia(q:CollaborationQuestion,source:CollaborationQuestion):CollaborationQuestion{return {...q,audio:source.audio,image:source.image,imageAlt:source.imageAlt,materials:source.materials,resourceChecksums:source.resourceChecksums,learningState:q.learningState??source.learningState};}
+  private sourceMedia(q:CollaborationQuestion,source:CollaborationQuestion):CollaborationQuestion{return {...source,note:q.note,tags:q.tags,highlights:q.highlights,recordingIds:orderSharedQuestionRecordings([q],source.recordingIds)[0]!.recordingIds,updatedAt:q.updatedAt,answerText:q.answerText,selectedChoiceIndex:q.selectedChoiceIndex,learningState:q.learningState??source.learningState};}
   async sync(uid:string,body:unknown){
     await this.profile(uid,'student');
     const {teacherId}=parse(z.object({teacherId:z.string().uuid()}).strict(),body);const requestedAt=new Date();
@@ -74,7 +76,7 @@ export class CollaborationService {
       const at=new Date();const banks=projectLearningSnapshot({releases,states,annotations:annotations?.payload,records,media,resources:await this.resources(tx,releases)},at.toISOString());
       const newerQuestions=await tx.select().from(teachingSnapshots).where(and(eq(teachingSnapshots.studentId,uid),eq(teachingSnapshots.teacherId,teacherId),ne(teachingSnapshots.cardId,'__bank__'),gt(teachingSnapshots.updatedAt,requestedAt)));
       await tx.delete(teachingSnapshots).where(and(eq(teachingSnapshots.studentId,uid),eq(teachingSnapshots.teacherId,teacherId)));
-      for(const bankId of bankSchema.options){const data:BankSnapshot={schemaVersion:1,questions:banks.get(bankId)??[],syncedAt:at.toISOString()};
+      for(const bankId of bankSchema.options){const questions=banks.get(bankId)??[];const data:BankSnapshot={schemaVersion:1,questions,syncedAt:at.toISOString(),dataset:snapshotDirectory(bankId,releases.find(release=>release.bankId===bankId)?.payload,questions)};
         await tx.insert(teachingSnapshots).values({studentId:uid,teacherId,bankId,cardId:'__bank__',data,updatedAt:at});}
       if(newerQuestions.length)await tx.insert(teachingSnapshots).values(newerQuestions);
       await tx.update(teachingLinks).set({sharedAt:at}).where(and(eq(teachingLinks.studentId,uid),eq(teachingLinks.teacherId,teacherId)));
@@ -96,17 +98,24 @@ export class CollaborationService {
     await tx.update(teachingLinks).set({sharedAt:sql`${teachingLinks.sharedAt}`}).where(and(eq(teachingLinks.studentId,studentId),eq(teachingLinks.teacherId,teacherId)));
     await tx.insert(teachingSnapshots).values({studentId,teacherId,bankId:q.bankId,cardId:q.cardId,data:q}).onConflictDoUpdate({target:[teachingSnapshots.studentId,teachingSnapshots.teacherId,teachingSnapshots.bankId,teachingSnapshots.cardId],set:{data:q,updatedAt:new Date()}});
   }
-  async space(uid:string,studentId:string,bankId?:string,offset=0){
+  async catalog(uid:string,studentId:string){
+    await this.profile(uid,'teacher');
+    return this.database.db.transaction(async tx=>{
+      const relation=await this.relation(studentId,uid,true,tx);
+      const rows=await tx.select().from(teachingSnapshots).where(and(eq(teachingSnapshots.studentId,studentId),eq(teachingSnapshots.teacherId,uid)));
+      return snapshotCatalog(rows,relation.sharedAt!.toISOString());
+    });
+  }
+  async space(uid:string,studentId:string,bankId?:string,offset=0,categoryId?:string,topicId?:string){
     await this.profile(uid,'teacher');const selected=bankId?parse(bankSchema,bankId):undefined;
-    if(!Number.isSafeInteger(offset)||offset<0)throw new BadRequestException();
+    if(!Number.isSafeInteger(offset)||offset<0||[categoryId,topicId].some(id=>id!==undefined&&(!id.length||id.length>240))||(categoryId!==undefined&&!selected)||(topicId!==undefined&&!categoryId))throw new BadRequestException();
     return this.database.db.transaction(async tx=>{
       const relation=await this.relation(studentId,uid,true,tx);
       const rows=await tx.select().from(teachingSnapshots).where(and(eq(teachingSnapshots.studentId,studentId),eq(teachingSnapshots.teacherId,uid),selected?eq(teachingSnapshots.bankId,selected):undefined));
-      const questions=new Map<string,CollaborationQuestion>();
-      for(const row of rows.filter(r=>r.cardId==='__bank__'))for(const q of (row.data as BankSnapshot).questions??[])questions.set(`${q.bankId}/${q.cardId}`,q);
-      for(const row of rows.filter(r=>r.cardId!=='__bank__'))questions.set(`${row.bankId}/${row.cardId}`,row.data as CollaborationQuestion);
-      const all=[...questions.values()];const page=all.slice(offset,offset+100);
-      return {syncedAt:relation.sharedAt!.toISOString(),questions:page,total:all.length,nextOffset:offset+page.length<all.length?offset+page.length:null};
+      const all=snapshotQuestions(rows).filter(q=>(!categoryId||q.categoryId===categoryId)&&(!topicId||q.topicId===topicId));const page=all.slice(offset,offset+100);
+      const sharedIds=[...new Set(page.flatMap(q=>q.recordingIds))];
+      const media=sharedIds.length?await tx.select({id:collaborationMedia.id}).from(collaborationMedia).where(and(eq(collaborationMedia.userId,studentId),inArray(collaborationMedia.id,sharedIds))).orderBy(desc(collaborationMedia.createdAt),desc(collaborationMedia.id)):[];
+      return {syncedAt:relation.sharedAt!.toISOString(),questions:orderSharedQuestionRecordings(page,media.map(m=>m.id)),total:all.length,nextOffset:offset+page.length<all.length?offset+page.length:null};
     });
   }
   async createQuestion(uid:string,body:unknown){
@@ -152,11 +161,42 @@ export class CollaborationService {
     const [row]=await this.database.db.insert(teachingItems).values({id,studentId,teacherId:uid,kind:'lesson',title:`第 ${v.number} 课时`,status:'completed',data}).onConflictDoNothing().returning();
     if(!row)throw new ConflictException('课程单已提交，请刷新');return outputItem(row,uid);
   }
+  async homework(uid:string,body:{id:string;studentId:string;title:string;tasks:string[]}):Promise<TeachingItem>;
+  async homework(uid:string,body:unknown):Promise<TeachingItem|{items:TeachingItem[]}>;
   async homework(uid:string,body:unknown){
-    await this.profile(uid,'teacher');const v=parse(z.object({id:z.string().uuid(),studentId:z.string().uuid(),title:z.string().trim().min(1).max(200),tasks:z.array(z.string().trim().min(1).max(20000)).min(1).max(30)}).strict(),body);
-    await this.relation(v.studentId,uid);
-    const [row]=await this.database.db.insert(teachingItems).values({id:v.id,studentId:v.studentId,teacherId:uid,kind:'homework',title:v.title,status:'pending',data:{tasks:v.tasks.map(text=>({id:randomUUID(),text,submissions:[]})),messages:[]}}).onConflictDoNothing().returning();
-    if(!row)throw new ConflictException('作业已发布，请刷新');return outputItem(row,uid);
+    await this.profile(uid,'teacher');
+    const v=parse(homeworkContent.extend({id:z.string().uuid(),studentId:z.string().uuid().optional(),studentIds:z.array(z.string().uuid()).min(1).max(100).optional()}).strict().refine(v=>Boolean(v.studentId)!==Boolean(v.studentIds)),body);
+    const studentIds=[...new Set(v.studentIds??[v.studentId!])].sort();
+    return this.database.db.transaction(async tx=>{
+      await this.lockAccount(tx,uid);
+      for(const studentId of studentIds)await this.relation(studentId,uid,false,tx);
+      const rows=await tx.insert(teachingItems).values(studentIds.map((studentId,index)=>({id:index===0?v.id:randomUUID(),studentId,teacherId:uid,kind:'homework',title:v.title,status:'pending',data:{tasks:v.tasks.map(text=>({id:randomUUID(),text,submissions:[]})),messages:[]}}))).onConflictDoNothing().returning();
+      // A repeated request rolls the entire batch back, including its additional students.
+      if(rows.length!==studentIds.length)throw new ConflictException('作业已发布，请刷新');
+      const items=rows.map(row=>outputItem(row,uid));return v.studentIds?{items}:items[0]!;
+    });
+  }
+  async homeworkTemplates(uid:string){
+    await this.profile(uid,'teacher');
+    const rows=await this.database.db.select().from(teachingHomeworkTemplates).where(eq(teachingHomeworkTemplates.teacherId,uid)).orderBy(desc(teachingHomeworkTemplates.updatedAt));
+    return {templates:rows.map(templateView)};
+  }
+  async createHomeworkTemplate(uid:string,body:unknown){
+    await this.profile(uid,'teacher');const v=parse(homeworkContent.extend({id:z.string().uuid()}).strict(),body);
+    const [row]=await this.database.db.insert(teachingHomeworkTemplates).values({...v,teacherId:uid}).onConflictDoNothing().returning();
+    if(row)return templateView(row);
+    const [old]=await this.database.db.select().from(teachingHomeworkTemplates).where(and(eq(teachingHomeworkTemplates.id,v.id),eq(teachingHomeworkTemplates.teacherId,uid)));
+    if(!old||old.title!==v.title||JSON.stringify(old.tasks)!==JSON.stringify(v.tasks))throw new ConflictException('模板已变更，请刷新');return templateView(old);
+  }
+  async editHomeworkTemplate(uid:string,id:string,body:unknown){
+    await this.profile(uid,'teacher');const v=parse(homeworkContent.strict(),body);
+    const [row]=await this.database.db.update(teachingHomeworkTemplates).set({...v,updatedAt:new Date()}).where(and(eq(teachingHomeworkTemplates.id,id),eq(teachingHomeworkTemplates.teacherId,uid))).returning();
+    if(!row)throw new NotFoundException('模板不存在');return templateView(row);
+  }
+  async deleteHomeworkTemplate(uid:string,id:string){
+    await this.profile(uid,'teacher');
+    const rows=await this.database.db.delete(teachingHomeworkTemplates).where(and(eq(teachingHomeworkTemplates.id,id),eq(teachingHomeworkTemplates.teacherId,uid))).returning({id:teachingHomeworkTemplates.id});
+    if(!rows.length)throw new NotFoundException('模板不存在');return {deleted:true};
   }
   async submitTask(uid:string,id:string,taskId:string,body:unknown){
     await this.profile(uid,'student');const v=parse(messageSchema,body);

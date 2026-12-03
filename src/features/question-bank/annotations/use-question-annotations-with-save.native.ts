@@ -7,13 +7,14 @@ import type { AnnotationToneKey, QuestionBankAnnotationStore, QuestionBankCardTa
 import { useQuestionAnnotations as useSharedQuestionAnnotations } from './use-question-annotations';
 
 /** Adds a Native exit boundary while retaining the shared annotation controls. */
-export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
-  const annotations = useSharedQuestionAnnotations(target);
+export function useQuestionAnnotations(target?: QuestionBankCardTarget, readOnlyStore?: QuestionBankAnnotationStore) {
+  const annotations = useSharedQuestionAnnotations(target, readOnlyStore);
   const context = useRef(captureLearningWriteContext()).current;
-  const flushPendingSaves = useCallback(() => flushPendingAnnotationSaves(context), [context]);
+  const flushPendingSaves = useCallback((): Promise<boolean> => readOnlyStore ? Promise.resolve(true) : flushPendingAnnotationSaves(context), [context, readOnlyStore]);
   const persist = useCallback(async (updater: (current: QuestionBankAnnotationStore) => QuestionBankAnnotationStore) => {
+    if (readOnlyStore) return undefined;
     try { assertLearningWriteContext(context); return await updateAnnotationStore(updater); } catch { return undefined; }
-  }, [context]);
+  }, [context, readOnlyStore]);
   const saveDefinition = useCallback(async (kind: 'tag' | 'highlight', id: string | undefined, label: string, color: AnnotationToneKey) => {
     const name = label.trim();
     if (!name || Array.from(name).length > 8) return false;

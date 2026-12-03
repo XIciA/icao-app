@@ -20,7 +20,7 @@ import type {
   QuestionBankCardTarget,
 } from './types';
 
-export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
+export function useQuestionAnnotations(target?: QuestionBankCardTarget, readOnlyStore?: QuestionBankAnnotationStore) {
   const [store, setStore] = useState<QuestionBankAnnotationStore>(() => createEmptyAnnotationStore());
   const [hydrated, setHydrated] = useState(false);
   const [loadErrorMessage, setLoadErrorMessage] = useState<string>();
@@ -28,6 +28,7 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
   const stableTarget = target;
 
   const refresh = useCallback(async () => {
+    if (readOnlyStore) { setStore(readOnlyStore); setHydrated(true); return readOnlyStore; }
     try {
       const next = await readAnnotationStore({ force: true });
       setStore(next);
@@ -39,9 +40,10 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
       setHydrated(true);
       return undefined;
     }
-  }, []);
+  }, [readOnlyStore]);
 
   useEffect(() => {
+    if (readOnlyStore) { setStore(readOnlyStore); setHydrated(true); return; }
     let active = true;
     const sync = () => {
       void readAnnotationStore().then((next) => {
@@ -61,9 +63,10 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
       active = false;
       unsubscribe();
     };
-  }, [refresh]);
+  }, [refresh, readOnlyStore]);
 
   const persist = useCallback(async (updater: (current: QuestionBankAnnotationStore) => QuestionBankAnnotationStore) => {
+    if (readOnlyStore) return undefined;
     try {
       const next = await updateAnnotationStore(updater);
       setStore(next);
@@ -73,7 +76,7 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
       setSaveErrorMessage('标注保存失败，请检查本机存储后重试。');
       return undefined;
     }
-  }, []);
+  }, [readOnlyStore]);
 
   const updateEntry = useCallback(async (updater: (current: QuestionAnnotationEntry) => QuestionAnnotationEntry) => {
     if (!stableTarget) return undefined;
@@ -153,6 +156,7 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
   }, [persist]);
 
   const retrySave = useCallback(async () => {
+    if (readOnlyStore) return;
     try {
       const next = await retryAnnotationStoreWrite();
       setStore(next);
@@ -160,9 +164,10 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
     } catch {
       setSaveErrorMessage('标注保存失败，请检查本机存储后重试。');
     }
-  }, []);
+  }, [readOnlyStore]);
 
-  const entry = stableTarget ? getAnnotationEntry(store, stableTarget) : undefined;
+  const currentStore = readOnlyStore ?? store;
+  const entry = stableTarget ? getAnnotationEntry(currentStore, stableTarget) : undefined;
 
   return {
     addHighlightDefinition,
@@ -170,14 +175,14 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget) {
     applyHighlightRange,
     entry,
     hydrated,
-    highlightDefinitions: store.highlightDefinitions,
+    highlightDefinitions: currentStore.highlightDefinitions,
     loadErrorMessage,
     refresh,
     retrySave,
     saveErrorMessage,
     saveNote,
-    store,
-    tagDefinitions: store.tagDefinitions,
+    store: currentStore,
+    tagDefinitions: currentStore.tagDefinitions,
     toggleHighlight,
     toggleTag,
   };
