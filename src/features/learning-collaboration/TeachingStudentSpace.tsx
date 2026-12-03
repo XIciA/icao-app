@@ -18,30 +18,39 @@ import { TeachingEmptyState } from './TeachingEmptyState';
 import { sharedCatalogDatasets, sharedCatalogProgress, sharedStudyPackage } from './shared-study-adapter';
 
 type SpacePage = { questions: CollaborationQuestion[]; total: number; nextOffset: number | null; syncedAt: string };
-export function TeachingStudentSpace({ dashboard, studentId, onBack, onRefresh }: { dashboard: TeachingDashboard; studentId: string; onBack: () => void; onRefresh: () => Promise<void> }) {
+type StudentSpaceProps = { dashboard: TeachingDashboard; studentId: string; onBack: () => void; onRefresh: () => Promise<void> };
+export function TeachingStudentSpace(props: StudentSpaceProps) {
+  return <StudentSpace key={`${props.dashboard.profile?.userId ?? ''}:${props.studentId}`} {...props} />;
+}
+function StudentSpace({ dashboard, studentId, onBack, onRefresh }: StudentSpaceProps) {
   const [catalog, setCatalog] = useState<CollaborationStudyCatalog<QuestionBankDataset>>();
   const [bankId, setBankId] = useState<string>();
   const [selectedTopic, setSelectedTopic] = useState<{ category: QuestionBankCategory; topic: QuestionBankTopic }>();
   const [studyPackage, setStudyPackage] = useState<QuestionBankStudyPackage>();
-  const [busy, setBusy] = useState(false); const [failed, setFailed] = useState(false); const [retry, setRetry] = useState(0);
+  const [catalogBusy, setCatalogBusy] = useState(false); const [catalogFailed, setCatalogFailed] = useState(false);
+  const [topicBusy, setTopicBusy] = useState(false); const [topicFailed, setTopicFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const busy = catalogBusy || Boolean(selectedTopic && topicBusy);
+  const failed = catalogFailed || Boolean(selectedTopic && topicFailed);
   const relation = dashboard.relations.find(row => row.studentId === studentId);
   const datasets = useMemo(() => catalog ? sharedCatalogDatasets(catalog, getEmbeddedQuestionBanks()) : [], [catalog]);
   const dataset = datasets.find(bank => bank.id === bankId);
   const progress = useMemo(() => dataset ? sharedCatalogProgress(dataset, catalog?.banks.find(bank => bank.dataset.id === bankId)?.progress ?? {}) : {}, [dataset, catalog, bankId]);
   useEffect(() => {
     if (!relation?.sharedAt) return;
-    let active = true; setBusy(true); setFailed(false);
+    let active = true; setCatalogBusy(true); setCatalogFailed(false);
     void collaborationRequest<CollaborationStudyCatalog<QuestionBankDataset>>(`/space/${encodeURIComponent(studentId)}/catalog`)
-      .then(result => { if (active) setCatalog(result); }).catch(() => { if (active) setFailed(true); }).finally(() => { if (active) setBusy(false); });
+      .then(result => { if (active) setCatalog(result); }).catch(() => { if (active) setCatalogFailed(true); }).finally(() => { if (active) setCatalogBusy(false); });
     return () => { active = false; };
   }, [studentId, relation?.sharedAt, retry]);
   useEffect(() => {
     if (!dataset || !selectedTopic || !catalog) return;
-    let active = true; setBusy(true); setFailed(false); setStudyPackage(undefined);
+    let active = true; setTopicBusy(true); setTopicFailed(false); setStudyPackage(undefined);
     async function loadTopic() {
       const questions: CollaborationQuestion[] = []; let offset: number | null = 0;
       while (offset !== null && active) {
         const result: SpacePage = await collaborationRequest(`/space/${encodeURIComponent(studentId)}?bankId=${encodeURIComponent(dataset!.id)}&categoryId=${encodeURIComponent(selectedTopic!.category.id)}&topicId=${encodeURIComponent(selectedTopic!.topic.id)}&offset=${offset}`);
+        if (!active) return;
         if (result.syncedAt !== catalog!.syncedAt) {
           const refreshed = await collaborationRequest<CollaborationStudyCatalog<QuestionBankDataset>>(`/space/${encodeURIComponent(studentId)}/catalog`);
           if (active) setCatalog(refreshed);
@@ -79,14 +88,14 @@ export function TeachingStudentSpace({ dashboard, studentId, onBack, onRefresh }
       };
       if (active) setStudyPackage(next);
     }
-    void loadTopic().catch(() => { if (active) setFailed(true); }).finally(() => { if (active) setBusy(false); });
+    void loadTopic().catch(() => { if (active) setTopicFailed(true); }).finally(() => { if (active) setTopicBusy(false); });
     return () => { active = false; };
   }, [dataset, selectedTopic, catalog, studentId, retry]);
-  const selectBank = useCallback((id: string) => { setBankId(id); setSelectedTopic(undefined); setStudyPackage(undefined); setFailed(false); }, []);
+  const selectBank = useCallback((id: string) => { setBankId(id); setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicFailed(false); }, []);
   const returnToBanks = useCallback(() => setBankId(undefined), []);
   const openTopic = useCallback((category: QuestionBankCategory, topic: QuestionBankTopic) => setSelectedTopic({ category, topic }), []);
   const sharedSource = useMemo(() => ({ datasets, progress, onBack: returnToBanks, onSelectBank: selectBank, onOpenTopic: openTopic }), [datasets, progress, returnToBanks, selectBank, openTopic]);
-  const back = () => { if (selectedTopic) { setSelectedTopic(undefined); setStudyPackage(undefined); setFailed(false); } else if (bankId) setBankId(undefined); else onBack(); };
+  const back = () => { if (selectedTopic) { setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicFailed(false); } else if (bankId) setBankId(undefined); else onBack(); };
   if (!relation?.sharedAt) return <Screen header={<TopBar title="学生学习空间" onBack={onBack} />}><TeachingEmptyState title="学生尚未共享学习" icon={BookOpen} actionLabel="刷新" onAction={() => { void onRefresh().catch(error => Alert.alert('未能刷新', error instanceof Error ? error.message : '请稍后重试')); }} /></Screen>;
   if (busy || failed) return <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />} contentStyle={styles.state}>{busy ? <ActivityIndicator color={colors.primary} /> : <TeachingEmptyState title="暂时无法加载" icon={RefreshCw} actionLabel="重试" onAction={() => setRetry(n => n + 1)} />}</Screen>;
   if (studyPackage) return studyPackage.items.length ? <QuestionBankStudyScreen key={studyPackage.id} studyPackage={studyPackage} onReturn={back} returnLabel="返回学生题库" /> : <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />}><TeachingEmptyState title="暂无共享题目" icon={BookOpen} /></Screen>;

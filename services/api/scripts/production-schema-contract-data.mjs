@@ -17,6 +17,7 @@ export const PUBLIC_TABLE_ACCESS_CLASSIFICATION = Object.freeze({
   collaboration_media: 'server_only',
   collaboration_media_cleanup: 'server_only',
   community_preferences: 'server_only',
+  teaching_homework_templates: 'server_only',
   teaching_items: 'server_only',
   teaching_links: 'server_only',
   teaching_profiles: 'server_only',
