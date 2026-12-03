@@ -73,7 +73,7 @@ function AuthenticatedQuestionBankHome(props: Props) {
   </>;
 }
 
-function QuestionBankHome({ title, eyebrow, headerLeading, headerTrailing, entries, onEntryPress }: Props & { guest?: boolean }) {
+export function QuestionBankHome({ title, subtitle, eyebrow, headerLeading, headerTrailing, entries, onEntryPress, shared = false }: Props & { guest?: boolean; shared?: boolean }) {
   return (
     <Screen
       background={(
@@ -99,7 +99,7 @@ function QuestionBankHome({ title, eyebrow, headerLeading, headerTrailing, entri
           </AppText>
         ) : null}
         <AppText style={headerLeading || headerTrailing ? styles.titleWithToolbar : null} variant="pageTitle">{title}</AppText>
-        <AppText style={styles.subtitle}>按自己的节奏开始练习。</AppText>
+        <AppText style={styles.subtitle}>{shared ? subtitle : '按自己的节奏开始练习。'}</AppText>
       </View>
 
       <View style={styles.list}>

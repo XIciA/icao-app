@@ -2,6 +2,9 @@ import { z } from 'zod';
 export const bankSchema = z.enum(['listening','sentences900','radiotelephony','storytelling','opi']);
 const id = z.string().min(1).max(240);
 export const questionSchema = z.object({
+  // Accepted on round trips, then replaced with server-owned release metadata.
+  sourceCard:z.record(z.string(),z.unknown()).optional(),
+  sourceLocation:z.object({categoryName:z.string(),categoryNameEn:z.string().optional(),topicName:z.string(),topicNameEn:z.string().optional(),categoryIndex:z.number().int().nonnegative(),topicIndex:z.number().int().nonnegative(),cardIndex:z.number().int().nonnegative()}).optional(),
   bankId: bankSchema, categoryId: id, topicId: id, cardId: id.refine(value => value !== "__bank__"),
   title: z.string().max(1000), audioText: z.string().max(60000), referenceText: z.string().max(60000).optional(),
   image:z.string().max(2000).optional(),imageAlt:z.string().max(10000).optional(),materials:z.array(z.object({image:z.string().max(2000),imageAlt:z.string().max(10000)})).max(30).optional(),

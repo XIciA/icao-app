@@ -49,7 +49,8 @@ jest.mock('@/components/ui', () => {
   return { ...actual, BottomSheet: ({ children, visible }: { children: React.ReactNode; visible: boolean }) => visible ? <View>{children}</View> : null };
 });
 const review = { grammar: { correctedText: 'We are ready.', issues: [] }, polishedText: 'We are ready to depart.', promptVersion: 'deepseek-review:v1' as const };
-function Harness({ kind = 'opi-analysis', card = 'q1', recording = 'file:///one.m4a', sessionId = 'study-1', initialAnswer = 'My previous answer.', token, initialFeedback, workbenchRef, feedbackCacheRef, notes, onNoteChange = jest.fn(), onNoteCompleted, onBeforeLogin, withReviewSource = true }: {
+function Harness({ readOnly = false, kind = 'opi-analysis', card = 'q1', recording = 'file:///one.m4a', sessionId = 'study-1', initialAnswer = 'My previous answer.', token, initialFeedback, workbenchRef, feedbackCacheRef, notes, onNoteChange = jest.fn(), onNoteCompleted, onBeforeLogin, withReviewSource = true }: {
+  readOnly?: boolean;
   withReviewSource?: boolean;
   onBeforeLogin?: () => Promise<string>;
   onNoteCompleted?: () => void;
@@ -63,7 +64,7 @@ function Harness({ kind = 'opi-analysis', card = 'q1', recording = 'file:///one.
   const answerKey = `${sessionId}:${card}`;
   const answer = answers[answerKey] ?? initialAnswer;
   const [editingTab, setEditingTab] = useState<'mine' | 'notes'>();
-  return <StudyWorkbench activeTab={notes === undefined ? 'mine' : 'notes'} answerText={answer} bankId={kind === 'exact-match' ? 'sentences900' : 'opi'} bankTitle="OPI" cardKey={card}
+  return <StudyWorkbench readOnly={readOnly} activeTab={notes === undefined ? 'mine' : 'notes'} answerText={answer} bankId={kind === 'exact-match' ? 'sentences900' : 'opi'} bankTitle="OPI" cardKey={card}
     sourceCardId="original-q" newRecordingToken={token} reviewSource={withReviewSource ? { bankId: 'opi', categoryId: 'c', topicId: 't', version: 1, checksum: 'a'.repeat(64) } : undefined} categoryTitle="运行" topicTitle="飞行" questionText="Question" noteText={notes ?? ''} referenceContent={null} referenceLabel="参考答案"
     reviewKind={kind} recordingUri={recording} sessionId={sessionId} sessionStartedAt={new Date().toISOString()} tabs={['mine']}
     initialFeedback={initialFeedback} feedbackCacheRef={feedbackCacheRef} ref={workbenchRef} editingTab={editingTab}
@@ -329,4 +330,20 @@ it('reports unavailable voice scoring without inventing a result after provider 
   await act(async () => { result = await ref.current!.reviewFromVoice(); });
   expect(result).toContain('评分未完成');
   expect(result).not.toContain('We are ready');
+});
+
+
+it('keeps shared answers and notes readable while blocking edits, AI and automatic uploads', async () => {
+  mockAuto.mockResolvedValue(true);
+  const screen = await render(<Harness readOnly initialAnswer="Student answer" token="student-recording" />);
+  expect(screen.getByText('Student answer')).toBeTruthy();
+  expect(screen.getByLabelText('编辑我的回答').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('AI评分').props.accessibilityState.disabled).toBe(true);
+  await fireEvent.press(screen.getByLabelText('AI评分'));
+  await fireEvent.press(screen.getByLabelText('编辑我的回答'));
+  await screen.rerender(<Harness readOnly notes="Student note" />);
+  expect(screen.getByText('Student note')).toBeTruthy();
+  expect(screen.getByLabelText('编辑我的笔记').props.accessibilityState.disabled).toBe(true);
+  expect(mockCombined).not.toHaveBeenCalled(); expect(mockTranscribe).not.toHaveBeenCalled();
+  expect(mockReview).not.toHaveBeenCalled(); expect(mockSave).not.toHaveBeenCalled();
 });

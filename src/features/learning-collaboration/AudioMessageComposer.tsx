@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { AppText, Button } from '@/components/ui';
-import { ExamSpeakingPractice } from '@/features/question-bank/components/ExamSpeakingPractice.native';
+import { TeachingRecordingControl } from './TeachingRecordingControl';
 import { StudyAudioPlayer } from '@/features/question-bank/components/StudyAudioPlayer';
 import { recordingRepository } from '@/features/question-bank/recording/recording-repository';
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
@@ -52,11 +52,11 @@ function OwnedAudioMessageComposer({ onSubmit, allowFiles=false, label = '发送
   }
   return <View style={styles.root}>
     <TextInput accessibilityLabel="文字内容" placeholder={placeholder} placeholderTextColor={colors.mutedForeground} multiline value={text} onChangeText={setText} editable={!busy} maxLength={10000} style={styles.input} />
-    <View pointerEvents={busy ? 'none' : 'auto'}><ExamSpeakingPractice cardId="teaching-message" sessionId={session} recording={recording} onRecorded={asset => { setRecording(asset); uploaded.current = undefined; }} onClear={() => setRecording(undefined)} onInteractionChange={setRecordingActive} /></View>
-    {recording ? <><StudyAudioPlayer uri={recording.uri} label="我的语音" playbackKey={recording.id} durationHint={recording.durationMillis / 1000} /><Button size="sm" variant="ghost" disabled={busy} onPress={() => { recordingRepository.discard(recording); setRecording(undefined); uploaded.current = undefined; }}>移除语音</Button></> : null}
-    {allowFiles?<><TeachingFilePicker onBusy={setAttachmentBusy} disabled={busy||files.length>=9} onUploaded={(id,name)=>setFiles(v=>[...v,{id,name}])}/>{files.map(f=><View key={f.id}><AppText>{f.name}</AppText><Button size="sm" variant="ghost" disabled={busy} onPress={()=>setFiles(v=>v.filter(x=>x.id!==f.id))}>移除附件</Button></View>)}</>:null}
+    <TeachingRecordingControl disabled={busy || attachmentBusy} sessionId={session} recording={recording} onRecorded={asset => { setRecording(asset); uploaded.current = undefined; }} onClear={() => setRecording(undefined)} onInteractionChange={setRecordingActive} />
+    {recording ? <><StudyAudioPlayer uri={recording.uri} label="我的语音" playbackKey={recording.id} durationHint={recording.durationMillis / 1000} /><Button style={styles.action} variant="outline" disabled={busy || recordingActive} onPress={() => { recordingRepository.discard(recording); setRecording(undefined); uploaded.current = undefined; }}>移除语音</Button></> : null}
+    {allowFiles?<><TeachingFilePicker onBusy={setAttachmentBusy} disabled={busy||files.length>=9} onUploaded={(id,name)=>setFiles(v=>[...v,{id,name}])}/>{files.map(f=><View key={f.id} style={styles.file}><AppText style={styles.filename} numberOfLines={2}>{f.name}</AppText><Button variant="outline" disabled={busy} onPress={()=>setFiles(v=>v.filter(x=>x.id!==f.id))}>移除附件</Button></View>)}</>:null}
     {error ? <AppText accessibilityRole="alert">{error}</AppText> : null}
-    <Button disabled={busy || recordingActive || attachmentBusy || (!text.trim() && !recording && !files.length)} onPress={() => { void submit(); }}>{busy ? '正在发送…' : label}</Button>
+    <Button style={styles.action} disabled={busy || recordingActive || attachmentBusy || (!text.trim() && !recording && !files.length)} onPress={() => { void submit(); }}>{busy ? '正在发送…' : label}</Button>
   </View>;
 }
-const styles = StyleSheet.create({ root: { gap: spacing[3] }, input: { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 1, borderRadius: radii.lg, color: colors.foreground, padding: spacing[3], minHeight: 100, textAlignVertical: 'top', fontSize: 16 } });
+const styles = StyleSheet.create({ root: { gap: spacing[3] }, action: { alignSelf: 'flex-start', minWidth: 96 }, file: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] }, filename: { flex: 1 }, input: { backgroundColor: colors.background, borderColor: colors.border, borderWidth: 1, borderRadius: radii.lg, color: colors.foreground, padding: spacing[3], minHeight: 88, textAlignVertical: 'top', fontSize: 16 } });

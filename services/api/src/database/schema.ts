@@ -1396,6 +1396,14 @@ export const teachingItems = pgTable('teaching_items', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, t => [index('teaching_items_student').on(t.studentId), index('teaching_items_teacher').on(t.teacherId),
   check('teaching_items_kind', sql`${t.kind} IN ('lesson','homework','question')`)]).enableRLS();
+export const teachingHomeworkTemplates = pgTable('teaching_homework_templates', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  teacherId: uuid('teacher_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  tasks: jsonb('tasks').$type<string[]>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [index('teaching_homework_templates_owner').on(t.teacherId)]).enableRLS();
 export const teachingSnapshots = pgTable('teaching_snapshots', {
   studentId: uuid('student_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
   teacherId: uuid('teacher_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),

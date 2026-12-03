@@ -110,6 +110,7 @@ async function copyCurrentWebLink() {
 }
 
 type SpeakingPracticePanelProps = {
+  readOnly?: boolean;
   blockedExternalGesture?: GestureType;
   cardId: string;
   interactionGesture?: GestureType;
@@ -126,6 +127,16 @@ type SpeakingPracticePanelProps = {
 };
 
 export function SpeakingPracticePanel(props: SpeakingPracticePanelProps) {
+  // Shared recordings have a playback-only controller: no microphone runtime or
+  // recording repository is created for another student's assets.
+  if (props.readOnly) return <SpeakingPracticePanelContent {...props} controller={{
+    asset: props.recording, phase: props.recording ? 'ready' : 'idle', durationMillis: props.recording?.durationMillis ?? 0,
+    compatibilityVisible: false, interactionActive: false, permissionPrimerActive: false,
+    permissionPrimerRequired: true, permissionPrimerWaiting: false, replacing: false,
+    runtimeEpoch: 0, runtimeTainted: false, permissionDenied: false,
+    beginReplacement() {}, cancelReplacement() {}, clear() {}, dismissCompatibility() {}, pressIn() {},
+    async cancelPermissionPrimer() {}, async pressOut() {}, async primePermission() {}, async retryPermission() {},
+  }} />;
   return (
     <SpeakingRecordingControllerHost
       cardId={props.cardId}
@@ -143,6 +154,7 @@ export function SpeakingPracticePanel(props: SpeakingPracticePanelProps) {
 function SpeakingPracticePanelContent({
   blockedExternalGesture,
   controller,
+  readOnly = false,
   interactionGesture,
   mode,
   onInteractionChange,
@@ -161,10 +173,10 @@ function SpeakingPracticePanelContent({
   const guide = useGuide();
   const error = recordingErrorMessage(controller.error, Boolean(controller.asset), isWeb);
   useGuideAvailability('study', guide?.step === 'study-record' ? error : undefined);
-  const playbackError = playbackErrorMessage(playback.error, isWeb);
+  const playbackError = readOnly && playback.error ? '录音暂时无法播放，请重试。' : playbackErrorMessage(playback.error, isWeb);
   const usePermissionPrimer = isWeb && (controller.permissionPrimerRequired || controller.permissionPrimerActive);
   const primingPermission = isWeb && controller.permissionPrimerActive;
-  const recordButtonDisabled = primingPermission || isBusy;
+  const recordButtonDisabled = readOnly || primingPermission || isBusy;
   const recordLabel = primingPermission
     ? '正在等待麦克风授权…'
     : controller.phase === 'requestingPermission' || controller.phase === 'preparing'
@@ -298,11 +310,11 @@ function SpeakingPracticePanelContent({
         if (usePermissionPrimer) void controller.primePermission();
         else controller.pressIn();
       }}
-      style={[styles.recordButton, variant === 'integrated' ? styles.integratedRecordButton : null, isRecording ? styles.recording : null, isBusy ? styles.recordButtonBusy : null]}
+      style={[styles.recordButton, variant === 'integrated' ? styles.integratedRecordButton : null, isRecording ? styles.recording : null, recordButtonDisabled ? styles.recordButtonBusy : null, readOnly ? { backgroundColor: colors.muted } : null]}
       testID={variant === 'integrated' ? 'integrated-record-button' : undefined}
     >
-      <GuideAnchor id="sentence-record" />{isRecording ? <Square color={colors.primaryForeground} fill={colors.primaryForeground} size={17} /> : <Mic color={colors.primaryForeground} size={18} />}
-      <AppText color={colors.primaryForeground} numberOfLines={1} style={variant === 'integrated' ? styles.integratedRecordLabel : null} variant="button">{recordLabel}</AppText>
+      <GuideAnchor id="sentence-record" />{isRecording ? <Square color={colors.primaryForeground} fill={colors.primaryForeground} size={17} /> : <Mic color={readOnly ? colors.mutedForeground : colors.primaryForeground} size={18} />}
+      <AppText color={readOnly ? colors.mutedForeground : colors.primaryForeground} numberOfLines={1} style={variant === 'integrated' ? styles.integratedRecordLabel : null} variant="button">{recordLabel}</AppText>
     </Pressable>
   );
 
@@ -389,7 +401,7 @@ function SpeakingPracticePanelContent({
                 <AppText variant="button">我的录音</AppText>
                 <AppText style={styles.duration} variant="micro">{formatDuration(controller.asset.durationMillis)}</AppText>
               </View>
-              <Pressable accessibilityLabel="重新录音" onPress={controller.beginReplacement} style={styles.rerecordButton}>
+              <Pressable disabled={readOnly} accessibilityState={{ disabled: readOnly }} accessibilityLabel="重新录音" onPress={controller.beginReplacement} style={styles.rerecordButton}>
                 <RotateCcw color={colors.mutedForeground} size={14} />
                 <AppText variant="caption">重录</AppText>
               </Pressable>

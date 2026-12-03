@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import type { RecordingAsset } from '../types';
 
@@ -284,4 +284,18 @@ describe('Recording playback source contract', () => {
     expect(player.play).not.toHaveBeenCalled();
     expect(mockRelease).toHaveBeenCalled();
   });
+  it('resolves shared recordings lazily and refreshes an expired playback URL on retry', async () => {
+    const resolvePlayback = jest.fn().mockResolvedValueOnce({ ...asset, uri: 'https://media.test/first' })
+      .mockResolvedValueOnce({ ...asset, uri: 'https://media.test/refreshed' });
+    const source = { ...asset, uri: '', resolvePlayback };
+    const { result } = await renderHook(() => useRecordingPlayback(source));
+    await act(async () => { await Promise.resolve(); });
+    expect(resolvePlayback).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockCurrentPlayer().sourceKey).toContain('https://media.test/first'));
+    await act(async () => { result.current.retry(); await Promise.resolve(); });
+    expect(resolvePlayback).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(mockCurrentPlayer().sourceKey).toContain('https://media.test/refreshed'));
+    expect(mockCurrentPlayer().play).not.toHaveBeenCalled();
+  });
+
 });

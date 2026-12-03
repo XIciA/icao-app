@@ -10,7 +10,7 @@ jest.mock('../client', () => ({ captureCollaborationOwner: () => { const owner =
 jest.mock('../recording-archive', () => ({ uploadCollaborationAudio: (...args: unknown[]) => mockUpload(...args) }));
 jest.mock('@/features/question-bank/recording/recording-repository', () => ({ recordingRepository: { cleanupSession: (...args: unknown[]) => mockCleanup(...args), discard: jest.fn() } }));
 jest.mock('@/features/question-bank/components/StudyAudioPlayer', () => ({ StudyAudioPlayer: () => null }));
-jest.mock('@/features/question-bank/components/ExamSpeakingPractice.native', () => ({ ExamSpeakingPractice: ({ onRecorded }: { onRecorded: (asset: unknown) => void }) => { const { Button } = jest.requireActual('react-native'); return <Button title="test-record" onPress={() => onRecorded({ id: 'one-recording', uri: 'file:///one.m4a', durationMillis: 1000 })}/>; } }));
+jest.mock('../TeachingRecordingControl', () => ({ TeachingRecordingControl: ({ onRecorded }: { onRecorded: (asset: unknown) => void }) => { const { Button } = jest.requireActual('react-native'); return <Button title="test-record" onPress={() => onRecorded({ id: 'one-recording', uri: 'file:///one.m4a', durationMillis: 1000 })}/>; } }));
 beforeEach(() => { jest.clearAllMocks(); mockOwner = { accountId: 'student-a', generation: 1, status: 'active' }; });
 it('retries a lost upload response with the same media ID, without duplicating submission', async () => {
   const onSubmit = jest.fn().mockResolvedValue(undefined);

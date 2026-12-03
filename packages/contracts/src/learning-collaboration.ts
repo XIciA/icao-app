@@ -3,6 +3,9 @@ export type TeachingProfile = { userId: string; role: TeachingRole; name: string
 export type TeachingRelation = { studentId: string; teacherId: string; name: string; sharedAt: string | null };
 export type CollaborationQuestion = {
   bankId: string; categoryId: string; topicId: string; cardId: string;
+  /** Server-owned content from the release captured by this explicit share. */
+  sourceCard?: Record<string, unknown>;
+  sourceLocation?: { categoryName: string; categoryNameEn?: string; topicName: string; topicNameEn?: string; categoryIndex: number; topicIndex: number; cardIndex: number };
   title: string; audioText: string; referenceText?: string; choices?: string[];
   image?: string; imageAlt?: string; materials?: { image: string; imageAlt: string }[];
   audio?: string; audioTextZh?: string; referenceTextZh?: string;
@@ -12,6 +15,10 @@ export type CollaborationQuestion = {
   note: string; tags: { label: string; color: string }[];
   highlights: { blockId: string; wordIndex: number; color: string; label?: string; quote: string; contentFingerprint?: string }[];
   recordingIds: string[]; updatedAt: string;
+};
+export type CollaborationStudyCatalog<Dataset = Record<string, unknown>> = {
+  syncedAt: string;
+  banks: { dataset: Dataset; metadataComplete: boolean; progress: Record<string, { visited: boolean; completed: boolean; recorded: boolean }> }[];
 };
 export type CollaborationMedia = { id: string; name: string; mimeType: string; durationMillis: number; url?: string };
 export type TeachingMessage = { id: string; by: string; role: TeachingRole; text: string; mediaIds: string[]; createdAt: string };
@@ -43,3 +50,4 @@ export type TeachingDossier = {
 };
 export type TeachingAdminProfile = TeachingProfile & { phone: string; createdAt: string; dossier?: TeachingDossier };
 export type TeachingAdminDashboard = { profiles: TeachingAdminProfile[]; items: TeachingItem[]; audit: { id: string; action: string; at: string; actor: string; target: string; reason?: string; before?: unknown; after?: unknown }[] };
+export type TeachingHomeworkTemplate = { id: string; title: string; tasks: string[]; updatedAt: string };

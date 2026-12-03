@@ -1,5 +1,5 @@
 import { TeachingRecordsService } from './teaching-records.service';
-import { BadRequestException, Body, Controller, Get, Header, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Header, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Multipart } from '@fastify/multipart';
 import { z } from 'zod';
 import { RequireAuthGuard } from '../auth/require-auth.guard';
@@ -22,13 +22,20 @@ export class CollaborationController {
   @Post('unlink/:id') unlink(@Req() r:AuthenticatedRequest,@Param('id') id:string){return this.result(r,this.service.unlink(r.user!.id,identifier(id)));}
   @Post('sync') sync(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.sync(r.user!.id,b));}
   @Get('space/:studentId') @Header('Cache-Control','private, no-store')
-  space(@Req() r:AuthenticatedRequest,@Param('studentId') id:string,@Query('bankId') bankId?:string,@Query('offset') offset?:string){if(offset!==undefined&&!/^\d{1,9}$/.test(offset))throw new BadRequestException();return this.result(r,this.service.space(r.user!.id,identifier(id),bankId,Number(offset??0)));}
+  space(@Req() r:AuthenticatedRequest,@Param('studentId') id:string,@Query('bankId') bankId?:string,@Query('offset') offset?:string,@Query('categoryId') categoryId?:string,@Query('topicId') topicId?:string){if(offset!==undefined&&!/^\d{1,9}$/.test(offset))throw new BadRequestException();return this.result(r,this.service.space(r.user!.id,identifier(id),bankId,Number(offset??0),categoryId,topicId));}
+  @Get('space/:studentId/catalog') @Header('Cache-Control','private, no-store')
+  catalog(@Req() r:AuthenticatedRequest,@Param('studentId') id:string){return this.result(r,this.service.catalog(r.user!.id,identifier(id)));}
   @Get('space/:studentId/resource') @Header('Cache-Control','private, no-store')
   resource(@Req() r:AuthenticatedRequest,@Param('studentId') id:string,@Query('bankId') bank:string,@Query('cardId') card:string,@Query('path') path:string){if(!bankSchema.safeParse(bank).success||!card||card.length>240||!path||path.length>2000)throw new BadRequestException();return this.result(r,this.media.resource(r.user!.id,identifier(id),bank,card,path));}
   @Post('questions') ask(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.createQuestion(r.user!.id,b));}
   @Post('items/:id/messages') reply(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.service.message(r.user!.id,identifier(id),b));}
   @Post('lessons') lesson(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.lesson(r.user!.id,b));}
   @Post('homework') homework(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.homework(r.user!.id,b));}
+  @Get('homework-templates') @Header('Cache-Control','private, no-store')
+  templates(@Req() r:AuthenticatedRequest){return this.result(r,this.service.homeworkTemplates(r.user!.id));}
+  @Post('homework-templates') createTemplate(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.createHomeworkTemplate(r.user!.id,b));}
+  @Patch('homework-templates/:id') editTemplate(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.service.editHomeworkTemplate(r.user!.id,identifier(id),b));}
+  @Delete('homework-templates/:id') deleteTemplate(@Req() r:AuthenticatedRequest,@Param('id') id:string){return this.result(r,this.service.deleteHomeworkTemplate(r.user!.id,identifier(id)));}
   @Post('homework/:id/tasks/:taskId') submit(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Param('taskId') taskId:string,@Body() b:unknown){return this.result(r,this.service.submitTask(r.user!.id,identifier(id),identifier(taskId),b));}
   @Get('community') @Header('Cache-Control','private, no-store')
   community(@Req() r:AuthenticatedRequest,@Query('bankId') bank:string,@Query('cardId') card:string){if(!card||card.length>240)throw new BadRequestException();return this.result(r,this.service.community(r.user!.id,bank,card));}

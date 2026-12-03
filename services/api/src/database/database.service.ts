@@ -6,12 +6,12 @@ import postgres, { type Sql } from 'postgres';
 import { API_CONFIG, type ApiConfig } from '../config';
 import * as schema from './schema';
 
-// Teaching snapshots and durable audio cleanup require migrations through 0063.
+// Teaching snapshots and durable audio cleanup require migrations through 0064.
 // Bind startup to the exact migration before serving collaboration traffic.
-export const MINIMUM_DATABASE_SCHEMA_VERSION = 63;
+export const MINIMUM_DATABASE_SCHEMA_VERSION = 64;
 export const MINIMUM_DATABASE_MIGRATION = {
-  createdAt: 1796304027767,
-  hash: '7ab6919ca86a72f8c6d255766303d488cbc5737523bd60803495741498d3a999',
+  createdAt: 1796313560973,
+  hash: 'c5021beb94ffe1faaa8300cea780f647fb8ab12255dc908bf4fb9f9c49bb16c8',
 } as const;
 
 @Injectable()
