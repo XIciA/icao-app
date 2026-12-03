@@ -255,7 +255,7 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource }: { datase
                   </View>
                 </Pressable>
                 {dataset.id === 'opi' && singleTopic ? <View style={styles.singleTopicVoice}>
-                  <TopicVoiceAction name={singleTopic.name} onPress={() => openTopic(category, singleTopic, 'opi')} />
+                  <TopicVoiceAction disabled={Boolean(sharedSource)} name={singleTopic.name} onPress={() => openTopic(category, singleTopic, 'opi')} />
                 </View> : null}
                 {isExpanded ? (
                   <View style={styles.topicList}>
@@ -285,7 +285,7 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource }: { datase
                           </View>
                           <ChevronRight color={colors.mutedForeground} size={17} />
                         </Pressable>
-                        {dataset.id === 'opi' ? <TopicVoiceAction name={topic.name} onPress={() => openTopic(category, topic, 'opi')} /> : null}
+                        {dataset.id === 'opi' ? <TopicVoiceAction disabled={Boolean(sharedSource)} name={topic.name} onPress={() => openTopic(category, topic, 'opi')} /> : null}
                         </View>
                       );
                     })}
@@ -301,8 +301,8 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource }: { datase
   );
 }
 
-function TopicVoiceAction({ name, onPress }: { name: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={`与${name}进行 AI 对练`} onPress={onPress} style={({ pressed }) => [styles.voiceAction, pressed ? styles.pressed : null]}>
+function TopicVoiceAction({ name, onPress, disabled = false }: { name: string; onPress: () => void; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`与${name}进行 AI 对练`} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [styles.voiceAction, disabled ? { opacity: 0.4 } : null, pressed ? styles.pressed : null]}>
     <Mic size={15} color={colors.primary} /><AppText variant="caption" color={colors.primary}>AI 对练</AppText>
   </Pressable>;
 }
