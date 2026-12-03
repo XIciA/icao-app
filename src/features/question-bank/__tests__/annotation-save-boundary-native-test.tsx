@@ -32,3 +32,14 @@ it('binds the exit check to the original workspace rather than a later account',
   await hook.result.current.flushPendingSaves();
   expect(mockFlush).toHaveBeenCalledWith({ ownerToken: 'account-a', aiToken: 0 });
 });
+
+
+it('allows shared view navigation without flushing the teacher workspace', async () => {
+  const store: import('../annotations/types').QuestionBankAnnotationStore = {
+    version: 2, legacyImported: true, entries: {}, tagDefinitions: [], highlightDefinitions: [],
+  };
+  const hook = await renderHook(() => useQuestionAnnotations(undefined, store));
+  mockFlush.mockResolvedValue(false);
+  await expect(hook.result.current.flushPendingSaves()).resolves.toBe(true);
+  expect(mockFlush).not.toHaveBeenCalled();
+});

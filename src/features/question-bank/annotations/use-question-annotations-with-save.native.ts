@@ -10,7 +10,7 @@ import { useQuestionAnnotations as useSharedQuestionAnnotations } from './use-qu
 export function useQuestionAnnotations(target?: QuestionBankCardTarget, readOnlyStore?: QuestionBankAnnotationStore) {
   const annotations = useSharedQuestionAnnotations(target, readOnlyStore);
   const context = useRef(captureLearningWriteContext()).current;
-  const flushPendingSaves = useCallback(() => readOnlyStore ? Promise.resolve() : flushPendingAnnotationSaves(context), [context, readOnlyStore]);
+  const flushPendingSaves = useCallback((): Promise<boolean> => readOnlyStore ? Promise.resolve(true) : flushPendingAnnotationSaves(context), [context, readOnlyStore]);
   const persist = useCallback(async (updater: (current: QuestionBankAnnotationStore) => QuestionBankAnnotationStore) => {
     if (readOnlyStore) return undefined;
     try { assertLearningWriteContext(context); return await updateAnnotationStore(updater); } catch { return undefined; }
