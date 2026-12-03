@@ -21,6 +21,7 @@ const {loadOpsConfig}=require(path.join(root,'services/api/dist-ops/config.js'))
 const {AdminAuthService}=require(path.join(root,'services/api/dist-ops/admin/admin-auth.service.js'));
 const {hashOpsPassword,encryptOpsTotpSecret}=require(path.join(root,'services/api/dist-ops/admin/admin-crypto.js'));
 const api='https://test-api.readyoufife.com',cloud='https://test-cloud.readyoufife.com';
+const webVersion=execFileSync('git',['rev-parse','--short=10','HEAD'],{cwd:root,encoding:'utf8'}).trim();
 const privateDir=path.join(os.homedir(),'.config/icao-private/teaching-workbench');fs.mkdirSync(privateDir,{recursive:true,mode:0o700});
 const stateFile=path.join(privateDir,'state.json');
 const state=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile,'utf8')):{enabled:true,actors:[],adminPassword:randomBytes(32).toString('base64url'),sessionSecret:randomBytes(32).toString('base64url'),encryptionKey:randomBytes(32).toString('base64'),proxySecret:randomBytes(32).toString('base64url')};
@@ -68,7 +69,7 @@ async function listen(port,actor){const server=createServer(async(req,res)=>{try
  const url=new URL(req.url,'http://127.0.0.1:'+port),p=url.pathname;
  if(p.startsWith('/__test/')&&!p.startsWith('/__test/api/')&&!allowedRequest(req,port,{sensitive:true})){json(res,{error:'forbidden'},403);return;}
  if(port===8300){
-  if(p==='/__test/status'){json(res,{enabled:state.enabled,actors:state.actors.map(({id,name,port})=>({id,name,port})),apiVersion:healthy.headers.get('x-icao-api-version')});return;}
+  if(p==='/__test/status'){json(res,{enabled:state.enabled,actors:state.actors.map(({id,name,port})=>({id,name,port})),webVersion,apiVersion:healthy.headers.get('x-icao-api-version')});return;}
   if(req.method==='POST'&&p==='/__test/toggle'){const b=await body(req);if(typeof b.enabled!=='boolean')throw new Error('无效开关');state.enabled=b.enabled;save();json(res,{enabled:state.enabled});return;}
   if(req.method==='POST'&&p==='/__test/actors'){
    if(!state.enabled||starting)throw new Error('请先打开测试开关，或等待上一个账号创建完成');const b=await body(req);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>40||state.actors.length>=50)throw new Error('填写名称，最多 50 个测试身份');starting=true;
