@@ -132,7 +132,8 @@
     "release:ios:testflight": "./scripts/release-ios-testflight.sh",
     "release:ios:app-store": "./scripts/release-ios-app-store.sh",
     "release:dual": "./scripts/release-dual.sh",
-    "content:format:check": "node --test tools/question-bank-format-tests.mjs && node tools/verify-question-bank-format-invariants.mjs"
+    "content:format:check": "node --test tools/question-bank-format-tests.mjs && node tools/verify-question-bank-format-invariants.mjs",
+    "web:teaching-test": "pnpm --filter @icao/contracts build && pnpm --filter @icao/api build:ops && pnpm --filter @icao/ops build && node tools/teaching-workbench.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/geist": "0.4.2",

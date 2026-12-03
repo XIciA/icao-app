@@ -1,3 +1,4 @@
+import {isTeachingWorkbench} from '@/config/teaching-workbench';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { apiRequest } from '@/platform/api-client';
@@ -58,6 +59,7 @@ export function useTeachingDashboard() {
   const state = useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
   const owner = useSyncExternalStore(subscribeNativeCommerceEnvironment, getNativeCommerceEnvironmentState, getNativeCommerceEnvironmentState);
   useEffect(() => { if (owner.status === 'active' && (snapshot.owner !== owner.accountId || snapshot.generation !== owner.generation || Date.now() - refreshedAt > 30000)) void refreshTeachingDashboard(); }, [owner.accountId, owner.generation, owner.status]);
+  useEffect(()=>{if(!isTeachingWorkbench()||owner.status!=='active')return;const timer=setInterval(()=>void refreshTeachingDashboard(),5000);return()=>clearInterval(timer);},[owner.status]);
   return { dashboard: state.owner === owner.accountId && state.generation === owner.generation && owner.status === 'active' ? state.dashboard : null, loading: state.loading, error: state.error, refresh: refreshTeachingDashboardStrict };
 }
 export async function syncStudentLearning(teacherId: string) {

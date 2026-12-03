@@ -34,19 +34,21 @@ export function StudentPicker({ relations, value, onChange, allowAll = false }: 
   </ScrollView>;
 }
 
-export function TeachingLessons({ dashboard, onBack, onCreate, initialMode = 'calendar', initialItemId }: {
-  dashboard: TeachingDashboard; onBack: () => void; onCreate: (draft: LessonDraft) => Promise<void>; initialMode?: 'calendar' | 'create'; initialItemId?: string;
+export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMode = 'calendar', initialItemId }: {
+  dashboard: TeachingDashboard; onBack: () => void; onCreate: (draft: LessonDraft) => Promise<void>; onEdit?:(id:string,draft:LessonDraft)=>Promise<void>; initialMode?: 'calendar' | 'create'; initialItemId?: string;
 }) {
   const [view, setView] = useState<'calendar' | 'create' | TeachingItem>(() => initialMode === 'create' ? 'create' : dashboard.items.find(item => item.id === initialItemId && item.kind === 'lesson') ?? 'calendar');
+  const [editing,setEditing]=useState(false);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState('');
   const [student, setStudent] = useState('');
   const teacher = dashboard.profile?.role === 'teacher';
-  const lessons = dashboard.items.filter(item => item.kind === 'lesson' && (!teacher || !student || item.studentId === student));
+  const lessons = dashboard.items.filter(item => item.kind === 'lesson' && item.status==='completed' && (!teacher || !student || item.studentId === student));
   const prefix = localDate(month).slice(0, 7);
   const records = lessons.filter(item => item.data.date?.startsWith(prefix) && (!selectedDate || item.data.date === selectedDate)).sort((a, b) => `${b.data.date} ${b.data.start}`.localeCompare(`${a.data.date} ${a.data.start}`));
   const navigateMonth = (offset: number) => { setSelectedDate(''); setMonth(current => new Date(current.getFullYear(), current.getMonth() + offset, 1)); };
   const back = () => typeof view === 'object' || view === 'create' ? setView('calendar') : onBack();
+  if(editing&&typeof view==='object')return <LessonForm dashboard={dashboard} initial={view} onBack={()=>setEditing(false)} onSubmit={async draft=>{await onEdit?.(view.id,draft);setEditing(false);setView('calendar');}}/>;
   if (view === 'create') return <LessonForm dashboard={dashboard} onBack={back} onSubmit={async value => { await onCreate(value); setView('calendar'); }} />;
   return <Screen scroll header={<TopBar title={typeof view === 'object' ? '课程记录' : '课表'} onBack={back} />} contentStyle={styles.page}>
     {typeof view === 'object' ? <Card style={styles.section}>
@@ -55,6 +57,8 @@ export function TeachingLessons({ dashboard, onBack, onCreate, initialMode = 'ca
       {teacher ? <><AppText variant="cardTitle">综合评分</AppText><AppText>{view.data.score} / 5</AppText></> : null}
       <AppText variant="cardTitle">课后评语</AppText><AppText>{view.data.comment || '未填写评语'}</AppText>
       {teacher ? <><AppText variant="cardTitle">内部备注</AppText><AppText>{view.data.note || '未填写备注'}</AppText></> : null}
+      {teacher&&onEdit?<Button variant="outline" onPress={()=>setEditing(true)}>修改课程单</Button>:null}
+      {teacher?view.data.history?.map((h,i)=><AppText key={i} variant="caption">修改前：{h.at} · {String(h.data.date)} {String(h.data.start)}—{String(h.data.end)}，评分 {String(h.data.score)}，评语：{String(h.data.comment||'无')}，备注：{String(h.data.note||'无')}</AppText>):null}
     </Card> : <>
       {teacher ? <StudentPicker relations={dashboard.relations} value={student} onChange={setStudent} allowAll /> : null}
       <Card style={styles.section}>
@@ -83,12 +87,13 @@ export function TeachingLessons({ dashboard, onBack, onCreate, initialMode = 'ca
   </Screen>;
 }
 
-function LessonForm({ dashboard, onBack, onSubmit }: { dashboard: TeachingDashboard; onBack: () => void; onSubmit: (draft: LessonDraft) => Promise<void> }) {
-  const [id] = useState(randomUUID); const [studentId, setStudentId] = useState(dashboard.relations[0]?.studentId ?? '');
-  const [date, setDate] = useState(() => localDate(new Date(Date.now() - 3600000)));
-  const [start, setStart] = useState(() => time(new Date(Date.now() - 3600000))); const [end, setEnd] = useState(() => time(new Date()));
-  const [number, setNumber] = useState(String(dashboard.items.filter(item => item.kind === 'lesson' && item.studentId === studentId).length + 1));
-  const [score, setScore] = useState(''); const [comment, setComment] = useState(''); const [note, setNote] = useState('');
+function LessonForm({ dashboard, onBack, onSubmit, initial }: { dashboard: TeachingDashboard; onBack: () => void; onSubmit: (draft: LessonDraft) => Promise<void>; initial?:TeachingItem }) {
+  const [id] = useState(()=>initial?.id??randomUUID()); const [studentId, setStudentId] = useState(initial?.studentId??dashboard.relations[0]?.studentId ?? '');
+  const [date, setDate] = useState(() => initial?.data.date ?? localDate(new Date(Date.now() - 3600000)));
+  const [start, setStart] = useState(() => initial?.data.start ?? time(new Date(Date.now() - 3600000))); const [end, setEnd] = useState(() => initial?.data.end ?? time(new Date()));
+  const nextNumber=(student:string)=>(dashboard.dossiers?.find(d=>d.studentId===student)?.historicalLessons??0)+(dashboard.dossiers?.find(d=>d.studentId===student)?.completedLessons??dashboard.items.filter(item=>item.kind==='lesson'&&item.status==='completed'&&item.studentId===student).length)+1;
+  const [number, setNumber] = useState(String(initial?.data.number??nextNumber(studentId)));
+  const [score, setScore] = useState(initial?String(initial.data.score):''); const [comment, setComment] = useState(initial?.data.comment??''); const [note, setNote] = useState(initial?.data.note??'');
   const [busy, setBusy] = useState(false); const lock = useRef(false);
   const save = async () => {
     if (lock.current) return;
@@ -99,8 +104,8 @@ function LessonForm({ dashboard, onBack, onSubmit }: { dashboard: TeachingDashbo
     finally { lock.current = false; setBusy(false); }
   };
   return <Screen scroll keyboard header={<TopBar title="填写课程单" onBack={onBack} />} contentStyle={styles.page}>
-    {!dashboard.relations.length ? <Card><AppText>尚未关联学生，请先让学生通过关联码关联你。</AppText></Card> : <>
-      <AppText variant="cardTitle">学生</AppText><StudentPicker relations={dashboard.relations} value={studentId} onChange={value => { setStudentId(value); setNumber(String(dashboard.items.filter(item => item.kind === 'lesson' && item.studentId === value).length + 1)); }} />
+    {!dashboard.relations.length ? <Card><AppText>暂无学生，请联系管理员分配。</AppText></Card> : <>
+      <AppText variant="cardTitle">学生</AppText>{initial?<AppText>{dashboard.relations.find(r=>r.studentId===studentId)?.name}</AppText>:<StudentPicker relations={dashboard.relations} value={studentId} onChange={value => { setStudentId(value); setNumber(String(nextNumber(value))); }} />}
       <TextField label="上课日期" accessibilityLabel="上课日期" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
       <TextField label="第几课时" accessibilityLabel="第几课时" value={number} onChangeText={setNumber} keyboardType="number-pad" />
       <View style={styles.row}><View style={styles.flex}><TextField label="开始时间" accessibilityLabel="开始时间" value={start} onChangeText={setStart} placeholder="HH:MM" /></View><View style={styles.flex}><TextField label="结束时间" accessibilityLabel="结束时间" value={end} onChangeText={setEnd} placeholder="HH:MM" /></View></View>
@@ -119,3 +124,8 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: radii.full }, legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] }, flex: { flex: 1 },
   lesson: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] }, date: { borderLeftWidth: 3, paddingLeft: spacing[2], alignItems: 'center' },
 });
+
+export function LessonCalendarPreview({items,onOpen}:{items:TeachingItem[];onOpen:(id:string)=>void}){
+ const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));const [day,setDay]=useState('');const prefix=localDate(month).slice(0,7);const records=items.filter(i=>i.data.date?.startsWith(prefix)&&(!day||i.data.date===day));
+ return <Card style={styles.section}><View style={styles.row}><AppText variant="cardTitle">{month.getFullYear()} 年 {month.getMonth()+1} 月 · 已上课程</AppText><Button size="sm" variant="ghost" onPress={()=>{setMonth(m=>new Date(m.getFullYear(),m.getMonth()-1,1));setDay('');}}>上月</Button><Button size="sm" variant="ghost" onPress={()=>{setMonth(m=>new Date(m.getFullYear(),m.getMonth()+1,1));setDay('');}}>下月</Button></View><View style={styles.calendar}>{['一','二','三','四','五','六','日'].map(d=><View key={d} style={styles.day}><AppText>{d}</AppText></View>)}{Array.from({length:(month.getDay()+6)%7},(_,i)=><View key={`pad-${i}`} style={styles.day}/>)}{Array.from({length:new Date(month.getFullYear(),month.getMonth()+1,0).getDate()},(_,i)=>{const date=`${prefix}-${String(i+1).padStart(2,'0')}`;const count=items.filter(item=>item.data.date===date).length;return <Pressable key={date} accessibilityRole="button" accessibilityLabel={`${date}，${count} 节已上课程`} onPress={()=>setDay(day===date?'':date)} style={[styles.day,day===date&&styles.selectedDay]}><AppText>{i+1}</AppText>{count?<AppText variant="caption" color={colors.primary}>{count} 节</AppText>:null}</Pressable>;})}</View>{records.map(item=><Button key={item.id} variant="ghost" onPress={()=>onOpen(item.id)}>{item.data.date} · {item.title} · {item.data.start}—{item.data.end}</Button>)}{!records.length?<AppText>暂无课程记录</AppText>:null}</Card>;
+}

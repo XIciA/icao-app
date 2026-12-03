@@ -1,3 +1,5 @@
+import { TeachingRecordsService } from './learning-collaboration/teaching-records.service';
+import { AdminAuditService } from './admin/admin-audit.service';
 import { CollaborationController } from './learning-collaboration/collaboration.controller';
 import { CollaborationService } from './learning-collaboration/collaboration.service';
 import { CollaborationMediaService } from './learning-collaboration/media.service';
@@ -91,7 +93,7 @@ import { AppleServerReconciliationService } from './commerce/apple-server-reconc
 
 @Module({
   controllers: [CollaborationController, VoiceStudyController, ProductClicksController, WechatPayController, WechatPayNotificationController,AccountLoginMethodsController, LegalConsentController, AppContentController, CommerceRulesController, HealthController, WechatUniversalLinkController, MeController, PhoneAuthController, WechatAuthController, RecentAuthController, AppleAuthController, SupabaseSmsHookController, AccountController, AccountPrivacyController, AccountDeletionStatusController, QuestionBankController, ContentAccessController, ResourceController, EditorialController, SyncController, AiController, VocabularyController, FeedbackController, CommerceController, AppleNotificationController],
-  providers: [CollaborationService, CollaborationMediaService, VoiceStudyService, WechatMerchantClient, WechatPayService,
+  providers: [TeachingRecordsService, AdminAuditService, CollaborationService, CollaborationMediaService, VoiceStudyService, WechatMerchantClient, WechatPayService,
     { provide: API_CONFIG, useFactory: () => loadConfig() },
     DatabaseService,
     AppContentService,
