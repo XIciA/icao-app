@@ -44,7 +44,7 @@ const auth=ops.get(AdminAuthService);let adminSession;
 const admin=createClient(cloud,material.env.SUPABASE_SECRET_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const publicEnv={EXPO_PUBLIC_ICAO_DATA_ENVIRONMENT:'testing',EXPO_PUBLIC_ICAO_API_URL:api,EXPO_PUBLIC_SUPABASE_URL:cloud,EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:material.env.SUPABASE_PUBLISHABLE_KEY,EXPO_PUBLIC_ICAO_CONTENT_PUBLIC_KEY:material.env.TESTING_CONTENT_CREDENTIAL_PUBLIC_KEY,EXPO_PUBLIC_ICAO_TEACHING_WORKBENCH:'1',EXPO_PUBLIC_ICAO_UI_ACCEPTANCE:'0',EXPO_PUBLIC_ICAO_WEB_RUNTIME:'edgeone-production'};
 const expoLog=fs.openSync(path.join(privateDir,'expo.log'),'a');
-const expo=spawn('pnpm',['exec','expo','start','--web','--port','8085','--localhost'],{cwd:root,env:{...process.env,...publicEnv,NODE_ENV:'development',CI:'1'},stdio:['ignore',expoLog,expoLog]});
+const expo=spawn(process.execPath,[path.join(root,'node_modules/expo/bin/cli'),'start','--web','--port','8085','--localhost'],{cwd:root,env:{...process.env,...publicEnv,NODE_ENV:'development',CI:'1'},stdio:['ignore',expoLog,expoLog]});
 children.push(expo);
 let starting=false;
 const sessions=new Map();
@@ -87,7 +87,7 @@ async function listen(port,actor){const server=createServer(async(req,res)=>{try
  if(port===8301){
   if(p==='/__test/admin-session'){if(!adminSession||Date.parse(adminSession.expiresAt)<Date.now()+60000)adminSession=await auth.login({email:adminEmail,password:state.adminPassword,deviceName:'本地教学验收工作台'},randomUUID(),'127.0.0.1');json(res,adminSession);return;}
   if(p.startsWith('/v1/admin/')){proxy(req,res,'http://127.0.0.1:3106'+req.url);return;}
-  const assets=path.join(root,'apps/ops/dist');const file=path.resolve(assets,'.'+decodeURIComponent(p));if(!file.startsWith(assets+path.sep)){json(res,{error:'invalid_path'},400);return;}
+  const assets=path.join(root,'apps/ops/dist');const file=path.resolve(assets,'.'+decodeURIComponent(p));if(file!==assets&&!file.startsWith(assets+path.sep)){json(res,{error:'invalid_path'},400);return;}
   const target=fs.existsSync(file)&&fs.statSync(file).isFile()?file:path.join(assets,'index.html');res.writeHead(200,{'content-type':target.endsWith('.js')?'text/javascript':target.endsWith('.css')?'text/css':target.endsWith('.png')?'image/png':'text/html;charset=utf-8','cache-control':'no-store'});fs.createReadStream(target).pipe(res);return;
  }
  }catch(e){json(res,{error:e instanceof Error?e.message:'操作失败'},400);}});
