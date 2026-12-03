@@ -443,4 +443,93 @@ describe('useRecordingPlayback.web', () => {
     await waitFor(() => expect(hook.result.current.error).toBe('asset_missing'));
     expect(mockDiscard).not.toHaveBeenCalled();
   });
+
+  it('resolves the current shared recording before playback and retains the synchronous browser gesture', async () => {
+    const signed = deferred<RecordingAsset>();
+    const acquired = deferred<{ owner: 'recordingPlayback'; token: number }>();
+    const resolvePlayback = jest.fn(() => signed.promise);
+    const source = { ...firstAsset, uri: 'blob:teacher-cache-must-not-be-used', resolvePlayback };
+    mockAssetExists.mockReturnValue(false);
+    mockAcquire.mockReturnValueOnce(acquired.promise);
+    const hook = await renderHook(() => useRecordingPlayback(source));
+    expect(resolvePlayback).toHaveBeenCalledTimes(1);
+    expect(MockAudio.instances).toHaveLength(0);
+    await act(async () => { expect(await hook.result.current.play()).toBe(false); });
+    await act(async () => signed.resolve({ ...firstAsset, uri: 'https://test.invalid/student.wav?signature=1' }));
+    const audio = currentAudio();
+    expect(audio.src).toBe('https://test.invalid/student.wav?signature=1');
+    expect(audio.play).not.toHaveBeenCalled();
+    let started!: Promise<boolean>;
+    await act(async () => {
+      started = hook.result.current.play();
+      expect(audio.play).toHaveBeenCalledTimes(1);
+      acquired.resolve({ owner: 'recordingPlayback', token: 1 });
+      expect(await started).toBe(true);
+    });
+    expect(mockAssetExists).not.toHaveBeenCalled();
+    expect(mockDiscard).not.toHaveBeenCalled();
+  });
+
+  it('refreshes a shared signature after a media failure instead of reusing the expired URL', async () => {
+    const replacement = deferred<RecordingAsset>();
+    const resolvePlayback = jest.fn<Promise<RecordingAsset>, []>()
+      .mockResolvedValueOnce({ ...firstAsset, uri: 'https://test.invalid/student.wav?signature=old' })
+      .mockReturnValueOnce(replacement.promise);
+    mockAssetExists.mockReturnValue(false);
+    const source = { ...firstAsset, resolvePlayback };
+    const hook = await renderHook(() => useRecordingPlayback(source));
+    await waitFor(() => expect(hook.result.current.status.isLoaded).toBe(true));
+    const audio = currentAudio();
+    await act(async () => audio.emit('error'));
+    expect(hook.result.current.error).toBe('playback_load_failed');
+    await act(async () => hook.result.current.retry());
+    expect(resolvePlayback).toHaveBeenCalledTimes(2);
+    expect(audio.src).toBe('');
+    await act(async () => replacement.resolve({ ...firstAsset, uri: 'https://test.invalid/student.wav?signature=new' }));
+    expect(audio.src).toBe('https://test.invalid/student.wav?signature=new');
+    expect(MockAudio.instances).toHaveLength(1);
+    expect(hook.result.current.error).toBeUndefined();
+    await act(async () => { expect(await hook.result.current.play()).toBe(true); });
+    expect(mockAssetExists).not.toHaveBeenCalled();
+  });
+
+  it('rejects revoked shared access without using the teacher cache and can reauthorize on retry', async () => {
+    const resolvePlayback = jest.fn<Promise<RecordingAsset>, []>().mockRejectedValueOnce(new Error('share_revoked'))
+      .mockResolvedValueOnce({ ...firstAsset, uri: 'https://test.invalid/authorized-student.wav' });
+    const source = { ...firstAsset, resolvePlayback };
+    const hook = await renderHook(() => useRecordingPlayback(source));
+    await waitFor(() => expect(hook.result.current.error).toBe('playback_load_failed'));
+    expect(MockAudio.instances).toHaveLength(0);
+    expect(mockAssetExists).not.toHaveBeenCalled();
+    await act(async () => { expect(await hook.result.current.play()).toBe(false); });
+    await act(async () => hook.result.current.retry());
+    await waitFor(() => expect(hook.result.current.status.isLoaded).toBe(true));
+    expect(currentAudio().src).toBe('https://test.invalid/authorized-student.wav');
+    expect(resolvePlayback).toHaveBeenCalledTimes(2);
+  });
+
+  it('discards a previous question signature and does not keep playable audio after navigation', async () => {
+    const first = deferred<RecordingAsset>(), second = deferred<RecordingAsset>();
+    const a = { ...firstAsset, resolvePlayback: jest.fn(() => first.promise) };
+    const b = { ...secondAsset, resolvePlayback: jest.fn(() => second.promise) };
+    const hook = await renderHook(({ source }: { source: RecordingAsset }) => useRecordingPlayback(source), { initialProps: { source: a } });
+    await hook.rerender({ source: b });
+    await act(async () => second.resolve({ ...secondAsset, uri: 'https://test.invalid/current-student.wav' }));
+    const audio = currentAudio();
+    await act(async () => first.resolve({ ...firstAsset, uri: 'https://test.invalid/stale-student.wav' }));
+    expect(audio.src).toBe('https://test.invalid/current-student.wav');
+    await hook.unmount();
+    expect(audio.src).toBe('');
+    expect(mockAssetExists).not.toHaveBeenCalled();
+  });
+
+  it('still rejects an untracked ordinary asset even when its URI is remote', async () => {
+    mockAssetExists.mockReturnValue(false);
+    const asset = { ...firstAsset, uri: 'https://test.invalid/not-authorized-by-a-shared-resolver.wav' };
+    const hook = await renderHook(() => useRecordingPlayback(asset));
+    await waitFor(() => expect(hook.result.current.error).toBe('asset_missing'));
+    expect(mockAssetExists).toHaveBeenCalledWith(asset);
+    expect(MockAudio.instances).toHaveLength(0);
+    await act(async () => { expect(await hook.result.current.play()).toBe(false); });
+  });
 });

@@ -47,7 +47,34 @@ function normalizedMediaUri(uri: string) {
   }
 }
 
-export function useRecordingPlayback(asset?: RecordingAsset, pauseRequest = 0) {
+export function useRecordingPlayback(source?: RecordingAsset, pauseRequest = 0) {
+  const [resolveAttempt, setResolveAttempt] = useState(0);
+  const [resolution, setResolution] = useState<{
+    source: RecordingAsset; attempt: number; asset?: RecordingAsset; failed: boolean;
+  }>();
+  const sharedSource = Boolean(source?.resolvePlayback);
+  useEffect(() => {
+    if (!source?.resolvePlayback) return;
+    let active = true;
+    // Resolve when this question mounts, before a playback gesture. Signing must
+    // not insert an await between the user's click and HTMLAudioElement.play().
+    void Promise.resolve().then(() => active ? source.resolvePlayback!() : undefined).then(asset => {
+      const playable = asset && /^https?:\/\//i.test(asset.uri) ? asset : undefined;
+      if (active) setResolution({ source, attempt: resolveAttempt, asset: playable, failed: !playable });
+    }).catch(() => {
+      if (active) setResolution({ source, attempt: resolveAttempt, failed: true });
+    });
+    return () => { active = false; };
+  }, [source, resolveAttempt]);
+  const current = resolution && resolution.source === source && resolution.attempt === resolveAttempt ? resolution : undefined;
+  // A shared source has no local fallback, including while loading or revoked.
+  const asset = sharedSource ? current?.asset : source;
+  const playback = useLoadedRecordingPlayback(asset, pauseRequest, sharedSource);
+  return { ...playback, error: sharedSource && current?.failed ? 'playback_load_failed' as const : playback.error,
+    retry: sharedSource ? () => setResolveAttempt(value => value + 1) : playback.retry };
+}
+
+function useLoadedRecordingPlayback(asset?: RecordingAsset, pauseRequest = 0, sharedSource = false) {
   const [error, setError] = useState<RecordingPlaybackError>();
   const [retryToken, setRetryToken] = useState(0);
   const [status, setStatus] = useState<AudioStatus>(() => initialStatus(asset));
@@ -166,13 +193,13 @@ export function useRecordingPlayback(asset?: RecordingAsset, pauseRequest = 0) {
     const operationGeneration = operationGenerationRef.current;
     const failCurrentLoad = () => {
       if (sourceGeneration !== sourceGenerationRef.current) return;
-      const nextError = recordingRepository.assetExists(asset)
+      const nextError = sharedSource || recordingRepository.assetExists(asset)
         ? 'playback_load_failed'
         : 'asset_missing';
       failPlayback(nextError, operationGenerationRef.current, 'loading');
     };
 
-    if (!recordingRepository.assetExists(asset)) {
+    if (!sharedSource && !recordingRepository.assetExists(asset)) {
       failPlayback('asset_missing', operationGeneration, 'loading');
       return;
     }
@@ -300,7 +327,7 @@ export function useRecordingPlayback(asset?: RecordingAsset, pauseRequest = 0) {
       media.removeEventListener('ended', onEnded);
       media.removeEventListener('error', onError);
     };
-  }, [asset, failPlayback, pauseMedia, releaseLease, retryToken]);
+  }, [asset, failPlayback, pauseMedia, releaseLease, retryToken, sharedSource]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
@@ -337,7 +364,7 @@ export function useRecordingPlayback(asset?: RecordingAsset, pauseRequest = 0) {
   const play = useCallback(async () => {
     const media = mediaRef.current;
     if (!asset || !media || error === 'asset_missing') return false;
-    if (!recordingRepository.assetExists(asset)) {
+    if (!sharedSource && !recordingRepository.assetExists(asset)) {
       failPlayback('asset_missing', operationGenerationRef.current, 'ready');
       return false;
     }
@@ -440,7 +467,7 @@ export function useRecordingPlayback(asset?: RecordingAsset, pauseRequest = 0) {
     }));
     emitAudioDiagnostic({ code: 'playback_started', level: 'info', phase: 'playing', scope: 'playback' });
     return true;
-  }, [asset, error, failPlayback, releaseLease, status.didJustFinish, status.isLoaded]);
+  }, [asset, error, failPlayback, releaseLease, status.didJustFinish, status.isLoaded, sharedSource]);
 
   const beginScrub = useCallback(() => {
     const media = mediaRef.current;

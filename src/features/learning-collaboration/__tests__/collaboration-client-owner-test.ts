@@ -1,4 +1,4 @@
-import { currentTeachingProfile, refreshTeachingDashboard } from '../client';
+import { collaborationRequest, currentTeachingProfile, refreshTeachingDashboard } from '../client';
 let mockOwner = { accountId: 'student-a', generation: 1, status: 'active' };
 const mockRequest = jest.fn();
 const mockSet = jest.fn();
@@ -27,4 +27,12 @@ it('an old dashboard response cannot overwrite the new account or cache its prof
   await previous;
   expect(currentTeachingProfile()).toBeUndefined();
   expect(mockSet).not.toHaveBeenCalled();
+});
+
+it('sends JSON content type only when the teaching request has a JSON body', async () => {
+  mockRequest.mockResolvedValue({ ok: true });
+  await collaborationRequest('/homework-templates/template', { method: 'DELETE' });
+  expect(mockRequest.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ method: 'DELETE', body: undefined, headers: {} }));
+  await collaborationRequest('/homework-templates', { method: 'POST', body: { title: '通话练习' } });
+  expect(mockRequest.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ body: JSON.stringify({ title: '通话练习' }), headers: { 'content-type': 'application/json' } }));
 });

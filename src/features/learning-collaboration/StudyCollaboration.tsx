@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Crypto from 'expo-crypto';
 import type { CollaborationQuestion, CommunitySummary, CollaborationMedia } from '@icao/contracts/learning-collaboration';
@@ -16,6 +16,21 @@ import { captureCollaborationQuestion } from './question-state';
 import { queueStudentRecording, flushStudentRecordings } from './recording-archive';
 import { HighlightedBlocks, SharedQuestionView, toneColor, toneName } from './SharedQuestionView';
 import { MediaAttachment } from './MediaAttachment';
+
+// The installed react-native-svg Web adapter injects native responder props
+// for onPress; use the browser SVG event surface without that adapter.
+function CommunityRingSegment({ color, count, length, offset, selected, onSelect }: {
+  color: string; count: number; length: number; offset: number; selected: boolean; onSelect: () => void;
+}) {
+  const segment = { cx: 110, cy: 110, r: 82, fill: 'none', stroke: toneColor(color),
+    strokeWidth: selected ? 32 : 26, strokeDasharray: `${Math.max(0, length - 2)} ${515.22 - Math.max(0, length - 2)}`,
+    strokeDashoffset: -offset, transform: 'rotate(-90 110 110)' };
+  const label = `${toneName(color)} ${count}人`;
+  return Platform.OS === 'web'
+    ? <circle {...segment} aria-label={label} role="button" tabIndex={0} onClick={onSelect}
+      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); } }} style={{ cursor: 'pointer' }} />
+    : <Circle {...segment} accessibilityLabel={label} onPress={onSelect} />;
+}
 
 const changes = new Set<() => void>();
 const announce = () => changes.forEach(fn => fn());
@@ -45,7 +60,7 @@ export function CommunityCard({ item }: { item: QuestionBankStudyItem }) {
   return <Card style={styles.section}><View><AppText variant="micro" color={colors.mutedForeground}>LEARN TOGETHER</AppText><AppText variant="sectionTitle">共学</AppText></View><AppText color={colors.mutedForeground}>看看大家在这道题上的发现。</AppText>
     <View style={styles.tabs}>{([['tags', '标签'], ['highlights', '高亮'], ['notes', '笔记']] as const).map(([id, title]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.activeTab]}><AppText color={tab === id ? colors.primary : colors.mutedForeground}>{title}</AppText></Pressable>)}</View>
     {error ? <><AppText variant="caption">共学暂时无法加载，你可以继续学习。</AppText><Button variant="ghost" onPress={retry}>重新加载</Button></> : !data ? <ActivityIndicator color={colors.primary} /> : tab === 'tags' ? total ? <View style={styles.center}>
-      <View style={{ width: 220, height: 220 }}><Svg width={220} height={220} viewBox="0 0 220 220"><Circle cx={110} cy={110} r={82} fill="none" stroke={colors.border} strokeWidth={28} />{data.tags.filter(row => row.count > 0).map(row => { const length = row.count / total * 515.22; const offset = preceding; preceding += length; return <Circle key={row.color} cx={110} cy={110} r={82} fill="none" stroke={toneColor(row.color)} strokeWidth={current?.color === row.color ? 32 : 26} strokeDasharray={`${Math.max(0, length - 2)} ${515.22 - Math.max(0, length - 2)}`} strokeDashoffset={-offset} rotation={-90} origin="110,110" onPress={() => setSelected(row.color)} accessibilityLabel={`${toneName(row.color)} ${row.count}人`} />; })}</Svg><View pointerEvents="none" style={styles.ringLabel}><AppText variant="sectionTitle">{current?.count ?? 0} 人</AppText><AppText>{toneName(current?.color ?? '')}</AppText></View></View>
+      <View style={{ width: 220, height: 220 }}><Svg width={220} height={220} viewBox="0 0 220 220"><Circle cx={110} cy={110} r={82} fill="none" stroke={colors.border} strokeWidth={28} />{data.tags.filter(row => row.count > 0).map(row => { const length = row.count / total * 515.22; const offset = preceding; preceding += length; return <CommunityRingSegment key={row.color} color={row.color} count={row.count} length={length} offset={offset} selected={current?.color === row.color} onSelect={() => setSelected(row.color)} />; })}</Svg><View pointerEvents="none" style={styles.ringLabel}><AppText variant="sectionTitle">{current?.count ?? 0} 人</AppText><AppText>{toneName(current?.color ?? '')}</AppText></View></View>
       <AppText>{current?.count} 人给本题使用了{toneName(current?.color ?? '')}</AppText><AppText variant="caption" color={colors.mutedForeground}>点击色环查看人数；颜色不代表统一含义。</AppText>
     </View> : <AppText variant="caption">还没有公开标签。</AppText> : tab === 'highlights' ? <><AppText variant="caption" color={colors.mutedForeground}>点击有颜色的片段，查看使用人数。</AppText><HighlightedBlocks question={{ audioText: item.card.audioText ?? '', referenceText: item.card.referenceText, choices: item.card.choices }} highlights={data.highlights} aggregate /></> : data.notes.length ? data.notes.map(note => <View key={note.id} style={styles.note}><AppText variant="micro" color={colors.mutedForeground}>匿名笔记</AppText><AppText selectable>{note.text}</AppText></View>) : <AppText variant="caption">还没有公开笔记。你可以在上方“我的笔记”中编辑。</AppText>}
   </Card>;

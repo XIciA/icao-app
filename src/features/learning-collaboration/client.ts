@@ -17,7 +17,7 @@ export async function collaborationRequest<T>(path: string, init: Omit<RequestIn
   try {
     assertOwner();
     const multipart = init.body instanceof FormData;
-    const result = await apiRequest<T>(`/v1/learning-collaboration${path}`, { ...init, body: init.body === undefined ? undefined : multipart ? init.body as FormData : JSON.stringify(init.body), headers: { ...(multipart ? {} : { 'content-type': 'application/json' }), ...init.headers }, signal: controller.signal });
+    const result = await apiRequest<T>(`/v1/learning-collaboration${path}`, { ...init, body: init.body === undefined ? undefined : multipart ? init.body as FormData : JSON.stringify(init.body), headers: { ...(multipart || init.body === undefined ? {} : { 'content-type': 'application/json' }), ...init.headers }, signal: controller.signal });
     assertOwner();
     if (controller.signal.aborted) throw new Error('request_aborted');
     return result;
