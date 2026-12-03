@@ -182,20 +182,20 @@ test('derives the target from the immutable journal and binds 0034 through 0041 
   }), /entry_invalid/u);
 });
 
-test('binds minimumSchemaVersion to the required collaboration audio cleanup migration', async () => {
+test('binds minimumSchemaVersion to the required teaching workspace migration', async () => {
   const [journalSource, migrationSource, databaseServiceSource] = await Promise.all([
     readFile(new URL('../services/api/drizzle/meta/_journal.json', import.meta.url), 'utf8'),
-    readFile(new URL('../services/api/drizzle/0062_collaboration_media_cleanup.sql', import.meta.url), 'utf8'),
+    readFile(new URL('../services/api/drizzle/0063_teaching_workspace.sql', import.meta.url), 'utf8'),
     readFile(new URL('../services/api/src/database/database.service.ts', import.meta.url), 'utf8'),
   ]);
   const journal = JSON.parse(journalSource);
-  const entry = journal.entries.find(candidate => candidate.idx === 62);
+  const entry = journal.entries.find(candidate => candidate.idx === 63);
   const hash = createHash('sha256').update(migrationSource).digest('hex');
-  assert.equal(entry.idx, 62);
-  assert.equal(entry.tag, '0062_collaboration_media_cleanup');
-  assert.equal(entry.when, 1796064350523);
+  assert.equal(entry.idx, 63);
+  assert.equal(entry.tag, '0063_teaching_workspace');
+  assert.equal(entry.when, 1796304027767);
   assert.ok(databaseServiceSource.includes(`MINIMUM_DATABASE_SCHEMA_VERSION = ${entry.idx}`));
-  assert.ok(databaseServiceSource.includes('createdAt: 1796064350523'));
+  assert.ok(databaseServiceSource.includes('createdAt: 1796304027767'));
   assert.ok(databaseServiceSource.includes(`hash: '${hash}'`));
 });
 

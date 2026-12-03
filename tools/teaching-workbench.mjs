@@ -47,7 +47,18 @@ const expo=spawn('pnpm',['exec','expo','start','--web','--port','8085','--localh
 children.push(expo);
 let starting=false;
 const sessions=new Map();
-async function actorSession(actor){let value=sessions.get(actor.id);if(value?.expires_at>Date.now()/1000+300)return value;const client=createClient(cloud,material.env.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});const result=await client.auth.signInWithPassword({phone:actor.phone,password:actor.password});if(result.error||!result.data.session)throw new Error('测试账号登录失败');value=result.data.session;sessions.set(actor.id,value);return value;}
+async function initialiseFixture(session){
+ // These are newly created disposable testing identities, never the user's personal account.
+ // Complete the registration fixture through the same API; the App's consent gate stays intact.
+ const request=async(body)=>{const response=await fetch(api+'/v1/legal-consent',{method:body?'POST':'GET',headers:{authorization:`Bearer ${session.access_token}`,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});if(!response.ok||response.headers.get('x-icao-data-environment')!=='testing')throw new Error('测试身份初始化失败');return (await response.json()).data;};
+ const consent=await request();if(consent.required)await request({agreementVersion:consent.agreement.version,privacyVersion:consent.privacy.version});
+}
+async function actorSession(actor){
+ let value=sessions.get(actor.id);if(value?.expires_at>Date.now()/1000+300)return value;
+ const client=createClient(cloud,material.env.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const result=await client.auth.signInWithPassword({phone:actor.phone,password:actor.password});if(result.error||!result.data.session)throw new Error('测试账号登录失败');
+ value=result.data.session;await initialiseFixture(value);sessions.set(actor.id,value);return value;
+}
 function json(res,value,status=200){res.writeHead(status,{'content-type':'application/json;charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(value));}
 async function body(req){let value='';for await(const part of req){value+=part;if(value.length>4096)throw new Error('请求过大');}return JSON.parse(value||'{}');}
 function proxy(req,res,target){const u=new URL(target),headers={...req.headers,host:u.host};delete headers.origin;delete headers.referer;delete headers.cookie;delete headers['x-icao-workbench'];const out=(u.protocol==='https:'?httpsRequest:httpRequest)(u,{method:req.method,headers},r=>{const h={...r.headers};delete h['access-control-allow-origin'];res.writeHead(r.statusCode??502,h);r.pipe(res);});out.on('error',()=>{if(!res.headersSent)json(res,{error:'连接暂不可用，请稍后刷新'},502);else res.end();});req.pipe(out);}
@@ -61,7 +72,7 @@ async function listen(port,actor){const server=createServer(async(req,res)=>{try
   if(req.method==='POST'&&p==='/__test/toggle'){const b=await body(req);if(typeof b.enabled!=='boolean')throw new Error('无效开关');state.enabled=b.enabled;save();json(res,{enabled:state.enabled});return;}
   if(req.method==='POST'&&p==='/__test/actors'){
    if(!state.enabled||starting)throw new Error('请先打开测试开关，或等待上一个账号创建完成');const b=await body(req);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>40||state.actors.length>=50)throw new Error('填写名称，最多 50 个测试身份');starting=true;
-   try{const password=randomBytes(32).toString('base64url'),user=await createTemporaryPhoneAuthUser({admin,password});const a={id:randomUUID(),name:b.name.trim(),port:8310+state.actors.length,password,...user};state.actors.push(a);save();await listen(a.port,a);json(res,{id:a.id,port:a.port});}finally{starting=false;}return;
+   try{const password=randomBytes(32).toString('base64url'),user=await createTemporaryPhoneAuthUser({admin,password});const a={id:randomUUID(),name:b.name.trim(),port:8310+state.actors.length,password,...user};state.actors.push(a);save();await actorSession(a);await listen(a.port,a);json(res,{id:a.id,port:a.port});}finally{starting=false;}return;
   }
   if(p==='/'){res.writeHead(200,{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-frame-options':'DENY'});res.end(fs.readFileSync(path.join(root,'tools/teaching-workbench.html')));return;}
   json(res,{error:'not_found'},404);return;
