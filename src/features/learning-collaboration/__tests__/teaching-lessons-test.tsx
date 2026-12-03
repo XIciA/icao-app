@@ -51,3 +51,21 @@ it('opens a new lesson form instead of a previously viewed lesson', async () => 
   expect(screen.getByLabelText('上课日期')).toBeTruthy();
   expect(screen.queryByText('旧课程')).toBeNull();
 });
+
+it('returns a directly opened new lesson form to its parent', async () => {
+  const onBack = jest.fn();
+  const screen = await render(<TeachingLessons dashboard={dashboard} onBack={onBack} onCreate={jest.fn()} initialMode="create" />);
+  await fireEvent.press(screen.getByLabelText('返回'));
+  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it('refreshes open lesson details and prevents editing when the administrator voids the lesson', async () => {
+  const lesson = { id: 'live', kind: 'lesson' as const, studentId: student, teacherId: teacher, title: '课程记录', status: 'completed', createdAt: '', updatedAt: '', data: { comment: '修改前' } };
+  const props = { onBack: jest.fn(), onCreate: jest.fn(), onEdit: jest.fn(), initialItemId: 'live' };
+  const screen = await render(<TeachingLessons {...props} dashboard={{ ...dashboard, items: [lesson] }} />);
+  expect(screen.getByText('修改课程单')).toBeTruthy();
+  await screen.rerender(<TeachingLessons {...props} dashboard={{ ...dashboard, items: [{ ...lesson, status: 'void', data: { comment: '最新评语' } }] }} />);
+  expect(screen.getByText('最新评语')).toBeTruthy();
+  expect(screen.getByText('已作废')).toBeTruthy();
+  expect(screen.queryByText('修改课程单')).toBeNull();
+});
