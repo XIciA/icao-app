@@ -2,9 +2,9 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { TeachingDossier, TeachingFollowup, TeachingItem } from '@icao/contracts/learning-collaboration';
+import type { CollaborationQuestion, TeachingDossier, TeachingFollowup, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { DatabaseService } from '../database/database.service';
-import { teachingProfiles, teachingLinks, teachingItems, opsAuditEvents } from '../database/schema';
+import { teachingProfiles, teachingLinks, teachingItems, teachingSnapshots, opsAuditEvents } from '../database/schema';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { lessonSchema, lessonEnd, messageSchema } from './collaboration.schemas';
 const text = z.string().trim().max(20000);
@@ -39,6 +39,12 @@ export class TeachingRecordsService {
     }
     return result;
   }
+  async adminSharedSpace(studentId:string,offset:number){
+    const rows=await this.database.db.select().from(teachingSnapshots).where(eq(teachingSnapshots.studentId,studentId)).orderBy(teachingSnapshots.updatedAt);
+    const questions=new Map<string,CollaborationQuestion>();
+    for(const row of rows){const list=row.cardId==='__bank__'?(row.data as {questions:CollaborationQuestion[]}).questions:[row.data as CollaborationQuestion];for(const q of list??[])questions.set(`${q.bankId}/${q.cardId}`,q);}
+    const all=[...questions.values()];return {questions:all.slice(offset,offset+50),total:all.length,nextOffset:offset+50<all.length?offset+50:null};
+  }
   async adminDashboard() {
     const profiles = await this.database.db.select().from(teachingProfiles).orderBy(desc(teachingProfiles.createdAt));
     const links = await this.database.db.select().from(teachingLinks);
@@ -46,7 +52,7 @@ export class TeachingRecordsService {
     const audit = await this.database.db.select().from(opsAuditEvents).where(eq(opsAuditEvents.targetType,'teaching')).orderBy(desc(opsAuditEvents.createdAt)).limit(100);
     return { profiles: profiles.map(p => ({ userId:p.userId,role:p.role,status:p.status,name:p.name,phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,inviteCode:'',createdAt:p.createdAt.toISOString(),
       dossier:p.role === 'student' ? dossierView(p,items.filter(i=>i.studentId===p.userId&&i.kind==='lesson'&&i.status==='completed').length,profiles.find(t=>t.userId===links.find(l=>l.studentId===p.userId)?.teacherId)) : undefined })),
-      items: items.map(i=>teachingItemView(i,false)), audit: audit.map(a=>({id:String(a.sequence),action:a.action,at:a.createdAt.toISOString(),actor:a.actorStaffId??'测试管理员',target:a.targetId??''})) };
+      items: items.map(i=>teachingItemView(i,false)), audit: audit.map(a=>({id:String(a.sequence),action:a.action,at:a.createdAt.toISOString(),actor:a.actorStaffId??'测试管理员',target:a.targetId??'',reason:a.reason,before:a.beforeState,after:a.afterState})) };
   }
   async review(id:string, input:unknown, actor:string, requestId:string) {
     const v = parseTeaching(reviewSchema,input);

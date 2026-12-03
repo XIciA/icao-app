@@ -198,5 +198,5 @@ it('preserves homework submissions on edits and recomputes completion when a tas
 });
 it('shares one question before whole-bank sync without exposing the rest of the workspace',async()=>{
  await publish();const {s,student,teacher}=await pair();const q={bankId:'listening',cardId:'card-0',topicId:'topic',categoryId:'category',title:'题目',audioText:'Original 0',recordingIds:[],tags:[],highlights:[],note:'',answerText:'',updatedAt:new Date().toISOString()};
- const item=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:q,message:{id:randomUUID(),text:'请解答',mediaIds:[]}});expect(item.status).toBe('pending');expect((await s.dashboard(teacher)).items.some(i=>i.id===item.id)).toBe(true);await expect(s.space(teacher,student,'listening')).rejects.toThrow('尚未开启');
+ const item=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:q,message:{id:randomUUID(),text:'请解答',mediaIds:[]}});expect(item.status).toBe('pending');expect((await records().adminSharedSpace(student,0)).questions).toHaveLength(1);expect((await s.dashboard(teacher)).items.some(i=>i.id===item.id)).toBe(true);await expect(s.space(teacher,student,'listening')).rejects.toThrow('尚未开启');
 });
