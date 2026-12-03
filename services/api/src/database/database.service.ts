@@ -11,7 +11,7 @@ import * as schema from './schema';
 export const MINIMUM_DATABASE_SCHEMA_VERSION = 64;
 export const MINIMUM_DATABASE_MIGRATION = {
   createdAt: 1796313560973,
-  hash: 'c5021beb94ffe1faaa8300cea780f647fb8ab12255dc908bf4fb9f9c49bb16c8',
+  hash: 'b7afad48a99b7a5c45b6e9e33699e712daec5eda60bbee0e13da8688381ad7a1',
 } as const;
 
 @Injectable()
