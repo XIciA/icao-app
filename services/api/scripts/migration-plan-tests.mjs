@@ -113,13 +113,13 @@ test('cumulative migrations revoke every client table grant without changing ser
   const migrationSql = (await Promise.all([
     readFile(clientTableGrantRevocationMigrationPath, 'utf8'),
     readFile(authTableGrantRevocationMigrationPath, 'utf8'),
-    ...['0042_weekly_ai_allowance', '0043_app_content_releases', '0044_account_login_methods', '0046_wechat_payment_attempts', '0047_local_admin_statistics', '0048_ai_trial_eligibility_reason', '0049_admin_global_allowances', '0052_content_work_orders', '0054_bouncy_xavin', '0056_vocabulary_live_releases', '0061_learning_collaboration', '0062_collaboration_media_cleanup'].map(tag => readFile(join(migrationsFolder, `${tag}.sql`), 'utf8')),
+    ...['0042_weekly_ai_allowance', '0043_app_content_releases', '0044_account_login_methods', '0046_wechat_payment_attempts', '0047_local_admin_statistics', '0048_ai_trial_eligibility_reason', '0049_admin_global_allowances', '0052_content_work_orders', '0054_bouncy_xavin', '0056_vocabulary_live_releases', '0061_learning_collaboration', '0062_collaboration_media_cleanup', '0064_teaching_homework_templates'].map(tag => readFile(join(migrationsFolder, `${tag}.sql`), 'utf8')),
   ])).join('\n');
   const revokedTables = [...new Set([...migrationSql.matchAll(
     /^REVOKE ALL(?: PRIVILEGES)? ON (?:TABLE )?([^;]+?) FROM anon, authenticated;/gmu,
   )].flatMap((match) => match[1].split(',').map(table => table.trim().replace(/^"?public"?\./u, '').replaceAll('"', ''))))].sort();
 
-  assert.equal(SERVER_ONLY_PUBLIC_TABLES.length, 75);
+  assert.equal(SERVER_ONLY_PUBLIC_TABLES.length, 76);
   assert.equal(revokedTables.length, SERVER_ONLY_PUBLIC_TABLES.length);
   assert.deepEqual(revokedTables, SERVER_ONLY_PUBLIC_TABLES);
   assert.match(
