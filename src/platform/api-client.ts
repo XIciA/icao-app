@@ -1,3 +1,4 @@
+import {isTeachingWorkbench} from '@/config/teaching-workbench';
 import directoryClient from '@/config/directory-client.json';
 import type { ApiErrorEnvelope, ApiSuccessEnvelope } from '@icao/contracts';
 
@@ -45,6 +46,7 @@ export function setApiAuthRecovery(options?: {
 }
 
 export function getApiBaseUrl() {
+  if(isTeachingWorkbench())return `${window.location.origin}/__test/api`;
   return process.env.EXPO_PUBLIC_ICAO_API_URL?.replace(/\/$/, '');
 }
 

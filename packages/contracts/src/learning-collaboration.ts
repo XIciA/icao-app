@@ -1,5 +1,5 @@
 export type TeachingRole = 'student' | 'teacher';
-export type TeachingProfile = { userId: string; role: TeachingRole; name: string; status: 'approved' | 'pending'; inviteCode: string };
+export type TeachingProfile = { userId: string; role: TeachingRole; name: string; status: 'approved' | 'pending' | 'rejected'; inviteCode: string; phone?: string; applicationNote?: string; rejectionReason?: string };
 export type TeachingRelation = { studentId: string; teacherId: string; name: string; sharedAt: string | null };
 export type CollaborationQuestion = {
   bankId: string; categoryId: string; topicId: string; cardId: string;
@@ -20,15 +20,26 @@ export type TeachingItem = {
   id: string; kind: 'lesson' | 'homework' | 'question'; studentId: string; teacherId: string;
   title: string; status: string; createdAt: string; updatedAt: string;
   data: {
-    question?: CollaborationQuestion; messages?: TeachingMessage[];
+    history?: { at: string; by: string; data: Record<string, unknown> }[]; question?: CollaborationQuestion; messages?: TeachingMessage[];
     tasks?: TeachingTask[]; date?: string; start?: string; end?: string;
     number?: number; score?: number; comment?: string; note?: string;
   };
 };
-export type TeachingDashboard = { profile: TeachingProfile | null; relations: TeachingRelation[]; items: TeachingItem[] };
+export type TeachingDashboard = { profile: TeachingProfile | null; relations: TeachingRelation[]; items: TeachingItem[]; dossiers?: TeachingDossier[] };
 export type CommunitySummary = {
   enabled: boolean;
   tags: { color: string; count: number }[];
   highlights: { blockId: string; wordIndex: number; color: string; quote: string; contentFingerprint: string; count: number }[];
   notes: { id: string; text: string }[];
 };
+
+export type TeachingFollowup = { id: string; text: string; visibility: 'student' | 'internal'; by: string; author: string; at: string; history?: { text: string; at: string; by: string }[] };
+export type TeachingDossier = {
+  studentId: string; name: string; phone: string; studentNumber: string; teacherId?: string; teacherName?: string; supervisorName?: string;
+  course: string; enrolledAt: string; historicalLessons: number; completedLessons: number; graduated: boolean;
+  learningSummary: string; summaryHistory?: { text: string; by: string; at: string }[];
+  examinations: { id: string; time: string; status: '备考中' | '已报名' | '已考待结果' | '已出结果'; result: string; note: string }[];
+  followups: TeachingFollowup[];
+};
+export type TeachingAdminProfile = TeachingProfile & { phone: string; createdAt: string; dossier?: TeachingDossier };
+export type TeachingAdminDashboard = { profiles: TeachingAdminProfile[]; items: TeachingItem[]; audit: { id: string; action: string; at: string; actor: string; target: string }[] };

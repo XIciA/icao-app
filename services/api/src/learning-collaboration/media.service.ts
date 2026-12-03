@@ -36,6 +36,21 @@ export function validateCollaborationAudio(bytes:Buffer,mime:string){
     ||(contentType==='audio/ogg'&&bytes.toString('ascii',0,4)==='OggS'&&(bytes.includes(Buffer.from('OpusHead'))||bytes.includes(Buffer.from('vorbis'))));
   if(!valid)throw new BadRequestException('录音文件无效');return {contentType,extension};
 }
+export function validateTeachingFile(bytes:Buffer,mime:string){
+  if(!bytes.length||bytes.length>32*1024*1024)throw new BadRequestException('附件不能超过 32 MB');
+  const types:Record<string,[string,(b:Buffer)=>boolean]>={
+    'image/png':['png',b=>b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))],
+    'image/jpeg':['jpg',b=>b[0]===255&&b[1]===216&&b[2]===255],
+    'image/webp':['webp',b=>b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP'],
+    'application/pdf':['pdf',b=>b.toString('ascii',0,5)==='%PDF-'],
+    'text/plain':['txt',b=>!b.includes(0)],
+    'application/zip':['zip',b=>b[0]===80&&b[1]===75],
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['docx',b=>b[0]===80&&b[1]===75],
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['xlsx',b=>b[0]===80&&b[1]===75],
+  };
+  const t=types[mime];if(!t||!t[1](bytes))throw new BadRequestException('支持 JPG、PNG、WebP、PDF、TXT、DOCX、XLSX 和 ZIP 文件');
+  return {contentType:mime,extension:t[0]};
+}
 @Injectable()
 export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
   private cleanupTimer?:ReturnType<typeof setInterval>;
@@ -57,10 +72,10 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
       const profile=await this.collaboration.profile(uid);const self=uid===studentId;
       if(!self&&profile.role!=='teacher')throw new ForbiddenException();
       const links=await tx.select().from(teachingLinks).where(and(eq(teachingLinks.studentId,studentId),self?undefined:eq(teachingLinks.teacherId,uid))).for('update');
-      const shared=links.filter(l=>l.sharedAt);if(!shared.length)throw new ForbiddenException('学生尚未开启学习共享');
+      if(!links.length)throw new ForbiddenException('未关联此学生');
       const rows=await tx.select().from(teachingSnapshots).where(and(eq(teachingSnapshots.studentId,studentId),self?undefined:eq(teachingSnapshots.teacherId,uid),eq(teachingSnapshots.bankId,bankId)));
       let question:CollaborationQuestion|undefined;
-      for(const row of rows){if(!shared.some(link=>link.teacherId===row.teacherId))continue;
+      for(const row of rows){if(!links.some(link=>link.teacherId===row.teacherId&&(row.cardId!=='__bank__'||link.sharedAt)))continue;
         if(row.cardId===cardId){question=row.data as CollaborationQuestion;break;}
         if(row.cardId==='__bank__')question=(row.data as BankSnapshot).questions.find(q=>q.cardId===cardId)??question;
       }
@@ -79,8 +94,10 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
   }
   async upload(uid:string,input:{id:string;name:string;durationMillis:number;dataGeneration:number;bankId?:string;cardId?:string},bytes:Buffer,mime:string){
     await this.collaboration.profile(uid);
-    const {contentType,extension}=validateCollaborationAudio(bytes,mime);
-    if(!Number.isFinite(input.durationMillis)||input.durationMillis<200||input.durationMillis>3600000)throw new BadRequestException('录音时长无效');
+    const attachment=input.durationMillis===0;
+    if(attachment&&(input.bankId||input.cardId))throw new BadRequestException('附件不能作为练习录音');
+    const {contentType,extension}=attachment?validateTeachingFile(bytes,mime):validateCollaborationAudio(bytes,mime);
+    if(!attachment&&(!Number.isFinite(input.durationMillis)||input.durationMillis<200||input.durationMillis>3600000))throw new BadRequestException('录音时长无效');
     const checksum=createHash('sha256').update(bytes).digest('hex');const objectKey=`${uid}/${input.dataGeneration}/${input.id}/${checksum}.${extension}`;
     const matches=(row:typeof collaborationMedia.$inferSelect)=>{if(row.userId!==uid)throw new ForbiddenException();if(row.objectKey!==objectKey||row.mimeType!==contentType||row.bankId!==(input.bankId??null)||row.cardId!==(input.cardId??null))throw new ConflictException('此录音编号已被使用，请重新录制');};
     return this.database.db.transaction(async tx=>{

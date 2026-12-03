@@ -1,3 +1,4 @@
+import { TeachingRecordsService, teachingItemView } from './teaching-records.service';
 import { projectLearningSnapshot, type BankSnapshot } from './snapshot';
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { and, eq, gt, ne, sql, desc, inArray } from 'drizzle-orm';
@@ -12,44 +13,31 @@ import { aggregateCommunity } from './community';
 
 type Tx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0];
 const parse=<T>(schema:z.ZodType<T>,body:unknown):T=>{const r=schema.safeParse(body);if(!r.success)throw new BadRequestException('请核对填写内容');return r.data;};
-const publicProfile=(p:typeof teachingProfiles.$inferSelect):TeachingProfile=>({userId:p.userId,role:p.role as TeachingProfile['role'],name:p.name,status:p.status as TeachingProfile['status'],inviteCode:p.inviteCode});
+const publicProfile=(p:typeof teachingProfiles.$inferSelect):TeachingProfile=>({userId:p.userId,role:p.role as TeachingProfile['role'],name:p.name,status:p.status as TeachingProfile['status'],inviteCode:'',phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason});
 const outputItem=(row:typeof teachingItems.$inferSelect | undefined,viewer:string):TeachingItem=>{
   if(!row)throw new NotFoundException();
-  const data={...(row.data as TeachingItem['data'])};
-  if(row.kind==='lesson'&&viewer===row.studentId){delete data.note;delete data.score;}
-  return {...row,kind:row.kind as TeachingItem['kind'],data,createdAt:row.createdAt.toISOString(),updatedAt:row.updatedAt.toISOString()};
+  return teachingItemView(row,viewer===row.studentId);
 };
 @Injectable()
 export class CollaborationService {
-  constructor(private readonly database:DatabaseService,@Inject(API_CONFIG) private readonly config:ApiConfig){}
+  constructor(private readonly records:TeachingRecordsService,private readonly database:DatabaseService,@Inject(API_CONFIG) private readonly config:ApiConfig){}
   async profile(uid:string, role?:string){
     const [p]=await this.database.db.select().from(teachingProfiles).where(eq(teachingProfiles.userId,uid));
     if(!p||p.status!=='approved'||(role&&p.role!==role))throw new ForbiddenException('请先开通对应的飞猪账号');return p;
   }
   async apply(uid:string,body:unknown){
-    const v=parse(z.object({role:z.enum(['student','teacher']),name:z.string().trim().min(1).max(40),phone:z.string().trim().regex(/^\+?[0-9 -]{7,20}$/)}).strict(),body);
+    const v=parse(z.object({role:z.enum(['student','teacher']),name:z.string().trim().min(1).max(40),phone:z.string().trim().regex(/^\+?[0-9 -]{7,20}$/),applicationNote:z.string().trim().max(2000).default('')}).strict(),body);
     const [old]=await this.database.db.select().from(teachingProfiles).where(eq(teachingProfiles.userId,uid));
-    if(old){if(old.role!==v.role)throw new ConflictException('此账号已申请其他身份');return publicProfile(old);}
-    const [row]=await this.database.db.insert(teachingProfiles).values({userId:uid,...v,status:this.config.teachingAutoApprove?'approved':'pending',inviteCode:randomUUID().replaceAll('-','').slice(0,12).toUpperCase()}).onConflictDoNothing().returning();
+    if(old){if(old.role!==v.role)throw new ConflictException('此账号已申请其他身份');if(old.status==='rejected'){const [updated]=await this.database.db.update(teachingProfiles).set({...v,status:'pending',rejectionReason:''}).where(and(eq(teachingProfiles.userId,uid),eq(teachingProfiles.status,'rejected'))).returning();if(!updated)throw new ConflictException('申请已更新，请刷新');return publicProfile(updated);}return publicProfile(old);}
+    const [row]=await this.database.db.insert(teachingProfiles).values({userId:uid,...v,status:'pending',inviteCode:randomUUID().replaceAll('-','').slice(0,12).toUpperCase()}).onConflictDoNothing().returning();
     if(!row){const [existing]=await this.database.db.select().from(teachingProfiles).where(eq(teachingProfiles.userId,uid));if(existing?.role===v.role)return publicProfile(existing);throw new ConflictException('此账号已申请其他身份');}return publicProfile(row);
   }
-  async link(uid:string,body:unknown){
-    await this.profile(uid,'student');const {code}=parse(z.object({code:z.string().trim().min(1).max(40)}).strict(),body);
-    const [teacher]=await this.database.db.select().from(teachingProfiles).where(and(eq(teachingProfiles.inviteCode,code.toUpperCase()),eq(teachingProfiles.role,'teacher'),eq(teachingProfiles.status,'approved')));
-    if(!teacher||teacher.userId===uid)throw new BadRequestException('请核对老师的关联码');
-    await this.database.db.insert(teachingLinks).values({studentId:uid,teacherId:teacher.userId}).onConflictDoNothing();return {linked:true};
-  }
+  async link(_uid:string,_body:unknown){void _uid;void _body;throw new ForbiddenException('授课教师由管理员分配');}
   async relation(studentId:string,teacherId:string,shared=false,db=this.database.db as DatabaseService['db']|Tx){
     const [link]=await db.select().from(teachingLinks).where(and(eq(teachingLinks.studentId,studentId),eq(teachingLinks.teacherId,teacherId))).for('update');
     if(!link||(shared&&!link.sharedAt))throw new ForbiddenException(shared?'学生尚未开启学习共享':'尚未关联这位学生');return link;
   }
-  async unlink(uid:string,other:string){
-    const p=await this.profile(uid);const studentId=p.role==='student'?uid:other;const teacherId=p.role==='teacher'?uid:other;
-    await this.database.db.transaction(async tx=>{
-      await tx.delete(teachingLinks).where(and(eq(teachingLinks.studentId,studentId),eq(teachingLinks.teacherId,teacherId)));
-      await tx.delete(teachingSnapshots).where(and(eq(teachingSnapshots.studentId,studentId),eq(teachingSnapshots.teacherId,teacherId)));
-    });return {unlinked:true};
-  }
+  async unlink(_uid:string,_other:string){void _uid;void _other;throw new ForbiddenException('师生关系由管理员维护');}
   async dashboard(uid:string):Promise<TeachingDashboard>{
     const [p]=await this.database.db.select().from(teachingProfiles).where(eq(teachingProfiles.userId,uid));
     if(!p||p.status!=='approved')return {profile:p?publicProfile(p):null,relations:[],items:[]};
@@ -57,7 +45,7 @@ export class CollaborationService {
     const ids=links.map(l=>p.role==='student'?l.teacherId:l.studentId);
     const people=ids.length?await this.database.db.select().from(teachingProfiles).where(inArray(teachingProfiles.userId,ids)):[];
     const rows=await this.database.db.select().from(teachingItems).where(p.role==='student'?eq(teachingItems.studentId,uid):eq(teachingItems.teacherId,uid)).orderBy(desc(teachingItems.updatedAt)).limit(500);
-    return {profile:publicProfile(p),relations:links.map(l=>({...l,name:people.find(x=>x.userId===(p.role==='student'?l.teacherId:l.studentId))?.name??'飞猪账号',sharedAt:l.sharedAt?.toISOString()??null})),
+    return {profile:publicProfile(p),dossiers:await this.records.dossiers(uid,p.role),relations:links.map(l=>({...l,name:people.find(x=>x.userId===(p.role==='student'?l.teacherId:l.studentId))?.name??'飞猪账号',sharedAt:l.sharedAt?.toISOString()??null})),
       items:rows.filter(r=>links.some(l=>l.studentId===r.studentId&&l.teacherId===r.teacherId)||p.role==='student').map(r=>outputItem(r,uid))};
   }
   private async checkMedia(uid:string,ids:string[],db=this.database.db as DatabaseService['db']|Tx){
@@ -127,7 +115,7 @@ export class CollaborationService {
     return this.database.db.transaction(async tx=>{
       await this.lockAccount(tx,uid);await this.checkMedia(uid,[...v.message.mediaIds,...v.question.recordingIds],tx);
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${v.id}, 0))`);
-      await this.relation(uid,v.teacherId,true,tx);
+      await this.relation(uid,v.teacherId,false,tx);
       const [old]=await tx.select().from(teachingItems).where(eq(teachingItems.id,v.id));
       if(old){if(old.studentId!==uid||old.teacherId!==v.teacherId||old.kind!=='question')throw new ConflictException('请求编号已用于其他内容');return outputItem(old,uid);}
       const question=this.sourceMedia(v.question,await this.currentQuestion(tx,uid,v.question.bankId,v.question.cardId));
@@ -143,6 +131,7 @@ export class CollaborationService {
       const [row]=await tx.select().from(teachingItems).where(eq(teachingItems.id,id)).for('update');
       if(!row||![row.studentId,row.teacherId].includes(uid))throw new NotFoundException();
       await this.relation(row.studentId,row.teacherId,false,tx);
+      if(row.status==='void')throw new BadRequestException('记录已作废');
       if(row.kind==='lesson')throw new BadRequestException();
       const data=row.data as TeachingItem['data'];if(data.messages?.some(m=>m.id===v.id))return outputItem(row,uid);
       if(p.role==='student'&&row.kind==='question'){
@@ -174,7 +163,7 @@ export class CollaborationService {
     return this.database.db.transaction(async tx=>{
       await this.lockAccount(tx,uid);await this.checkMedia(uid,[...v.mediaIds,...v.question?.recordingIds??[]],tx);
       const [row]=await tx.select().from(teachingItems).where(and(eq(teachingItems.id,id),eq(teachingItems.studentId,uid),eq(teachingItems.kind,'homework'))).for('update');
-      if(!row)throw new NotFoundException();await this.relation(uid,row.teacherId,false,tx);
+      if(!row)throw new NotFoundException();if(row.status==='void')throw new BadRequestException('记录已作废');await this.relation(uid,row.teacherId,false,tx);
       const data=row.data as TeachingItem['data'];const task=data.tasks?.find(t=>t.id===taskId);if(!task)throw new NotFoundException();
       if(task.submissions.some(s=>s.id===v.id))return outputItem(row,uid);
       task.submissions.push({id:v.id,by:uid,role:'student',text:v.text,mediaIds:v.mediaIds,createdAt:new Date().toISOString()});

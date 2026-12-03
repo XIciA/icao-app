@@ -122,3 +122,9 @@ export async function clearTeachingLocalData(accountId: string) {
   clearEpochs.set(accountId, clearEpoch(accountId) + 1);
   await local(async () => { for (const row of await readQueue(accountId)) await discardArchiveFile(row.asset); const keys = (await Storage.getAllKeys()).filter(key => key.startsWith(`${uploadedPrefix}${accountId}.`)); await Storage.multiRemove([prefix + accountId, teachingProfileKey(accountId), ...keys]); });
 }
+
+export async function uploadTeachingFile(file:File,id:string):Promise<CollaborationMedia>{
+ const assertOwner=captureCollaborationOwner();const dataGeneration=await getLearningDataGeneration();assertOwner();
+ const form=new FormData();form.append('payload',JSON.stringify({id,name:file.name,durationMillis:0,dataGeneration}));form.append('audio',file,file.name);
+ return collaborationRequest<CollaborationMedia>('/media',{method:'POST',body:form});
+}

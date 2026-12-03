@@ -1,3 +1,4 @@
+import { TeachingRecordsService } from './teaching-records.service';
 import { BadRequestException, Body, Controller, Get, Header, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Multipart } from '@fastify/multipart';
 import { z } from 'zod';
@@ -10,10 +11,12 @@ const identifier=(s:string)=>{if(!z.string().uuid().safeParse(s).success)throw n
 @Controller('v1/learning-collaboration')
 @UseGuards(RequireAuthGuard)
 export class CollaborationController {
-  constructor(private readonly service:CollaborationService,private readonly media:CollaborationMediaService){}
+  constructor(private readonly records:TeachingRecordsService,private readonly service:CollaborationService,private readonly media:CollaborationMediaService){}
   private async result(req:AuthenticatedRequest,value:Promise<unknown>){return {requestId:req.id,data:await value};}
   @Get() @Header('Cache-Control','private, no-store')
   dashboard(@Req() r:AuthenticatedRequest){return this.result(r,this.service.dashboard(r.user!.id));}
+  @Post('dossiers/:id/learning') learning(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.records.updateLearning(r.user!.id,identifier(id),b));}
+  @Post('items/:id/edit') edit(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.records.editItem(r.user!.id,identifier(id),b));}
   @Post('apply') apply(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.apply(r.user!.id,b));}
   @Post('link') link(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.link(r.user!.id,b));}
   @Post('unlink/:id') unlink(@Req() r:AuthenticatedRequest,@Param('id') id:string){return this.result(r,this.service.unlink(r.user!.id,identifier(id)));}
@@ -44,7 +47,7 @@ export class CollaborationController {
       else if(p.fieldname==='payload'&&typeof p.value==='string'){try{payload=JSON.parse(p.value);}catch{throw new BadRequestException();}}
       else throw new BadRequestException();
     }
-    const parsed=z.object({id:z.string().uuid(),name:z.string().min(1).max(200),durationMillis:z.number().int().positive(),dataGeneration:z.number().int().nonnegative(),bankId:bankSchema.optional(),cardId:z.string().max(240).optional()}).strict().safeParse(payload);
+    const parsed=z.object({id:z.string().uuid(),name:z.string().min(1).max(200),durationMillis:z.number().int().nonnegative(),dataGeneration:z.number().int().nonnegative(),bankId:bankSchema.optional(),cardId:z.string().max(240).optional()}).strict().safeParse(payload);
     if(!bytes||!parsed.success)throw new BadRequestException('录音资料不完整');
     return this.result(r,this.media.upload(r.user!.id,parsed.data,bytes,mime));
   }

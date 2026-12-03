@@ -1,3 +1,5 @@
+import {TeachingRecordsService} from '../src/learning-collaboration/teaching-records.service';
+import {AdminAuditService} from '../src/admin/admin-audit.service';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -5,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import type { DatabaseService } from '../src/database/database.service';
@@ -61,17 +63,18 @@ afterAll(async () => {
 });
 
 const config={teachingAutoApprove:true,supabaseUrl:'https://test.invalid',supabasePublicUrl:'https://test.invalid',supabaseSecretKey:'test-only',accountIdentityHashSecret:'test-secret-32-characters-not-production'} as ApiConfig;
-const service=()=>new CollaborationService({db:database} as unknown as DatabaseService,config);
+const records=()=>new TeachingRecordsService({db:database} as unknown as DatabaseService,new AdminAuditService({db:database} as unknown as DatabaseService));
+const service=()=>new CollaborationService(records(),{db:database} as unknown as DatabaseService,config);
 async function account(){return (await database.insert(schema.accounts).values({}).returning())[0]!.id;}
-async function pair(){const s=service(),student=await account(),teacher=await account();await s.apply(student,{role:'student',name:'Student',phone:'12345678900'});const t=await s.apply(teacher,{role:'teacher',name:'Teacher',phone:'12345678901'});await s.link(student,{code:t.inviteCode});return {s,student,teacher};}
+async function pair(){const s=service(),student=await account(),teacher=await account();await s.apply(student,{role:'student',name:'Student',phone:'12345678900'});await s.apply(teacher,{role:'teacher',name:'Teacher',phone:'12345678901'});await database.update(schema.teachingProfiles).set({status:'approved'}).where(sql`${schema.teachingProfiles.userId} in (${student},${teacher})`);await database.insert(schema.teachingLinks).values({studentId:student,teacherId:teacher});return {s,student,teacher};}
 const banks=['listening','sentences900','radiotelephony','storytelling','opi'];
 const dataset=(n=1)=>({categories:[{id:'category',topics:[{id:'topic',name:'Topic',cards:Array.from({length:n},(_,i)=>({id:`card-${i}`,kind:'text',audioText:`Original ${i}`,choices:['A','B'],correctChoiceIndex:1}))}]}]});
 async function publish(){for(const bankId of banks)await database.insert(schema.questionBankReleases).values({bankId,version:1,checksum:'a'.repeat(64),active:true,payload:dataset(bankId==='listening'?105:1)}).onConflictDoNothing();}
-it('auto approves only configured testing, keeps role stable under concurrent applications',async()=>{
+it('always waits for manual review and keeps role stable under concurrent applications',async()=>{
  const uid=await account(),s=service();const body={role:'student',name:'S',phone:'12345678900'};
- const result=await Promise.all([s.apply(uid,body),s.apply(uid,body)]);expect(result[0]).toEqual(result[1]);expect(result[0]!.status).toBe('approved');
+ const result=await Promise.all([s.apply(uid,body),s.apply(uid,body)]);expect(result[0]).toEqual(result[1]);expect(result[0]!.status).toBe('pending');
  await expect(s.apply(uid,{...body,role:'teacher'})).rejects.toThrow('此账号已申请其他身份');
- const prod=new CollaborationService({db:database} as unknown as DatabaseService,{...config,teachingAutoApprove:false});expect((await prod.apply(await account(),body)).status).toBe('pending');
+ const prod=new CollaborationService(records(),{db:database} as unknown as DatabaseService,{...config,teachingAutoApprove:false});expect((await prod.apply(await account(),body)).status).toBe('pending');
 });
 it('captures immutable five-bank server snapshots, pages unseen cards, refreshes one question, protects IDOR and unlink',async()=>{
  await publish();const {s,student,teacher}=await pair();
@@ -93,7 +96,7 @@ it('captures immutable five-bank server snapshots, pages unseen cards, refreshes
  const other=await pair();await expect(s.space(other.teacher,student)).rejects.toThrow();await expect(s.message(other.student,question.id,{id:randomUUID(),text:'attack'})).rejects.toThrow();
  await s.sync(student,{teacherId:teacher});expect((await s.space(teacher,student,'listening')).questions[0]!.note).toBe('new');
  await expect(s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:{...q,cardId:'__bank__'},message:{id:randomUUID(),text:'attack'}})).rejects.toThrow();
- await s.unlink(student,teacher);await expect(s.space(teacher,student)).rejects.toThrow();expect((await s.dashboard(teacher)).items).toHaveLength(0);
+ await expect(s.unlink(student,teacher)).rejects.toThrow();await database.delete(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student));await expect(s.space(teacher,student)).rejects.toThrow();expect((await s.dashboard(teacher)).items).toHaveLength(0);
 });
 it('keeps lesson private notes and score teacher-only; rejects invalid and future lessons',async()=>{
  const {s,student,teacher}=await pair(),lesson={id:randomUUID(),studentId:student,date:'2026-01-02',start:'10:00',end:'11:00',number:1,score:4,comment:'Student feedback',note:'Internal'};
@@ -114,7 +117,7 @@ it('serves only explicitly shared audio versions and refuses new signed URLs imm
  const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);
  await expect(media.get(teacher,id)).rejects.toThrow('未共享');await s.sync(student,{teacherId:teacher});expect((await media.get(teacher,id)).url).toContain('ttl=60');
  const newId=randomUUID();await database.insert(schema.collaborationMedia).values({id:newId,userId:student,objectKey:'immutable/new.wav',mimeType:'audio/wav',name:'new',byteSize:100,durationMillis:1000,bankId:'listening',cardId:'card-0'});await expect(media.get(teacher,newId)).rejects.toThrow('未共享');
- await s.unlink(student,teacher);await expect(media.get(teacher,id)).rejects.toThrow('未共享');expect((await media.get(student,id)).id).toBe(id);
+ await expect(s.unlink(student,teacher)).rejects.toThrow();await database.delete(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student));await expect(media.get(teacher,id)).rejects.toThrow('未共享');expect((await media.get(student,id)).id).toBe(id);
 });
 it('student follow-up without a client snapshot reads latest server state and updates only that question',async()=>{
  const {s,student,teacher}=await pair();await s.sync(student,{teacherId:teacher});const before=await s.space(teacher,student,'listening');const first=before.questions[0]!;
@@ -153,10 +156,47 @@ it('shared original media pins its content checksum, supports self/teacher and r
  expect((await media.resource(teacher,student,'storytelling','card-0',path)).url).toContain('old-object');expect((await media.resource(student,student,'storytelling','card-0',path)).expiresIn).toBe(60);
  await database.update(schema.resourceObjects).set({status:'superseded'}).where(eq(schema.resourceObjects.objectKey,'old-object'));await database.insert(schema.resourceObjects).values({objectKey:'new-object',module:'storytelling',sourcePath:path,checksum:'c'.repeat(64),sizeBytes:100,mimeType:'audio/mpeg'});
  expect((await media.resource(teacher,student,'storytelling','card-0',path)).checksum).toBe('b'.repeat(64));await expect(media.resource(teacher,student,'storytelling','card-0','/secret.mp3')).rejects.toThrow();
- await s.unlink(student,teacher);await expect(media.resource(teacher,student,'storytelling','card-0',path)).rejects.toThrow();
+ await expect(s.unlink(student,teacher)).rejects.toThrow();await database.delete(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student));await expect(media.resource(teacher,student,'storytelling','card-0',path)).rejects.toThrow();
 });
 it('durable media cleanup preserves pending work on storage failure and removes it only after success',async()=>{
  const {s}=await pair(),media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);await database.insert(schema.collaborationMediaCleanup).values({objectKey:'clear-pending.wav'});
  storageCalls.remove.mockRejectedValueOnce(new Error('temporary storage failure'));await expect(media.cleanupPending()).rejects.toThrow();expect(await database.select().from(schema.collaborationMediaCleanup)).toHaveLength(1);
  expect(await media.cleanupPending()).toBe(1);expect(await database.select().from(schema.collaborationMediaCleanup)).toHaveLength(0);
+});
+
+async function administrator(){return (await database.insert(schema.opsStaffAccounts).values({email:`${randomUUID()}@test.invalid`,role:'admin',passwordHash:'test',totpSecretCiphertext:'test',totpSecretIv:'test',totpSecretTag:'test',totpConfirmedAt:new Date()}).returning())[0]!.id;}
+const dossierInput={course:'ICAO 四级',enrolledAt:'2026-12-01',historicalLessons:3,graduated:false,examinations:[]};
+it('requires manual review, supports rejection/resubmission, assigns one teacher and keeps an audit',async()=>{
+ const s=service(),r=records(),adminId=await administrator(),student=await account(),teacher=await account();
+ await s.apply(teacher,{role:'teacher',name:'教师',phone:'13800000000'});await s.apply(student,{role:'student',name:'学生',phone:'13800000001'});
+ await expect(s.lesson(teacher,{id:randomUUID(),studentId:student,date:'2020-01-01',start:'10:00',end:'11:00',number:1,score:4,comment:'',note:''})).rejects.toThrow();
+ await expect(r.review(student,{decision:'approved',teacherId:teacher,dossier:dossierInput},adminId,randomUUID())).rejects.toThrow('已开通教师');
+ await r.review(teacher,{decision:'approved'},adminId,randomUUID());
+ await r.review(student,{decision:'rejected',reason:'补资料'},adminId,randomUUID());expect((await s.dashboard(student)).profile?.rejectionReason).toBe('补资料');
+ await s.apply(student,{role:'student',name:'学生已更正',phone:'13800000001',applicationNote:'已补齐'});expect((await s.dashboard(student)).profile?.status).toBe('pending');
+ await r.review(student,{decision:'approved',teacherId:teacher,dossier:dossierInput},adminId,randomUUID());
+ const board=await s.dashboard(student);expect(board.relations).toHaveLength(1);expect(board.dossiers?.[0]).toMatchObject({historicalLessons:3,teacherId:teacher,course:'ICAO 四级'});
+ await expect(s.link(student,{code:'anything'})).rejects.toThrow();await expect(r.review(student,{decision:'approved',teacherId:await account(),dossier:dossierInput},adminId,randomUUID())).rejects.toThrow('已审核通过');
+ expect((await r.adminDashboard()).audit.some(a=>a.target===student)).toBe(true);
+});
+it('enforces dossier ownership and keeps internal followups and lesson history off student responses',async()=>{
+ const {s,student,teacher}=await pair(),r=records(),unrelated=(await pair()).teacher;
+ await r.updateLearning(teacher,student,{kind:'summary',text:'公开学情'});await r.updateLearning(teacher,student,{kind:'followup',text:'内部判断',visibility:'internal'});await r.updateLearning(teacher,student,{kind:'followup',text:'公开计划',visibility:'student'});
+ await expect(r.updateLearning(student,student,{kind:'summary',text:'student write'})).rejects.toThrow();await expect(r.updateLearning(unrelated,student,{kind:'summary',text:'IDOR'})).rejects.toThrow();
+ expect((await s.dashboard(student)).dossiers?.[0]?.followups.map(f=>f.text)).toEqual(['公开计划']);expect((await s.dashboard(student)).dossiers?.[0]?.summaryHistory).toBeUndefined();
+ const lesson={id:randomUUID(),studentId:student,date:'2020-01-01',start:'10:00',end:'11:00',number:1,score:1,comment:'公开评语',note:'内部旧备注'};await s.lesson(teacher,lesson);await r.editItem(teacher,lesson.id,{...lesson,score:4,note:'内部新备注'});
+ const studentData=(await s.dashboard(student)).items.find(i=>i.id===lesson.id)!.data;expect(studentData).not.toHaveProperty('history');expect(studentData).not.toHaveProperty('score');expect(studentData).not.toHaveProperty('note');
+ expect((await s.dashboard(teacher)).items.find(i=>i.id===lesson.id)?.data.history).toHaveLength(1);await expect(r.editItem(unrelated,lesson.id,lesson)).rejects.toThrow();
+ await r.voidItem(lesson.id,await administrator(),'重复',randomUUID());expect((await s.dashboard(student)).dossiers?.[0]?.completedLessons).toBe(0);await expect(r.editItem(teacher,lesson.id,lesson)).rejects.toThrow('作废');
+});
+it('preserves homework submissions on edits and recomputes completion when a task is added',async()=>{
+ const {s,student,teacher}=await pair(),r=records();const hw=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'作业',tasks:['任务一']});const task=hw.data.tasks![0]!,message={id:randomUUID(),text:'完成',mediaIds:[]};
+ await s.submitTask(student,hw.id,task.id,message);await r.editItem(student,hw.id,{kind:'submission',taskId:task.id,message:{...message,text:'更正说明'}});
+ await r.editItem(teacher,hw.id,{kind:'requirements',title:'修改要求',tasks:[{id:task.id,text:'任务一更新'},{id:randomUUID(),text:'新增任务'}]});
+ const result=(await s.dashboard(student)).items.find(i=>i.id===hw.id)!;expect(result.status).toBe('pending');expect(result.data.tasks![0]!.submissions[0]!.text).toBe('更正说明');expect(result.data.history).toHaveLength(2);
+ await expect(r.editItem(teacher,hw.id,{kind:'requirements',title:'删除',tasks:[{id:randomUUID(),text:'替换'}]})).rejects.toThrow('不能移除');
+});
+it('shares one question before whole-bank sync without exposing the rest of the workspace',async()=>{
+ await publish();const {s,student,teacher}=await pair();const q={bankId:'listening',cardId:'card-0',topicId:'topic',categoryId:'category',title:'题目',audioText:'Original 0',recordingIds:[],tags:[],highlights:[],note:'',answerText:'',updatedAt:new Date().toISOString()};
+ const item=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,question:q,message:{id:randomUUID(),text:'请解答',mediaIds:[]}});expect(item.status).toBe('pending');expect((await s.dashboard(teacher)).items.some(i=>i.id===item.id)).toBe(true);await expect(s.space(teacher,student,'listening')).rejects.toThrow('尚未开启');
 });

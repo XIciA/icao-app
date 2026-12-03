@@ -505,7 +505,7 @@ export function loadConfig(
   }
 
   return {
-    teachingAutoApprove: parsed.data.ICAO_DATA_ENVIRONMENT === 'testing',
+    teachingAutoApprove: false,
     databaseUrl: parsed.data.DATABASE_URL,
     host: parsed.data.HOST,
     nodeEnv: parsed.data.NODE_ENV,

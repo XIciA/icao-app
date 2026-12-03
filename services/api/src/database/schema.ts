@@ -1375,9 +1375,11 @@ export const teachingProfiles = pgTable('teaching_profiles', {
   userId: uuid('user_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
   role: text('role').notNull(), name: text('name').notNull(), phone: text('phone').notNull(),
   status: text('status').notNull(), inviteCode: text('invite_code').notNull().unique(),
+  applicationNote: text('application_note').notNull().default(''), rejectionReason: text('rejection_reason').notNull().default(''),
+  dossier: jsonb('dossier').notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, t => [check('teaching_role_check', sql`${t.role} IN ('student','teacher')`),
-  check('teaching_status_check', sql`${t.status} IN ('pending','approved')`)]).enableRLS();
+  check('teaching_status_check', sql`${t.status} IN ('pending','approved','rejected')`)]).enableRLS();
 export const teachingLinks = pgTable('teaching_links', {
   studentId: uuid('student_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
   teacherId: uuid('teacher_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
