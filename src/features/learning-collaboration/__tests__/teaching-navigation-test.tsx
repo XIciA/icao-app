@@ -1,0 +1,123 @@
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
+import { TeachingScreen } from '../TeachingScreen';
+
+type Route = { view?: string; studentId?: string; section?: string; itemId?: string };
+let mockHistory: Route[] = [{}];
+let mockDashboard: TeachingDashboard;
+const mockRequest = jest.fn();
+const mockSync = jest.fn();
+const mockRefresh = jest.fn();
+const mockRouter = {
+  push: jest.fn(({ params }: { params: Route }) => { mockHistory.push(params); }),
+  setParams: jest.fn((params: Route) => { mockHistory[mockHistory.length - 1] = { ...mockHistory.at(-1), ...params }; }),
+  back: jest.fn(() => { mockHistory.pop(); }),
+  canGoBack: () => mockHistory.length > 1,
+  replace: jest.fn(() => { mockHistory[mockHistory.length - 1] = {}; }),
+};
+let mockHomeworkDashboard: TeachingDashboard;
+let mockLessonScope: string | undefined;
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => mockRouter }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockHistory.at(-1), useRouter: () => mockRouter }));
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: 'test-account', phone: '+8613900000000' } }) }));
+jest.mock('../client', () => ({
+  useTeachingDashboard: () => ({ dashboard: mockDashboard, loading: false, refresh: mockRefresh }),
+  collaborationRequest: (...args: unknown[]) => mockRequest(...args),
+  syncStudentLearning: (...args: unknown[]) => mockSync(...args),
+  refreshTeachingDashboardStrict: () => mockRefresh(),
+}));
+jest.mock('../TeachingLessons', () => ({
+  studentColor: () => '#34C98A',
+  TeachingLessons: ({ initialStudentId, onBack }: { initialStudentId?: string; onBack: () => void }) => {
+    mockLessonScope = initialStudentId;
+    const { Button } = jest.requireActual('react-native');
+    return <Button title="离开课表" onPress={onBack} />;
+  },
+}));
+jest.mock('../TeachingHomework', () => ({ TeachingHomework: ({ dashboard, initialItemId, onBack, onStudentSpace }: { dashboard: TeachingDashboard; initialItemId?: string; onBack: () => void; onStudentSpace: (id: string, item: string) => void }) => {
+  mockHomeworkDashboard = dashboard;
+  const { Button, Text, View } = jest.requireActual('react-native');
+  return <View><Text>{initialItemId || '全部作业列表'}</Text><Button title="学生A学习空间" onPress={() => onStudentSpace('student-a', 'homework-a')} /><Button title="离开作业" onPress={onBack} /></View>;
+} }));
+jest.mock('../TeachingStudentSpace', () => ({ TeachingStudentSpace: ({ onBack }: { onBack: () => void }) => {
+  const { Button } = jest.requireActual('react-native'); return <Button title="离开学习空间" onPress={onBack} />;
+} }));
+jest.mock('../TeachingDossierScreen', () => ({ TeachingDossierScreen: ({ onLessons, onBack }: { onLessons: () => void; onBack: () => void }) => {
+  const { Button, View } = jest.requireActual('react-native'); return <View><Button title="档案课程记录" onPress={onLessons} /><Button title="离开档案" onPress={onBack} /></View>;
+} }));
+jest.mock('../TeachingQuestions', () => ({ TeachingQuestions: () => null }));
+
+const teacherDashboard: TeachingDashboard = {
+  profile: { userId: 'teacher', role: 'teacher', status: 'approved', name: '老师', inviteCode: 'legacy' },
+  relations: [
+    { studentId: 'student-a', teacherId: 'teacher', name: '学生甲', sharedAt: null },
+    { studentId: 'student-b', teacherId: 'teacher', name: '学生乙', sharedAt: null },
+  ],
+  items: [],
+};
+beforeEach(() => {
+  jest.clearAllMocks(); mockHistory = [{}]; mockDashboard = teacherDashboard;
+  mockRefresh.mockResolvedValue(undefined); mockRequest.mockResolvedValue(undefined); mockSync.mockResolvedValue(undefined);
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+});
+afterEach(() => jest.restoreAllMocks());
+
+it('uses one home function area, with homework creation inside homework management', async () => {
+  const screen = await render(<TeachingScreen />);
+  for (const name of ['查看课表', '作业管理', '填写课程单', '答疑待办', '我的学生', '飞猪账号']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  expect(screen.queryByText('布置作业')).toBeNull(); expect(screen.queryByText('近期作业')).toBeNull(); expect(screen.queryByText('最近课程')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '作业管理' }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/teaching', params: { view: 'homework', studentId: '' } });
+});
+
+it('returns from a student course scope to that dossier and then the student list', async () => {
+  const screen = await render(<TeachingScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: '我的学生' })); await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('学生甲')); await screen.rerender(<TeachingScreen />);
+  expect(mockHistory.at(-1)).toEqual({ view: 'dossier', studentId: 'student-a' });
+  await fireEvent.press(screen.getByText('档案课程记录')); await screen.rerender(<TeachingScreen />);
+  expect(mockLessonScope).toBe('student-a');
+  await fireEvent.press(screen.getByText('离开课表')); await screen.rerender(<TeachingScreen />);
+  expect(mockHistory.at(-1)).toEqual({ view: 'dossier', studentId: 'student-a' });
+  await fireEvent.press(screen.getByText('离开档案')); await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('学生甲')).toBeTruthy(); expect(screen.getByText('学生乙')).toBeTruthy();
+});
+
+it('preserves the originating homework detail without leaking the student-space scope into its list', async () => {
+  mockHistory = [{}, { view: 'homework', studentId: '' }];
+  const screen = await render(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('学生A学习空间')); await screen.rerender(<TeachingScreen />);
+  expect(mockHistory.at(-2)).toEqual({ view: 'homework', studentId: '', itemId: 'homework-a' });
+  expect(mockHistory.at(-1)).toEqual({ view: 'space', studentId: 'student-a' });
+  await fireEvent.press(screen.getByText('离开学习空间')); await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('homework-a')).toBeTruthy();
+  expect(mockHomeworkDashboard.relations.map(relation => relation.studentId)).toEqual(['student-a', 'student-b']);
+});
+
+it('requires first-share confirmation and sends no request when it is cancelled', async () => {
+  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, userId: 'student-a', role: 'student' }, relations: [{ ...teacherDashboard.relations[0], name: '老师' }] };
+  const screen = await render(<TeachingScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: '同步学习' }));
+  const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)![2]!;
+  expect(buttons[0].text).toBe('取消'); expect(buttons[0].style).toBe('cancel');
+  await act(async () => { buttons[0].onPress?.(); });
+  expect(mockSync).not.toHaveBeenCalled(); expect(mockRequest).not.toHaveBeenCalled();
+  await act(async () => { buttons[1].onPress?.(); });
+  await waitFor(() => expect(mockSync).toHaveBeenCalledWith('teacher'));
+  expect(mockRefresh).toHaveBeenCalledTimes(1); expect(mockRequest).not.toHaveBeenCalled();
+});
+
+it('presents role as one field and submits the chosen identity with the other application fields', async () => {
+  mockDashboard = { profile: null, relations: [], items: [] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.queryByText('飞猪教师')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '申请身份' }));
+  await fireEvent.press(screen.getByText('飞猪教师'));
+  expect(screen.getByRole('button', { name: '申请身份' }).props.accessibilityState.expanded).toBe(false);
+  await fireEvent.changeText(screen.getByLabelText('姓名'), '新老师');
+  await fireEvent.changeText(screen.getByLabelText('申请备注'), '教师申请');
+  await fireEvent.press(screen.getByText('提交申请'));
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('/apply', { method: 'POST', body: { role: 'teacher', name: '新老师', phone: '+8613900000000', applicationNote: '教师申请' } }));
+});

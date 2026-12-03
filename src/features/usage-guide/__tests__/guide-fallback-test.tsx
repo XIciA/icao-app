@@ -1,6 +1,29 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { GuideOverlay } from '../GuideOverlay';
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+it.each([false, true])('handles returning to the foreground with Keyboard.metrics available: %s', async available => {
+  const { AppState, Keyboard } = jest.requireActual('react-native') as typeof import('react-native');
+  const original = Object.getOwnPropertyDescriptor(Keyboard, 'metrics');
+  const metrics = jest.fn(() => ({ screenY: 480, screenX: 0, width: 390, height: 364 }));
+  let onChange: ((state: import('react-native').AppStateStatus) => void) | undefined;
+  const remove = jest.fn();
+  const originalAddListener = AppState.addEventListener;
+  AppState.addEventListener = (_event, listener) => { onChange = listener; return { remove }; };
+  Object.defineProperty(Keyboard, 'metrics', { configurable: true, value: available ? metrics : undefined });
+  try {
+    const screen = await render(<GuideOverlay layer="root" topLayer="root" nodes={new Map()} prompt={null} />);
+    await act(async () => { onChange?.('background'); });
+    await act(async () => { onChange?.('active'); });
+    expect(metrics).toHaveBeenCalledTimes(available ? 1 : 0);
+    expect(screen.toJSON()).toBeNull();
+    await screen.unmount();
+    expect(remove).toHaveBeenCalled();
+  } finally {
+    AppState.addEventListener = originalAddListener;
+    if (original) Object.defineProperty(Keyboard, 'metrics', original);
+    else Reflect.deleteProperty(Keyboard, 'metrics');
+  }
+});
 it('never flashes or advances an unmeasured fallback card and always allows leaving', async () => {
   jest.useFakeTimers();
   const next = jest.fn(), skip = jest.fn();
