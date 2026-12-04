@@ -359,7 +359,8 @@ export class VoicePracticeService {
     const [owner] = await this.database.db.select({generation:accounts.aiResultGeneration}).from(accounts).where(eq(accounts.id,uid));
     const grant = await this.ai.admitOperation(uid, environment);
     try {
-    const overall = await this.ai.practiceOverall(uid, requestId, report, grant, operationId);
+    const generated = await this.ai.practiceOverall(uid, requestId, report, grant, operationId);
+    const overall = {overview:generated.overview,dimensions:generated.dimensions,attemptIds:generated.attemptIds};
     return await this.database.db.transaction(async tx=>{
       const [currentOwner] = await tx.select().from(accounts).where(eq(accounts.id,uid)).for('update');
       if (currentOwner?.status !== 'active' || currentOwner.aiResultGeneration !== owner?.generation) throw new ConflictException('AI 结果已清除');
