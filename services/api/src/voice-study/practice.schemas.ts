@@ -22,20 +22,31 @@ export const practiceQuestionSchema = z
     explanation: z.string().max(12000).optional(),
   })
   .strict();
-export const practiceAnalysisSchema = z
-  .object({
-    content: z.string().max(4000),
-    language: z.string().max(4000),
-    organization: z.string().max(4000),
-    corrected: z.string().max(12000),
-    polished: z.string().max(12000),
-    consolidate: z.boolean().optional(),
-  })
-  .strict();
+export const feedbackSchema = z.object({
+  description: z.string().min(1).max(1200), suggestion: z.string().min(1).max(1200),
+  evidence: z.enum(['observed', 'limited', 'insufficient']),
+}).strict();
+export const dimensionsSchema = z.object({
+  pronunciation: feedbackSchema, structure: feedbackSchema, vocabulary: feedbackSchema,
+  fluency: feedbackSchema, comprehension: feedbackSchema, interactions: feedbackSchema,
+}).strict();
+export const overallContentSchema = z.object({ overview: z.string().min(1).max(1600), dimensions: dimensionsSchema }).strict();
+export const overallSchema = overallContentSchema.extend({ attemptIds: z.array(id).max(1000) });
+export const practiceAnalysisSchema = z.object({
+  content: z.string().max(4000), language: z.string().max(4000), organization: z.string().max(4000),
+  corrected: z.string().max(12000), polished: z.string().max(12000), consolidate: z.boolean().optional(),
+  version: z.literal(3).optional(), dimensions: dimensionsSchema.optional(),
+  audioEvidence: z.object({ status: z.enum(['reviewed', 'unavailable']), reason: z.string().max(400).optional(), durationMillis: z.number().optional() }).strict().optional(),
+  improvementNote: z.string().max(1200).optional(),
+}).strict();
+export const practiceReviewSchema = z.object({
+  dimensions: dimensionsSchema, polished: z.string().max(12000), improvementNote: z.string().max(1200),
+}).strict();
 export const practiceReportSchema = z
   .object({
     id,
     revision: z.number().int().nonnegative(),
+    overall: overallSchema.optional(),
     level: z.enum(['preview', 'icao4', 'icao5']),
     mode: z.enum(['list', 'free', 'exam']),
     title: z.string().max(200),

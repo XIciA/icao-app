@@ -1,3 +1,4 @@
+import { PersistentCommerceBenefitsService } from '../src/commerce/persistent-commerce-benefits.service';
 import {TeachingRecordsService} from '../src/learning-collaboration/teaching-records.service';
 import {AdminAuditService} from '../src/admin/admin-audit.service';
 import { execFileSync } from 'node:child_process';
@@ -330,9 +331,9 @@ import { SyncService } from '../src/sync/sync.service';
 import type { VocabularyLiveService } from '../src/vocabulary/vocabulary-live.service';
 it('privacy resets remove report suggestions and then tombstone the report and its audio',async()=>{
  const uid=await account(),api=practice();let r=await api.save(uid,reportSeed(),0);const a=await voiceAttempt(uid,r);r=await api.save(uid,{...r,attempts:[a]},0);
- await database.update(schema.voicePracticeReports).set({data:{...r,attempts:[{...a,analysis:{content:'private',language:'private',organization:'private',corrected:'private',polished:'private',consolidate:true}}]}}).where(eq(schema.voicePracticeReports.id,r.id));
+ await database.update(schema.voicePracticeReports).set({data:{...r,overall:{overview:'private summary'},attempts:[{...a,analysis:{content:'private',language:'private',organization:'private',corrected:'private',polished:'private',consolidate:true}}]}}).where(eq(schema.voicePracticeReports.id,r.id));
  const sync=new SyncService({db:database} as unknown as DatabaseService,{} as VocabularyLiveService);
- await sync.deleteAllAiResults(uid,{confirmation:'删除全部AI结果',idempotencyKey:randomUUID()});expect((await api.get(uid,r.id)).attempts[0]!.analysis).toBeUndefined();expect((await api.get(uid,r.id)).attempts[0]!.transcript).toBe(a.transcript);
+ await sync.deleteAllAiResults(uid,{confirmation:'删除全部AI结果',idempotencyKey:randomUUID()});expect((await api.get(uid,r.id)).overall).toBeUndefined();expect((await api.get(uid,r.id)).attempts[0]!.analysis).toBeUndefined();expect((await api.get(uid,r.id)).attempts[0]!.transcript).toBe(a.transcript);
  await sync.clearLearningData(uid,{confirmation:'清除学习数据',idempotencyKey:randomUUID()});await expect(api.get(uid,r.id)).rejects.toThrow();expect(await database.select().from(schema.collaborationMedia).where(eq(schema.collaborationMedia.id,a.id))).toEqual([]);await expect(api.save(uid,r,1)).rejects.toThrow();
 });
 
@@ -351,4 +352,40 @@ it('reviews complete homework and reopens it on student changes without letting 
  await s.message(teacher,hw.id,{id:randomUUID(),text:'已看补交'});
  await r.editItem(teacher,hw.id,{kind:'requirements',title:hw.title,tasks:[{id:task.id,text:'更新要求'}]});
  expect((await s.dashboard(student)).items.find(i=>i.id===hw.id)?.status).toBe('submitted');
+});
+
+it('summary is server-owned, persists across stale saves, and is invalidated only by new attempts',async()=>{
+ const uid=await account(),api=practice();let r=await api.save(uid,reportSeed(),0);const first=await voiceAttempt(uid,r);r=await api.save(uid,{...r,attempts:[first],endedAt:new Date().toISOString()},0);
+ const overall={overview:'server summary',dimensions:{},attemptIds:[first.id]} as NonNullable<PracticeReport['overall']>;
+ await database.update(schema.voicePracticeReports).set({data:{...r,overall}}).where(eq(schema.voicePracticeReports.id,r.id));
+ const retained=await api.save(uid,{...r,overall:{...overall,overview:'client forged'}},0);expect(retained.overall?.overview).toBe('server summary');
+ const next=await voiceAttempt(uid,retained);const added=await api.save(uid,{...retained,attempts:[first,next]},0);expect(added.overall).toBeUndefined();
+});
+it('raw practice audio cannot be fetched by another owner or for another report',async()=>{
+ const uid=await account(),other=await account(),api=practice(),media=new CollaborationMediaService({db:database} as unknown as DatabaseService,service(),config);
+ const r=await api.save(uid,reportSeed(),0),a=await voiceAttempt(uid,r);
+ await expect(media.readPracticeAudio(other,r.id,a.id)).rejects.toThrow('原始录音不存在');
+ await expect(media.readPracticeAudio(uid,randomUUID(),a.id)).rejects.toThrow('原始录音不存在');
+});
+
+it('reuses concurrent analysis operations, allows released retries and new AI generations, and deletes replay copies',async()=>{
+ const uid=await account(),api=practice(),r=await api.save(uid,reportSeed(),0);
+ const operation=(key:string,generation=0)=>(api as unknown as {reviewOperation:(u:string,id:string,key:string,generation:number)=>Promise<string>}).reviewOperation(uid,r.id,key,generation);
+ const [first,duplicate]=await Promise.all([operation('attempt:a'),operation('attempt:a')]);expect(first).toBe(duplicate);
+ expect(await api.get(uid,r.id)).not.toHaveProperty('reviewOperations');
+ await api.save(uid,r,0);expect(await operation('attempt:a')).toBe(first);
+ const benefits=new PersistentCommerceBenefitsService();
+ const reserve=(operationId:string)=>database.transaction(async tx=>{
+  await benefits.grantFreeTrial(tx,{accountId:uid,externalEligibilityClaimed:true,grantedAt:new Date()});
+  await benefits.reserveAiPoints(tx,{environment:'production',accountId:uid,operationId,capability:'opi_refinement',requestDigest:'test',reservedAt:new Date()});
+ });
+ await reserve(first);
+ await database.transaction(tx=>benefits.releaseAiPoints(tx,{environment:'production',accountId:uid,operationId:first,failureCode:'test_failure',releasedAt:new Date()}));
+ const retry=await operation('attempt:a');expect(retry).not.toBe(first);
+ await reserve(retry);
+ await database.transaction(tx=>benefits.settleAiPoints(tx,{environment:'production',accountId:uid,operationId:retry,result:{private:'analysis'},settledAt:new Date()}));
+ await database.update(schema.accounts).set({aiResultGeneration:1}).where(eq(schema.accounts.id,uid));
+ expect(await operation('attempt:a',1)).not.toBe(retry);
+ await api.remove(uid,r.id);
+ const [removed]=await database.select().from(schema.aiPointReservations).where(eq(schema.aiPointReservations.operationId,retry));expect(removed!.resultPayload).toBeNull();expect(removed!.resultDeletedAt).toBeTruthy();
 });

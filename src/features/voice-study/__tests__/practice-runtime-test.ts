@@ -12,6 +12,7 @@ jest.mock('../practice/client', () => ({
   savePracticeReport: jest.fn(),
   savePracticeAnswer: jest.fn(),
   analyzePracticeAttempt: jest.fn(),
+  summarizePracticeReport: jest.fn(),
 }));
 jest.mock('@/features/learning-collaboration/client', () => ({
   captureCollaborationOwner: () => () => undefined,
@@ -187,4 +188,18 @@ it('a generated follow-up cannot replace a selected pending question', async () 
   await getVoiceStudyBridge()!.execute({ action: 'add_question', question: 'An unrelated question?' });
   expect(runtime.snapshot().report!.currentId).toBe('first');
   expect(runtime.snapshot().report!.questions).toHaveLength(2);
+});
+
+it('a late aggregate cannot reopen a report after returning to practice',async()=>{
+ const analysis={content:'',language:'',organization:'',corrected:'',polished:''};
+ const finished={...seed(),endedAt:new Date().toISOString(),attempts:[{id:'answer',questionId:'first',mediaId:'m',transcript:'answer',createdAt:new Date().toISOString(),analysis}]};
+ jest.mocked(api.createPracticeReport).mockResolvedValue(finished);
+ await runtime.create('icao4','free',[]);
+ let resolve!:(r:PracticeReport)=>void;
+ jest.mocked(api.summarizePracticeReport).mockImplementation(()=>new Promise(r=>{resolve=r}));
+ const pending=runtime.summarize();await new Promise(r=>setTimeout(r,0));
+ runtime.reset();
+ resolve({...finished,overall:{overview:'old summary',dimensions:{} as never,attemptIds:['answer']}});
+ await pending;
+ expect(runtime.snapshot().report).toBeUndefined();expect(runtime.snapshot().summarizing).toBe(false);
 });

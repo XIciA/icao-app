@@ -134,6 +134,12 @@ export class VoicePracticeController {
       ),
     );
   }
+  @Post(':id/summary/analyze') summarize(
+    @Req() r: AuthenticatedRequest, @Param('id') id: string,
+    @Headers(COMMERCE_ENVIRONMENT_HEADER) environment: string | undefined,
+  ) {
+    return this.result(r, this.service.summarize(r.user!.id, uuid(id), r.id, contentCommerceEnvironment(environment)));
+  }
   @Post(':id/audio') async upload(
     @Req()
     r: AuthenticatedRequest & {

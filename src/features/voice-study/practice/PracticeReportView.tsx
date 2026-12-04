@@ -7,6 +7,7 @@ import type {
 import { AppText, Button } from '@/components/ui';
 import { ChevronDown, Check, Trash2 } from '@/components/ui/icons';
 import { MediaAttachment } from '@/features/learning-collaboration/MediaAttachment';
+import { PracticeDimensions } from './PracticeDimensions';
 import { colors, spacing } from '@/theme';
 function Attempt({
   attempt,
@@ -19,50 +20,42 @@ function Attempt({
   analyzing: boolean;
   onAnalyze: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const a = attempt.analysis;
-  return (
-    <View style={s.attempt}>
-      <AppText variant="caption" color={colors.mutedForeground}>
-        第 {index + 1} 次回答 · {new Date(attempt.createdAt).toLocaleString()}
-      </AppText>
-      <MediaAttachment id={attempt.mediaId} compact />
-      <AppText>
-        {attempt.transcript || '转写暂不可用，原始录音已保留。'}
-      </AppText>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={analyzing || !attempt.transcript.trim()}
-        onPress={() => (a ? setExpanded((v) => !v) : onAnalyze())}
-      >
-        {a
-          ? expanded
-            ? '收起建议'
-            : '查看本次建议'
-          : analyzing
-            ? '正在生成建议'
-            : '生成本次建议'}
-      </Button>
-      {a && expanded ? (
-        <View style={{ gap: spacing[3] }}>
-          {[
-            ['内容', a.content],
-            ['语言', a.language],
-            ['组织', a.organization],
-            ['纠错后', a.corrected],
-            ['表达提升', a.polished],
-          ].map(([label, value]) => (
-            <View key={label} style={{ gap: spacing[1] }}>
-              <AppText variant="button">{label}</AppText>
-              <AppText>{value}</AppText>
-            </View>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
+  return <View style={s.attempt}>
+    <AppText variant="cardTitle">我的回答</AppText>
+    <AppText variant="caption" color={colors.mutedForeground}>第 {index + 1} 次回答 · {new Date(attempt.createdAt).toLocaleString()}</AppText>
+    <MediaAttachment id={attempt.mediaId} compact />
+    <AppText>{attempt.transcript || '转写暂不可用，原始录音已保留。'}</AppText>
+    {a ? <>
+      <AppText variant="cardTitle" style={{ marginTop: spacing[3] }}>本题点评</AppText>
+      {a.dimensions ? <PracticeDimensions dimensions={a.dimensions} /> : <View style={{gap:spacing[3]}}>
+        <AppText color={colors.mutedForeground}>以下为旧版文字点评，未进行原始录音六项分析。</AppText>
+        <AppText>{a.content}</AppText><AppText>{a.language}</AppText><AppText>{a.organization}</AppText>
+        <Button variant="outline" size="sm" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在分析原录音与回答' : '生成六项点评'}</Button>
+      </View>}
+      <View style={{gap:spacing[2], marginTop:spacing[3]}}>
+        <AppText variant="cardTitle">表达提升</AppText>
+        {a.polished ? <AppText>{a.polished}</AppText> : null}
+        {a.improvementNote ? <AppText color={colors.mutedForeground}>{a.improvementNote}</AppText> : null}
+      </View>
+    </> : <Button size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>
+      {analyzing ? '正在分析原录音与回答' : '生成本次点评'}
+    </Button>}
+  </View>;
 }
+function Answers({ attempts, locked, analyzing, onAnalyze }: {
+  attempts: PracticeAttempt[]; locked: boolean; analyzing: string[]; onAnalyze: (id: string) => void;
+}) {
+  const [selected, setSelected] = useState<string>();
+  const attempt = attempts.find(a=>a.id===selected) ?? attempts.at(-1);
+  if (!attempt) return null;
+  return <View style={{gap:spacing[3]}}>
+    {attempts.length > 1 ? <View style={s.row}>{attempts.map((a,i)=><Button key={a.id} size="sm" variant={a.id===attempt.id?'secondary':'outline'} onPress={()=>setSelected(a.id)}>第 {i+1} 次</Button>)}</View> : null}
+    {locked ? <View style={s.attempt}><MediaAttachment id={attempt.mediaId} compact /><AppText>{attempt.transcript}</AppText></View> :
+      <Attempt attempt={attempt} index={attempts.indexOf(attempt)} analyzing={analyzing.includes(attempt.id)} onAnalyze={()=>onAnalyze(attempt.id)} />}
+  </View>;
+}
+
 export function PracticeReportView({
   report,
   analyzing,
@@ -94,7 +87,7 @@ export function PracticeReportView({
       <View style={s.row}>
         {(
           [
-            ['all', '全部记录'],
+            ['all', report.endedAt ? '全部题目' : '全部记录'],
             ['pending', '待练题目'],
           ] as const
         ).map(([value, label]) => (
@@ -127,6 +120,7 @@ export function PracticeReportView({
               <View style={s.row}>
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityState={{expanded:open===q.id}}
                   disabled={hidden}
                   onPress={() => setOpen(open === q.id ? undefined : q.id)}
                   style={s.question}
@@ -141,7 +135,7 @@ export function PracticeReportView({
                       {exam ? '模拟考试' : q.category}
                       {q.kind === 'discussion' ? ' · 答疑' : ''}
                     </AppText>
-                    <AppText>
+                    <AppText variant="button">
                       {hidden
                         ? `第 ${report.questions.indexOf(q) + 1} 题 · 待作答`
                         : q.text}
@@ -162,22 +156,7 @@ export function PracticeReportView({
               </View>
               {open === q.id && !hidden ? (
                 <View style={{ gap: spacing[3] }}>
-                  {attempts.map((a, i) =>
-                    locked ? (
-                      <View key={a.id} style={s.attempt}>
-                        <MediaAttachment id={a.mediaId} compact />
-                        <AppText>{a.transcript}</AppText>
-                      </View>
-                    ) : (
-                      <Attempt
-                        key={a.id}
-                        attempt={a}
-                        index={i}
-                        analyzing={analyzing.includes(a.id)}
-                        onAnalyze={() => onAnalyze(a.id)}
-                      />
-                    ),
-                  )}
+                  <Answers attempts={attempts} locked={locked} analyzing={analyzing} onAnalyze={onAnalyze} />
                   {!attempts.length ? (
                     <AppText variant="caption">
                       {q.kind === 'discussion'
