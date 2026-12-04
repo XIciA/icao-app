@@ -86,6 +86,8 @@ it('free mode retains the original queue position and removal can be undone', as
     question: 'New aviation question',
   });
   expect(runtime.snapshot().report?.questions).toHaveLength(3);
+  await runtime.mode('free'); // A repeated spoken command must not overwrite the saved queue.
+  expect(runtime.snapshot().report?.queueId).toBe('first');
   await runtime.mode('list');
   expect(runtime.snapshot().report?.currentId).toBe('first');
   await runtime.remove('first');

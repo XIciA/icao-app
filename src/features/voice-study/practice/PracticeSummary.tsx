@@ -26,7 +26,9 @@ export function PracticeSummary({ report, analyzing }: { report: PracticeReport;
       <AppText variant="sectionTitle">表达回顾</AppText>
       {reviews.slice(0, 3).map(({ question, attempt }) => <View key={attempt.id} style={s.example}>
         <AppText variant="button">{question}</AppText>
+        <AppText variant="caption" color={colors.mutedForeground}>原回答</AppText>
         <AppText color={colors.mutedForeground}>{attempt.transcript}</AppText>
+        <AppText variant="caption" color={colors.mutedForeground}>保留原意的修正</AppText>
         <AppText>{attempt.analysis!.corrected}</AppText>
         <AppText color={colors.mutedForeground}>{attempt.analysis!.language}</AppText>
       </View>)}
