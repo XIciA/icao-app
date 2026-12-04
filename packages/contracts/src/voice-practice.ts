@@ -13,7 +13,16 @@ export type PracticeQuestion = {
   removed?: boolean;
   explanation?: string;
 };
+export const practiceDimensions = ['pronunciation', 'structure', 'vocabulary', 'fluency', 'comprehension', 'interactions'] as const;
+export type PracticeDimension = typeof practiceDimensions[number];
+export type PracticeFeedback = { description: string; suggestion: string; evidence: 'observed' | 'limited' | 'insufficient' };
+export type PracticeDimensions = Record<PracticeDimension, PracticeFeedback>;
+export type PracticeOverall = { overview: string; dimensions: PracticeDimensions; attemptIds: string[] };
 export type PracticeAnalysis = {
+  version?: 3;
+  dimensions?: PracticeDimensions;
+  audioEvidence?: { status: 'reviewed' | 'unavailable'; reason?: string; durationMillis?: number };
+  improvementNote?: string;
   content: string;
   language: string;
   organization: string;
@@ -34,6 +43,7 @@ export type PracticeAttempt = {
 export type PracticeReport = {
   id: string;
   revision: number;
+  overall?: PracticeOverall;
   level: PracticeLevel;
   mode: PracticeMode;
   title: string;

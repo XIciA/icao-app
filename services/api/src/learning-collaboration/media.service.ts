@@ -134,6 +134,15 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
     return {id:row.id,name:row.name,mimeType:row.mimeType,durationMillis:row.durationMillis,
       url:signed.data.signedUrl.replace(this.config.supabaseUrl.replace(/\/$/,''),this.config.supabasePublicUrl.replace(/\/$/,''))};
   }
+  async readPracticeAudio(uid:string,reportId:string,id:string) {
+    const [row]=await this.database.db.select().from(collaborationMedia).where(and(
+      eq(collaborationMedia.id,id),eq(collaborationMedia.userId,uid),
+      eq(collaborationMedia.bankId,'voice-practice'),eq(collaborationMedia.cardId,reportId)));
+    if(!row)throw new NotFoundException('原始录音不存在');
+    const result=await this.storage.storage.from(BUCKET).download(row.objectKey);
+    if(result.error||!result.data)throw new ServiceUnavailableException('原始录音暂不可用');
+    return {bytes:Buffer.from(await result.data.arrayBuffer()),mimeType:row.mimeType};
+  }
   async get(uid:string,id:string){
     return this.database.db.transaction(async tx=>{
     const [row]=await tx.select().from(collaborationMedia).where(eq(collaborationMedia.id,id));if(!row)throw new NotFoundException();

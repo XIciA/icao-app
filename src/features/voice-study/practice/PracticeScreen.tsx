@@ -96,6 +96,7 @@ function OwnedPracticeScreen({
     report,
     error: reportError,
     analyzing,
+    summarizing,
   } = useSyncExternalStore(
     runtime.subscribe,
     runtime.snapshot,
@@ -293,18 +294,22 @@ function OwnedPracticeScreen({
             onPress={() => {
               void run(async () => {
                 await pause();
-                router.back();
+                if (runtime.snapshot().report?.endedAt) {
+                  clearVoiceConversation(); runtime.reset(); setSheet(undefined);
+                } else if (router.canGoBack()) router.back();
+                else router.replace('/(tabs)');
               });
             }}
           >
             <ArrowLeft size={24} color={colors.foreground} />
           </Pressable>
-          <AppText variant="sectionTitle" style={{ flex: 1 }}>{r?.endedAt ? '对练报告' : exam ? '模拟考试' : 'AI 对练'}</AppText>
+          <AppText variant="sectionTitle" style={{ flex: 1, minWidth:100 }}>{r?.endedAt ? '对练报告' : exam ? '模拟考试' : 'AI 对练'}</AppText>
+          <View style={s.headerActions}>
           {!r?.endedAt ? <Button variant="ghost" size="sm" disabled={busy || !!exam || active}
-            accessibilityLabel="模拟考试" onPress={() => setSheet('exam')}>模考</Button> : null}
+            accessibilityLabel="开始模考" onPress={() => setSheet('exam')}>开始模考</Button> : null}
           <Pressable accessibilityRole="button" accessibilityLabel="历史报告" style={s.icon}
             onPress={() => { void run(async () => { setHistory(await listPracticeReports()); setSheet('history'); }); }}>
-            <History size={20} color={colors.mutedForeground} />
+            <History size={22} color={colors.mutedForeground} />
           </Pressable>
           {!r?.endedAt ? <>
           <Pressable
@@ -313,31 +318,31 @@ function OwnedPracticeScreen({
             style={s.icon}
             onPress={() => setCaptions((v) => !v)}
           >
-            <AppText color={captions ? colors.primary : colors.mutedForeground}>
+            <AppText style={{fontSize:22,lineHeight:26}} color={captions ? colors.primary : colors.mutedForeground}>
               字
             </AppText>
           </Pressable>
-          <Pressable
+          {current?.image ? <Pressable
             accessibilityRole="button"
             accessibilityLabel="显示题目图片"
             style={s.icon}
-            disabled={!current?.image}
             onPress={() => setPicture((v) => !v)}
           >
             <ImageIcon
-              size={20}
+              size={22}
               color={
                 current?.image ? colors.foreground : colors.mutedForeground
               }
             />
-          </Pressable>
+          </Pressable> : null}
           </> : null}
+          </View>
         </View>
         {r?.endedAt ? (
           <ScrollView contentContainerStyle={s.summary}>
-            <PracticeSummary report={r} analyzing={analyzing} />
+            <PracticeSummary report={r} analyzing={analyzing} summarizing={summarizing} onSummarize={() => {void runtime.summarize();}} />
             {error || reportError ? <AppText color={colors.destructive}>{error || reportError}</AppText> : null}
-            <AppText variant="sectionTitle">逐题回看</AppText>
+            <AppText variant="sectionTitle">全部记录</AppText>
             {reportView()}
             <Button variant="outline" disabled={busy} onPress={() => { void run(async () => {
               await pause(); clearVoiceConversation(); runtime.reset(); setSheet(undefined);
@@ -684,7 +689,9 @@ function OwnedPracticeScreen({
 }
 const s = StyleSheet.create({
   page: { flex: 1, minHeight: 480 },
+  headerActions: { flexDirection:'row', alignItems:'center', marginLeft:'auto' },
   header: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

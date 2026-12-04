@@ -666,7 +666,7 @@ export class SyncService {
       });
       if (!account) throw new ConflictException('sync_user_mismatch');
       await tx.update(aiPointReservations).set({ resultPayload: null, resultDeletedAt: new Date() }).where(eq(aiPointReservations.accountId, userId));
-      await tx.execute(sql`update ${voicePracticeReports} set data = jsonb_set(jsonb_set(data, '{attempts}', coalesce((select jsonb_agg(a - 'analysis' - 'analysisError') from jsonb_array_elements(data->'attempts') a), '[]'::jsonb)), '{questions}', coalesce((select jsonb_agg(q - 'explanation') from jsonb_array_elements(data->'questions') q), '[]'::jsonb)) where user_id = ${userId} and deleted_at is null`);
+      await tx.execute(sql`update ${voicePracticeReports} set data = jsonb_set(jsonb_set(data - 'overall', '{attempts}', coalesce((select jsonb_agg(a - 'analysis' - 'analysisError') from jsonb_array_elements(data->'attempts') a), '[]'::jsonb)), '{questions}', coalesce((select jsonb_agg(q - 'explanation') from jsonb_array_elements(data->'questions') q), '[]'::jsonb)) where user_id = ${userId} and deleted_at is null`);
       const records = await tx.select().from(learningRecords).where(and(
         eq(learningRecords.userId, userId),
         sql`${learningRecords.payload}->>'recordType' = 'ai_result'`,
