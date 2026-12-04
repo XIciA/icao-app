@@ -77,5 +77,10 @@ it('keeps every month in descending course history when browsing the calendar', 
   expect(screen.getAllByText(/Student · 历史课/).map(n=>n.props.children)).toEqual([['Student · ','历史课 2'],['Student · ','历史课 1'],['Student · ','历史课 0']]);
   await fireEvent.press(screen.getByLabelText('上个月'));
   for (let i=0;i<3;i++) expect(screen.getByText(`Student · 历史课 ${i}`)).toBeTruthy();
+  const previous = new Date(new Date().getFullYear(), new Date().getMonth()-1, 1);
+  const monthTitle = `${previous.getFullYear()} 年 ${previous.getMonth()+1} 月`;
+  await fireEvent.press(screen.getByText('Student · 历史课 0'));
+  await fireEvent.press(screen.getByLabelText('返回'));
+  expect(screen.getByText(monthTitle)).toBeTruthy();
   expect(screen.getAllByText('填写课程单')).toHaveLength(1);
 });

@@ -7,11 +7,16 @@ import { colors, radii, spacing } from '@/theme';
 import { CalendarStudentMarker, studentColor, studentIdsOnDate } from './TeachingCalendarMarker';
 import { TeachingEmptyState } from './TeachingEmptyState';
 
-export function TeachingCalendar({ dashboard, student = '', compact = false, onOpen, onLesson }: {
-  dashboard: TeachingDashboard; student?: string; compact?: boolean; onOpen?: () => void; onLesson: (item: TeachingItem) => void;
-}) {
+export function useTeachingCalendarState() {
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState('');
+  return {month, setMonth, selectedDate, setSelectedDate};
+}
+export function TeachingCalendar({ state, dashboard, student = '', compact = false, onOpen, onLesson }: {
+  state?: ReturnType<typeof useTeachingCalendarState>; dashboard: TeachingDashboard; student?: string; compact?: boolean; onOpen?: () => void; onLesson: (item: TeachingItem) => void;
+}) {
+  const localState = useTeachingCalendarState();
+  const {month, setMonth, selectedDate, setSelectedDate} = state ?? localState;
   const teacher = dashboard.profile?.role === 'teacher';
   const lessons = dashboard.items.filter(item => item.kind === 'lesson' && item.status === 'completed' && (!student || item.studentId === student));
   const studentIds = [...new Set([...dashboard.relations.map(r => r.studentId), ...lessons.map(i => i.studentId)])];

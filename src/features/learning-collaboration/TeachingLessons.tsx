@@ -6,7 +6,7 @@ import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { CalendarDays, ChevronRight } from '@/components/ui/icons';
 import { studentColor } from './TeachingCalendarMarker';
-import { TeachingCalendar } from './TeachingCalendar';
+import { TeachingCalendar, useTeachingCalendarState } from './TeachingCalendar';
 import { TeachingEmptyState } from './TeachingEmptyState';
 import { colors, radii, spacing } from '@/theme';
 
@@ -42,6 +42,7 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
   const [selection, setView] = useState<'calendar' | 'create' | TeachingItem>(() => initialMode === 'create' ? 'create' : dashboard.items.find(item => item.id === initialItemId && item.kind === 'lesson') ?? 'calendar');
   const view = typeof selection === 'object' ? dashboard.items.find(item => item.id === selection.id) ?? 'calendar' : selection;
   const [editing,setEditing]=useState(false);
+  const calendarState = useTeachingCalendarState();
   const [createReturnsHome, setCreateReturnsHome] = useState(initialMode === 'create');
   const [visibleCount, setVisibleCount] = useState(20);
   const [student, setStudent] = useState(initialStudentId);
@@ -64,7 +65,7 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
       {teacher?view.data.history?.map((h,i)=><AppText key={i} variant="caption">修改前：{h.at} · {String(h.data.date)} {String(h.data.start)}—{String(h.data.end)}，评分 {String(h.data.score)}，评语：{String(h.data.comment||'无')}，备注：{String(h.data.note||'无')}</AppText>):null}
     </Card> : <>
       {teacher ? <StudentPicker relations={dashboard.relations} value={student} onChange={id => { setStudent(id); setVisibleCount(20); }} allowAll /> : null}
-      <TeachingCalendar dashboard={dashboard} student={student} onLesson={setView} />
+      <TeachingCalendar state={calendarState} dashboard={dashboard} student={student} onLesson={setView} />
       {teacher ? <View style={styles.legend}>{[...dashboard.relations].sort((a, b) => a.studentId.localeCompare(b.studentId)).filter(item => !student || item.studentId === student).map(item => <View key={item.studentId} style={styles.row}><View style={[styles.dot, { backgroundColor: colorFor(item.studentId) }]} /><AppText variant="caption">{item.name}</AppText></View>)}</View> : null}
       <View style={styles.row}><AppText variant="sectionTitle">上课记录</AppText><AppText>{records.length} 节</AppText></View>
       {records.length ? records.slice(0, visibleCount).map(item => <Pressable accessibilityRole="button" key={item.id} onPress={() => setView(item)}><Card style={styles.lesson}><View style={[styles.date, { borderLeftColor: colorFor(item.studentId) }]}><AppText variant="sectionTitle">{item.data.date?.slice(8)}</AppText><AppText variant="caption">{Number(item.data.date?.slice(5, 7))} 月</AppText></View><View style={styles.flex}><AppText variant="cardTitle">{teacher ? `${dashboard.relations.find(relation => relation.studentId === item.studentId)?.name ?? '学生'} · ` : ''}{item.title}</AppText><AppText variant="caption">{item.data.date} · {item.data.start}—{item.data.end}{item.data.end! < item.data.start! ? '（次日）' : ''}</AppText></View><AppText variant="caption">已上课</AppText><ChevronRight size={16} color={colors.mutedForeground} /></Card></Pressable>) : <TeachingEmptyState title="暂无课程记录" icon={CalendarDays} />}
