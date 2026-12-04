@@ -1,3 +1,4 @@
+import { PersistentCommerceBenefitsService } from '../src/commerce/persistent-commerce-benefits.service';
 import {TeachingRecordsService} from '../src/learning-collaboration/teaching-records.service';
 import {AdminAuditService} from '../src/admin/admin-audit.service';
 import { execFileSync } from 'node:child_process';
@@ -365,4 +366,26 @@ it('raw practice audio cannot be fetched by another owner or for another report'
  const r=await api.save(uid,reportSeed(),0),a=await voiceAttempt(uid,r);
  await expect(media.readPracticeAudio(other,r.id,a.id)).rejects.toThrow('原始录音不存在');
  await expect(media.readPracticeAudio(uid,randomUUID(),a.id)).rejects.toThrow('原始录音不存在');
+});
+
+it('reuses concurrent analysis operations, allows released retries and new AI generations, and deletes replay copies',async()=>{
+ const uid=await account(),api=practice(),r=await api.save(uid,reportSeed(),0);
+ const operation=(key:string,generation=0)=>(api as unknown as {reviewOperation:(u:string,id:string,key:string,generation:number)=>Promise<string>}).reviewOperation(uid,r.id,key,generation);
+ const [first,duplicate]=await Promise.all([operation('attempt:a'),operation('attempt:a')]);expect(first).toBe(duplicate);
+ expect(await api.get(uid,r.id)).not.toHaveProperty('reviewOperations');
+ await api.save(uid,r,0);expect(await operation('attempt:a')).toBe(first);
+ const benefits=new PersistentCommerceBenefitsService();
+ const reserve=(operationId:string)=>database.transaction(async tx=>{
+  await benefits.grantFreeTrial(tx,{accountId:uid,externalEligibilityClaimed:true,grantedAt:new Date()});
+  await benefits.reserveAiPoints(tx,{environment:'production',accountId:uid,operationId,capability:'opi_refinement',requestDigest:'test',reservedAt:new Date()});
+ });
+ await reserve(first);
+ await database.transaction(tx=>benefits.releaseAiPoints(tx,{environment:'production',accountId:uid,operationId:first,releasedAt:new Date()}));
+ const retry=await operation('attempt:a');expect(retry).not.toBe(first);
+ await reserve(retry);
+ await database.transaction(tx=>benefits.settleAiPoints(tx,{environment:'production',accountId:uid,operationId:retry,result:{private:'analysis'},settledAt:new Date()}));
+ await database.update(schema.accounts).set({aiResultGeneration:1}).where(eq(schema.accounts.id,uid));
+ expect(await operation('attempt:a',1)).not.toBe(retry);
+ await api.remove(uid,r.id);
+ const [removed]=await database.select().from(schema.aiPointReservations).where(eq(schema.aiPointReservations.operationId,retry));expect(removed!.resultPayload).toBeNull();expect(removed!.resultDeletedAt).toBeTruthy();
 });
