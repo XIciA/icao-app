@@ -55,6 +55,7 @@ export class RecordingRepository {
       const tolerance = Math.max(500, Math.max(mediaDurationMs, input.operationDurationMs) * 0.2);
       if (mediaDurationMs < MIN_RECORDING_DURATION_MS
         || Math.abs(mediaDurationMs - input.operationDurationMs) > tolerance) {
+        emitAudioDiagnostic({ code: 'recording_duration_comparison', level: 'warning', scope: 'recording', phase: 'finalizing', mediaDurationMillis: mediaDurationMs, operationDurationMillis: input.operationDurationMs, recorderDurationMillis: input.recorderDurationMs });
         throw new RecordingRepositoryError('recording_media_duration_mismatch');
       }
 

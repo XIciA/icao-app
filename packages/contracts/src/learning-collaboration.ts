@@ -21,14 +21,14 @@ export type CollaborationStudyCatalog<Dataset = Record<string, unknown>> = {
   banks: { dataset: Dataset; metadataComplete: boolean; progress: Record<string, { visited: boolean; completed: boolean; recorded: boolean }> }[];
 };
 export type CollaborationMedia = { id: string; name: string; mimeType: string; durationMillis: number; url?: string };
-export type TeachingMessage = { id: string; by: string; role: TeachingRole; text: string; mediaIds: string[]; createdAt: string };
+export type TeachingMessage = { id: string; by: string; role: TeachingRole; text: string; mediaIds: string[]; createdAt: string; updatedAt?: string };
 export type TeachingTask = { id: string; text: string; submissions: TeachingMessage[] };
 export type TeachingItem = {
   id: string; kind: 'lesson' | 'homework' | 'question'; studentId: string; teacherId: string;
   title: string; status: string; createdAt: string; updatedAt: string;
   data: {
     history?: { at: string; by: string; data: Record<string, unknown> }[]; question?: CollaborationQuestion; messages?: TeachingMessage[];
-    tasks?: TeachingTask[]; date?: string; start?: string; end?: string;
+    requirementsUpdatedAt?: string; tasks?: TeachingTask[]; date?: string; start?: string; end?: string;
     number?: number; score?: number; comment?: string; note?: string;
   };
 };
@@ -51,3 +51,15 @@ export type TeachingDossier = {
 export type TeachingAdminProfile = TeachingProfile & { phone: string; createdAt: string; dossier?: TeachingDossier };
 export type TeachingAdminDashboard = { profiles: TeachingAdminProfile[]; items: TeachingItem[]; audit: { id: string; action: string; at: string; actor: string; target: string; reason?: string; before?: unknown; after?: unknown }[] };
 export type TeachingHomeworkTemplate = { id: string; title: string; tasks: string[]; updatedAt: string };
+
+/** One review state for clients, API responses and persisted homework updates. */
+export function teachingHomeworkStatus(item: Pick<TeachingItem, 'status' | 'data'>): 'pending' | 'submitted' | 'completed' | 'void' {
+  if (item.status === 'void') return 'void';
+  const tasks = item.data.tasks ?? [];
+  if (!tasks.length || tasks.some(task => !task.submissions.length)) return 'pending';
+  const latestWork = Math.max(Date.parse(item.data.requirementsUpdatedAt ?? '') || 0,
+    ...tasks.flatMap(task => task.submissions.map(message => Date.parse(message.updatedAt ?? message.createdAt) || 0)));
+  // Editing an old comment is not a new review of a student's later submission.
+  const latestReview = Math.max(0, ...(item.data.messages ?? []).filter(message => message.role === 'teacher').map(message => Date.parse(message.createdAt) || 0));
+  return latestReview > 0 && latestReview >= latestWork ? 'completed' : 'submitted';
+}

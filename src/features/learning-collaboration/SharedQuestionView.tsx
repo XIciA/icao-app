@@ -33,8 +33,13 @@ export function SharedQuestionView({ question, studentId }: { question: Collabor
       {question.audioTextZh ? <AppText variant="caption">{question.audioTextZh}</AppText> : null}
       {question.referenceTextZh ? <View style={styles.block}><AppText variant="caption" color={colors.mutedForeground}>参考答案译文</AppText><AppText variant="caption">{question.referenceTextZh}</AppText></View> : null}
       {question.selectedChoiceIndex === undefined && question.correctChoiceIndex !== undefined ? <AppText variant="caption">尚未作答 · 正确答案 {String.fromCharCode(65 + question.correctChoiceIndex)}</AppText> : null}
+      {question.answerText || question.note || question.recordingIds.length ? <View style={styles.studentWork}>
+        <AppText variant="cardTitle">回答与笔记</AppText>
+        {question.answerText ? <View style={styles.block}><AppText variant="caption">回答</AppText><AppText>{question.answerText}</AppText></View> : null}
+        {question.note ? <View style={styles.block}><AppText variant="caption">笔记</AppText><AppText>{question.note}</AppText></View> : null}
+        {question.recordingIds.map(id => <MediaAttachment key={id} id={id} />)}
+      </View> : null}
     </Card>
-    <Card style={styles.blocks}><AppText variant="cardTitle">我的回答与笔记</AppText><AppText>{question.answerText || '暂无文字回答'}</AppText>{question.note ? <AppText>{question.note}</AppText> : null}{question.recordingIds.map(id => <MediaAttachment key={id} id={id} />)}</Card>
   </View>;
 }
 function SharedResource({ question, studentId, path, kind, label }: { question: CollaborationQuestion; studentId?: string; path: string; kind: 'audio' | 'image'; label?: string }) {
@@ -51,6 +56,6 @@ function SharedResource({ question, studentId, path, kind, label }: { question: 
     ? <StudyAudioPlayer uri={uri} label="题目原音" resolving={!uri} playbackKey={`shared:${studentId ?? 'self'}:${path}:${attempt}`} onRetry={() => setAttempt(n => n + 1)} />
     : uri ? <Image source={{uri}} accessibilityLabel={label || '题目材料'} resizeMode="contain" style={{width:'100%', height:240}} onError={() => setError(true)} /> : <AppText variant="caption">正在加载题目材料…</AppText>;
 }
-const styles = StyleSheet.create({ blocks: { gap: spacing[4] }, block: { gap: spacing[1] }, prose: { fontSize: 16, lineHeight: 26, color: colors.foreground }, detail: { borderRadius: radii.lg, backgroundColor: colors.background, padding: spacing[3], gap: spacing[2] }, row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] }, dot: { width: 10, height: 10, borderRadius: 5 }, tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }, tag: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radii.full } });
+const styles = StyleSheet.create({ studentWork: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing[4], gap: spacing[3] }, blocks: { gap: spacing[4] }, block: { gap: spacing[1] }, prose: { fontSize: 16, lineHeight: 26, color: colors.foreground }, detail: { borderRadius: radii.lg, backgroundColor: colors.background, padding: spacing[3], gap: spacing[2] }, row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] }, dot: { width: 10, height: 10, borderRadius: 5 }, tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }, tag: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radii.full } });
 
 export function SharedMaterial({uri,label}:{uri:string;label?:string;bankId?:string}) { return <SharedResource question={{bankId:"opi",cardId:"practice"} as CollaborationQuestion} path={uri} kind="image" label={label}/>; }

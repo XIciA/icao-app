@@ -1,3 +1,4 @@
+import { teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import { TeachingRecordsService, teachingItemView } from './teaching-records.service';
 import { projectLearningSnapshot, snapshotDirectory, snapshotQuestions, snapshotCatalog, orderSharedQuestionRecordings, type BankSnapshot } from './snapshot';
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
@@ -142,6 +143,7 @@ export class CollaborationService {
       await this.relation(row.studentId,row.teacherId,false,tx);
       if(row.status==='void')throw new BadRequestException('记录已作废');
       if(row.kind==='lesson')throw new BadRequestException();
+      if(row.kind==='homework' && uid!==row.teacherId)throw new ForbiddenException('只有老师可以发布评语');
       const data=row.data as TeachingItem['data'];if(data.messages?.some(m=>m.id===v.id))return outputItem(row,uid);
       if(p.role==='student'&&row.kind==='question'){
         if(!data.question)throw new BadRequestException('题目不存在');
@@ -151,7 +153,7 @@ export class CollaborationService {
       }
       const message:TeachingMessage={id:v.id,by:uid,role:p.role as TeachingMessage['role'],text:v.text,mediaIds:v.mediaIds,createdAt:new Date().toISOString()};
       data.messages=[...data.messages??[],message];
-      const [updated]=await tx.update(teachingItems).set({data,status:row.kind==='question'?(p.role==='teacher'?'replied':'pending'):row.status,updatedAt:new Date()}).where(eq(teachingItems.id,id)).returning();return outputItem(updated,uid);
+      const [updated]=await tx.update(teachingItems).set({data,status:row.kind==='question'?(p.role==='teacher'?'replied':'pending'):teachingHomeworkStatus({status:row.status,data}),updatedAt:new Date()}).where(eq(teachingItems.id,id)).returning();return outputItem(updated,uid);
     });
   }
   async lesson(uid:string,body:unknown){
@@ -207,7 +209,7 @@ export class CollaborationService {
       const data=row.data as TeachingItem['data'];const task=data.tasks?.find(t=>t.id===taskId);if(!task)throw new NotFoundException();
       if(task.submissions.some(s=>s.id===v.id))return outputItem(row,uid);
       task.submissions.push({id:v.id,by:uid,role:'student',text:v.text,mediaIds:v.mediaIds,createdAt:new Date().toISOString()});
-      const [updated]=await tx.update(teachingItems).set({data,status:data.tasks!.every(t=>t.submissions.length)?'submitted':'pending',updatedAt:new Date()}).where(eq(teachingItems.id,id)).returning();return outputItem(updated,uid);
+      const [updated]=await tx.update(teachingItems).set({data,status:teachingHomeworkStatus({status:row.status,data}),updatedAt:new Date()}).where(eq(teachingItems.id,id)).returning();return outputItem(updated,uid);
     });
   }
   async community(uid:string,bankId:string,cardId:string){

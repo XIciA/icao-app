@@ -1,3 +1,4 @@
+import { teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -23,7 +24,7 @@ export function dossierView(profile: Profile, completedLessons: number, teacher?
 export function teachingItemView(row: typeof teachingItems.$inferSelect, student: boolean): TeachingItem {
   const data = structuredClone(row.data) as TeachingItem['data'];
   if (student && row.kind === 'lesson') { delete data.score; delete data.note; delete data.history; }
-  return { ...row, kind: row.kind as TeachingItem['kind'], data, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
+  return { ...row, status: row.kind === 'homework' ? teachingHomeworkStatus({status: row.status, data}) : row.status, kind: row.kind as TeachingItem['kind'], data, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
 }
 @Injectable()
 export class TeachingRecordsService {
@@ -110,11 +111,11 @@ export class TeachingRecordsService {
       if(row.kind==='lesson') {if(p.role!=='teacher'||row.teacherId!==uid)throw new ForbiddenException();const v=parseTeaching(lessonSchema,input);if(v.studentId!==row.studentId||v.id!==id)throw new BadRequestException();try{lessonEnd(v);}catch(e){throw new BadRequestException((e as Error).message);}Object.assign(data,{date:v.date,start:v.start,end:v.end,number:v.number,score:v.score,comment:v.comment,note:v.note});title=`第 ${v.number} 课时`;}
       else if(row.kind==='homework') {
         const v=parseTeaching(z.union([z.object({kind:z.literal('requirements'),title:text.min(1),tasks:z.array(z.object({id:z.string().uuid(),text:text.min(1)})).min(1).max(30)}),z.object({kind:z.literal('submission'),taskId:z.string().uuid(),message:messageSchema}),z.object({kind:z.literal('feedback'),message:messageSchema})]),input);
-        if(v.kind==='requirements'){if(row.teacherId!==uid)throw new ForbiddenException();if(data.tasks?.some(t=>!v.tasks.some(n=>n.id===t.id)))throw new BadRequestException('已有任务不能移除');title=v.title;data.tasks=v.tasks.map(t=>({...t,submissions:data.tasks?.find(o=>o.id===t.id)?.submissions??[]}));}
-        else {const messages=v.kind==='feedback'?data.messages:data.tasks?.find(t=>t.id===v.taskId)?.submissions;const m=messages?.find(m=>m.id===v.message.id);if(!m||m.by!==uid||(v.kind==='feedback'?row.teacherId!==uid:row.studentId!==uid))throw new ForbiddenException();if(JSON.stringify(m.mediaIds)!==JSON.stringify(v.message.mediaIds))throw new BadRequestException('修改时保留原附件；新增材料请再次提交');m.text=v.message.text;}
+        if(v.kind==='requirements'){if(row.teacherId!==uid)throw new ForbiddenException();if(data.tasks?.some(t=>!v.tasks.some(n=>n.id===t.id)))throw new BadRequestException('已有任务不能移除');title=v.title;data.requirementsUpdatedAt=new Date().toISOString();data.tasks=v.tasks.map(t=>({...t,submissions:data.tasks?.find(o=>o.id===t.id)?.submissions??[]}));}
+        else {const messages=v.kind==='feedback'?data.messages:data.tasks?.find(t=>t.id===v.taskId)?.submissions;const m=messages?.find(m=>m.id===v.message.id);if(!m||m.by!==uid||(v.kind==='feedback'?row.teacherId!==uid:row.studentId!==uid))throw new ForbiddenException();if(JSON.stringify(m.mediaIds)!==JSON.stringify(v.message.mediaIds))throw new BadRequestException('修改时保留原附件；新增材料请再次提交');m.text=v.message.text;m.updatedAt=new Date().toISOString();}
       } else throw new BadRequestException();
       data.history=[...data.history??[],{at:new Date().toISOString(),by:uid,data:{...previous,title:row.title} as Record<string,unknown>}];
-      await tx.update(teachingItems).set({data,title,status:row.kind==='homework'?(data.tasks?.every(t=>t.submissions.length)?'submitted':'pending'):row.status,updatedAt:new Date()}).where(eq(teachingItems.id,id));return {saved:true};
+      await tx.update(teachingItems).set({data,title,status:row.kind==='homework'?teachingHomeworkStatus({status:row.status,data}):row.status,updatedAt:new Date()}).where(eq(teachingItems.id,id));return {saved:true};
     });
   }
   async voidItem(id:string,actor:string,reason:string,requestId:string){

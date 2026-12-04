@@ -1,3 +1,4 @@
+import { teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import type { TeachingDashboard, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
@@ -92,4 +93,29 @@ it('opens teacher feedback only on demand and keeps write actions out of student
   expect(screen.queryByText('补交作业')).toBeNull();
   await fireEvent.press(screen.getByText('写评语'));
   expect(screen.getByText('发布评语')).toBeTruthy();
+});
+
+it('tracks reviews after all tasks, and reopens on resubmission, edited work or changed requirements', () => {
+  const submitted: TeachingItem = { ...work, data: { tasks: work.data.tasks!.slice(0, 1) } };
+  expect(teachingHomeworkStatus(work)).toBe('pending');
+  expect(teachingHomeworkStatus(submitted)).toBe('submitted');
+  const reviewed: TeachingItem = { ...submitted, data: { ...submitted.data, messages: [{ id: 'review', by: 'teacher', role: 'teacher', text: '已阅', mediaIds: [], createdAt: '2026-12-02T00:00:00Z' }] } };
+  expect(teachingHomeworkStatus(reviewed)).toBe('completed');
+  expect(teachingHomeworkStatus({ ...reviewed, status: 'void' })).toBe('void');
+  expect(teachingHomeworkStatus({ ...reviewed, data: { ...reviewed.data, requirementsUpdatedAt: '2026-12-03T00:00:00Z' } })).toBe('submitted');
+  const revised = { ...reviewed, data: { ...reviewed.data, tasks: [{ ...reviewed.data.tasks![0], submissions: [{ ...reviewed.data.tasks![0].submissions[0], updatedAt: '2026-12-03T00:00:00Z' }] }] } };
+  expect(teachingHomeworkStatus(revised)).toBe('submitted');
+  expect(teachingHomeworkStatus({ ...revised, data: { ...revised.data, messages: [{ ...reviewed.data.messages![0], updatedAt: '2026-12-04T00:00:00Z' }] } })).toBe('submitted');
+});
+it('combines student and review-state filters, with templates only in the assignment form', async () => {
+  const submitted: TeachingItem = { ...work, id: 'submitted', title: '待批阅的练习', data: { tasks: work.data.tasks!.slice(0, 1) } };
+  const reviewed: TeachingItem = { ...submitted, id: 'reviewed', title: '已完成的练习', data: { ...submitted.data, messages: [{ id: 'review', by: 'teacher', role: 'teacher', text: '已阅', mediaIds: [], createdAt: '2026-12-02T00:00:00Z' }] } };
+  const screen = await render(<TeachingHomework dashboard={{ ...dashboard, profile: { ...dashboard.profile!, role: 'teacher' }, items: [work, submitted, reviewed] }} onBack={jest.fn()} onCreate={jest.fn()} onSubmitTask={jest.fn()} onFeedback={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} />);
+  expect(screen.queryByText('我的模板')).toBeNull();
+  await fireEvent.press(screen.getAllByText('待批阅')[0]);
+  expect(screen.getByText('待批阅的练习')).toBeTruthy();
+  expect(screen.queryByText('已完成的练习')).toBeNull();
+  expect(screen.queryByText('练习作业')).toBeNull();
+  await fireEvent.press(screen.getByText('布置作业'));
+  expect(screen.getByText('我的模板')).toBeTruthy();
 });

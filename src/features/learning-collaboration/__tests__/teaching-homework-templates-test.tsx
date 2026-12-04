@@ -52,7 +52,7 @@ it('copies template content into a mutable homework draft without editing the te
   const onCreate = jest.fn().mockResolvedValue(undefined);
   const dashboard: TeachingDashboard = { profile: { userId: 'teacher', role: 'teacher', status: 'approved', name: '李老师', inviteCode: 'CODE' }, relations: [{ studentId: 'student', teacherId: 'teacher', name: '李同学', sharedAt: null }], items: [] };
   const screen = await render(<TeachingHomework dashboard={dashboard} onBack={jest.fn()} onCreate={onCreate} onSubmitTask={jest.fn()} onFeedback={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} initialMode="create" />);
-  await fireEvent.press(screen.getByText('套用模板'));
+  await fireEvent.press(screen.getByText('我的模板'));
   await waitFor(() => expect(screen.getByText('使用模板')).toBeTruthy());
   await fireEvent.press(screen.getByText('使用模板'));
   expect(screen.getByLabelText('作业标题').props.value).toBe('通话练习');
