@@ -61,7 +61,7 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
       <AppText>{view.data.date}　{view.data.start}—{view.data.end}{view.data.end! < view.data.start! ? '（次日）' : ''}</AppText>
       {teacher ? <><AppText variant="cardTitle">综合评分</AppText><AppText>{view.data.score} / 5</AppText></> : null}
       <AppText variant="cardTitle">课后评语</AppText><AppText>{view.data.comment || '未填写评语'}</AppText>
-      {teacher ? <><AppText variant="cardTitle">内部备注</AppText><AppText>{view.data.note || '未填写备注'}</AppText></> : null}
+      {teacher ? <><AppText variant="cardTitle">备注（学生不可见）</AppText><AppText>{view.data.note || '未填写备注'}</AppText></> : null}
       {teacher&&onEdit&&view.status==='completed'?<Button variant="outline" onPress={()=>setEditing(true)}>修改课程单</Button>:null}
       {teacher?view.data.history?.map((h,i)=><AppText key={i} variant="caption">修改前：{h.at} · {String(h.data.date)} {String(h.data.start)}—{String(h.data.end)}，评分 {String(h.data.score)}，评语：{String(h.data.comment||'无')}，备注：{String(h.data.note||'无')}</AppText>):null}
     </Card> : <>
@@ -115,9 +115,9 @@ function LessonForm({ dashboard, onBack, onSubmit, initial, defaultStudentId }: 
       <TextField label="第几课时" accessibilityLabel="第几课时" value={number} onChangeText={setNumber} keyboardType="number-pad" />
       <View style={styles.row}><View style={styles.flex}><TextField label="开始时间" accessibilityLabel="开始时间" value={start} onChangeText={setStart} placeholder="HH:MM" /></View><View style={styles.flex}><TextField label="结束时间" accessibilityLabel="结束时间" value={end} onChangeText={setEnd} placeholder="HH:MM" /></View></View>
 
-      <TextField label="综合评分 · 必填" accessibilityLabel="综合评分" value={score} onChangeText={setScore} keyboardType="decimal-pad" placeholder="0—5 分，可填写小数" />
-      <TextField label="评语 · 学生可见，选填" accessibilityLabel="评语" value={comment} onChangeText={setComment} multiline maxLength={20000} />
-      <TextField label="内部备注 · 选填" accessibilityLabel="内部备注" value={note} onChangeText={setNote} multiline maxLength={20000} />
+      <TextField label="评语（选填，学生可见）" accessibilityLabel="评语" value={comment} onChangeText={setComment} multiline maxLength={20000} />
+      <TextField label="综合评分（必填，学生不可见）" accessibilityLabel="综合评分" value={score} onChangeText={setScore} keyboardType="decimal-pad" placeholder="0—5 分，可填写小数" />
+      <TextField label="备注（选填，学生不可见）" accessibilityLabel="备注" value={note} onChangeText={setNote} multiline maxLength={20000} />
       <Button disabled={busy} onPress={() => void save()}>{busy ? '正在提交' : '提交课程单'}</Button>
     </>}
   </Screen>;

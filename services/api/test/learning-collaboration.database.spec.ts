@@ -335,3 +335,20 @@ it('privacy resets remove report suggestions and then tombstone the report and i
  await sync.deleteAllAiResults(uid,{confirmation:'删除全部AI结果',idempotencyKey:randomUUID()});expect((await api.get(uid,r.id)).attempts[0]!.analysis).toBeUndefined();expect((await api.get(uid,r.id)).attempts[0]!.transcript).toBe(a.transcript);
  await sync.clearLearningData(uid,{confirmation:'清除学习数据',idempotencyKey:randomUUID()});await expect(api.get(uid,r.id)).rejects.toThrow();expect(await database.select().from(schema.collaborationMedia).where(eq(schema.collaborationMedia.id,a.id))).toEqual([]);await expect(api.save(uid,r,1)).rejects.toThrow();
 });
+
+it('reviews complete homework and reopens it on student changes without letting students review themselves',async()=>{
+ const {s,student,teacher}=await pair(),r=records();
+ const hw=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'批阅闭环',tasks:['任务一']});
+ const task=hw.data.tasks![0]!,message={id:randomUUID(),text:'完成',mediaIds:[]};
+ expect((await s.submitTask(student,hw.id,task.id,message)).status).toBe('submitted');
+ await expect(s.message(student,hw.id,{id:randomUUID(),text:'自评'})).rejects.toThrow();
+ const feedback={id:randomUUID(),text:'已阅',mediaIds:[]};
+ expect((await s.message(teacher,hw.id,feedback)).status).toBe('completed');
+ await r.editItem(student,hw.id,{kind:'submission',taskId:task.id,message:{...message,text:'更正'}});
+ expect((await s.dashboard(teacher)).items.find(i=>i.id===hw.id)?.status).toBe('submitted');
+ expect((await s.message(teacher,hw.id,{id:randomUUID(),text:'重新批阅'})).status).toBe('completed');
+ expect((await s.submitTask(student,hw.id,task.id,{id:randomUUID(),text:'补交'})).status).toBe('submitted');
+ await s.message(teacher,hw.id,{id:randomUUID(),text:'已看补交'});
+ await r.editItem(teacher,hw.id,{kind:'requirements',title:hw.title,tasks:[{id:task.id,text:'更新要求'}]});
+ expect((await s.dashboard(student)).items.find(i=>i.id===hw.id)?.status).toBe('submitted');
+});
