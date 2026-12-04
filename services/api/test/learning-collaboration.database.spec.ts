@@ -380,7 +380,7 @@ it('reuses concurrent analysis operations, allows released retries and new AI ge
   await benefits.reserveAiPoints(tx,{environment:'production',accountId:uid,operationId,capability:'opi_refinement',requestDigest:'test',reservedAt:new Date()});
  });
  await reserve(first);
- await database.transaction(tx=>benefits.releaseAiPoints(tx,{environment:'production',accountId:uid,operationId:first,releasedAt:new Date()}));
+ await database.transaction(tx=>benefits.releaseAiPoints(tx,{environment:'production',accountId:uid,operationId:first,failureCode:'test_failure',releasedAt:new Date()}));
  const retry=await operation('attempt:a');expect(retry).not.toBe(first);
  await reserve(retry);
  await database.transaction(tx=>benefits.settleAiPoints(tx,{environment:'production',accountId:uid,operationId:retry,result:{private:'analysis'},settledAt:new Date()}));
