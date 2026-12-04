@@ -366,6 +366,49 @@ function OwnedPracticeScreen({
             </Button>
           ))}
         </View>
+        <View style={s.status}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              voice.phase === 'speaking' ? '打断老师' : '麦克风音量'
+            }
+            onPress={() => {
+              if (voice.phase === 'speaking') interruptVoiceResponse();
+            }}
+            style={s.waveButton}
+          >
+            <View style={s.wave}>
+            {[0.5, 0.8, 1, 0.8, 0.5].map((scale, i) => (
+              <View
+                key={i}
+                style={[
+                  s.bar,
+                  { height: voice.muted ? 6 : 8 + (0.55 + voice.level * 0.45) * 26 * scale },
+                ]}
+              />
+            ))}
+            </View>
+          </Pressable>
+          <AppText
+            variant="caption"
+            color={
+              error || reportError ? colors.destructive : colors.mutedForeground
+            }
+          >
+            {error ||
+              reportError ||
+              (busy
+                ? '正在处理…'
+                : r?.endedAt
+                  ? '报告已保存'
+                  : voice.muted && active
+                    ? '麦克风已关闭'
+                    : voice.message || '准备开始')}
+            {exam
+              ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+              : ''}
+          </AppText>
+        </View>
         {picture && current?.image ? (
           <SharedMaterial
             bankId="opi"
@@ -430,47 +473,6 @@ function OwnedPracticeScreen({
             </View>
           ) : null}
         </ScrollView>
-        <View style={s.status}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              voice.phase === 'speaking' ? '打断老师' : '麦克风音量'
-            }
-            onPress={() => {
-              if (voice.phase === 'speaking') interruptVoiceResponse();
-            }}
-            style={s.wave}
-          >
-            {[0.5, 0.8, 1, 0.8, 0.5].map((scale, i) => (
-              <View
-                key={i}
-                style={[
-                  s.bar,
-                  { height: 6 + (voice.muted ? 0 : voice.level) * 26 * scale },
-                ]}
-              />
-            ))}
-          </Pressable>
-          <AppText
-            variant="caption"
-            color={
-              error || reportError ? colors.destructive : colors.mutedForeground
-            }
-          >
-            {error ||
-              reportError ||
-              (busy
-                ? '正在处理…'
-                : r?.endedAt
-                  ? '报告已保存'
-                  : voice.muted && active
-                    ? '麦克风已关闭'
-                    : voice.message || '准备开始')}
-            {exam
-              ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-              : ''}
-          </AppText>
-        </View>
         <View style={s.progress}>
           <Button
             variant="outline"
@@ -795,9 +797,11 @@ const s = StyleSheet.create({
   status: {
     alignItems: 'center',
     gap: spacing[2],
-    minHeight: 72,
+    minHeight: 132,
+    paddingTop: spacing[5],
     justifyContent: 'center',
   },
+  waveButton: { width: 64, height: 64, borderRadius: radii.lg, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
   wave: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 4 },
   bar: { width: 4, borderRadius: radii.full, backgroundColor: colors.primary },
   progress: {
