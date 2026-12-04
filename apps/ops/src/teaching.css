@@ -14,3 +14,13 @@
 .teaching-page summary{cursor:pointer;font-weight:600;line-height:1.6}.teaching-page article{padding:12px 0;border-bottom:1px solid #11161f12}.teaching-page section{padding-top:8px}
 .teaching-page p{line-height:1.7;white-space:pre-wrap;margin:8px 0}.teaching-page audio{max-width:100%}
 @media(max-width:650px){.teaching-page table{font-size:12px}.teaching-page th,.teaching-page td{padding:10px 6px}.teaching-page th:nth-child(2){width:62px}.teaching-page th:last-child{width:80px}.teaching-page td button{padding:6px;min-height:40px}.teaching-page .actions>input,.teaching-page .actions>select{max-width:none;width:100%}}
+
+.teaching-page .exam-passed { background: #eaf8f1; color: #137a51; border-color: #34c98a; padding: 6px 12px; border-radius: 13px; }
+.teaching-page .exam-pending { background: #f4f2ec; color: #5d636f; border-color: #5d636f; padding: 6px 12px; border-radius: 13px; }
+.teaching-rule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.teaching-rule-grid fieldset{border:1px solid #11161f1f;border-radius:13px;padding:16px;background:white;min-width:0;display:flex;flex-direction:column;gap:12px}
+.teaching-rule-grid legend{font-weight:600;padding:0 6px}.teaching-rule-grid label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.teaching-rule-grid input[type=number]{max-width:110px}
+.teaching-alert-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.teaching-page .teaching-alert-card{background:white;border:1px solid #11161f1f;border-radius:16px;padding:16px}
+.teaching-alert-label{background:#b7761014;color:#94600b;padding:4px 10px;border-radius:13px;font-size:13px}
+.teaching-alert-empty{padding:48px 16px;text-align:center;border:1px solid #11161f14;border-radius:16px;background:white;color:#5d636f}

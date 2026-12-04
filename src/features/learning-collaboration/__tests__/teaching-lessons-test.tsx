@@ -27,10 +27,12 @@ it('does not submit empty required score and preserves entered fields when the s
   await fireEvent.changeText(screen.getByLabelText('结束时间'), '10:00');
   await fireEvent.press(screen.getByText('提交课程单'));
   expect(onCreate).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText('课程类型'));
+  await fireEvent.press(screen.getByText('测试课'));
   await fireEvent.changeText(screen.getByLabelText('综合评分'), '0');
   await fireEvent.changeText(screen.getByLabelText('评语'), 'Needs practice');
   await fireEvent.press(screen.getByText('提交课程单'));
-  await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ score: 0, comment: 'Needs practice', studentId: student })));
+  await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ score: 0, lessonType:'test', comment: 'Needs practice', studentId: student })));
   expect(screen.getByDisplayValue('Needs practice')).toBeTruthy();
   expect(Alert.alert).toHaveBeenCalledWith('课程单未提交', '暂时无法保存');
 });
@@ -68,4 +70,27 @@ it('refreshes open lesson details and prevents editing when the administrator vo
   expect(screen.getByText('最新评语')).toBeTruthy();
   expect(screen.getByText('已作废')).toBeTruthy();
   expect(screen.queryByText('修改课程单')).toBeNull();
+});
+
+it('keeps every month in descending course history when browsing the calendar', async () => {
+  const items = ['2020-01-01','2024-02-15','2026-01-10'].map((date,i) => ({id:`lesson-${i}`,kind:'lesson' as const,status:'completed',studentId:student,teacherId:teacher,title:`历史课 ${i}`,createdAt:date,updatedAt:i===0?'2099-01-01':date,data:{date,start:'10:00',end:'11:00'}}));
+  const screen = await render(<TeachingLessons dashboard={{...dashboard,items}} onBack={jest.fn()} onCreate={jest.fn()}/>);
+  expect(screen.getByText('上课记录')).toBeTruthy();
+  expect(screen.getAllByText(/Student · 历史课/).map(n=>n.props.children)).toEqual([['Student · ','历史课 2'],['Student · ','历史课 1'],['Student · ','历史课 0']]);
+  await fireEvent.press(screen.getByLabelText('上个月'));
+  for (let i=0;i<3;i++) expect(screen.getByText(`Student · 历史课 ${i}`)).toBeTruthy();
+  const previous = new Date(new Date().getFullYear(), new Date().getMonth()-1, 1);
+  const monthTitle = `${previous.getFullYear()} 年 ${previous.getMonth()+1} 月`;
+  await fireEvent.press(screen.getByText('Student · 历史课 0'));
+  await fireEvent.press(screen.getByLabelText('返回'));
+  expect(screen.getByText(monthTitle)).toBeTruthy();
+  expect(screen.getAllByText('填写课程单')).toHaveLength(1);
+});
+
+it('returns a lesson opened from the workbench to its originating page', async () => {
+ const onBack=jest.fn();
+ const lesson={id:'direct',kind:'lesson' as const,studentId:student,teacherId:teacher,title:'首页课程',status:'completed',data:{},createdAt:'',updatedAt:''};
+ const screen=await render(<TeachingLessons dashboard={{...dashboard,items:[lesson]}} initialItemId="direct" onBack={onBack} onCreate={jest.fn()}/>);
+ await fireEvent.press(screen.getByLabelText('返回'));
+ expect(onBack).toHaveBeenCalledTimes(1);
 });

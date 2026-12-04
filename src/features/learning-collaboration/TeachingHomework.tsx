@@ -14,7 +14,7 @@ import { StudentPicker, localDate } from './TeachingLessons';
 import { TeachingEmptyState } from './TeachingEmptyState';
 import { TeachingHomeworkTemplates } from './TeachingHomeworkTemplates';
 
-export type HomeworkDraft = { id: string; studentIds: string[]; title: string; tasks: string[] };
+export type HomeworkDraft = { dueAt?:string; id: string; studentIds: string[]; title: string; tasks: string[] };
 export type HomeworkMessageDraft = { id: string; text: string; mediaIds: string[] };
 export function homeworkCompleted(item: TeachingItem) { return Boolean(item.data.tasks?.length && item.data.tasks.every(task => task.submissions.length > 0)); }
 const dateLabel = (date: string) => new Date(date).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -39,13 +39,13 @@ export function TeachingHomework({ dashboard, onBack, onCreate, onEdit, onSubmit
     const value = previous?.fingerprint === fingerprint ? previous : { fingerprint, id: randomUUID() }; pendingIds.current.set(key, value);
     return { id: value.id, text, mediaIds };
   };
-  if (editing && item && onEdit) return <HomeworkForm dashboard={dashboard} initial={item} onBack={() => setEditing(false)} onSubmit={async draft => { await onEdit(item.id, { kind: 'requirements', title: draft.title, tasks: draft.tasks.map((text, i) => ({ id: item.data.tasks?.[i]?.id ?? randomUUID(), text })) }); setEditing(false); }} />;
+  if (editing && item && onEdit) return <HomeworkForm dashboard={dashboard} initial={item} onBack={() => setEditing(false)} onSubmit={async draft => { await onEdit(item.id, { kind: 'requirements', title: draft.title, dueAt:draft.dueAt??'', tasks: draft.tasks.map((text, i) => ({ id: item.data.tasks?.[i]?.id ?? randomUUID(), text })) }); setEditing(false); }} />;
   if (view === 'create') return <HomeworkForm dashboard={dashboard} onBack={() => setView('list')} onSubmit={async draft => { await onCreate(draft); setView('list'); }} />;
   const active = item?.status !== 'void';
-  return <Screen scroll keyboard header={<TopBar title={item ? '作业详情' : teacher ? '作业管理' : '我的作业'} onBack={() => view === 'list' ? onBack() : setView('list')} />} contentStyle={styles.page}>
+  return <Screen scroll keyboard header={<TopBar title={item ? '作业详情' : teacher ? '作业管理' : '我的作业'} onBack={() => view === 'list' ? onBack() : setView('list')} actionWidth={!item && teacher ? 104 : undefined} right={!item && teacher ? <Button size="sm" onPress={() => setView('create')}>布置作业</Button> : undefined} />} contentStyle={styles.page}>
     {item ? <>
       <View style={styles.section}>
-        <AppText variant="sectionTitle">{item.title}</AppText>
+        <AppText variant="sectionTitle">{item.title}</AppText>{item.data.dueAt?<AppText variant="caption">截止：{new Date(item.data.dueAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}（北京时间）</AppText>:null}
         <View style={styles.row}><AppText color={colors.mutedForeground}>{teacher ? dashboard.relations.find(relation => relation.studentId === item.studentId)?.name : dashboard.relations.find(relation => relation.teacherId === item.teacherId)?.name}</AppText><HomeworkStatus item={item} /></View>
         <View style={styles.actions}>
           {teacher ? <Button variant="outline" onPress={() => onStudentSpace(item.studentId, item.id)}>学习空间</Button> : dashboard.relations.some(relation => relation.teacherId === item.teacherId) ? <Button variant="outline" disabled={syncing} onPress={() => {
@@ -60,7 +60,7 @@ export function TeachingHomework({ dashboard, onBack, onCreate, onEdit, onSubmit
       <FeedbackBlock key={`feedback:${item.id}`} messages={item.data.messages ?? []} canWrite={teacher && active} onEdit={teacher && onEdit && active ? entry => text => onEdit(item.id, { kind: 'feedback', message: { id: entry.id, text, mediaIds: entry.mediaIds } }) : undefined} onSubmit={async (text, ids) => { await onFeedback(item.id, message(item.id, text, ids)); pendingIds.current.delete(item.id); }} />
       {item.data.history?.length ? <Card style={styles.section}><Disclosure label={`修改记录（${item.data.history.length}）`} icon><View style={styles.section}>{[...item.data.history].reverse().map((h, n) => <Revision key={`${h.at}:${n}`} number={item.data.history!.length - n} at={h.at} data={h.data} />)}</View></Disclosure></Card> : null}
     </> : <>
-      {teacher ? <View style={styles.section}><StudentPicker relations={dashboard.relations} value={filter} onChange={setFilter} allowAll /><View style={styles.actions}><Button leading={<Plus size={18} color={colors.primaryForeground} />} onPress={() => setView('create')}>布置作业</Button></View></View> : null}
+      {teacher ? <View style={styles.section}><StudentPicker relations={dashboard.relations} value={filter} onChange={setFilter} allowAll /></View> : null}
       {teacher ? <View style={styles.actions}>{[['', '全部作业'], ['pending', '待提交'], ['submitted', '待批阅'], ['completed', '已完成']].map(([value, label]) => <Button key={value} size="sm" variant={statusFilter === value ? 'primary' : 'outline'} onPress={() => setStatusFilter(value)}>{label}</Button>)}</View> : null}
       {assignments.length ? assignments.map(value => <Pressable accessibilityRole="button" key={value.id} onPress={() => setView(value.id)}><Card style={styles.row}><View style={styles.copy}><AppText variant="cardTitle">{value.title}</AppText><AppText variant="caption">{teacher ? `${dashboard.relations.find(relation => relation.studentId === value.studentId)?.name ?? '学生'} · ` : ''}{value.data.tasks?.filter(task => task.submissions.length).length ?? 0} / {value.data.tasks?.length ?? 0} 项已提交</AppText></View><HomeworkStatus item={value} /><ChevronRight size={18} color={colors.mutedForeground} /></Card></Pressable>) : <TeachingEmptyState title="暂无作业" icon={ClipboardList} />}
     </>}
@@ -108,10 +108,13 @@ function Revision({ number, at, data }: { number: number; at: string; data: Reco
 function HomeworkForm({ dashboard, onBack, onSubmit, initial }: { initial?: TeachingItem; dashboard: TeachingDashboard; onBack: () => void; onSubmit: (draft: HomeworkDraft) => Promise<void> }) {
   const [id] = useState(() => initial?.id ?? randomUUID()); const [studentIds, setStudentIds] = useState<string[]>(initial ? [initial.studentId] : dashboard.relations[0] ? [dashboard.relations[0].studentId] : []); const [selectingTemplate, setSelectingTemplate] = useState(false);
   const [title, setTitle] = useState(initial?.title ?? `${localDate().slice(5).replace('-', ' 月 ')} 日作业`); const [tasks, setTasks] = useState(initial?.data.tasks?.map(t => t.text) ?? ['']); const [busy, setBusy] = useState(false); const lock = useRef(false);
+  const [deadline,setDeadline]=useState(initial?.data.dueAt?new Date(Date.parse(initial.data.dueAt)+8*3600000).toISOString().slice(0,16).replace('T',' '):'');
   const submit = async () => {
     if (lock.current) return; if (!studentIds.length || !title.trim() || tasks.some(task => !task.trim())) { Alert.alert('请补全作业', '请选择学生，填写作业标题及每条任务。'); return; }
+    const raw=deadline.trim().replace('T',' '), parsed=raw?new Date(raw.replace(' ','T')+':00+08:00'):undefined;
+    if(raw&&(!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(raw)||!Number.isFinite(parsed!.getTime())||new Date(parsed!.getTime()+8*3600000).toISOString().slice(0,16).replace('T',' ')!==raw)){Alert.alert('请核对截止时间','请填写 YYYY-MM-DD HH:MM，或留空。');return;}
     lock.current = true; setBusy(true);
-    try { await onSubmit({ id, studentIds, title: title.trim(), tasks: tasks.map(task => task.trim()) }); }
+    try { await onSubmit({ id, dueAt:parsed?.toISOString(), studentIds, title: title.trim(), tasks: tasks.map(task => task.trim()) }); }
     catch (error) { Alert.alert('作业未发布', error instanceof Error ? error.message : '请稍后重试，已填写内容会保留。'); }
     finally { lock.current = false; setBusy(false); }
   };
@@ -120,6 +123,7 @@ function HomeworkForm({ dashboard, onBack, onSubmit, initial }: { initial?: Teac
     {!dashboard.relations.length ? <TeachingEmptyState title="暂无学生" icon={Users} /> : <>
       <Card style={styles.section}><View style={styles.row}><AppText variant="cardTitle">学生{initial ? '' : ` · 已选 ${studentIds.length} 人`}</AppText>{!initial ? <Button variant="outline" disabled={busy} onPress={() => setStudentIds(studentIds.length === dashboard.relations.length ? [] : dashboard.relations.map(relation => relation.studentId))}>{studentIds.length === dashboard.relations.length ? '取消全选' : '全选'}</Button> : null}</View><View style={styles.actions}>{dashboard.relations.filter(relation => !initial || relation.studentId === initial.studentId).map(relation => <Button key={relation.studentId} accessibilityState={{ selected: studentIds.includes(relation.studentId) }} variant={studentIds.includes(relation.studentId) ? 'primary' : 'outline'} disabled={busy || Boolean(initial)} onPress={() => setStudentIds(values => values.includes(relation.studentId) ? values.filter(id => id !== relation.studentId) : [...values, relation.studentId])}>{relation.name}</Button>)}</View></Card>{!initial ? <Button style={styles.action} variant="outline" onPress={() => setSelectingTemplate(true)}>我的模板</Button> : null}
       <TextField label="作业标题" accessibilityLabel="作业标题" value={title} onChangeText={setTitle} maxLength={200} editable={!busy} />
+      <TextField label="截止时间（选填，北京时间）" accessibilityLabel="截止时间" value={deadline} onChangeText={setDeadline} placeholder="YYYY-MM-DD HH:MM" editable={!busy}/>
       {tasks.map((task, index) => <Card key={index} style={styles.section}><TextField label={`任务 ${index + 1}`} accessibilityLabel={`任务 ${index + 1}`} value={task} multiline maxLength={20000} editable={!busy} placeholder="填写练习内容与提交要求" onChangeText={text => setTasks(values => values.map((value, position) => position === index ? text : value))} />{tasks.length > (initial?.data.tasks?.length ?? 0) && index >= (initial?.data.tasks?.length ?? 0) && tasks.length > 1 ? <Button style={styles.action} variant="outline" disabled={busy} onPress={() => setTasks(values => values.filter((_, position) => position !== index))}>移除任务 {index + 1}</Button> : null}</Card>)}
       {tasks.length < 30 ? <Button style={styles.action} variant="outline" disabled={busy} leading={<Plus size={16} color={colors.foreground} />} onPress={() => setTasks(values => [...values, ''])}>添加任务</Button> : null}
       <Button style={styles.action} disabled={busy} onPress={() => void submit()}>{busy ? '正在发布' : initial ? '保存修改' : '发布作业'}</Button>

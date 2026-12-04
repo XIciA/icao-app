@@ -276,6 +276,9 @@ importers:
       jose:
         specifier: 6.2.10
         version: 6.2.10
+      pinyin-pro:
+        specifier: 3.29.5
+        version: 3.29.5
       postgres:
         specifier: 3.4.9
         version: 3.4.9
@@ -6806,6 +6809,10 @@ packages:
 
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
+
+  pinyin-pro@3.29.5:
+    resolution: {integrity: sha512-Fk5YoRmtdHqJWqAuzYVG/NzvzeCbaG+ZEwbY6Nbps3QAIrvQQEtcm49frcyCM8i2b5najnzPDtYqrHRYTTiuwQ==}
+
 
 snapshots:
 
@@ -14371,3 +14378,5 @@ snapshots:
   zod@3.25.76: {}
 
   zod@4.4.3: {}
+
+  pinyin-pro@3.29.5: {}

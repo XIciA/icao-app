@@ -1437,3 +1437,11 @@ export const voicePracticeReports = pgTable('voice_practice_reports', {
  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
  deletedAt: timestamp('deleted_at', { withTimezone: true }),
 }, t => [index('voice_practice_reports_owner').on(t.userId), check('voice_practice_reports_revision', sql`${t.revision} > 0`)]).enableRLS();
+
+// Global teaching alert rules; accessed only through the administrator API.
+export const teachingAlertSettings = pgTable('teaching_alert_settings', {
+ id: text('id').primaryKey(),
+ rules: jsonb('rules').notNull(),
+ revision: integer('revision').notNull().default(1),
+ updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [check('teaching_alert_settings_singleton', sql`${t.id} = 'default'`), check('teaching_alert_settings_revision', sql`${t.revision} > 0`)]).enableRLS();

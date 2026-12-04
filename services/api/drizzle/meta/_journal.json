@@ -463,6 +463,13 @@
       "when": 1796319893595,
       "tag": "0065_voice_practice_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796411284892,
+      "tag": "0066_teaching_alert_settings",
+      "breakpoints": true
     }
   ]
 }

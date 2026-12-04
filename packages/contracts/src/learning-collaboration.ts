@@ -29,7 +29,7 @@ export type TeachingItem = {
   data: {
     history?: { at: string; by: string; data: Record<string, unknown> }[]; question?: CollaborationQuestion; messages?: TeachingMessage[];
     requirementsUpdatedAt?: string; tasks?: TeachingTask[]; date?: string; start?: string; end?: string;
-    number?: number; score?: number; comment?: string; note?: string;
+    lessonType?: TeachingLessonType; dueAt?: string; number?: number; score?: number; comment?: string; note?: string;
   };
 };
 export type TeachingDashboard = { profile: TeachingProfile | null; relations: TeachingRelation[]; items: TeachingItem[]; dossiers?: TeachingDossier[] };
@@ -41,13 +41,32 @@ export type CommunitySummary = {
 };
 
 export type TeachingFollowup = { id: string; text: string; visibility: 'student' | 'internal'; by: string; author: string; at: string; history?: { text: string; at: string; by: string }[] };
+export type TeachingLearningRevision = {
+  id: string; before: string; after: string; by: string; author: string;
+  role: 'teacher' | 'admin'; at: string; source?:'spreadsheet'; color?:string;
+};
 export type TeachingDossier = {
   studentId: string; name: string; phone: string; studentNumber: string; teacherId?: string; teacherName?: string; supervisorName?: string;
-  course: string; enrolledAt: string; historicalLessons: number; completedLessons: number; graduated: boolean;
+  course: string; enrolledAt: string; historicalLessonsPending?:boolean; historicalLessons: number; completedLessons: number; graduated: boolean;
+  nameInitials?: string; examTime?: string; examDate?: string; examPassed?: boolean; alertsPausedUntil?: string; learningHistory?: TeachingLearningRevision[];
   learningSummary: string; summaryHistory?: { text: string; by: string; at: string }[];
   examinations: { id: string; time: string; status: '备考中' | '已报名' | '已考待结果' | '已出结果'; result: string; note: string }[];
   followups: TeachingFollowup[];
 };
+/** A read-only projection: keep legacy records intact, without inventing missing authors. */
+export function teachingLearningHistory(d: TeachingDossier) {
+  const entries: { id: string; label: string; before?: string; text: string; author: string; at: string; color?:string }[] =
+    (d.learningHistory ?? []).map(h => ({ id: h.id, color:h.color,label: h.source==='spreadsheet'?'表格导入（模拟跟进）':h.before ? '修改学情' : '填写学情', before: h.before || undefined, text: h.after, author: `${h.author} · ${h.role === 'admin' ? '管理员' : '教师'}`, at: h.at }));
+  (d.summaryHistory ?? []).forEach((h, i) => {
+    if (h.text) entries.push({ id: `summary-${i}`, label: '历史学情（修改前）', text: h.text, author: '历史记录 · 未记录姓名', at: h.at });
+  });
+  for (const f of d.followups) {
+    entries.push({ id: f.id, label: '历史跟进', text: f.text, author: f.history?.length ? '历史记录 · 未记录修改人姓名' : f.author, at: f.history?.at(-1)?.at ?? f.at });
+    (f.history ?? []).forEach((h, i) => entries.push({ id: `${f.id}-${i}`, label: '历史跟进（修改前）', text: h.text, author: '历史记录 · 未记录修改人姓名', at: h.at }));
+  }
+  return entries.sort((a, b) => b.at.localeCompare(a.at));
+}
+
 export type TeachingAdminProfile = TeachingProfile & { phone: string; createdAt: string; dossier?: TeachingDossier };
 export type TeachingAdminDashboard = { profiles: TeachingAdminProfile[]; items: TeachingItem[]; audit: { id: string; action: string; at: string; actor: string; target: string; reason?: string; before?: unknown; after?: unknown }[] };
 export type TeachingHomeworkTemplate = { id: string; title: string; tasks: string[]; updatedAt: string };
@@ -63,3 +82,20 @@ export function teachingHomeworkStatus(item: Pick<TeachingItem, 'status' | 'data
   const latestReview = Math.max(0, ...(item.data.messages ?? []).filter(message => message.role === 'teacher').map(message => Date.parse(message.createdAt) || 0));
   return latestReview > 0 && latestReview >= latestWork ? 'completed' : 'submitted';
 }
+
+export type TeachingLessonType = 'regular' | 'observation' | 'test';
+export const teachingLessonTypes: Record<TeachingLessonType,string> = {regular:'常规课',observation:'旁听课',test:'测试课'};
+export function teachingStudentNumber(initials:string,date:string) { return `${initials.trim().toUpperCase()}${date ? date.replaceAll('-','') : '待补日期'}`; }
+export function countsAsRegularLesson(item: Pick<TeachingItem,'kind'|'status'|'data'>) { return item.kind==='lesson' && item.status==='completed' && (item.data.lessonType??'regular')==='regular'; }
+export type TeachingAlertRules = {
+ exam: {enabled:boolean;days:number};
+ score: {enabled:boolean;count:number;below:number;lessonTypes:TeachingLessonType[]};
+ homework: {enabled:boolean;days:number};
+ inactivity: {enabled:boolean;days:number};
+};
+export const defaultTeachingAlertRules: TeachingAlertRules = {
+ exam:{enabled:true,days:10},score:{enabled:true,count:3,below:3,lessonTypes:['regular','observation','test']},
+ homework:{enabled:true,days:0},inactivity:{enabled:true,days:5},
+};
+export type TeachingAlert = {id:string;kind:keyof TeachingAlertRules;studentId:string;studentName:string;teacherId?:string;teacherName?:string;reason:string;itemIds:string[]};
+export type TeachingAlertDashboard = {rules:TeachingAlertRules;revision:number;alerts:TeachingAlert[];computedAt:string};

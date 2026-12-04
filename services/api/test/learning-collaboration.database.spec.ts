@@ -215,7 +215,7 @@ it('enforces dossier ownership and keeps internal followups and lesson history o
  const {s,student,teacher}=await pair(),r=records(),unrelated=(await pair()).teacher;
  await r.updateLearning(teacher,student,{kind:'summary',text:'公开学情'});await r.updateLearning(teacher,student,{kind:'followup',text:'内部判断',visibility:'internal'});await r.updateLearning(teacher,student,{kind:'followup',text:'公开计划',visibility:'student'});
  await expect(r.updateLearning(student,student,{kind:'summary',text:'student write'})).rejects.toThrow();await expect(r.updateLearning(unrelated,student,{kind:'summary',text:'IDOR'})).rejects.toThrow();
- expect((await s.dashboard(student)).dossiers?.[0]?.followups.map(f=>f.text)).toEqual(['公开计划']);expect((await s.dashboard(student)).dossiers?.[0]?.summaryHistory).toBeUndefined();
+ expect((await s.dashboard(student)).dossiers?.[0]?.followups.map(f=>f.text)).toEqual([]);expect((await s.dashboard(student)).dossiers?.[0]?.summaryHistory).toBeUndefined();
  const lesson={id:randomUUID(),studentId:student,date:'2020-01-01',start:'10:00',end:'11:00',number:1,score:1,comment:'公开评语',note:'内部旧备注'};await s.lesson(teacher,lesson);await r.editItem(teacher,lesson.id,{...lesson,score:4,note:'内部新备注'});
  const studentData=(await s.dashboard(student)).items.find(i=>i.id===lesson.id)!.data;expect(studentData).not.toHaveProperty('history');expect(studentData).not.toHaveProperty('score');expect(studentData).not.toHaveProperty('note');
  expect((await s.dashboard(teacher)).items.find(i=>i.id===lesson.id)?.data.history).toHaveLength(1);await expect(r.editItem(unrelated,lesson.id,lesson)).rejects.toThrow();
@@ -338,6 +338,8 @@ it('privacy resets remove report suggestions and then tombstone the report and i
 });
 
 it('reviews complete homework and reopens it on student changes without letting students review themselves',async()=>{
+ const now=Date.now();const clock=vi.spyOn(Date,'now').mockReturnValue(now);
+ try {
  const {s,student,teacher}=await pair(),r=records();
  const hw=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'批阅闭环',tasks:['任务一']});
  const task=hw.data.tasks![0]!,message={id:randomUUID(),text:'完成',mediaIds:[]};
@@ -352,6 +354,31 @@ it('reviews complete homework and reopens it on student changes without letting 
  await s.message(teacher,hw.id,{id:randomUUID(),text:'已看补交'});
  await r.editItem(teacher,hw.id,{kind:'requirements',title:hw.title,tasks:[{id:task.id,text:'更新要求'}]});
  expect((await s.dashboard(student)).items.find(i=>i.id===hw.id)?.status).toBe('submitted');
+ } finally {clock.mockRestore();}
+});
+
+it('keeps unified learning private, records authors and before/after edits, and preserves legacy data',async()=>{
+ const {s,student,teacher}=await pair(),r=records(),admin=await administrator();
+ const old={...dossierInput,learningSummary:'旧学情',summaryHistory:[{text:'最早学情',by:teacher,at:'2026-01-01T00:00:00Z'}],followups:[{id:randomUUID(),text:'旧跟进',by:teacher,author:'旧老师',at:'2026-01-01T00:00:00Z',visibility:'student'}],examinations:[{id:randomUUID(),time:'原考试时间',status:'已出结果',result:'保留结果',note:'原备注'}]};
+ await database.update(schema.teachingProfiles).set({dossier:old}).where(eq(schema.teachingProfiles.userId,student));
+ await r.updateLearning(teacher,student,{kind:'summary',text:'教师更新',previous:'旧学情'});
+ await r.updateLearning(teacher,student,{kind:'summary',text:'教师更新'});
+ await expect(r.updateLearning(teacher,student,{kind:'summary',text:'覆盖',previous:'旧学情'})).rejects.toThrow('已被更新');
+ await r.updateLearning(admin,student,{kind:'summary',text:'管理员更新',previous:'教师更新'},true);
+ await r.updateLearning(teacher,student,{kind:'exam',time:'预计明年三月',passed:true});
+ const own=(await s.dashboard(student)).dossiers![0]!;
+ expect(own).toMatchObject({learningSummary:'',followups:[],examTime:'预计明年三月',examPassed:true});expect(own.learningHistory).toBeUndefined();expect(own.summaryHistory).toBeUndefined();
+ await expect(r.updateLearning(student,student,{kind:'exam',time:'篡改',passed:false})).rejects.toThrow();
+ const updated=(await s.dashboard(teacher)).dossiers![0]!;
+ expect(updated.learningHistory).toHaveLength(2);expect(updated.learningHistory![0]).toMatchObject({before:'旧学情',after:'教师更新',by:teacher,author:'Teacher',role:'teacher'});
+ expect(updated.learningHistory![1]).toMatchObject({before:'教师更新',after:'管理员更新',by:admin,role:'admin'});
+ expect(updated.summaryHistory).toEqual(old.summaryHistory);expect(updated.followups).toEqual(old.followups);expect(updated.examinations).toEqual(old.examinations);
+});
+it('does not truncate old lessons when the recent dashboard exceeds 500 entries',async()=>{
+ const {s,student,teacher}=await pair();
+ await database.insert(schema.teachingItems).values(Array.from({length:505},(_,i)=>({id:randomUUID(),studentId:student,teacherId:teacher,kind:'lesson',status:'completed',title:`课时 ${i}`,data:{date:'2020-01-01',start:'10:00',end:'11:00'}})));
+ expect((await s.dashboard(teacher)).items.filter(i=>i.kind==='lesson')).toHaveLength(505);
+ expect((await s.dashboard(student)).dossiers![0]!.completedLessons).toBe(505);
 });
 
 it('summary is server-owned, persists across stale saves, and is invalidated only by new attempts',async()=>{
@@ -388,4 +415,38 @@ it('reuses concurrent analysis operations, allows released retries and new AI ge
  expect(await operation('attempt:a',1)).not.toBe(retry);
  await api.remove(uid,r.id);
  const [removed]=await database.select().from(schema.aiPointReservations).where(eq(schema.aiPointReservations.operationId,retry));expect(removed!.resultPayload).toBeNull();expect(removed!.resultDeletedAt).toBeTruthy();
+});
+
+it('counts only regular lessons and preserves typed lesson history and homework deadlines',async()=>{
+ const {s,student,teacher}=await pair(),r=records();
+ const base={studentId:student,date:'2026-01-01',start:'10:00',end:'11:00',number:1,score:2,comment:'评语',note:'内部'};
+ const regular=await s.lesson(teacher,{...base,id:randomUUID()});
+ const observation=await s.lesson(teacher,{...base,id:randomUUID(),lessonType:'observation'});
+ await s.lesson(teacher,{...base,id:randomUUID(),lessonType:'test'});
+ expect((await s.dashboard(student)).dossiers?.[0]?.completedLessons).toBe(1);
+ expect((await r.adminDashboard()).profiles.find(p=>p.userId===student)?.dossier?.completedLessons).toBe(1);
+ await r.editItem(teacher,observation.id,{...base,id:observation.id,lessonType:'regular'});
+ expect((await s.dashboard(student)).dossiers?.[0]?.completedLessons).toBe(2);
+ expect((await s.dashboard(student)).items.find(i=>i.id===regular.id)?.data.score).toBeUndefined();
+ const h=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'截止测试',tasks:['一项'],dueAt:'2026-12-10T12:00:00Z'});
+ if('items' in h)throw new Error('single');expect(h.data.dueAt).toBe('2026-12-10T12:00:00Z');
+ await r.editItem(teacher,h.id,{kind:'requirements',title:h.title,tasks:h.data.tasks!.map(t=>({id:t.id,text:t.text})),dueAt:''});
+ expect((await s.dashboard(student)).items.find(i=>i.id===h.id)?.data.dueAt).toBeUndefined();
+ await expect(r.updateLearning(teacher,student,{kind:'exam',time:'2月',date:'2026-02-30',passed:false})).rejects.toThrow();
+});
+it('retains blank contact and an unassigned imported dossier, with one-time initial teacher assignment',async()=>{
+ const student=await account(),teacher=await account(),other=await account(),admin=await administrator(),r=records(),s=service();
+ await database.insert(schema.teachingProfiles).values([{userId:student,name:'张天禹',role:'student',status:'approved',phone:'',inviteCode:randomUUID(),dossier:{...dossierInput,learningSummary:'仅内部',alertsPausedUntil:'2027-01-01'}},{userId:teacher,name:'Teacher',role:'teacher',status:'approved',phone:'',inviteCode:randomUUID()},{userId:other,name:'Other',role:'teacher',status:'approved',phone:'',inviteCode:randomUUID()}]);
+ const own=(await s.dashboard(student)).dossiers?.[0];expect(own?.phone).toBe('');expect(own?.learningSummary).toBe('');expect(own?.alertsPausedUntil).toBeUndefined();
+ expect((await s.dashboard(other)).dossiers).toEqual([]);
+ await r.updateDossier(student,{name:'张天禹',phone:'',teacherId:teacher,dossier:{...dossierInput,nameInitials:'ZTY',enrolledAt:'2026-07-18'}},admin,randomUUID());
+ expect((await s.dashboard(student)).dossiers?.[0]?.studentNumber).toBe('ZTY20260718');
+ await expect(r.updateDossier(student,{name:'张天禹',phone:'',teacherId:other,dossier:dossierInput},admin,randomUUID())).rejects.toThrow('不可更换');
+});
+it('persists administrator alert settings with stale-update protection and audit',async()=>{
+ const r=records(),admin=await administrator(),initial=await r.alerts();
+ await r.saveAlertRules({rules:{...initial.rules,exam:{enabled:true,days:7}},revision:initial.revision},admin,randomUUID());
+ const updated=await r.alerts();expect(updated.rules.exam.days).toBe(7);expect(updated.revision).toBe(initial.revision+1);
+ await expect(r.saveAlertRules({rules:initial.rules,revision:initial.revision},admin,randomUUID())).rejects.toThrow('规则已更新');
+ expect((await r.adminDashboard()).audit.some(a=>a.action==='teaching.alert_rules')).toBe(true);
 });

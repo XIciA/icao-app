@@ -10,6 +10,8 @@ import type { OpsAuthenticatedRequest } from './admin.types';
 @OpsRoles('admin')
 export class AdminTeachingController {
  constructor(private readonly records:TeachingRecordsService,private readonly media:AdminTeachingMediaService){}
+ @Get('alerts') async alerts(@Req() r:OpsAuthenticatedRequest){return {requestId:r.id,data:await this.records.alerts()};}
+ @Post('alerts/rules') async alertRules(@Req() r:OpsAuthenticatedRequest,@Body() b:unknown){return {requestId:r.id,data:await this.records.saveAlertRules(b,r.opsStaff!.id,r.id)};}
  @Get('media/:id') async attachment(@Req() r:OpsAuthenticatedRequest,@Param('id') id:string){return {requestId:r.id,data:await this.media.get(parseTeaching(z.string().uuid(),id),r.opsStaff!.id,r.id)};}
  @Get() async dashboard(@Req() r:OpsAuthenticatedRequest){return {requestId:r.id,data:await this.records.adminDashboard()};}
  @Get(':id/shared-space') async shared(@Req() r:OpsAuthenticatedRequest,@Param('id') id:string,@Query('offset') offset?:string){const n=parseTeaching(z.coerce.number().int().min(0).max(100000),offset??0);return {requestId:r.id,data:await this.records.adminSharedSpace(parseTeaching(z.string().uuid(),id),n)};}
