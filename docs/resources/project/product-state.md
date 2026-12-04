@@ -36,8 +36,8 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 | 题库 | 正式 OPI、陆空通话仍 v29；OPI v30 已导入为不激活测试候选 | 237→223 话题、443 卡迁移；2365 卡内容/ID、最全/精选/冲刺及免费范围、图片题保持。无用户表改写，正式 active 仍 v29；本轮新 Web 与 iOS 候选按已有请求头使用 v30 预览，其他题库版本不变；目录及旧数据体验待用户验收。[记录](../../records/2026-11-02-opi-directory-v30.md) |
 | 基础监控 | 10 月 22 日部署 `74d1d5d4`，五分钟采集 CPU、内存、磁盘及服务状态，余额缓存读取正常 | 自动定时运行验证通过，告警仅留服务器；部署后磁盘可用约 14 GiB，未删除回滚与备份。[记录](../../records/20261022-stability-dashboard.md) |
 | 运营后台 | `voucher-reasons-20261115-f4d58bae`，源码 `f4d58bae`，11 月 15 日 14:01 已上线 | 增加四条代金券快捷备注。已用生产页面与浏览器内模拟账号逐条核对填入和编辑；普通 App API 镜像及启动时间保持，公网健康正常。[本轮记录](../../records/releases/20261115-ops-voucher-reasons.md) |
-| 独立测试 API／词库 | develop `d0a7869b7866`，12 月 4 日 17:22 部署 `testing-d0a7869b7866`；schema 0065，本轮无迁移、未改词库 | AI 对练字幕、保存后衔接及统一分析策略已交付；经真实测试服务验证连续两题、手动／自动断句、私人原音与建议。使用合成输入，真实麦克风待用户验收。[交付记录](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
-| 本地测试 Web | 统一工作台 `http://127.0.0.1:8300`、教学后台 `http://127.0.0.1:8301`；AI 反馈修订源码 `0d701575e8`（PR #417 已整合 develop） | 取消等级与三模式条；报告底部添加／自由练习；结束报告独立页面；字幕整句更新、自动衔接与手动结束。布局／录音回放已查，真实对话体验待验。另一个聊天的飞猪教学 PR #418 尚在独立验收，不算本轮已部署。[交付记录](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
+| 独立测试 API／词库 | develop `942e6a21d681`，12 月 4 日部署 `testing-942e6a21d681`；schema 0065，本轮无迁移、未改词库 | 包含 AI 对练字幕／衔接／分析修订与教学批阅状态。AI 合成输入连续两题及断句已验证；教学隔离 PostgreSQL 27 项通过，部署 ready 通过。[教学交付](../../workstreams/feizhu-courses/web-delivery.md)／[AI 交付](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
+| 本地测试 Web | 统一工作台 `http://127.0.0.1:8300`、教学后台 `http://127.0.0.1:8301`；干净 develop `942e6a21d6`，PR #417／#418 均已整合 | 保留 AI 报告、字幕与衔接修订；教学课程单、作业批阅／筛选、模板入口、答疑卡片已浏览器回读。Safari 作业页真实录音及回放通过，诊断音频未上传。最终用户体验待验；未更新移动包或正式服务。[教学交付](../../workstreams/feizhu-courses/web-delivery.md)／[AI 交付](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
 
 ## 当前关注与下一步
 
