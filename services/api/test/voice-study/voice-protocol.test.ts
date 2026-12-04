@@ -88,3 +88,11 @@ it('practice uses one save-and-advance tool and no training-level strategies', (
   expect(session.instructions).toContain('不另行调用 next');
   expect(session.instructions).not.toMatch(/preview|icao4|icao5/);
 });
+
+it('continuous practice keeps selected questions optional and continues after the queue', () => {
+  const session = voiceSession('practice', JSON.stringify({ flow: 'continuous', mode: 'free' }), 'voice').session;
+  expect(session.instructions).toContain('用户无需先选题');
+  expect(session.instructions).toContain('不打断正在回答的学生');
+  expect(session.instructions).toContain('不宣布整轮结束');
+  expect(voiceSession('practice', '{}', 'voice').session.instructions).toContain('恢复清单调用 resume');
+});

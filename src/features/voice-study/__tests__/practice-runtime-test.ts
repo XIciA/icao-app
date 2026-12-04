@@ -140,3 +140,51 @@ it('discussion is saved separately and does not move or overwrite the pending pr
     'Because this is safer.',
   );
 });
+
+it('one-tap start registers an opening question without a selected list', async () => {
+  jest.mocked(api.createPracticeReport).mockResolvedValue({ ...seed(), mode: 'free', questions: [], currentId: undefined });
+  await runtime.create('icao4', 'free', []);
+  await runtime.prepareConversation();
+  const report = runtime.snapshot().report!;
+  expect(report.currentId).toBe('generated-question');
+  expect(report.questions[0].text).toBe('What do you enjoy most about flying?');
+  expect(JSON.parse(getVoiceStudyBridge()!.context).flow).toBe('continuous');
+  await runtime.prepareConversation();
+  expect(runtime.snapshot().report!.questions).toHaveLength(1);
+});
+
+it('selected questions are used before the default opening question', async () => {
+  await runtime.prepareConversation();
+  expect(runtime.snapshot().report!.currentId).toBe('first');
+  expect(runtime.snapshot().report!.questions).toHaveLength(2);
+});
+
+it('adding questions during a conversation preserves the current answer bridge and prioritizes the queue', async () => {
+  jest.mocked(api.createPracticeReport).mockResolvedValue({ ...seed(), mode: 'free', questions: [q('opening')], currentId: 'opening' });
+  await runtime.create('icao4', 'free', [q('opening')]);
+  const capturedBridge = getVoiceStudyBridge()!;
+  await runtime.add([q('selected')]);
+  expect(getVoiceStudyBridge()!.key).toBe(capturedBridge.key);
+  await capturedBridge.saveAnswer({} as RecordingAsset, '');
+  await getVoiceStudyBridge()!.execute({ action: 'next' });
+  expect(runtime.snapshot().report!.currentId).toBe('selected');
+  expect(runtime.snapshot().report!.attempts[0].questionId).toBe('opening');
+});
+
+it('finishing selected questions continues the same report and registers the next conversation question', async () => {
+  await runtime.answer('first', {} as RecordingAsset, '');
+  await getVoiceStudyBridge()!.execute({ action: 'next' });
+  await runtime.answer('second', {} as RecordingAsset, '');
+  expect(await getVoiceStudyBridge()!.execute({ action: 'next' })).toContain('本轮对练继续');
+  expect(runtime.snapshot().report!.endedAt).toBeUndefined();
+  expect(runtime.snapshot().report!.currentId).toBeUndefined();
+  await getVoiceStudyBridge()!.execute({ action: 'add_question', question: 'What about crosswind?' });
+  expect(runtime.snapshot().report!.currentId).toBe('generated-question');
+  expect(runtime.snapshot().report!.attempts).toHaveLength(2);
+});
+
+it('a generated follow-up cannot replace a selected pending question', async () => {
+  await getVoiceStudyBridge()!.execute({ action: 'add_question', question: 'An unrelated question?' });
+  expect(runtime.snapshot().report!.currentId).toBe('first');
+  expect(runtime.snapshot().report!.questions).toHaveLength(2);
+});

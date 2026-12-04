@@ -64,7 +64,8 @@ export class PracticeRuntime {
       key: `${report.id}:${q?.id ?? 'free'}`,
       sessionId: report.id,
       context: JSON.stringify({
-        mode: report.mode,
+        flow: 'continuous',
+        mode: report.mode === 'exam' ? 'exam' : q ? 'list' : 'free',
         current:
           report.mode === 'exam'
             ? report.attempts.length + 1
@@ -150,7 +151,9 @@ export class PracticeRuntime {
       return {
         ...r,
         questions: next,
-        currentId: r.currentId ?? questions[0]?.id,
+        currentId: r.currentId ?? next.find((q) =>
+          !q.removed && q.kind === 'practice' && !r.attempts.some((a) => a.questionId === q.id),
+        )?.id,
       };
     });
   }
@@ -159,6 +162,21 @@ export class PracticeRuntime {
       if (r.mode === 'exam') throw new Error('模考不能跳题');
       return { ...r, currentId: id };
     });
+  }
+  async prepareConversation() {
+    const r = this.current();
+    if (r.mode === 'exam' || r.currentId) return;
+    const pending = r.questions.find((q) => !q.removed && q.kind === 'practice' &&
+      !r.attempts.some((a) => a.questionId === q.id));
+    if (pending) await this.choose(pending.id);
+    else await this.add([{
+      id: randomUUID(),
+      text: r.attempts.length
+        ? 'What aviation topic would you like to practise next?'
+        : 'What do you enjoy most about flying?',
+      category: '口语对练',
+      kind: 'practice',
+    }]);
   }
   async remove(id: string, removed = true) {
     await this.change((r) => {
@@ -177,7 +195,7 @@ export class PracticeRuntime {
                   q.kind === 'practice' &&
                   !r.attempts.some((a) => a.questionId === q.id),
               )?.id
-            : !removed && !r.currentId && r.mode === 'list' ? id : r.currentId,
+            : !removed && !r.currentId ? id : r.currentId,
       };
     });
   }
@@ -268,12 +286,23 @@ export class PracticeRuntime {
       const q: PracticeQuestion = {
         id: randomUUID(),
         text: action.question.trim(),
-        category: action.category?.slice(0, 80) || '自由练习',
+        category: action.category?.slice(0, 80) || '口语对练',
         kind: action.kind === 'discussion' ? 'discussion' : 'practice',
       };
-      await this.add([q]);
+      let queued = false;
+      // Check inside the mutation queue: the user may select questions while
+      // the provider is preparing its next tool call.
+      await this.change((latest) => {
+        queued = q.kind === 'practice' && !!latest.currentId &&
+          !latest.attempts.some((a) => a.questionId === latest.currentId);
+        return queued ? latest : {
+          ...latest,
+          questions: [...latest.questions, q],
+          currentId: q.kind === 'practice' ? q.id : latest.currentId,
+        };
+      });
+      if (queued) return '已有待练的当前题，请按当前题原文提问，不另加问题。';
       if (q.kind === 'discussion') this.discussionId = q.id;
-      if (q.kind === 'practice') await this.choose(q.id);
       return q.kind === 'discussion'
         ? '答疑问题已登记，请解答后回到原题。'
         : '题目已加入，请提问。';
@@ -281,21 +310,19 @@ export class PracticeRuntime {
     if (action.action === 'next') {
       if (r.currentId && !r.attempts.some((a) => a.questionId === r.currentId))
         return '当前回答尚未保存，请先完成当前题。';
-      if (r.mode === 'free') {
-        await this.change((r) => ({ ...r, currentId: undefined }));
-        return '请先登记下一道自由练习问题，再提问。';
+      let nextId: string | undefined;
+      await this.change((latest) => {
+        nextId = latest.questions.find((q) => !q.removed && q.kind === 'practice' &&
+          !latest.attempts.some((a) => a.questionId === q.id))?.id;
+        return { ...latest, currentId: nextId, queueId: undefined };
+      });
+      if (!nextId) {
+        if (r.mode === 'exam') {
+          await this.finish();
+          return '模拟考试已结束，请告知学生查看报告。';
+        }
+        return '待练题目已完成，本轮对练继续。简短衔接后，按当前话题或学生意愿登记下一道问题再提问，无需切换模式或询问是否继续。';
       }
-      const next = r.questions.find(
-        (q) =>
-          !q.removed &&
-          q.kind === 'practice' &&
-          !r.attempts.some((a) => a.questionId === q.id),
-      );
-      if (!next) {
-        if (r.mode === 'exam') await this.finish();
-        return '本轮题目已全部作答，请结束本轮或由学生添加新的练习。';
-      }
-      await this.change((r) => ({ ...r, currentId: next.id }));
       return '已切换到当前题，请按原文自然提问。';
     }
     return '回答已保存。';

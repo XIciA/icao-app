@@ -81,7 +81,7 @@ export function PracticeChooser({
   const current = directory?.categories.find((c) => c.id === category);
   return (
     <View style={{ gap: 12 }}>
-      <AppText variant="sectionTitle">添加练习</AppText>
+      <AppText variant="sectionTitle">选题</AppText>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button
           variant={mode === 'bank' ? 'secondary' : 'outline'}
