@@ -216,7 +216,7 @@ describe('ExpoRecorderAdapter Web runtime contract', () => {
     await unmount();
   });
 
-  it('falls back from timeslice start and tolerates requestData failure', async () => {
+  it('falls back from timeslice start and lets stop flush the tail without a competing requestData', async () => {
     timesliceStartThrows = true;
     requestDataThrows = true;
     const { result, unmount } = await renderHook(() => useExpoRecorderAdapter());
@@ -224,7 +224,7 @@ describe('ExpoRecorderAdapter Web runtime contract', () => {
     await act(async () => { await result.current.start(context); });
     expect(recorderInstances[0]?.startCalls).toEqual([250, undefined]);
     await act(async () => { await expect(result.current.stop(context)).resolves.toMatchObject({ format: 'webm' }); });
-    expect(recorderInstances[0]?.requestDataCalls).toBe(1);
+    expect(recorderInstances[0]?.requestDataCalls).toBe(0);
     await unmount();
   });
 

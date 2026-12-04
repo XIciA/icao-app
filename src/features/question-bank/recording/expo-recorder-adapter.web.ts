@@ -333,11 +333,8 @@ export function useExpoRecorderAdapter(): ExpoRecorderAdapter {
             session.finalize({ error: recordingError('recording_finalization_timeout'), ok: false });
             bestEffortStopRecorder(session.recorder);
           }, STOP_TIMEOUT_MS);
-          try {
-            session.recorder.requestData();
-          } catch {
-            // stop must still emit the final dataavailable event.
-          }
+          // stop() flushes the final dataavailable event before stop. An immediate
+          // requestData()/stop() pair races WebKit's encoder and loses the tail.
           try {
             session.recorder.stop();
           } catch (error) {
