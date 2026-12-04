@@ -82,6 +82,9 @@ export async function createPracticeReport(
     updatedAt: now,
   });
 }
+export function summarizePracticeReport(id: string) {
+  return accountRequest<PracticeReport>(`${base}/${id}/summary/analyze`, {method:'POST'});
+}
 export function analyzePracticeAttempt(id: string, aid: string) {
   return accountRequest<PracticeReport>(
     `${base}/${id}/attempts/${aid}/analyze`,

@@ -6,7 +6,8 @@ import * as api from '../practice/client';
 
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'opening-question' }));
-jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => ({ back: jest.fn() }) }));
+const mockRouter={back:jest.fn(),canGoBack:jest.fn(()=>false),replace:jest.fn()};
+jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => mockRouter }));
 const mockOwner = { status: 'active', accountId: 'account', generation: 1 };
 jest.mock('@/features/native-commercial-testflight/commerce-environment.native', () => ({
   getNativeCommerceEnvironmentState: () => mockOwner, subscribeNativeCommerceEnvironment: () => () => {},
@@ -83,4 +84,22 @@ it('selecting questions during a call leaves audio running and returns to the co
   await waitFor(() => expect(screen.getByText('对练报告')).toBeTruthy());
   expect(screen.queryByText('选题')).toBeNull();
   expect(screen.queryByText(/本轮记录/)).toBeNull();
+});
+
+it('has a real fallback for direct-entry back, and hides unused image controls',async()=>{
+ const screen=await ready();
+ expect(screen.getByText('开始模考')).toBeTruthy();expect(screen.queryByLabelText('显示题目图片')).toBeNull();
+ await fireEvent.press(screen.getByLabelText('返回'));
+ await waitFor(()=>expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)'));
+ expect(mockRouter.back).not.toHaveBeenCalled();
+});
+it('returns from the finished report to one-tap practice without a router back action',async()=>{
+ const screen=await ready();await fireEvent.press(screen.getByLabelText('开始对练'));
+ await waitFor(()=>expect(startVoiceSession).toHaveBeenCalled());
+ mockVoice.status='connected';await screen.rerender(<PracticeScreen />);
+ await fireEvent.press(screen.getByLabelText('结束本轮'));
+ await waitFor(()=>expect(screen.getByText('对练报告')).toBeTruthy());
+ await fireEvent.press(screen.getByLabelText('返回'));
+ await waitFor(()=>expect(screen.getByText('AI 对练')).toBeTruthy());
+ expect(mockRouter.back).not.toHaveBeenCalled();expect(mockRouter.replace).not.toHaveBeenCalled();
 });
