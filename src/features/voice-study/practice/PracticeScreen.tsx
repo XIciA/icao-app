@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   AppState,
+  ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
@@ -73,6 +74,7 @@ export function PracticeScreen(props: {
     getNativeCommerceEnvironmentState,
     getNativeCommerceEnvironmentState,
   );
+  if (owner.status !== 'active') return <Screen><View style={s.empty}><ActivityIndicator accessibilityLabel="正在读取练习记录" color={colors.primary} /></View></Screen>;
   return (
     <OwnedPracticeScreen
       key={`${owner.accountId}:${owner.generation}`}
