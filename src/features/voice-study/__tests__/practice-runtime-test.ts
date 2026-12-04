@@ -61,6 +61,14 @@ beforeEach(async () => {
   await runtime.create('icao4', 'list', [q('first'), q('second')]);
 });
 afterEach(() => runtime.dispose());
+it('undoing removal of the last pending question restores a usable current question', async () => {
+  await runtime.remove('first');
+  await runtime.remove('second');
+  expect(runtime.snapshot().report?.currentId).toBeUndefined();
+  await runtime.remove('second', false);
+  expect(runtime.snapshot().report?.currentId).toBe('second');
+  expect(getVoiceStudyBridge()?.context).toContain('Original second');
+});
 it('does not advance before saving; after save it advances without a second permission request', async () => {
   expect(await getVoiceStudyBridge()!.execute({ action: 'next' })).toContain(
     '尚未保存',

@@ -178,7 +178,7 @@ export class PracticeRuntime {
                   q.kind === 'practice' &&
                   !r.attempts.some((a) => a.questionId === q.id),
               )?.id
-            : r.currentId,
+            : !removed && !r.currentId && r.mode === 'list' ? id : r.currentId,
       };
     });
   }
