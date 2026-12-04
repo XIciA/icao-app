@@ -65,7 +65,6 @@ export class PracticeRuntime {
       sessionId: report.id,
       context: JSON.stringify({
         mode: report.mode,
-        level: report.level,
         current:
           report.mode === 'exam'
             ? report.attempts.length + 1

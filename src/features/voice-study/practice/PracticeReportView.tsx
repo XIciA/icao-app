@@ -78,7 +78,7 @@ export function PracticeReportView({
   onRemove: (id: string) => void;
   onRetry: (id: string) => void;
 }) {
-  const [filter, setFilter] = useState<'all' | 'pending' | 'review'>('all'),
+  const [filter, setFilter] = useState<'all' | 'pending'>('all'),
     [open, setOpen] = useState<string>();
   const exam = report.mode === 'exam',
     locked = exam && !report.endedAt;
@@ -87,11 +87,7 @@ export function PracticeReportView({
     .filter((q) =>
       filter === 'pending'
         ? !report.attempts.some((a) => a.questionId === q.id)
-        : filter === 'review'
-          ? report.attempts.some(
-              (a) => a.questionId === q.id && a.analysis?.consolidate,
-            )
-          : true,
+        : true,
     );
   return (
     <View style={{ gap: spacing[4] }}>
@@ -100,7 +96,6 @@ export function PracticeReportView({
           [
             ['all', '全部回答'],
             ['pending', '未完成'],
-            ['review', '建议巩固'],
           ] as const
         ).map(([value, label]) => (
           <Button
@@ -119,9 +114,7 @@ export function PracticeReportView({
           <AppText variant="cardTitle">
             {filter === 'pending'
               ? '没有未完成题目'
-              : filter === 'review'
-                ? '暂无巩固建议'
-                : '从添加练习开始'}
+              : '从添加练习开始'}
           </AppText>
         </View>
       ) : (
