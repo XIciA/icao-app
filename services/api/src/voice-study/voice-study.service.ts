@@ -5,7 +5,7 @@ import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { allowedClientEvent, checkVoiceUpgrade, safeProviderEvent, voiceSession } from './voice-protocol';
 
-type Ticket = { userId: string; expiresAt: number; mode: 'free' | 'opi'; context: string; reauthorize: () => Promise<void> };
+type Ticket = { userId: string; expiresAt: number; mode: 'free' | 'opi' | 'practice'; context: string; reauthorize: () => Promise<void> };
 const MAX_SESSION_MS = 20 * 60_000;
 @Injectable()
 export class VoiceStudyService {
@@ -73,7 +73,7 @@ export class VoiceStudyService {
       if (event.type === 'session.created') {
         ready = true; clearTimeout(connectTimeout);
         let question = ''; try { question = String(JSON.parse(ticket.context).question ?? ''); } catch { /* Empty context uses the generic greeting. */ }
-        upstream.send(JSON.stringify({ type: 'speech_text_buffer.commit', text: ticket.mode === 'opi' && question ? question : '你好，我们开始练习吧。' }));
+        upstream.send(JSON.stringify({ type: 'speech_text_buffer.commit', text: ticket.mode !== 'free' && question ? question : '你好，我们开始练习吧。' }));
       }
       // Never forward vendor diagnostics, headers or credentials to clients.
       if (event.type === 'error') client.send(JSON.stringify({ type: 'error', code: 'voice_provider_error' }));

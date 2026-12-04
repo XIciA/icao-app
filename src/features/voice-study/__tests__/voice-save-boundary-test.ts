@@ -168,7 +168,7 @@ it('keeps the genuine answer and supports finish then review in one provider bat
   receive({ type: 'response.function_call_arguments.done', items: [tool('finish_answer', 'answer'), tool('review', 'answer')] });
   receive({ type: 'response.done' }); await settleTools();
   expect(mockPersistAnswer).toHaveBeenCalledTimes(1);
-  expect(mockPersistAnswer).toHaveBeenCalledWith(expect.anything(), 'Our instruments indicate excessive high cabin altitude.');
+  expect(mockPersistAnswer).toHaveBeenCalledWith(expect.anything(), 'Our instruments indicate excessive high cabin altitude.', expect.any(String));
   expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ action: 'review' }));
 });
 it('a finish-recording command does not become the answer and missing classification preserves an unresolved draft', async () => {

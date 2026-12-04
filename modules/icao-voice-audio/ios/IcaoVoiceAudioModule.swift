@@ -30,12 +30,14 @@ public class IcaoVoiceAudioModule: Module {
     let engine = AVAudioEngine()
     let input = engine.inputNode
     try input.setVoiceProcessingEnabled(true)
+    input.isVoiceProcessingInputMuted = false
     let inputFormat = input.outputFormat(forBus: 0)
-    guard inputFormat.sampleRate > 0,
+    guard inputFormat.sampleRate > 0, inputFormat.channelCount > 0,
           let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true),
           let converter = AVAudioConverter(from: inputFormat, to: target),
           let outputFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24000, channels: 1, interleaved: false)
     else { throw NSError(domain: "IcaoVoiceAudio", code: 1, userInfo: [NSLocalizedDescriptionKey: "Audio route unavailable"]) }
+    converter.primeMethod = .none
     let player = AVAudioPlayerNode()
     engine.attach(player)
     engine.connect(player, to: engine.mainMixerNode, format: outputFormat)
@@ -47,13 +49,24 @@ public class IcaoVoiceAudioModule: Module {
       guard let converted = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
       var fed = false
       var error: NSError?
-      converter.convert(to: converted, error: &error) { _, status in
+      let status = converter.convert(to: converted, error: &error) { _, status in
         if fed { status.pointee = .noDataNow; return nil }
         fed = true; status.pointee = .haveData; return buffer
       }
-      guard error == nil, let samples = converted.int16ChannelData, converted.frameLength > 0 else { return }
+      guard error == nil, status != .error else {
+        DispatchQueue.main.async { [weak self] in
+          guard let self, self.captureGeneration == generation else { return }
+          self.sendEvent("onError", ["code": "voice_pcm_conversion_failed"])
+        }
+        return
+      }
+      guard let samples = converted.int16ChannelData, converted.frameLength > 0 else { return }
       let data = Data(bytes: samples[0], count: Int(converted.frameLength) * 2)
-      self.sendEvent("onPcm", ["audio": data.base64EncodedString()])
+      // Expo events are emitted on the main queue, not the real-time audio callback.
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.captureGeneration == generation else { return }
+        self.sendEvent("onPcm", ["audio": data.base64EncodedString()])
+      }
     }
     engine.prepare()
     do { try engine.start(); player.play(); self.engine = engine; self.player = player }

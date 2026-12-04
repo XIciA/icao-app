@@ -1,0 +1,394 @@
+import { isDeepStrictEqual } from 'node:util';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type { PracticeReport } from '@icao/contracts/voice-practice';
+import { DatabaseService } from '../database/database.service';
+import {
+  accounts,
+  aiPointReservations,
+  collaborationMedia,
+  collaborationMediaCleanup,
+  voicePracticeReports,
+} from '../database/schema';
+import { CollaborationMediaService } from '../learning-collaboration/media.service';
+import { AiService } from '../ai/ai.service';
+@Injectable()
+export class VoicePracticeService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly media: CollaborationMediaService,
+    private readonly ai: AiService,
+  ) {}
+  private visible(uid: string, id: string) {
+    return and(
+      eq(voicePracticeReports.id, id),
+      eq(voicePracticeReports.userId, uid),
+      isNull(voicePracticeReports.deletedAt),
+    );
+  }
+  async get(uid: string, id: string): Promise<PracticeReport> {
+    const [row] = await this.database.db
+      .select()
+      .from(voicePracticeReports)
+      .where(this.visible(uid, id));
+    if (!row) throw new NotFoundException('对练报告不存在');
+    return { ...(row.data as PracticeReport), revision: row.revision };
+  }
+  async list(uid: string) {
+    const rows = await this.database.db
+      .select()
+      .from(voicePracticeReports)
+      .where(
+        and(
+          eq(voicePracticeReports.userId, uid),
+          isNull(voicePracticeReports.deletedAt),
+        ),
+      )
+      .orderBy(desc(voicePracticeReports.updatedAt))
+      .limit(200);
+    return rows.map((row) => {
+      const d = row.data as PracticeReport;
+      return {
+        id: d.id,
+        title: d.title,
+        mode: d.mode,
+        level: d.level,
+        createdAt: d.createdAt,
+        updatedAt: d.updatedAt,
+        endedAt: d.endedAt,
+        deadline: d.deadline,
+        total: d.questions.filter((q) => !q.removed && q.kind === 'practice')
+          .length,
+        answered: new Set(d.attempts.map((a) => a.questionId)).size,
+      };
+    });
+  }
+  async save(uid: string, input: PracticeReport, dataGeneration: number) {
+    return this.database.db.transaction(async (tx) => {
+      const [owner] = await tx
+        .select()
+        .from(accounts)
+        .where(eq(accounts.id, uid))
+        .for('update');
+      if (owner?.status !== 'active') throw new ForbiddenException();
+      if (owner.learningDataGeneration !== dataGeneration)
+        throw new ConflictException('learning_data_generation_changed');
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${input.id}, 3))`,
+      );
+      const [row] = await tx
+        .select()
+        .from(voicePracticeReports)
+        .where(eq(voicePracticeReports.id, input.id))
+        .for('update');
+      if (row && (row.userId !== uid || row.deletedAt))
+        throw new NotFoundException();
+      if ((row?.revision ?? 0) !== input.revision)
+        throw new ConflictException('practice_report_changed');
+      const old = row?.data as PracticeReport | undefined;
+      if (
+        old?.endedAt &&
+        old.mode !== 'exam' &&
+        (input.mode !== old.mode ||
+          input.level !== old.level ||
+          !isDeepStrictEqual(
+            JSON.parse(JSON.stringify(input.questions)),
+            old.questions,
+          ))
+      )
+        throw new ConflictException('已结束的练习只能追加回答');
+      const now = new Date().toISOString();
+      const next: PracticeReport = {
+        ...input,
+        createdAt: old?.createdAt ?? now,
+        updatedAt: now,
+        revision: (row?.revision ?? 0) + 1,
+      };
+      if (!row && input.mode === 'exam') {
+        if (
+          input.questions.length !== 10 ||
+          input.attempts.length ||
+          input.questions.some(
+            (q) => !q.source || q.removed || q.kind !== 'practice',
+          )
+        )
+          throw new BadRequestException('模考需要十道未作答题');
+        next.deadline = new Date(Date.now() + 900000).toISOString();
+      } else if (old?.mode === 'exam') {
+        if (
+          input.mode !== 'exam' ||
+          input.level !== old.level ||
+          !isDeepStrictEqual(
+            JSON.parse(JSON.stringify(input.questions)),
+            old.questions,
+          )
+        )
+          throw new BadRequestException('模考不能改变题目或等级');
+        next.deadline = old.deadline;
+        const newAttempts = input.attempts.filter(
+          (a) => !old.attempts.some((previous) => previous.id === a.id),
+        );
+        if (
+          newAttempts.length > 1 ||
+          newAttempts.some(
+            (a) => a.questionId !== old.questions[old.attempts.length]?.id,
+          )
+        )
+          throw new BadRequestException('模考必须依次作答');
+        // Offline recordings retain their device capture time; this is practice, not a certified exam.
+        if (
+          newAttempts.some(
+            (a) =>
+              Date.parse(a.createdAt) >
+                Math.min(
+                  Date.parse(old.deadline!),
+                  old.endedAt ? Date.parse(old.endedAt) : Infinity,
+                ) ||
+              Date.parse(a.createdAt) < Date.parse(old.createdAt) ||
+              Date.parse(a.createdAt) > Date.now() + 5000,
+          )
+        )
+          throw new ConflictException('模考时间已结束');
+        if (Date.now() >= Date.parse(old.deadline!))
+          next.endedAt = old.endedAt ?? now;
+        const allowedCurrent = [
+          old.currentId,
+          old.questions[input.attempts.length]?.id,
+        ];
+        if (!allowedCurrent.includes(input.currentId))
+          throw new BadRequestException('模考不能跳题');
+      } else if (input.mode === 'exam' && old)
+        throw new BadRequestException('请新建模拟考试');
+      else next.deadline = undefined;
+      if (
+        old &&
+        old.attempts.some(
+          (a) =>
+            !input.attempts.some(
+              (b) =>
+                b.id === a.id &&
+                b.transcript === a.transcript &&
+                b.mediaId === a.mediaId &&
+                b.questionId === a.questionId,
+            ),
+        )
+      )
+        throw new BadRequestException('不能覆盖历次回答');
+      next.attempts = [];
+      for (const attempt of input.attempts) {
+        const previous = old?.attempts.find((a) => a.id === attempt.id);
+        if (previous) {
+          next.attempts.push(previous);
+          continue;
+        }
+        const [media] = await tx
+          .select()
+          .from(collaborationMedia)
+          .where(
+            and(
+              eq(collaborationMedia.id, attempt.mediaId),
+              eq(collaborationMedia.userId, uid),
+              eq(collaborationMedia.bankId, 'voice-practice'),
+              eq(collaborationMedia.cardId, input.id),
+            ),
+          );
+        if (!media) throw new BadRequestException('回答录音尚未保存');
+        next.attempts.push({
+          id: attempt.id,
+          questionId: attempt.questionId,
+          transcript: attempt.transcript,
+          mediaId: attempt.mediaId,
+          createdAt: attempt.createdAt,
+        });
+      }
+      if (next.mode === 'exam' && next.attempts.length === 10)
+        next.endedAt = now;
+      if (input.endedAt) next.endedAt = old?.endedAt ?? now;
+      if (old?.endedAt) next.endedAt = old.endedAt;
+      if (row)
+        await tx
+          .update(voicePracticeReports)
+          .set({ revision: next.revision, data: next, updatedAt: new Date() })
+          .where(eq(voicePracticeReports.id, input.id));
+      else
+        await tx
+          .insert(voicePracticeReports)
+          .values({
+            id: input.id,
+            userId: uid,
+            revision: next.revision,
+            data: next,
+          });
+      return next;
+    });
+  }
+  async upload(
+    uid: string,
+    reportId: string,
+    input: { id: string; durationMillis: number; dataGeneration: number },
+    bytes: Buffer,
+    mime: string,
+  ) {
+    // Media insertion also locks this report, so deletion cannot race it into resurrection.
+    await this.get(uid, reportId);
+    return this.media.uploadVoice(
+      uid,
+      {
+        ...input,
+        name: '对练回答.wav',
+        bankId: 'voice-practice',
+        cardId: reportId,
+      },
+      bytes,
+      mime,
+    );
+  }
+  async analyze(
+    uid: string,
+    id: string,
+    attemptId: string,
+    requestId: string,
+    environment: 'production' | 'sandbox',
+  ) {
+    const report = await this.get(uid, id);
+    const attempt = report.attempts.find((a) => a.id === attemptId);
+    const question = report.questions.find((q) => q.id === attempt?.questionId);
+    if (!attempt || !question) throw new NotFoundException();
+    if (attempt.analysis) return report;
+    if (!attempt.transcript.trim())
+      throw new BadRequestException('回答转写暂不可用，原始录音已保留');
+    if (
+      report.mode === 'exam' &&
+      !report.endedAt &&
+      Date.now() < Date.parse(report.deadline!)
+    )
+      throw new ConflictException('模考结束后才能查看建议');
+    const [owner] = await this.database.db
+      .select({ generation: accounts.aiResultGeneration })
+      .from(accounts)
+      .where(eq(accounts.id, uid));
+    try {
+      const grant = await this.ai.admitOperation(uid, environment);
+      const analysis = await this.ai.practiceReview(
+        uid,
+        requestId,
+        {
+          question: question.text,
+          answer: attempt.transcript,
+          level: report.level,
+        },
+        grant,
+        attempt.id,
+      );
+      return this.database.db.transaction(async (tx) => {
+        const [currentOwner] = await tx
+          .select()
+          .from(accounts)
+          .where(eq(accounts.id, uid))
+          .for('update');
+        if (
+          !currentOwner ||
+          currentOwner.status !== 'active' ||
+          currentOwner.aiResultGeneration !== owner?.generation
+        )
+          throw new ConflictException('AI 结果已清除');
+        const [row] = await tx
+          .select()
+          .from(voicePracticeReports)
+          .where(this.visible(uid, id))
+          .for('update');
+        if (!row) throw new NotFoundException();
+        const next = {
+          ...(row.data as PracticeReport),
+          revision: row.revision,
+          updatedAt: new Date().toISOString(),
+        };
+        next.attempts = next.attempts.map((a) =>
+          a.id === attemptId ? { ...a, analysis } : a,
+        );
+        await tx
+          .update(voicePracticeReports)
+          .set({ data: next, revision: next.revision, updatedAt: new Date() })
+          .where(this.visible(uid, id));
+        return next;
+      });
+    } finally {
+      const [current] = await this.database.db
+        .select({ deletedAt: voicePracticeReports.deletedAt })
+        .from(voicePracticeReports)
+        .where(
+          and(
+            eq(voicePracticeReports.id, id),
+            eq(voicePracticeReports.userId, uid),
+          ),
+        );
+      if (!current || current.deletedAt)
+        await this.database.db
+          .update(aiPointReservations)
+          .set({ resultPayload: null, resultDeletedAt: new Date() })
+          .where(
+            and(
+              eq(aiPointReservations.accountId, uid),
+              eq(aiPointReservations.operationId, attemptId),
+            ),
+          );
+    }
+  }
+  async remove(uid: string, id: string) {
+    return this.database.db.transaction(async (tx) => {
+      const [owner] = await tx
+        .select()
+        .from(accounts)
+        .where(eq(accounts.id, uid))
+        .for('update');
+      if (owner?.status !== 'active') throw new ForbiddenException();
+      const [row] = await tx
+        .select()
+        .from(voicePracticeReports)
+        .where(this.visible(uid, id))
+        .for('update');
+      if (!row) return { deleted: true };
+      const attempts = (row.data as PracticeReport).attempts.map((a) => a.id);
+      if (attempts.length)
+        await tx
+          .update(aiPointReservations)
+          .set({ resultPayload: null, resultDeletedAt: new Date() })
+          .where(
+            and(
+              eq(aiPointReservations.accountId, uid),
+              inArray(aiPointReservations.operationId, attempts),
+            ),
+          );
+      const media = await tx
+        .select()
+        .from(collaborationMedia)
+        .where(
+          and(
+            eq(collaborationMedia.userId, uid),
+            eq(collaborationMedia.bankId, 'voice-practice'),
+            eq(collaborationMedia.cardId, id),
+          ),
+        );
+      for (const m of media) {
+        await tx
+          .insert(collaborationMediaCleanup)
+          .values({ objectKey: m.objectKey })
+          .onConflictDoNothing();
+        await tx
+          .delete(collaborationMedia)
+          .where(eq(collaborationMedia.id, m.id));
+      }
+      await tx
+        .update(voicePracticeReports)
+        .set({ deletedAt: new Date(), data: {}, revision: row.revision + 1 })
+        .where(eq(voicePracticeReports.id, id));
+      return { deleted: true };
+    });
+  }
+}

@@ -50,20 +50,21 @@ function useCommunity(item: QuestionBankStudyItem) {
   }, [item.dataset.id, item.card.id, revision, ownerKey]);
   return { data, error, retry: () => setRevision(n => n + 1) };
 }
-export function CommunityCard({ item }: { item: QuestionBankStudyItem }) {
+export function CommunityCard({ item, embedded = false }: { item: QuestionBankStudyItem; embedded?: boolean }) {
   const { data, error, retry } = useCommunity(item);
   const [tab, setTab] = useState<'tags' | 'highlights' | 'notes'>('tags');
   const [selected, setSelected] = useState<string>();
   const total = data?.tags.reduce((sum, row) => sum + row.count, 0) ?? 0;
   const current = data?.tags.find(row => row.color === selected) ?? data?.tags[0];
   let preceding = 0;
-  return <Card style={styles.section}><View><AppText variant="micro" color={colors.mutedForeground}>LEARN TOGETHER</AppText><AppText variant="sectionTitle">共学</AppText></View><AppText color={colors.mutedForeground}>看看大家在这道题上的发现。</AppText>
+  const Container = embedded ? View : Card;
+  return <Container style={styles.section}><View><AppText variant="micro" color={colors.mutedForeground}>LEARN TOGETHER</AppText><AppText variant="sectionTitle">共学</AppText></View><AppText color={colors.mutedForeground}>看看大家在这道题上的发现。</AppText>
     <View style={styles.tabs}>{([['tags', '标签'], ['highlights', '高亮'], ['notes', '笔记']] as const).map(([id, title]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.activeTab]}><AppText color={tab === id ? colors.primary : colors.mutedForeground}>{title}</AppText></Pressable>)}</View>
     {error ? <><AppText variant="caption">共学暂时无法加载，你可以继续学习。</AppText><Button variant="ghost" onPress={retry}>重新加载</Button></> : !data ? <ActivityIndicator color={colors.primary} /> : tab === 'tags' ? total ? <View style={styles.center}>
       <View style={{ width: 220, height: 220 }}><Svg width={220} height={220} viewBox="0 0 220 220"><Circle cx={110} cy={110} r={82} fill="none" stroke={colors.border} strokeWidth={28} />{data.tags.filter(row => row.count > 0).map(row => { const length = row.count / total * 515.22; const offset = preceding; preceding += length; return <CommunityRingSegment key={row.color} color={row.color} count={row.count} length={length} offset={offset} selected={current?.color === row.color} onSelect={() => setSelected(row.color)} />; })}</Svg><View pointerEvents="none" style={styles.ringLabel}><AppText variant="sectionTitle">{current?.count ?? 0} 人</AppText><AppText>{toneName(current?.color ?? '')}</AppText></View></View>
       <AppText>{current?.count} 人给本题使用了{toneName(current?.color ?? '')}</AppText><AppText variant="caption" color={colors.mutedForeground}>点击色环查看人数；颜色不代表统一含义。</AppText>
     </View> : <AppText variant="caption">还没有公开标签。</AppText> : tab === 'highlights' ? <><AppText variant="caption" color={colors.mutedForeground}>点击有颜色的片段，查看使用人数。</AppText><HighlightedBlocks question={{ audioText: item.card.audioText ?? '', referenceText: item.card.referenceText, choices: item.card.choices }} highlights={data.highlights} aggregate /></> : data.notes.length ? data.notes.map(note => <View key={note.id} style={styles.note}><AppText variant="micro" color={colors.mutedForeground}>匿名笔记</AppText><AppText selectable>{note.text}</AppText></View>) : <AppText variant="caption">还没有公开笔记。你可以在上方“我的笔记”中编辑。</AppText>}
-  </Card>;
+  </Container>;
 }
 export function CommunityShareSetting({ item }: { item: QuestionBankStudyItem }) {
   const { data, error, retry } = useCommunity(item);

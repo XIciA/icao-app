@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, Image } from 'react-native';
 import { ANNOTATION_PALETTE } from '@icao/contracts/annotation-management';
 import type { CollaborationQuestion, CommunitySummary } from '@icao/contracts/learning-collaboration';
 import { AppText, Card, Button } from '@/components/ui';
-import { contentFingerprint, tokenizeStudyText } from '@/features/question-bank/annotations/text';
+import { sharedHighlightRuns } from './highlight-runs';
 import { colors, radii, spacing } from '@/theme';
 import { StudyAudioPlayer } from '@/features/question-bank/components/StudyAudioPlayer';
 import { clientVisibleSignedResourceUrl, resolveSignedQuestionBankAsset } from '@/features/question-bank/platform/remote-resource-service.native';
@@ -17,12 +17,8 @@ export function HighlightedBlocks({ question, highlights, aggregate = false }: {
   const [selected, setSelected] = useState<{ text: string; marks: Mark[] }>();
   const blocks = useMemo(() => [...(question.choices ?? []).map((text, index) => ({ id: `choice-${index}`, label: String.fromCharCode(65 + index), text })), { id: 'question', label: '音频原文', text: question.audioText }, { id: 'reference', label: '参考答案', text: question.referenceText }].filter(block => Boolean(block.text)), [question]);
   return <View style={styles.blocks}>{blocks.map(block => {
-    const fingerprint = contentFingerprint(block.text!);
-    return <View key={block.id} style={styles.block}><AppText variant="caption" color={colors.mutedForeground}>{block.label}</AppText><Text selectable style={styles.prose}>{tokenizeStudyText(block.text!).map((token, index) => {
-      const marks = highlights.filter(mark => mark.blockId === block.id && mark.wordIndex === token.wordIndex && (!mark.contentFingerprint || mark.contentFingerprint === fingerprint) && (!mark.quote || mark.quote === token.text)).sort((a, b) => (b.count ?? 1) - (a.count ?? 1));
-      return <Text key={index} onPress={aggregate && marks.length ? () => setSelected({ text: token.text, marks }) : undefined} style={marks.length ? { backgroundColor: `${toneColor(marks[0].color)}55`, textDecorationLine: marks.length > 1 ? 'underline' : 'none' } : undefined}>{token.text}</Text>;
-    })}</Text></View>;
-  })}{selected && aggregate ? <View style={styles.detail}><AppText variant="button">{selected.text}</AppText>{selected.marks.map(mark => <View key={mark.color} style={styles.row}><View style={[styles.dot, { backgroundColor: toneColor(mark.color) }]} /><AppText variant="caption">{toneName(mark.color)} · {mark.count ?? 1} 人</AppText></View>)}<AppText variant="caption" onPress={() => setSelected(undefined)}>收起</AppText></View> : null}</View>;
+    return <View key={block.id} style={styles.block}><AppText variant="caption" color={colors.mutedForeground}>{block.label}</AppText><Text selectable style={styles.prose}>{sharedHighlightRuns(block.text!, block.id, highlights).map((run, index) => <Text key={index} onPress={aggregate && run.marks.length ? () => setSelected({ text: run.text, marks: run.marks }) : undefined} style={run.color ? { backgroundColor: `${toneColor(run.color)}55` } : undefined}>{run.text}</Text> )}</Text></View>;
+  })}{selected && aggregate ? <View style={styles.detail}><AppText variant="button">{selected.text}</AppText>{selected.marks.map(mark => <View key={mark.color} style={styles.row}><View style={[styles.dot, { backgroundColor: toneColor(mark.color) }]} /><AppText variant="caption">{toneName(mark.color)} · {mark.count ?? 1} 人</AppText></View>)}<Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>收起</Button></View> : null}</View>;
 }
 export function SharedQuestionView({ question, studentId }: { question: CollaborationQuestion; studentId?: string }) {
   return <View style={styles.blocks}>
@@ -56,3 +52,5 @@ function SharedResource({ question, studentId, path, kind, label }: { question: 
     : uri ? <Image source={{uri}} accessibilityLabel={label || '题目材料'} resizeMode="contain" style={{width:'100%', height:240}} onError={() => setError(true)} /> : <AppText variant="caption">正在加载题目材料…</AppText>;
 }
 const styles = StyleSheet.create({ blocks: { gap: spacing[4] }, block: { gap: spacing[1] }, prose: { fontSize: 16, lineHeight: 26, color: colors.foreground }, detail: { borderRadius: radii.lg, backgroundColor: colors.background, padding: spacing[3], gap: spacing[2] }, row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] }, dot: { width: 10, height: 10, borderRadius: 5 }, tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }, tag: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2], borderRadius: radii.full } });
+
+export function SharedMaterial({uri,label}:{uri:string;label?:string;bankId?:string}) { return <SharedResource question={{bankId:"opi",cardId:"practice"} as CollaborationQuestion} path={uri} kind="image" label={label}/>; }

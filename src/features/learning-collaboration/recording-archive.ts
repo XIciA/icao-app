@@ -128,3 +128,10 @@ export async function uploadTeachingFile(file:File,id:string):Promise<Collaborat
  const form=new FormData();form.append('payload',JSON.stringify({id,name:file.name,durationMillis:0,dataGeneration}));form.append('audio',file,file.name);
  return collaborationRequest<CollaborationMedia>('/media',{method:'POST',body:form});
 }
+
+export async function uploadTeachingAttachment(file:{uri:string;name:string;mimeType:string},id:string):Promise<CollaborationMedia>{
+ const assertOwner=captureCollaborationOwner();const dataGeneration=await getLearningDataGeneration();assertOwner();
+ const form=new FormData();form.append('payload',JSON.stringify({id,name:file.name,durationMillis:0,dataGeneration}));
+ form.append('audio',{uri:file.uri,name:file.name,type:file.mimeType} as unknown as Blob);
+ return collaborationRequest<CollaborationMedia>('/media',{method:'POST',body:form});
+}

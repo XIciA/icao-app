@@ -1,3 +1,4 @@
+import { clearPracticeLocalData } from '@/features/voice-study/practice/client';
 import { clearTeachingLocalData } from '@/features/learning-collaboration/recording-archive';
 import type { AccountDataExportResponse, PrivacyDeletionResponse } from '@icao/contracts';
 import { clearTrainingProgress } from '@/features/content/training/progress';
@@ -54,7 +55,7 @@ export async function clearLearningData(accountId: string) {
   recordingRepository.clearAll();
   await clearRadioPlayerAccountData();
   await clearTrainingProgress(accountId);
-    await clearTeachingLocalData(accountId);
+    await clearTeachingLocalData(accountId); await clearPracticeLocalData(accountId);
   await completePrivacyAction(pending);
   await runLearningSync(accountId).catch(() => undefined);
   return response;

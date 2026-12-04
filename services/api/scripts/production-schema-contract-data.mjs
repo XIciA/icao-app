@@ -14,6 +14,7 @@ export const PUBLIC_TABLE_ACCESS_CLASSIFICATION = Object.freeze({
   account_security_events: 'server_only',
   account_session_revocations: 'server_only',
   accounts: 'server_only',
+  voice_practice_reports: 'server_only',
   collaboration_media: 'server_only',
   collaboration_media_cleanup: 'server_only',
   community_preferences: 'server_only',

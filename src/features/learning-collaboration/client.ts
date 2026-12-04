@@ -1,28 +1,12 @@
 import {isTeachingWorkbench} from '@/config/teaching-workbench';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
-import { apiRequest } from '@/platform/api-client';
+import { accountRequest } from '@/platform/account-request';
 import Storage from '@/platform/storage';
 import { getNativeCommerceEnvironmentState, subscribeNativeCommerceEnvironment } from '@/features/native-commercial-testflight/commerce-environment.native';
 import { runLearningSync } from '@/features/sync/learning-sync.native';
 
-export async function collaborationRequest<T>(path: string, init: Omit<RequestInit, 'body'> & { body?: unknown } = {}): Promise<T> {
-  const owner = getNativeCommerceEnvironmentState();
-  const controller = new AbortController();
-  const assertOwner = () => { const now = getNativeCommerceEnvironmentState(); if (!owner.accountId || now.accountId !== owner.accountId || now.generation !== owner.generation || now.status !== 'active') throw new Error('request_aborted'); };
-  const abort = () => controller.abort();
-  init.signal?.addEventListener('abort', abort, { once: true });
-  if (init.signal?.aborted) abort();
-  const unsubscribe = subscribeNativeCommerceEnvironment(() => { try { assertOwner(); } catch { abort(); } });
-  try {
-    assertOwner();
-    const multipart = init.body instanceof FormData;
-    const result = await apiRequest<T>(`/v1/learning-collaboration${path}`, { ...init, body: init.body === undefined ? undefined : multipart ? init.body as FormData : JSON.stringify(init.body), headers: { ...(multipart || init.body === undefined ? {} : { 'content-type': 'application/json' }), ...init.headers }, signal: controller.signal });
-    assertOwner();
-    if (controller.signal.aborted) throw new Error('request_aborted');
-    return result;
-  } finally { unsubscribe(); init.signal?.removeEventListener('abort', abort); }
-}
+export function collaborationRequest<T>(path:string,init:Omit<RequestInit,'body'>&{body?:unknown}={}) { return accountRequest<T>(`/v1/learning-collaboration${path}`,init); }
 
 type DashboardState = { owner?: string; generation?: number; dashboard: TeachingDashboard | null; loading: boolean; error?: string };
 let snapshot: DashboardState = { dashboard: null, loading: false };

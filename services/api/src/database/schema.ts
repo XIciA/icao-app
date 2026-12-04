@@ -1428,3 +1428,12 @@ export const collaborationMediaCleanup = pgTable('collaboration_media_cleanup', 
   objectKey: text('object_key').primaryKey(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }).enableRLS();
+
+// Private practice reports are separate from publicly shared teaching snapshots.
+export const voicePracticeReports = pgTable('voice_practice_reports', {
+ id: uuid('id').primaryKey(), userId: uuid('user_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+ revision: integer('revision').notNull().default(1), data: jsonb('data').notNull(),
+ createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+ updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+ deletedAt: timestamp('deleted_at', { withTimezone: true }),
+}, t => [index('voice_practice_reports_owner').on(t.userId), check('voice_practice_reports_revision', sql`${t.revision} > 0`)]).enableRLS();

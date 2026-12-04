@@ -287,3 +287,51 @@ it('orders old shared recording lists by capture time without revealing a newer 
  await expect(media.get(teacher,privateId)).rejects.toThrow('未共享');
  expect((await media.get(teacher,newId)).id).toBe(newId);
 });
+
+// Private voice reports share storage infrastructure, never teaching visibility.
+import { VoicePracticeService } from '../src/voice-study/practice.service';
+import type { AiService } from '../src/ai/ai.service';
+import type { PracticeReport } from '@icao/contracts/voice-practice';
+const practice=()=>new VoicePracticeService({db:database} as unknown as DatabaseService,new CollaborationMediaService({db:database} as unknown as DatabaseService,service(),config),{} as AiService);
+function reportSeed(mode:'list'|'exam'='list'):PracticeReport{const now=new Date().toISOString();return {id:randomUUID(),revision:0,level:'icao4',mode,title:'Test',createdAt:now,updatedAt:now,currentId:'q0',questions:Array.from({length:mode==='exam'?10:2},(_,i)=>({id:`q${i}`,text:`Original ${i}`,category:'Test',kind:'practice',source:mode==='exam'?{categoryId:'c',topicId:'t',cardId:`q${i}`}:undefined})),attempts:[]};}
+async function voiceAttempt(uid:string,report:PracticeReport,index=0){const id=randomUUID();await database.insert(schema.collaborationMedia).values({id,userId:uid,objectKey:`voice/${id}.wav`,mimeType:'audio/wav',name:'answer',byteSize:100,durationMillis:1000,bankId:'voice-practice',cardId:report.id});return {id,mediaId:id,questionId:`q${index}`,transcript:'Original answer',createdAt:new Date().toISOString()};}
+it('private practice reports reject other owners and teachers even after normal study sharing',async()=>{
+ const {s,student,teacher}=await pair(),api=practice();const r=await api.save(student,reportSeed(),0),a=await voiceAttempt(student,r);await api.save(student,{...r,attempts:[a]},0);
+ await expect(api.get(teacher,r.id)).rejects.toThrow();expect(await api.list(teacher)).toEqual([]);await s.sync(student,{teacherId:teacher});
+ const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);await expect(media.get(teacher,a.id)).rejects.toThrow('私人对练录音');expect((await media.get(student,a.id)).id).toBe(a.id);
+});
+it('serializes report revisions, rejects edits to originals and preserves each attempt',async()=>{
+ const uid=await account(),api=practice();let r=await api.save(uid,reportSeed(),0);const first=await voiceAttempt(uid,r);const stale=r;r=await api.save(uid,{...r,attempts:[first]},0);
+ await expect(api.save(uid,stale,0)).rejects.toThrow('practice_report_changed');await expect(api.save(uid,{...r,attempts:[{...first,transcript:'replaced'}]},0)).rejects.toThrow('不能覆盖历次回答');
+ const second=await voiceAttempt(uid,r);r=await api.save(uid,{...r,attempts:[...r.attempts,second]},0);expect(r.attempts.map(a=>a.id)).toEqual([first.id,second.id]);await expect(api.save(uid,{...r,attempts:[]},0)).rejects.toThrow();
+});
+it('deleting a report revokes its audio, queues physical cleanup and prevents stale resurrection',async()=>{
+ const uid=await account(),api=practice();const r=await api.save(uid,reportSeed(),0),a=await voiceAttempt(uid,r);await api.remove(uid,r.id);
+ await expect(api.get(uid,r.id)).rejects.toThrow();await expect(api.save(uid,{...r,revision:0},0)).rejects.toThrow();expect(await database.select().from(schema.collaborationMedia).where(eq(schema.collaborationMedia.id,a.id))).toEqual([]);expect(await database.select().from(schema.collaborationMediaCleanup).where(eq(schema.collaborationMediaCleanup.objectKey,`voice/${a.id}.wav`))).toHaveLength(1);
+});
+it('a completed practice report accepts a new recording and preserves its previous attempts',async()=>{
+ const uid=await account(),api=practice(),media=new CollaborationMediaService({db:database} as unknown as DatabaseService,service(),config);
+ let r=await api.save(uid,reportSeed(),0);const first=await voiceAttempt(uid,r);r=await api.save(uid,{...r,attempts:[first],endedAt:new Date().toISOString()},0);
+ const b=Buffer.alloc(364);b.write('RIFF');b.writeUInt32LE(356,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(16000,24);b.writeUInt32LE(32000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(320,40);
+ const id=randomUUID(),input={id,name:'reanswer',durationMillis:1000,dataGeneration:0,bankId:'voice-practice',cardId:r.id};
+ expect((await media.uploadVoice(uid,input,b,'audio/wav')).id).toBe(id);
+ const updated=await api.save(uid,{...r,attempts:[...r.attempts,{id,mediaId:id,questionId:'q0',transcript:'New answer',createdAt:new Date().toISOString()}]},0);
+ expect(updated.attempts.map(a=>a.id)).toEqual([first.id,id]);expect(updated.endedAt).toBe(r.endedAt);
+ await api.remove(uid,r.id);await expect(media.uploadVoice(uid,{...input,id:randomUUID()},b,'audio/wav')).rejects.toThrow('对练已删除');
+});
+it('exam deadline is server-owned, rejects skipped questions and preserves pre-deadline offline answers',async()=>{
+ const uid=await account(),api=practice();let r=await api.save(uid,{...reportSeed('exam'),deadline:'2099-01-01T00:00:00.000Z'},0);expect(Date.parse(r.deadline!)-Date.now()).toBeLessThanOrEqual(900000);
+ const wrong=await voiceAttempt(uid,r,1);await expect(api.save(uid,{...r,attempts:[wrong]},0)).rejects.toThrow('模考必须依次作答');
+ const good=await voiceAttempt(uid,r,0);r={...r,createdAt:new Date(Date.now()-10000).toISOString(),deadline:new Date(Date.now()-1000).toISOString()};await database.update(schema.voicePracticeReports).set({data:r}).where(eq(schema.voicePracticeReports.id,r.id));
+ await expect(api.save(uid,{...r,attempts:[good]},0)).rejects.toThrow('模考时间已结束');const next=await api.save(uid,{...r,attempts:[{...good,createdAt:new Date(Date.now()-2000).toISOString()}]},0);expect(next.endedAt).toBeTruthy();expect(next.attempts).toHaveLength(1);
+});
+it('a stale learning generation cannot create or alter a voice report',async()=>{const uid=await account(),api=practice();await database.update(schema.accounts).set({learningDataGeneration:2}).where(eq(schema.accounts.id,uid));await expect(api.save(uid,reportSeed(),0)).rejects.toThrow('learning_data_generation_changed');});
+import { SyncService } from '../src/sync/sync.service';
+import type { VocabularyLiveService } from '../src/vocabulary/vocabulary-live.service';
+it('privacy resets remove report suggestions and then tombstone the report and its audio',async()=>{
+ const uid=await account(),api=practice();let r=await api.save(uid,reportSeed(),0);const a=await voiceAttempt(uid,r);r=await api.save(uid,{...r,attempts:[a]},0);
+ await database.update(schema.voicePracticeReports).set({data:{...r,attempts:[{...a,analysis:{content:'private',language:'private',organization:'private',corrected:'private',polished:'private',consolidate:true}}]}}).where(eq(schema.voicePracticeReports.id,r.id));
+ const sync=new SyncService({db:database} as unknown as DatabaseService,{} as VocabularyLiveService);
+ await sync.deleteAllAiResults(uid,{confirmation:'删除全部AI结果',idempotencyKey:randomUUID()});expect((await api.get(uid,r.id)).attempts[0]!.analysis).toBeUndefined();expect((await api.get(uid,r.id)).attempts[0]!.transcript).toBe(a.transcript);
+ await sync.clearLearningData(uid,{confirmation:'清除学习数据',idempotencyKey:randomUUID()});await expect(api.get(uid,r.id)).rejects.toThrow();expect(await database.select().from(schema.collaborationMedia).where(eq(schema.collaborationMedia.id,a.id))).toEqual([]);await expect(api.save(uid,r,1)).rejects.toThrow();
+});

@@ -1,0 +1,308 @@
+import { randomUUID } from 'expo-crypto';
+import type {
+  PracticeReport,
+  PracticeQuestion,
+  PracticeMode,
+  PracticeLevel,
+} from '@icao/contracts/voice-practice';
+import type { RecordingAsset } from '@/features/question-bank/recording/types';
+import { bindVoiceStudyBridge, type StudyVoiceAction } from '../study-bridge';
+import { captureCollaborationOwner } from '@/features/learning-collaboration/client';
+import * as api from './client';
+export type PracticeState = {
+  report?: PracticeReport;
+  error: string;
+  analyzing: string[];
+};
+/** One serialized owner for report mutations; background analysis never replaces a newer report. */
+export class PracticeRuntime {
+  private state: PracticeState = { error: '', analyzing: [] };
+  private listeners = new Set<() => void>();
+  private chain: Promise<unknown> = Promise.resolve();
+  private unbind?: () => void;
+  private disposed = false;
+  private discussionId?: string;
+  private assertOwner = captureCollaborationOwner();
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  };
+  snapshot = () => this.state;
+  private emit(patch: Partial<PracticeState>) {
+    if (this.disposed) return;
+    try {
+      this.assertOwner();
+    } catch {
+      return;
+    }
+    this.state = { ...this.state, ...patch };
+    this.listeners.forEach((fn) => fn());
+  }
+  private serial<T>(fn: () => Promise<T>): Promise<T> {
+    const next = this.chain
+      .catch(() => undefined)
+      .then(() => {
+        this.assertOwner();
+        if (this.disposed) throw new Error('练习已关闭');
+        return fn();
+      });
+    this.chain = next;
+    return next;
+  }
+  private accept(report: PracticeReport) {
+    if (this.disposed) return;
+    this.assertOwner();
+    this.emit({ report, error: '' });
+    this.unbind?.();
+    if (report.endedAt) return;
+    const q = report.questions.find(
+      (q) => q.id === report.currentId && !q.removed,
+    );
+    this.unbind = bindVoiceStudyBridge({
+      key: `${report.id}:${q?.id ?? 'free'}`,
+      sessionId: report.id,
+      context: JSON.stringify({
+        mode: report.mode,
+        level: report.level,
+        current:
+          report.mode === 'exam'
+            ? report.attempts.length + 1
+            : report.questions.findIndex((v) => v.id === q?.id) + 1,
+        total: report.questions.filter(
+          (q) => !q.removed && q.kind === 'practice',
+        ).length,
+        question: q?.text ?? '',
+        title: q?.topic ?? q?.category,
+        kind: q?.kind,
+        deadline: report.deadline,
+        answered: q
+          ? report.attempts.some((a) => a.questionId === q.id)
+          : false,
+      }),
+      saveAnswer: async (asset, transcript, capturedAt) => {
+        if (!q || q.kind === 'discussion') return;
+        await this.answer(
+          q.id,
+          { ...asset, createdAt: capturedAt ?? asset.createdAt },
+          transcript,
+        );
+      },
+      onTeacherReply: async (text) => {
+        const id = this.discussionId;
+        if (!id) return;
+        await this.change((r) => ({
+          ...r,
+          questions: r.questions.map((q) =>
+            q.id === id ? { ...q, explanation: text.slice(0, 12000) } : q,
+          ),
+        }));
+        if (this.discussionId === id) this.discussionId = undefined;
+      },
+      execute: (action) => this.action(action),
+    });
+  }
+  async create(
+    level: PracticeLevel,
+    mode: PracticeMode,
+    questions: PracticeQuestion[],
+  ) {
+    return this.serial(async () => {
+      const r = await api.createPracticeReport(level, mode, questions);
+      this.accept(r);
+      return r;
+    });
+  }
+  async open(id: string) {
+    return this.serial(async()=>{
+      try{const r=await api.retryPracticeAnswers(id);this.accept(r);return r;}
+      catch(error){if((error as {status?:number}).status===404&&this.state.report?.id===id)this.reset();throw error;}
+    });
+  }
+  reset(){this.unbind?.();this.discussionId=undefined;this.emit({report:undefined,error:'',analyzing:[]});}
+  async refresh() {
+    return this.serial(async () => {
+      if (this.state.report)
+        this.accept(await api.getPracticeReport(this.state.report.id));
+    });
+  }
+  private current() {
+    const r = this.state.report;
+    if (!r) throw new Error('请先开始练习');
+    return r;
+  }
+  async change(fn: (r: PracticeReport) => PracticeReport) {
+    return this.serial(async () => {
+      const r = this.current();
+      if (r.endedAt) throw new Error('本轮已结束');
+      this.accept(await api.savePracticeReport(fn(r)));
+    });
+  }
+  async add(questions: PracticeQuestion[]) {
+    await this.change((r) => {
+      if (r.mode === 'exam') throw new Error('模考不能添加题目');
+      const next = [...r.questions];
+      for (const q of questions) {
+        const i = next.findIndex((v) => v.id === q.id);
+        if (i < 0) next.push(q);
+        else if (next[i].removed) next[i] = { ...next[i], removed: false };
+      }
+      return {
+        ...r,
+        questions: next,
+        currentId: r.currentId ?? questions[0]?.id,
+      };
+    });
+  }
+  async choose(id: string) {
+    await this.change((r) => {
+      if (r.mode === 'exam') throw new Error('模考不能跳题');
+      return { ...r, currentId: id };
+    });
+  }
+  async remove(id: string, removed = true) {
+    await this.change((r) => {
+      if (r.mode === 'exam') throw new Error('模考不能移除题目');
+      const questions = r.questions.map((q) =>
+        q.id === id ? { ...q, removed } : q,
+      );
+      return {
+        ...r,
+        questions,
+        currentId:
+          r.currentId === id && removed
+            ? questions.find(
+                (q) =>
+                  !q.removed &&
+                  q.kind === 'practice' &&
+                  !r.attempts.some((a) => a.questionId === q.id),
+              )?.id
+            : r.currentId,
+      };
+    });
+  }
+  async mode(mode: 'list' | 'free') {
+    await this.change((r) => {
+      if (r.mode === 'exam') throw new Error('模考进行中');
+      return {
+        ...r,
+        mode,
+        queueId: mode === 'free' ? r.currentId : r.queueId,
+        currentId:
+          mode === 'list'
+            ? (r.queueId ??
+              r.questions.find(
+                (q) =>
+                  !q.removed &&
+                  q.kind === 'practice' &&
+                  !r.attempts.some((a) => a.questionId === q.id),
+              )?.id)
+            : undefined,
+      };
+    });
+  }
+  async answer(id: string, asset: RecordingAsset, transcript: string) {
+    await this.serial(async () => {
+      const r = this.current();
+      const next = await api.savePracticeAnswer(r, id, asset, transcript);
+      this.accept(next);
+      if(next.mode==='exam'&&next.endedAt){for(const attempt of next.attempts.filter(a=>!a.analysis&&a.transcript.trim()))void this.analyze(attempt.id);}
+      else if (transcript.trim() && next.mode !== 'exam') void this.analyze(next.attempts.at(-1)!.id);
+    });
+  }
+  async analyze(id: string) {
+    const r = this.current();
+    if (this.state.analyzing.includes(id)) return;
+    this.emit({ analyzing: [...this.state.analyzing, id] });
+    try {
+      const updated = await api.analyzePracticeAttempt(r.id, id);
+      await this.serial(async () => {
+        const current = this.current();
+        if (current.id !== r.id) return;
+        const analysis = updated.attempts.find((a) => a.id === id)?.analysis;
+        this.accept({
+          ...current,
+          attempts: current.attempts.map((a) =>
+            a.id === id ? { ...a, analysis } : a,
+          ),
+        });
+      });
+    } catch {
+      this.emit({ error: '部分建议暂未生成，可在报告内重试。' });
+    } finally {
+      this.emit({ analyzing: this.state.analyzing.filter((v) => v !== id) });
+    }
+  }
+  async finish() {
+    await this.serial(async () => {
+      const r = this.current();
+      if (!r.endedAt)
+        this.accept(
+          await api.savePracticeReport({
+            ...r,
+            endedAt: new Date().toISOString(),
+          }),
+        );
+    });
+    const r = this.current();
+    for (const a of r.attempts.filter(
+      (a) => !a.analysis && a.transcript.trim(),
+    ))
+      void this.analyze(a.id);
+  }
+  private async action(action: StudyVoiceAction) {
+    const r = this.current();
+    if (r.endedAt) return '本轮已结束。';
+    if (action.action === 'review')
+      return r.mode === 'exam'
+        ? '模考结束后才能查看讲解与建议。'
+        : '书面建议保存在报告中。只有学生明确要求时才口头解释；不宣读评分。';
+    if (action.action === 'free' || action.action === 'resume') {
+      await this.mode(action.action === 'free' ? 'free' : 'list');
+      return '已切换模式，请按新的当前题继续。';
+    }
+    if (action.action === 'add_question') {
+      if (!action.question?.trim() || action.question.length > 2000)
+        throw new Error('问题不完整');
+      const q: PracticeQuestion = {
+        id: randomUUID(),
+        text: action.question.trim(),
+        category: action.category?.slice(0, 80) || '自由练习',
+        kind: action.kind === 'discussion' ? 'discussion' : 'practice',
+      };
+      await this.add([q]);
+      if (q.kind === 'discussion') this.discussionId = q.id;
+      if (q.kind === 'practice') await this.choose(q.id);
+      return q.kind === 'discussion'
+        ? '答疑问题已登记，请解答后回到原题。'
+        : '题目已加入，请提问。';
+    }
+    if (action.action === 'next') {
+      if (r.currentId && !r.attempts.some((a) => a.questionId === r.currentId))
+        return '当前回答尚未保存，请先完成当前题。';
+      if (r.mode === 'free') {
+        await this.change((r) => ({ ...r, currentId: undefined }));
+        return '请先登记下一道自由练习问题，再提问。';
+      }
+      const next = r.questions.find(
+        (q) =>
+          !q.removed &&
+          q.kind === 'practice' &&
+          !r.attempts.some((a) => a.questionId === q.id),
+      );
+      if (!next) {
+        if (r.mode === 'exam') await this.finish();
+        return '本轮题目已全部作答，请结束本轮或由学生添加新的练习。';
+      }
+      await this.change((r) => ({ ...r, currentId: next.id }));
+      return '已切换到当前题，请按原文自然提问。';
+    }
+    return '回答已保存。';
+  }
+  dispose() {
+    this.disposed = true;
+    this.unbind?.();
+    this.listeners.clear();
+  }
+}
