@@ -65,7 +65,6 @@ export class PracticeRuntime {
       sessionId: report.id,
       context: JSON.stringify({
         mode: report.mode,
-        level: report.level,
         current:
           report.mode === 'exam'
             ? report.attempts.length + 1
@@ -185,6 +184,7 @@ export class PracticeRuntime {
   async mode(mode: 'list' | 'free') {
     await this.change((r) => {
       if (r.mode === 'exam') throw new Error('模考进行中');
+      if (r.mode === mode) return r;
       return {
         ...r,
         mode,

@@ -29,7 +29,7 @@ export const practiceAnalysisSchema = z
     organization: z.string().max(4000),
     corrected: z.string().max(12000),
     polished: z.string().max(12000),
-    consolidate: z.boolean(),
+    consolidate: z.boolean().optional(),
   })
   .strict();
 export const practiceReportSchema = z

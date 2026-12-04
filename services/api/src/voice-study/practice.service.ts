@@ -281,7 +281,6 @@ export class VoicePracticeService {
         {
           question: question.text,
           answer: attempt.transcript,
-          level: report.level,
         },
         grant,
         attempt.id,

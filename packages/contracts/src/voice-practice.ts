@@ -19,7 +19,8 @@ export type PracticeAnalysis = {
   organization: string;
   corrected: string;
   polished: string;
-  consolidate: boolean;
+  /** Legacy reports only; no longer generated or used to classify answers. */
+  consolidate?: boolean;
 };
 export type PracticeAttempt = {
   id: string;

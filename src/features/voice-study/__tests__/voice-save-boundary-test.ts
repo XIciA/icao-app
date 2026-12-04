@@ -1,5 +1,5 @@
 import { bindVoiceStudyBridge } from '../study-bridge';
-import { deactivateVoiceStudySession, executeVoiceAction, finishVoiceAnswer, startVoiceSession, stopVoiceSession, voiceSnapshot, voiceToolResultText, voiceStudyContext } from '../voice-session';
+import { deactivateVoiceStudySession, executeVoiceAction, finishVoiceAnswer, completeVoiceUtterance, startVoiceSession, stopVoiceSession, voiceSnapshot, voiceToolResultText, voiceStudyContext } from '../voice-session';
 const mockSave = jest.fn();
 const mockStart = jest.fn();
 const mockStop = jest.fn(async () => undefined);
@@ -250,4 +250,46 @@ it('budgets study.context with the same valid-JSON field priority and full UTF-8
   expect(context.length).toBeLessThanOrEqual(24_000);
   expect(new TextEncoder().encode(wire).byteLength).toBeLessThan(40_000);
   expect(JSON.parse(context)).toEqual(expect.objectContaining({ current: 6, total: 900, title: '九百句', truncated: true }));
+});
+
+it('replaces Seeduplex whole-utterance hypotheses and ignores late interim updates after completion', async () => {
+  receive({ type: 'conversation.item.input_audio_transcription.started', item_id: 'hypothesis' });
+  for (const delta of ['i', 'i think', 'i think hot weather', 'I think hot weather is favorable.', 'i think hot weather is favorable']) {
+    receive({ type: 'conversation.item.input_audio_transcription.delta', item_id: 'hypothesis', delta });
+    expect(voiceSnapshot().messages.find(m => m.id === 'hypothesis')?.text).toBe(delta);
+  }
+  receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'hypothesis', text: 'I think hot weather is favorable.' });
+  receive({ type: 'conversation.item.input_audio_transcription.delta', item_id: 'hypothesis', delta: 'late interim' });
+  expect(voiceSnapshot().messages.find(m => m.id === 'hypothesis')?.text).toBe('I think hot weather is favorable.');
+});
+it('practice submits once after sustained silence, preserves short pauses, and waits for final transcription before storing', async () => {
+  mockSave.mockResolvedValue({ id: 'setup' }); await stopVoiceSession(); mockSave.mockClear(); mockPersistAnswer.mockClear();
+  await startVoiceSession('practice'); receive({ type: 'session.created' }); await settleTools();
+  const silence = btoa(String.fromCharCode(...new Uint8Array(640)));
+  const speech = btoa(String.fromCharCode(...new Uint8Array(640).fill(32)));
+  const commits = () => socket.send.mock.calls.map(([x]) => JSON.parse(x)).filter(e => e.type === 'input_audio_buffer.commit');
+  for (let i = 0; i < 100; i++) pcm(silence);
+  expect(commits()).toHaveLength(0);
+  receive({ type: 'conversation.item.input_audio_transcription.started', item_id: 'answer' });
+  pcm(speech); for (let i = 0; i < 60; i++) pcm(silence); pcm(speech);
+  expect(commits()).toHaveLength(0);
+  for (let i = 0; i < 100; i++) pcm(silence);
+  completeVoiceUtterance(); expect(commits()).toHaveLength(1);
+  expect(mockPersistAnswer).not.toHaveBeenCalled();
+  receive({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'answer', text: 'Yes, it is.' });
+  receive({ type: 'response.function_call_arguments.done', items: [tool('finish_answer', 'answer')] });
+  await settleTools();
+  expect(mockPersistAnswer).toHaveBeenCalledWith(expect.anything(), 'Yes, it is.', expect.any(String));
+  expect(navigate).toHaveBeenCalledTimes(1);
+  expect(navigate).toHaveBeenCalledWith({action:'next'});
+});
+it('practice does not advance on a failed save, and advances exactly once after a successful retry', async () => {
+  mockSave.mockResolvedValue({ id: 'setup' }); await stopVoiceSession(); mockSave.mockClear();
+  await startVoiceSession('practice'); receive({ type: 'session.created' }); await settleTools();
+  speak('answer', 'My answer.'); mockSave.mockRejectedValueOnce(new Error('disk-full'));
+  await expect(executeVoiceAction({action:'finish_answer'})).rejects.toThrow('voice_answer_save_failed');
+  expect(navigate).not.toHaveBeenCalled(); mockSave.mockResolvedValue({id:'saved'});
+  await executeVoiceAction({action:'finish_answer'});
+  await executeVoiceAction({action:'finish_answer'});
+  expect(navigate).toHaveBeenCalledTimes(1);
 });

@@ -81,3 +81,10 @@ describe('untrusted websocket boundaries', () => {
     expect(safeProviderEvent({ type: 'response.output_audio.delta', delta: 'AAAA', headers: { key: 'secret' } })).toEqual({ type: 'response.output_audio.delta', delta: 'AAAA' });
   });
 });
+
+it('practice uses one save-and-advance tool and no training-level strategies', () => {
+  const session = voiceSession('practice', '{}', 'voice').session;
+  expect(session.instructions).toContain('应用会保存回答并自动切到下一题');
+  expect(session.instructions).toContain('不另行调用 next');
+  expect(session.instructions).not.toMatch(/preview|icao4|icao5/);
+});
