@@ -94,8 +94,8 @@ export function PracticeReportView({
       <View style={s.row}>
         {(
           [
-            ['all', '全部回答'],
-            ['pending', '未完成'],
+            ['all', '全部记录'],
+            ['pending', '待练题目'],
           ] as const
         ).map(([value, label]) => (
           <Button
@@ -114,7 +114,7 @@ export function PracticeReportView({
           <AppText variant="cardTitle">
             {filter === 'pending'
               ? '没有未完成题目'
-              : '从添加练习开始'}
+              : report.endedAt ? '本轮没有练习记录' : '开始对练后，记录会出现在这里'}
           </AppText>
         </View>
       ) : (

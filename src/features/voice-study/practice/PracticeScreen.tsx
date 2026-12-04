@@ -28,6 +28,7 @@ import {
   X,
   ImageIcon,
   History,
+  Plus,
 } from '@/components/ui/icons';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { colors, radii, spacing } from '@/theme';
@@ -152,7 +153,7 @@ function OwnedPracticeScreen({
   async function ensure() {
     if (!runtime.snapshot().report || runtime.snapshot().report?.endedAt) {
       clearVoiceConversation();
-      await runtime.create('icao4', 'list', []);
+      await runtime.create('icao4', 'free', []);
     }
   }
   useEffect(() => {
@@ -222,17 +223,13 @@ function OwnedPracticeScreen({
     if(!r?.endedAt)return;
     void stopVoiceSession().then(saved=>{if(saved&&mounted.current)setSheet(undefined);});
   },[r?.endedAt]);
-  async function connect() {
-    await prepareVoiceSessionAudio();
-    if (!(await hasAiConsent())) await acceptAiConsent();
-    await ensure();
-    if (
-      runtime.snapshot().report?.mode === 'list' &&
-      !runtime.snapshot().report?.currentId
-    ) {
-      setSheet('report');
-      return;
+  async function connect(consentGranted = false) {
+    if (consentGranted) {
+      await prepareVoiceSessionAudio();
+      await acceptAiConsent();
     }
+    await ensure();
+    await runtime.prepareConversation();
     setSheet(undefined);
     await startVoiceSession('practice');
   }
@@ -241,11 +238,12 @@ function OwnedPracticeScreen({
     if (runtime.snapshot().report) await runtime.finish();
     setSheet(undefined);
   }
-  async function switchMode(value: 'list' | 'free') {
-    await pause();
-    await ensure();
-    await runtime.mode(value);
-    setSheet('consent');
+  async function requestStart() {
+    // Prepare browser playback in the click gesture; only first-time consent
+    // needs a second interaction. The actual capture still starts in connect.
+    await prepareVoiceSessionAudio();
+    if (await hasAiConsent()) await connect();
+    else setSheet('consent');
   }
   function reportView() {
     return r ? (
@@ -280,7 +278,7 @@ function OwnedPracticeScreen({
     ) : (
       <View style={s.empty}>
         <ClipboardList size={32} color={colors.mutedForeground} />
-        <AppText variant="cardTitle">还没有练习报告</AppText>
+        <AppText variant="cardTitle">开始对练后，记录会出现在这里</AppText>
       </View>
     );
   }
@@ -301,7 +299,7 @@ function OwnedPracticeScreen({
           >
             <ArrowLeft size={24} color={colors.foreground} />
           </Pressable>
-          <AppText variant="sectionTitle" style={{ flex: 1 }}>{r?.endedAt ? '本轮报告' : exam ? '模拟考试' : 'AI 对练'}</AppText>
+          <AppText variant="sectionTitle" style={{ flex: 1 }}>{r?.endedAt ? '对练报告' : exam ? '模拟考试' : 'AI 对练'}</AppText>
           {!r?.endedAt ? <Button variant="ghost" size="sm" disabled={busy || !!exam || active}
             accessibilityLabel="模拟考试" onPress={() => setSheet('exam')}>模考</Button> : null}
           <Pressable accessibilityRole="button" accessibilityLabel="历史报告" style={s.icon}
@@ -342,7 +340,7 @@ function OwnedPracticeScreen({
             <AppText variant="sectionTitle">逐题回看</AppText>
             {reportView()}
             <Button variant="outline" disabled={busy} onPress={() => { void run(async () => {
-              await pause(); clearVoiceConversation(); await runtime.create('icao4', 'list', []); setSheet('report');
+              await pause(); clearVoiceConversation(); runtime.reset(); setSheet(undefined);
             }); }}>开始新的对练</Button>
           </ScrollView>
         ) : <>
@@ -435,35 +433,27 @@ function OwnedPracticeScreen({
             <View style={s.empty}>
               <ClipboardList size={30} color={colors.mutedForeground} />
               <AppText variant="cardTitle">
-                {r?.endedAt
-                  ? '本轮练习已结束'
-                  : current
-                    ? '准备好就开始对练'
-                    : r?.mode === 'free'
-                      ? '聊聊你的飞行经历'
-                      : '从对练报告开始'}
+                点击麦克风，开始对练
               </AppText>
-              {current ? (
-                <AppText>{current.text}</AppText>
-              ) : (
-                <AppText color={colors.mutedForeground}>{r?.mode === 'free' ? '点击麦克风，开始交流' : '打开下方报告，添加题目或开始自由练习'}</AppText>
-              )}
+              {current ? <AppText>{current.text}</AppText> : null}
             </View>
           ) : null}
         </ScrollView>
         <View style={s.progress}>
-          <Button
-            variant="outline"
-            size="sm"
-            leading={<ClipboardList size={16} color={colors.foreground} />}
-            onPress={() => setSheet('report')}
-          >
-            对练报告 · {done}/{visible.length}
-          </Button>
-          {active && voice.recording && voice.phase === 'listening' && !voice.muted ? (
-            <Button variant="ghost" size="sm" onPress={completeVoiceUtterance}>我说完了</Button>
-          ) : null}
+          {visible.length || r?.attempts.length ? (
+            <Button variant="outline" size="sm"
+              leading={<ClipboardList size={16} color={colors.foreground} />}
+              onPress={() => setSheet('report')}>
+              本轮记录 · 已练 {done} 题
+            </Button>
+          ) : <View />}
+          {!exam ? <Button variant="ghost" size="sm" disabled={busy}
+            leading={<Plus size={16} color={colors.foreground} />}
+            onPress={() => setSheet('add')}>选题</Button> : null}
         </View>
+        {active && voice.recording && voice.phase === 'listening' && !voice.muted ? (
+          <Button variant="ghost" size="sm" onPress={completeVoiceUtterance}>我说完了</Button>
+        ) : null}
         <View style={s.controls}>
           <Pressable
             accessibilityRole="button"
@@ -472,7 +462,7 @@ function OwnedPracticeScreen({
             style={s.control}
             onPress={() => {
               if (active) void run(toggleVoiceMute);
-              else setSheet('consent');
+              else void run(requestStart);
             }}
           >
             {active && voice.muted ? (
@@ -481,7 +471,7 @@ function OwnedPracticeScreen({
               <Mic size={28} color={colors.primary} />
             )}
           </Pressable>
-          <Pressable
+          {active || !!r?.attempts.length || !!voice.messages.length || exam ? <Pressable
             accessibilityRole="button"
             accessibilityLabel="结束本轮"
             disabled={busy || !r}
@@ -491,7 +481,7 @@ function OwnedPracticeScreen({
             }}
           >
             <X size={28} color={colors.destructive} />
-          </Pressable>
+          </Pressable> : null}
         </View>
         </>}
       </View>
@@ -502,21 +492,13 @@ function OwnedPracticeScreen({
         }}
         accessibilityLabel="对练面板"
         dismissOnHandleDrag
-        footer={sheet === 'report' && !exam && !r?.endedAt ? (
-          <View style={s.progress}>
-            <Button variant="outline" disabled={busy} onPress={() => setSheet('add')}>添加练习</Button>
-            <Button variant="secondary" disabled={busy} onPress={() => { void run(() => switchMode(r?.mode === 'free' ? 'list' : 'free')); }}>
-              {r?.mode === 'free' ? '继续题目练习' : '自由练习'}
-            </Button>
-          </View>
-        ) : undefined}
       >
         <View style={{ gap: spacing[4] }}>
           {sheet === 'report' ? (
             <>
               <View style={s.progress}>
-                <AppText variant="sectionTitle">对练报告 · {done}/{visible.length}</AppText>
-                <Pressable accessibilityRole="button" accessibilityLabel="收起对练报告" style={s.icon} onPress={() => setSheet(undefined)}>
+                <AppText variant="sectionTitle">本轮记录 · 已练 {done} 题</AppText>
+                <Pressable accessibilityRole="button" accessibilityLabel="收起本轮记录" style={s.icon} onPress={() => setSheet(undefined)}>
                   <ChevronDown size={22} color={colors.foreground} />
                 </Pressable>
               </View>
@@ -538,7 +520,7 @@ function OwnedPracticeScreen({
           ) : null}
           {sheet === 'add' ? (
             <>
-              <View style={s.progress}>
+              {!active ? <View style={s.progress}>
                 <Button
                   variant="outline"
                   onPress={() => {
@@ -549,15 +531,14 @@ function OwnedPracticeScreen({
                     });
                   }}
                 >
-                  语音添加自定义问题
+                  说出题目
                 </Button>
-              </View>
+              </View> : null}
               <PracticeChooser
                 onAdd={async (qs) => {
-                  await pause();
                   await ensure();
                   await runtime.add(qs);
-                  setSheet('report');
+                  setSheet(undefined);
                 }}
               />
             </>
@@ -574,7 +555,7 @@ function OwnedPracticeScreen({
                     kind: 'practice',
                   },
                 ]);
-                setSheet('report');
+                setSheet(undefined);
               }}
             />
           ) : null}
@@ -598,7 +579,7 @@ function OwnedPracticeScreen({
               <Button
                 disabled={busy}
                 onPress={() => {
-                  void run(connect);
+                  void run(() => connect(true));
                 }}
               >
                 同意并开始
