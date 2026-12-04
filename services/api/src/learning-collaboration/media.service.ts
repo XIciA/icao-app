@@ -7,7 +7,7 @@ import { and, eq, or, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { API_CONFIG, type ApiConfig } from '../config';
-import { accounts, collaborationMediaCleanup, collaborationMedia, teachingItems, teachingSnapshots, teachingLinks } from '../database/schema';
+import { accounts, collaborationMediaCleanup, collaborationMedia, teachingItems, teachingSnapshots, teachingLinks, voicePracticeReports } from '../database/schema';
 import { CollaborationService } from './collaboration.service';
 import { resolveAsrAudioFormat } from '../ai/asr-audio-storage.service';
 const BUCKET='learning-recordings';
@@ -94,6 +94,13 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
   }
   async upload(uid:string,input:{id:string;name:string;durationMillis:number;dataGeneration:number;bankId?:string;cardId?:string},bytes:Buffer,mime:string){
     await this.collaboration.profile(uid);
+    return this.storeUpload(uid,input,bytes,mime);
+  }
+  async uploadVoice(uid:string,input:{id:string;name:string;durationMillis:number;dataGeneration:number;bankId:string;cardId:string},bytes:Buffer,mime:string){
+    if(input.durationMillis<=0||input.bankId!=='voice-practice')throw new BadRequestException();
+    return this.storeUpload(uid,input,bytes,mime);
+  }
+  private async storeUpload(uid:string,input:{id:string;name:string;durationMillis:number;dataGeneration:number;bankId?:string;cardId?:string},bytes:Buffer,mime:string){
     const attachment=input.durationMillis===0;
     if(attachment&&(input.bankId||input.cardId))throw new BadRequestException('附件不能作为练习录音');
     const {contentType,extension}=attachment?validateTeachingFile(bytes,mime):validateCollaborationAudio(bytes,mime);
@@ -104,6 +111,12 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
     const [owner]=await tx.select({status:accounts.status,dataGeneration:accounts.learningDataGeneration}).from(accounts).where(eq(accounts.id,uid)).for('update');
     if(owner?.status!=='active')throw new ForbiddenException('账号不可用');
     if(input.dataGeneration!==owner.dataGeneration)throw new ConflictException('learning_data_generation_changed');
+    if(input.bankId==='voice-practice'){
+      const [report]=await tx.select().from(voicePracticeReports).where(and(eq(voicePracticeReports.id,input.cardId!),eq(voicePracticeReports.userId,uid))).for('update');
+      // Completed practice reports accept new attempts; exam rules are enforced
+      // when attaching the attempt. Deleted reports must never regain media.
+      if(!report||report.deletedAt)throw new ConflictException('对练已删除');
+    }
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${input.id}, 1))`);
     const [existing]=await tx.select().from(collaborationMedia).where(eq(collaborationMedia.id,input.id));
     if(existing){matches(existing);return this.describe(existing);}
@@ -125,6 +138,7 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
     return this.database.db.transaction(async tx=>{
     const [row]=await tx.select().from(collaborationMedia).where(eq(collaborationMedia.id,id));if(!row)throw new NotFoundException();
     if(row.userId!==uid){
+      if(row.bankId==='voice-practice')throw new ForbiddenException('私人对练录音');
       const links=await tx.select().from(teachingLinks).where(or(and(eq(teachingLinks.studentId,row.userId),eq(teachingLinks.teacherId,uid)),and(eq(teachingLinks.studentId,uid),eq(teachingLinks.teacherId,row.userId)))).for('update');
       if(!links.length)throw new ForbiddenException('未共享此录音');
       // A relationship is necessary but not sufficient: only explicitly shared versions are readable.

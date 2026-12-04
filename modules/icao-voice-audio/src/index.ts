@@ -6,5 +6,5 @@ export const nativeVoiceAudio = requireOptionalNativeModule<{
   setMuted(muted: boolean): void;
   play(audio: string): Promise<void>;
   clearOutput(): Promise<void>;
-  addListener(event: 'onPcm' | 'onError', listener: (event: { audio?: string }) => void): { remove(): void };
+  addListener(event: 'onPcm' | 'onError', listener: (event: { audio?: string; code?: string }) => void): { remove(): void };
 }>('IcaoVoiceAudio');

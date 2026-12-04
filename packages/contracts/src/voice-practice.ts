@@ -1,0 +1,58 @@
+export type PracticeLevel = 'preview' | 'icao4' | 'icao5';
+export type PracticeMode = 'list' | 'free' | 'exam';
+export type PracticeQuestion = {
+  id: string;
+  text: string;
+  category: string;
+  topic?: string;
+  kind: 'practice' | 'discussion';
+  source?: { categoryId: string; topicId: string; cardId: string };
+  image?: string;
+  imageAlt?: string;
+  tier?: number;
+  removed?: boolean;
+  explanation?: string;
+};
+export type PracticeAnalysis = {
+  content: string;
+  language: string;
+  organization: string;
+  corrected: string;
+  polished: string;
+  consolidate: boolean;
+};
+export type PracticeAttempt = {
+  id: string;
+  questionId: string;
+  transcript: string;
+  mediaId: string;
+  createdAt: string;
+  analysis?: PracticeAnalysis;
+  analysisError?: boolean;
+};
+export type PracticeReport = {
+  id: string;
+  revision: number;
+  level: PracticeLevel;
+  mode: PracticeMode;
+  title: string;
+  questions: PracticeQuestion[];
+  attempts: PracticeAttempt[];
+  currentId?: string;
+  queueId?: string;
+  createdAt: string;
+  updatedAt: string;
+  deadline?: string;
+  endedAt?: string;
+};
+export type PracticeReportSummary = Pick<
+  PracticeReport,
+  | 'id'
+  | 'title'
+  | 'level'
+  | 'mode'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'endedAt'
+  | 'deadline'
+> & { answered: number; total: number };

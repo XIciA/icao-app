@@ -12,7 +12,7 @@ import { RecentAuthService } from '../auth/recent-auth.service';
 import { PersistentCommerceBenefitsService } from '../commerce/persistent-commerce-benefits.service';
 import { API_CONFIG, type ApiConfig } from '../config';
 import {
-  collaborationMedia, communityPreferences, teachingProfiles, teachingItems, teachingLinks, teachingSnapshots, teachingHomeworkTemplates,
+  voicePracticeReports, collaborationMedia, communityPreferences, teachingProfiles, teachingItems, teachingLinks, teachingSnapshots, teachingHomeworkTemplates,
   accountContentCredentialRevocations,
   accountDeletionAuthUsers,
   accountDeletionJobs,
@@ -397,6 +397,7 @@ export class AccountDeletionService implements OnModuleInit, OnModuleDestroy {
       await transaction.delete(teachingProfiles).where(eq(teachingProfiles.userId,job.accountId));
       await transaction.delete(teachingHomeworkTemplates).where(eq(teachingHomeworkTemplates.teacherId,job.accountId));
       await transaction.delete(communityPreferences).where(eq(communityPreferences.userId,job.accountId));
+      await transaction.delete(voicePracticeReports).where(eq(voicePracticeReports.userId,job.accountId));
       await transaction.delete(collaborationMedia).where(eq(collaborationMedia.userId,job.accountId));
       await transaction.delete(userCardStates).where(eq(userCardStates.userId, job.accountId));
       await transaction.delete(learningRecords).where(eq(learningRecords.userId, job.accountId));

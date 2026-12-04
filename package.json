@@ -133,6 +133,7 @@
     "release:ios:app-store": "./scripts/release-ios-app-store.sh",
     "release:dual": "./scripts/release-dual.sh",
     "content:format:check": "node --test tools/question-bank-format-tests.mjs && node tools/verify-question-bank-format-invariants.mjs",
+    "web:unified-test": "pnpm web:teaching-test",
     "web:teaching-test": "pnpm --filter @icao/contracts build && pnpm --filter @icao/api build:ops && pnpm --filter @icao/ops build && node tools/teaching-workbench.mjs"
   },
   "dependencies": {
@@ -156,6 +157,7 @@
     "expo-crypto": "~55.0.17",
     "expo-dev-client": "~55.0.36",
     "expo-device": "~55.0.18",
+    "expo-document-picker": "55.0.14",
     "expo-file-system": "~55.0.23",
     "expo-font": "~55.0.8",
     "expo-image": "~55.0.11",

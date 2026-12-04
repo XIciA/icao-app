@@ -8,6 +8,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {createServer,request as httpRequest} from 'node:http';
 import {request as httpsRequest} from 'node:https';
 import {createConnection} from 'node:net';
+import {connect as connectTls} from 'node:tls';
 import {fileURLToPath} from 'node:url';
 import {assertTestingMaterial,allowedRequest} from './teaching-workbench-security.mjs';
 import {createTemporaryPhoneAuthUser} from '../services/api/scripts/live-verifier-account-fixture.mjs';
@@ -91,9 +92,16 @@ async function listen(port,actor){const server=createServer(async(req,res)=>{try
   const target=fs.existsSync(file)&&fs.statSync(file).isFile()?file:path.join(assets,'index.html');res.writeHead(200,{'content-type':target.endsWith('.js')?'text/javascript':target.endsWith('.css')?'text/css':target.endsWith('.png')?'image/png':'text/html;charset=utf-8','cache-control':'no-store'});fs.createReadStream(target).pipe(res);return;
  }
  }catch(e){json(res,{error:e instanceof Error?e.message:'操作失败'},400);}});
- server.on('upgrade',(req,socket,head)=>{if(!actor||!state.enabled||!allowedRequest(req,port)){socket.destroy();return;}const upstream=createConnection(8085,'127.0.0.1',()=>{upstream.write(`${req.method} ${req.url} HTTP/1.1\r\n${Object.entries({...req.headers,host:'127.0.0.1:8085'}).map(([k,v])=>`${k}: ${v}`).join('\r\n')}\r\n\r\n`);if(head.length)upstream.write(head);socket.pipe(upstream).pipe(socket);});upstream.on('error',()=>socket.destroy());socket.on('error',()=>upstream.destroy());});
+ server.on('upgrade',(req,socket,head)=>{if(!actor||!state.enabled||!allowedRequest(req,port)){socket.destroy();return;}if(req.url==='/__test/api/v1/voice-study/socket'){
+  const upstream=connectTls({host:'test-api.readyoufife.com',port:443,servername:'test-api.readyoufife.com'},()=>{
+   const headers={...req.headers,host:'test-api.readyoufife.com'};delete headers.origin;delete headers.cookie;delete headers.referer;delete headers.authorization;
+   upstream.write(`GET /v1/voice-study/socket HTTP/1.1\r\n${Object.entries(headers).map(([k,v])=>`${k}: ${v}`).join('\r\n')}\r\n\r\n`);
+   if(head.length)upstream.write(head);socket.pipe(upstream).pipe(socket);
+  });upstream.on('error',()=>socket.destroy());socket.on('error',()=>upstream.destroy());socket.on('close',()=>upstream.destroy());return;
+ }
+ const upstream=createConnection(8085,'127.0.0.1',()=>{upstream.write(`${req.method} ${req.url} HTTP/1.1\r\n${Object.entries({...req.headers,host:'127.0.0.1:8085'}).map(([k,v])=>`${k}: ${v}`).join('\r\n')}\r\n\r\n`);if(head.length)upstream.write(head);socket.pipe(upstream).pipe(socket);});upstream.on('error',()=>socket.destroy());socket.on('error',()=>upstream.destroy());});
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});servers.push(server);
 }
 await listen(8300);await listen(8301);for(const actor of state.actors)await listen(actor.port,actor);
-console.log('教学测试工作台：http://127.0.0.1:8300 （连接独立测试环境）');
+console.log('统一测试工作台：http://127.0.0.1:8300 （连接独立测试环境）');
 let closing=false;async function close(){if(closing)return;closing=true;for(const s of servers)s.close();expo.kill();tunnel.kill();await database.end();await ops.close();process.exit(0);}process.on('SIGTERM',close);process.on('SIGINT',close);tunnel.on('exit',()=>void close());

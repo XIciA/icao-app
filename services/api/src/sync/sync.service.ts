@@ -22,7 +22,7 @@ import { and, asc, desc, eq, gt, inArray, isNotNull, lt, ne, sql } from 'drizzle
 import { z } from 'zod';
 
 import { DatabaseService } from '../database/database.service';
-import { accounts, aiPointReservations, collaborationMedia, collaborationMediaCleanup, communityPreferences, teachingItems, teachingLinks, teachingSnapshots, learningRecords, privacyActionReceipts, profiles, syncChanges, syncMutations, userCardStates, userDocuments } from '../database/schema';
+import { voicePracticeReports, accounts, aiPointReservations, collaborationMedia, collaborationMediaCleanup, communityPreferences, teachingItems, teachingLinks, teachingSnapshots, learningRecords, privacyActionReceipts, profiles, syncChanges, syncMutations, userCardStates, userDocuments } from '../database/schema';
 import { mergeVocabularyDocuments, vocabularyDocumentSchema, vocabularyDocumentForPolicy } from './vocabulary-document';
 import { VocabularyLiveService, VOCABULARY_PUBLICATION_LOCK } from '../vocabulary/vocabulary-live.service';
 import type { VocabularyMigrationPolicy } from '@icao/contracts/vocabulary-live';
@@ -666,6 +666,7 @@ export class SyncService {
       });
       if (!account) throw new ConflictException('sync_user_mismatch');
       await tx.update(aiPointReservations).set({ resultPayload: null, resultDeletedAt: new Date() }).where(eq(aiPointReservations.accountId, userId));
+      await tx.execute(sql`update ${voicePracticeReports} set data = jsonb_set(jsonb_set(data, '{attempts}', coalesce((select jsonb_agg(a - 'analysis' - 'analysisError') from jsonb_array_elements(data->'attempts') a), '[]'::jsonb)), '{questions}', coalesce((select jsonb_agg(q - 'explanation') from jsonb_array_elements(data->'questions') q), '[]'::jsonb)) where user_id = ${userId} and deleted_at is null`);
       const records = await tx.select().from(learningRecords).where(and(
         eq(learningRecords.userId, userId),
         sql`${learningRecords.payload}->>'recordType' = 'ai_result'`,
@@ -693,6 +694,7 @@ export class SyncService {
       });
       if (!account) throw new ConflictException('sync_user_mismatch');
       await tx.update(aiPointReservations).set({ resultPayload: null, resultDeletedAt: new Date() }).where(eq(aiPointReservations.accountId, userId));
+      await tx.update(voicePracticeReports).set({data:{},deletedAt:new Date(),revision:sql`${voicePracticeReports.revision} + 1`}).where(eq(voicePracticeReports.userId,userId));
       const cards = await tx.delete(userCardStates)
         .where(eq(userCardStates.userId, userId)).returning({ userId: userCardStates.userId });
       const records = await tx.delete(learningRecords)
