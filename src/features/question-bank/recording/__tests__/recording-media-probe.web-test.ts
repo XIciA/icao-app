@@ -32,3 +32,8 @@ it('rejects undecodable bytes instead of bypassing validation', async () => {
   duration = 0.25; decode.mockRejectedValue(new Error('invalid bytes'));
   await expect(recordingMediaProbe.probe(raw(), 'blob:test')).rejects.toThrow('invalid bytes');
 });
+
+it('obtains real duration from decoded bytes when Safari reports NaN metadata', async () => {
+  duration = NaN; decode.mockResolvedValue({duration: 2.5275, numberOfChannels: 1});
+  expect(await recordingMediaProbe.probe(raw(), 'blob:test')).toMatchObject({durationMs: 2527.5});
+});
