@@ -51,8 +51,8 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
   const colorFor = (id: string) => studentColor(id, teacher ? studentIds : [id]);
   const lessons = dashboard.items.filter(item => item.kind === 'lesson' && item.status==='completed' && (!teacher || !student || item.studentId === student));
   const records = [...lessons].sort((a, b) => `${b.data.date} ${b.data.start}`.localeCompare(`${a.data.date} ${a.data.start}`));
-  const back = () => view === 'create' && createReturnsHome ? onBack() : typeof view === 'object' || view === 'create' ? setView('calendar') : onBack();
-  if(editing&&typeof view==='object'&&view.status==='completed')return <LessonForm dashboard={dashboard} initial={view} onBack={()=>setEditing(false)} onSubmit={async draft=>{await onEdit?.(view.id,draft);setEditing(false);setView('calendar');}}/>;
+  const back = () => (view === 'create' && createReturnsHome) || (typeof view === 'object' && view.id === initialItemId) ? onBack() : typeof view === 'object' || view === 'create' ? setView('calendar') : onBack();
+  if(editing&&typeof view==='object'&&view.status==='completed')return <LessonForm dashboard={dashboard} initial={view} onBack={()=>setEditing(false)} onSubmit={async draft=>{await onEdit?.(view.id,draft);setEditing(false);if(initialItemId===view.id)onBack();else setView('calendar');}}/>;
   if (view === 'create') return <LessonForm dashboard={dashboard} defaultStudentId={student || undefined} onBack={back} onSubmit={async value => { await onCreate(value); if (createReturnsHome) onBack(); else setView('calendar'); }} />;
   return <Screen scroll header={<TopBar title="课程记录" onBack={back} actionWidth={teacher && view === 'calendar' ? 112 : undefined} right={teacher && view === 'calendar' ? <Button size="sm" onPress={() => { setCreateReturnsHome(false); setView('create'); }}>填写课程单</Button> : undefined} />} contentStyle={styles.page}>
     {typeof view === 'object' ? <Card style={styles.section}>

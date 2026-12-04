@@ -84,3 +84,11 @@ it('keeps every month in descending course history when browsing the calendar', 
   expect(screen.getByText(monthTitle)).toBeTruthy();
   expect(screen.getAllByText('填写课程单')).toHaveLength(1);
 });
+
+it('returns a lesson opened from the workbench to its originating page', async () => {
+ const onBack=jest.fn();
+ const lesson={id:'direct',kind:'lesson' as const,studentId:student,teacherId:teacher,title:'首页课程',status:'completed',data:{},createdAt:'',updatedAt:''};
+ const screen=await render(<TeachingLessons dashboard={{...dashboard,items:[lesson]}} initialItemId="direct" onBack={onBack} onCreate={jest.fn()}/>);
+ await fireEvent.press(screen.getByLabelText('返回'));
+ expect(onBack).toHaveBeenCalledTimes(1);
+});
