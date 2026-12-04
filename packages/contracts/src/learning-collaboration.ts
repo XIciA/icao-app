@@ -41,13 +41,32 @@ export type CommunitySummary = {
 };
 
 export type TeachingFollowup = { id: string; text: string; visibility: 'student' | 'internal'; by: string; author: string; at: string; history?: { text: string; at: string; by: string }[] };
+export type TeachingLearningRevision = {
+  id: string; before: string; after: string; by: string; author: string;
+  role: 'teacher' | 'admin'; at: string;
+};
 export type TeachingDossier = {
   studentId: string; name: string; phone: string; studentNumber: string; teacherId?: string; teacherName?: string; supervisorName?: string;
   course: string; enrolledAt: string; historicalLessons: number; completedLessons: number; graduated: boolean;
+  examTime?: string; examPassed?: boolean; learningHistory?: TeachingLearningRevision[];
   learningSummary: string; summaryHistory?: { text: string; by: string; at: string }[];
   examinations: { id: string; time: string; status: '备考中' | '已报名' | '已考待结果' | '已出结果'; result: string; note: string }[];
   followups: TeachingFollowup[];
 };
+/** A read-only projection: keep legacy records intact, without inventing missing authors. */
+export function teachingLearningHistory(d: TeachingDossier) {
+  const entries: { id: string; label: string; before?: string; text: string; author: string; at: string }[] =
+    (d.learningHistory ?? []).map(h => ({ id: h.id, label: h.before ? '修改学情' : '填写学情', before: h.before || undefined, text: h.after, author: `${h.author} · ${h.role === 'admin' ? '管理员' : '教师'}`, at: h.at }));
+  (d.summaryHistory ?? []).forEach((h, i) => {
+    if (h.text) entries.push({ id: `summary-${i}`, label: '历史学情（修改前）', text: h.text, author: '历史记录 · 未记录姓名', at: h.at });
+  });
+  for (const f of d.followups) {
+    entries.push({ id: f.id, label: '历史跟进', text: f.text, author: f.history?.length ? '历史记录 · 未记录修改人姓名' : f.author, at: f.history?.at(-1)?.at ?? f.at });
+    (f.history ?? []).forEach((h, i) => entries.push({ id: `${f.id}-${i}`, label: '历史跟进（修改前）', text: h.text, author: '历史记录 · 未记录修改人姓名', at: h.at }));
+  }
+  return entries.sort((a, b) => b.at.localeCompare(a.at));
+}
+
 export type TeachingAdminProfile = TeachingProfile & { phone: string; createdAt: string; dossier?: TeachingDossier };
 export type TeachingAdminDashboard = { profiles: TeachingAdminProfile[]; items: TeachingItem[]; audit: { id: string; action: string; at: string; actor: string; target: string; reason?: string; before?: unknown; after?: unknown }[] };
 export type TeachingHomeworkTemplate = { id: string; title: string; tasks: string[]; updatedAt: string };

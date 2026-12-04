@@ -6,10 +6,11 @@ import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { FeizhuIcon } from '@/components/ui/FeizhuIcon';
-import { CalendarDays, ChevronRight, ClipboardList, FileText, FolderOpen, MessageCircle, RefreshCw, UserRound, Users, type LucideIcon } from '@/components/ui/icons';
+import { ChevronRight, ClipboardList, FileText, FolderOpen, MessageCircle, RefreshCw, Users, type LucideIcon } from '@/components/ui/icons';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { colors, radii, spacing } from '@/theme';
 import { collaborationRequest, syncStudentLearning, useTeachingDashboard, refreshTeachingDashboardStrict } from './client';
+import { TeachingCalendar } from './TeachingCalendar';
 import { TeachingLessons, studentColor } from './TeachingLessons';
 import { TeachingHomework } from './TeachingHomework';
 import { TeachingStudentSpace } from './TeachingStudentSpace';
@@ -29,19 +30,18 @@ function TeachingWorkspace() {
   const params = useLocalSearchParams<{ view?: string; studentId?: string; section?: string; itemId?: string }>();
   const view = views.includes(params.view as ViewName) ? params.view as ViewName : 'home';
   const studentId = params.studentId ?? '';
-  const section = params.section ?? '基本信息';
   const { dashboard, loading, refresh } = useTeachingDashboard();
   const open = (next: ViewName, student = '', extra: { section?: string; itemId?: string } = {}) => {
     router.push({ pathname: '/teaching', params: { view: next, studentId: student, ...extra } });
   };
   const back = () => router.canGoBack() ? router.back() : router.replace(view === 'home' || dashboard?.profile?.status !== 'approved' ? '/(tabs)' : '/teaching');
   const mutate = async (path: string, body: unknown) => { await collaborationRequest(path, { method: 'POST', body }); await refresh(); };
-  if (!dashboard) return <Screen header={<TopBar title="飞猪课程" onBack={back} />} contentStyle={styles.page}>{loading ? <ActivityIndicator color={colors.primary} accessibilityLabel="正在读取飞猪账号" /> : <TeachingEmptyState title="暂时无法加载" icon={RefreshCw} actionLabel="重试" onAction={() => void refresh().catch(() => undefined)} />}</Screen>;
+  if (!dashboard) return <Screen header={<TopBar title="飞猪 ICAO" onBack={back} />} contentStyle={styles.page}>{loading ? <ActivityIndicator color={colors.primary} accessibilityLabel="正在读取飞猪账号" /> : <TeachingEmptyState title="暂时无法加载" icon={RefreshCw} actionLabel="重试" onAction={() => void refresh().catch(() => undefined)} />}</Screen>;
   const approved = dashboard.profile?.status === 'approved';
   const teacher = dashboard.profile?.role === 'teacher';
   const scopedDashboard = studentId && teacher ? { ...dashboard, relations: dashboard.relations.filter(r => r.studentId === studentId), items: dashboard.items.filter(i => i.studentId === studentId) } : dashboard;
-  if (!approved || view === 'account') return <AccountView key={dashboard.profile?.userId ?? 'application'} dashboard={dashboard} onBack={back} onApply={body => mutate('/apply', body)} onOpen={() => router.replace('/teaching')} />;
-  if (view === 'dossier') return <TeachingDossierScreen key={studentId || dashboard.profile!.userId} dashboard={dashboard} studentId={studentId || dashboard.profile!.userId} initialSection={section} onBack={back} onRefresh={refresh} onLessons={() => open('schedule', studentId)} onHomework={() => open('homework', studentId)} onSpace={() => open('space', studentId)} />;
+  if (!approved) return <AccountView key={dashboard.profile?.userId ?? 'application'} dashboard={dashboard} onBack={back} onApply={body => mutate('/apply', body)} onOpen={() => router.replace('/teaching')} />;
+  if (view === 'dossier') return <TeachingDossierScreen key={studentId || dashboard.profile!.userId} dashboard={dashboard} studentId={studentId || dashboard.profile!.userId} onBack={back} onRefresh={refresh} onSpace={() => open('space', studentId)} />;
   if (view === 'schedule' || (view === 'lesson' && teacher)) return <TeachingLessons key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={dashboard} initialStudentId={studentId} onBack={back} initialMode={view === 'lesson' ? 'create' : 'calendar'} initialItemId={params.itemId} onCreate={body => mutate('/lessons', body)} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} />;
   if (view === 'homework' || (view === 'new-homework' && teacher)) return <TeachingHomework key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={scopedDashboard} onBack={back} initialMode={view === 'new-homework' ? 'create' : 'list'} initialItemId={params.itemId} onCreate={({ id, studentIds, title, tasks }) => mutate('/homework', { id, studentIds, title, tasks })} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} onSubmitTask={(id, task, body) => mutate(`/homework/${id}/tasks/${task}`, body)} onFeedback={(id, body) => mutate(`/items/${id}/messages`, body)} onStudentSpace={(id, homeworkId) => {
     // Preserve the originating detail and scope in its own history entry.
@@ -54,20 +54,34 @@ function TeachingWorkspace() {
     {dashboard.relations.length ? [...dashboard.relations].sort((a, b) => a.studentId.localeCompare(b.studentId)).map(relation => <Pressable accessibilityRole="button" key={relation.studentId} onPress={() => open('dossier', relation.studentId)}><Card style={styles.row}><View style={[styles.avatar, { borderColor: studentColor(relation.studentId, dashboard.relations.map(r => r.studentId)) }]}><AppText variant="cardTitle">{relation.name.slice(0, 1)}</AppText></View><View style={styles.flex}><AppText variant="cardTitle">{relation.name}</AppText><AppText color={colors.mutedForeground}>已上 {(dashboard.dossiers?.find(d => d.studentId === relation.studentId)?.historicalLessons ?? 0) + (dashboard.dossiers?.find(d => d.studentId === relation.studentId)?.completedLessons ?? 0)} 课时</AppText></View><ChevronRight color={colors.mutedForeground} size={18} /></Card></Pressable>) : <TeachingEmptyState title="暂无学生" icon={Users} />}
   </Screen>;
   const dossier = dashboard.dossiers?.find(d => d.studentId === dashboard.profile!.userId);
-  return <Screen scroll header={<TopBar title={teacher ? '我的教学' : '我的课程'} onBack={back} right={<Pressable accessibilityRole="button" accessibilityLabel="刷新课程" disabled={loading} style={styles.refresh} onPress={() => void refresh().catch(() => Alert.alert('未能刷新', '请稍后重试。'))}>{loading ? <ActivityIndicator color={colors.primary} size="small" /> : <RefreshCw size={19} color={colors.mutedForeground} />}</Pressable>} />} contentStyle={styles.page}>
+  return <Screen scroll header={<TopBar title="飞猪 ICAO" onBack={back} right={<Pressable accessibilityRole="button" accessibilityLabel="刷新课程" disabled={loading} style={styles.refresh} onPress={() => void refresh().catch(() => Alert.alert('未能刷新', '请稍后重试。'))}>{loading ? <ActivityIndicator color={colors.primary} size="small" /> : <RefreshCw size={19} color={colors.mutedForeground} />}</Pressable>} />} contentStyle={styles.page}>
     <View style={styles.summary}><AppText variant="sectionTitle">{teacher ? dashboard.profile!.name : dossier?.course || '飞猪课程'}</AppText><AppText color={colors.mutedForeground}>{teacher ? `${dashboard.relations.length} 位学生` : `${dossier?.teacherName || dashboard.relations[0]?.name || '待分配教师'} · 已上 ${(dossier?.historicalLessons ?? 0) + (dossier?.completedLessons ?? 0)} 课时${dossier?.graduated ? ' · 已结课' : ''}`}</AppText></View>
+    <TeachingCalendar dashboard={dashboard} compact onOpen={() => open('schedule')} onLesson={item => open('schedule', '', { itemId: item.id })} />
     <Card style={styles.shortcuts}>
-      <Shortcut icon={CalendarDays} label="查看课表" onPress={() => open('schedule')} />
-      <Shortcut icon={ClipboardList} label={teacher ? '作业管理' : '提交作业'} onPress={() => open('homework')} />
-      {teacher ? <Shortcut icon={FileText} label="填写课程单" onPress={() => open('lesson')} /> : <LearningSyncShortcut dashboard={dashboard} onSync={async id => { await syncStudentLearning(id); await refresh(); }} />}
-      <Shortcut icon={MessageCircle} label={teacher ? '答疑待办' : '我的提问'} onPress={() => open('questions')} />
-      <Shortcut icon={teacher ? Users : FolderOpen} label={teacher ? '我的学生' : '我的档案'} onPress={() => open(teacher ? 'students' : 'dossier')} />
-      <Shortcut icon={UserRound} label="飞猪账号" onPress={() => open('account')} />
+      {teacher ? <>
+        <Shortcut compact icon={FileText} label="填写课程单" onPress={() => open('lesson')} />
+        <Shortcut compact icon={ClipboardList} label="作业管理" onPress={() => open('homework')} />
+        <Shortcut compact icon={MessageCircle} label="答疑待办" onPress={() => open('questions')} />
+      </> : <>
+        <Shortcut icon={FolderOpen} label="我的档案" onPress={() => open('dossier')} />
+        <Shortcut icon={MessageCircle} label="我的提问" onPress={() => open('questions')} />
+        <LearningSyncShortcut dashboard={dashboard} onSync={async id => { await syncStudentLearning(id); await refresh(); }} />
+        <Shortcut icon={ClipboardList} label="提交作业" onPress={() => open('homework')} />
+      </>}
     </Card>
+    {teacher ? <Card style={styles.students}><AppText variant="cardTitle">我的学生</AppText>
+      {dashboard.relations.length ? [...dashboard.relations].sort((a,b) => a.studentId.localeCompare(b.studentId)).map(relation => {
+        const d = dashboard.dossiers?.find(item => item.studentId === relation.studentId);
+        return <Pressable accessibilityRole="button" accessibilityLabel={`${relation.name}的档案`} key={relation.studentId} onPress={() => open('dossier', relation.studentId)} style={({pressed}) => [styles.student, pressed && styles.pressed]}>
+          <View style={[styles.studentColor, {backgroundColor:studentColor(relation.studentId,dashboard.relations.map(r=>r.studentId))}]} />
+          <AppText variant="button" style={styles.flex}>{relation.name}</AppText><AppText variant="caption">已上 {(d?.historicalLessons??0)+(d?.completedLessons??0)} 课时</AppText><ChevronRight size={16} color={colors.mutedForeground}/>
+        </Pressable>;
+      }) : <TeachingEmptyState embedded title="暂无学生" icon={Users} />}
+    </Card> : null}
   </Screen>;
 }
-function Shortcut({ icon: Icon, label, onPress, disabled = false }: { icon: LucideIcon; label: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} style={({ pressed }) => [styles.shortcut, pressed && styles.pressed, disabled && styles.disabled]} onPress={onPress}><View style={styles.icon}><Icon color={colors.primary} size={26} strokeWidth={1.8} /></View><AppText variant="button">{label}</AppText></Pressable>;
+function Shortcut({ icon: Icon, label, onPress, disabled = false, compact = false }: { compact?: boolean; icon: LucideIcon; label: string; onPress: () => void; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} style={({ pressed }) => [styles.shortcut, compact && styles.compactShortcut, pressed && styles.pressed, disabled && styles.disabled]} onPress={onPress}><View style={styles.icon}><Icon color={colors.primary} size={26} strokeWidth={1.8} /></View><AppText variant="button">{label}</AppText></Pressable>;
 }
 function LearningSyncShortcut({ dashboard, onSync }: { dashboard: TeachingDashboard; onSync: (id: string) => Promise<void> }) {
   const [busy, setBusy] = useState(false); const lock = useRef(false);
@@ -95,7 +109,7 @@ function AccountView({ dashboard, onBack, onApply, onOpen }: { dashboard: Teachi
     catch (e) { Alert.alert('未能提交', e instanceof Error ? e.message : '请重试'); }
     finally { setBusy(false); }
   }
-  return <Screen scroll keyboard header={<TopBar title={!profile || editing ? '申请飞猪身份' : '飞猪账号'} onBack={onBack} />} contentStyle={styles.page}>
+  return <Screen scroll keyboard header={<TopBar title={!profile || editing ? '申请飞猪身份' : '飞猪 ICAO'} onBack={onBack} />} contentStyle={styles.page}>
     {!profile || editing ? <>
       <TeachingRoleField value={role} onChange={setRole} disabled={Boolean(profile) || busy} />
       <TextField label="姓名" accessibilityLabel="姓名" value={name} onChangeText={setName} editable={!busy} />
@@ -113,6 +127,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] }, flex: { flex: 1 },
   shortcuts: { flexDirection: 'row', flexWrap: 'wrap', padding: spacing[2] },
   shortcut: { width: '50%', minHeight: 116, alignItems: 'center', justifyContent: 'center', gap: spacing[3], padding: spacing[3], borderRadius: radii.lg },
+  compactShortcut: { width: '33.333333%', minHeight: 96, paddingHorizontal: spacing[1] },
+  students: { gap: spacing[3] }, student: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing[3], padding: spacing[3], borderWidth: 1, borderColor: colors.border, borderRadius: radii.md }, studentColor: { width: 10, height: 10, borderRadius: radii.full },
   icon: { alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: radii.lg, backgroundColor: colors.primary10 },
   pressed: { backgroundColor: colors.secondary, transform: [{ scale: 0.98 }] }, disabled: { opacity: 0.6 },
   refresh: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

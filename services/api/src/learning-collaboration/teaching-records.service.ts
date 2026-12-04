@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { CollaborationQuestion, TeachingDossier, TeachingFollowup, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { DatabaseService } from '../database/database.service';
-import { teachingProfiles, teachingLinks, teachingItems, teachingSnapshots, opsAuditEvents } from '../database/schema';
+import { teachingProfiles, teachingLinks, teachingItems, teachingSnapshots, opsAuditEvents, opsStaffAccounts } from '../database/schema';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { lessonSchema, lessonEnd, messageSchema } from './collaboration.schemas';
 const text = z.string().trim().max(20000);
@@ -17,14 +17,23 @@ type Profile = typeof teachingProfiles.$inferSelect;
 export function dossierView(profile: Profile, completedLessons: number, teacher?: Profile, viewer: 'student'|'teacher'|'admin' = 'admin'): TeachingDossier {
   const d = profile.dossier as Partial<TeachingDossier>;
   const result: TeachingDossier = { studentId: profile.userId, name: profile.name, phone: profile.phone, studentNumber: d.studentNumber ?? `FZ-${profile.userId.slice(0,8).toUpperCase()}`, teacherId: teacher?.userId, teacherName: teacher?.name,supervisorName:d.supervisorName??'',
-    course: d.course ?? '', enrolledAt: d.enrolledAt ?? '', historicalLessons: d.historicalLessons ?? 0, completedLessons, graduated: d.graduated ?? false, learningSummary: d.learningSummary ?? '', examinations: d.examinations ?? [],
-    followups: (d.followups ?? []).filter(f => viewer !== 'student' || f.visibility === 'student').map(f => viewer === 'student' ? { ...f, history: undefined } : f), summaryHistory: viewer === 'student' ? undefined : d.summaryHistory ?? [] };
+    course: d.course ?? '', enrolledAt: d.enrolledAt ?? '', historicalLessons: d.historicalLessons ?? 0, completedLessons, graduated: d.graduated ?? false, learningSummary: viewer === 'student' ? '' : d.learningSummary ?? '', examinations: d.examinations ?? [],
+    examTime: d.examTime ?? d.examinations?.at(-1)?.time ?? '', examPassed: d.examPassed ?? false, learningHistory: viewer === 'student' ? undefined : d.learningHistory ?? [],
+    followups: viewer === 'student' ? [] : d.followups ?? [], summaryHistory: viewer === 'student' ? undefined : d.summaryHistory ?? [] };
   return result;
 }
 export function teachingItemView(row: typeof teachingItems.$inferSelect, student: boolean): TeachingItem {
   const data = structuredClone(row.data) as TeachingItem['data'];
   if (student && row.kind === 'lesson') { delete data.score; delete data.note; delete data.history; }
   return { ...row, status: row.kind === 'homework' ? teachingHomeworkStatus({status: row.status, data}) : row.status, kind: row.kind as TeachingItem['kind'], data, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
+}
+/** Transactions lock each item; monotonic event time also orders writes within one millisecond. */
+export function nextTeachingEventTime(row: typeof teachingItems.$inferSelect): string {
+  const data=row.data as TeachingItem['data'];
+  const messages=[...data.messages??[],...(data.tasks??[]).flatMap(t=>t.submissions)];
+  const previous=Math.max(row.updatedAt.getTime(),Date.parse(data.requirementsUpdatedAt??'')||0,
+    ...messages.map(m=>Math.max(Date.parse(m.createdAt)||0,Date.parse(m.updatedAt??'')||0)));
+  return new Date(Math.max(Date.now(),previous+1)).toISOString();
 }
 @Injectable()
 export class TeachingRecordsService {
@@ -86,15 +95,23 @@ export class TeachingRecordsService {
     });
   }
   async updateLearning(uid:string,studentId:string,input:unknown,admin=false,requestId:string=randomUUID()) {
-    const v=parseTeaching(z.union([z.object({kind:z.literal('summary'),text}),z.object({kind:z.literal('followup'),id:z.string().uuid().optional(),text:text.min(1),visibility:z.enum(['student','internal'])})]),input);
+    const v=parseTeaching(z.union([z.object({kind:z.literal('summary'),text,previous:text.optional()}),z.object({kind:z.literal('exam'),time:z.string().trim().max(160),passed:z.boolean()}),z.object({kind:z.literal('followup'),id:z.string().uuid().optional(),text:text.min(1),visibility:z.enum(['student','internal'])})]),input);
     return this.database.db.transaction(async tx=>{
       let author='管理员';
       if(!admin){const [p]=await tx.select().from(teachingProfiles).where(eq(teachingProfiles.userId,uid));const [link]=await tx.select().from(teachingLinks).where(and(eq(teachingLinks.studentId,studentId),eq(teachingLinks.teacherId,uid)));if(p?.role!=='teacher'||p.status!=='approved'||!link)throw new ForbiddenException();author=p.name;}
+      if(admin){const [staff]=await tx.select({email:opsStaffAccounts.email}).from(opsStaffAccounts).where(eq(opsStaffAccounts.id,uid));author=staff?.email??`管理员 ${uid.slice(0,8)}`;}
       const [p]=await tx.select().from(teachingProfiles).where(eq(teachingProfiles.userId,studentId)).for('update');if(!p||p.role!=='student')throw new NotFoundException();
       const d=structuredClone(p.dossier) as Partial<TeachingDossier>;const at=new Date().toISOString();
-      if(v.kind==='summary'){d.summaryHistory=[...d.summaryHistory??[],{text:d.learningSummary??'',by:uid,at}];d.learningSummary=v.text;}
+      if(v.kind==='summary'){
+        const before=d.learningSummary??'';
+        if(v.text===before)return {saved:true};
+        if(v.previous!==undefined&&v.previous!==before)throw new ConflictException('学情已被更新，请刷新后再修改');
+        d.learningHistory=[...d.learningHistory??[],{id:randomUUID(),before,after:v.text,by:uid,author,role:admin?'admin':'teacher',at}];
+        d.learningSummary=v.text;
+      }
+      else if(v.kind==='exam'){d.examTime=v.time;d.examPassed=v.passed;}
       else{d.followups=d.followups??[];const old=v.id?d.followups.find(f=>f.id===v.id):undefined;if(v.id&&!old)throw new NotFoundException();if(old&&!admin&&old.by!==uid)throw new ForbiddenException('只能修改自己填写的跟进');
-        const record:TeachingFollowup={id:old?.id??randomUUID(),text:v.text,visibility:v.visibility,by:old?.by??uid,author:old?.author??author,at:old?.at??at,history:old?[...old.history??[],{text:old.text,at,by:uid}]:[]};d.followups=d.followups.filter(f=>f.id!==record.id);d.followups.push(record);}
+        const record:TeachingFollowup={id:old?.id??randomUUID(),text:v.text,visibility:'internal',by:old?.by??uid,author:old?.author??author,at:old?.at??at,history:old?[...old.history??[],{text:old.text,at,by:uid}]:[]};d.followups=d.followups.filter(f=>f.id!==record.id);d.followups.push(record);}
       await tx.update(teachingProfiles).set({dossier:d}).where(eq(teachingProfiles.userId,studentId));
       if(admin)await this.audit.record({action:'teaching.learning',actorStaffId:uid,actorRole:'admin',targetType:'teaching',targetId:studentId,reason:'维护学习情况',requestId,beforeState:p.dossier,afterState:d},tx);
       return {saved:true};
@@ -107,15 +124,15 @@ export class TeachingRecordsService {
       if(!row||p?.status!=='approved')throw new NotFoundException();if(row.status==='void')throw new ConflictException('此记录已作废');
       const [link]=await tx.select().from(teachingLinks).where(and(eq(teachingLinks.studentId,row.studentId),eq(teachingLinks.teacherId,row.teacherId)));if(!link)throw new ForbiddenException();
       const data=structuredClone(row.data) as TeachingItem['data'];const previous=structuredClone(data);delete previous.history;
-      let title=row.title;
+      let title=row.title;const eventAt=nextTeachingEventTime(row);
       if(row.kind==='lesson') {if(p.role!=='teacher'||row.teacherId!==uid)throw new ForbiddenException();const v=parseTeaching(lessonSchema,input);if(v.studentId!==row.studentId||v.id!==id)throw new BadRequestException();try{lessonEnd(v);}catch(e){throw new BadRequestException((e as Error).message);}Object.assign(data,{date:v.date,start:v.start,end:v.end,number:v.number,score:v.score,comment:v.comment,note:v.note});title=`第 ${v.number} 课时`;}
       else if(row.kind==='homework') {
         const v=parseTeaching(z.union([z.object({kind:z.literal('requirements'),title:text.min(1),tasks:z.array(z.object({id:z.string().uuid(),text:text.min(1)})).min(1).max(30)}),z.object({kind:z.literal('submission'),taskId:z.string().uuid(),message:messageSchema}),z.object({kind:z.literal('feedback'),message:messageSchema})]),input);
-        if(v.kind==='requirements'){if(row.teacherId!==uid)throw new ForbiddenException();if(data.tasks?.some(t=>!v.tasks.some(n=>n.id===t.id)))throw new BadRequestException('已有任务不能移除');title=v.title;data.requirementsUpdatedAt=new Date().toISOString();data.tasks=v.tasks.map(t=>({...t,submissions:data.tasks?.find(o=>o.id===t.id)?.submissions??[]}));}
-        else {const messages=v.kind==='feedback'?data.messages:data.tasks?.find(t=>t.id===v.taskId)?.submissions;const m=messages?.find(m=>m.id===v.message.id);if(!m||m.by!==uid||(v.kind==='feedback'?row.teacherId!==uid:row.studentId!==uid))throw new ForbiddenException();if(JSON.stringify(m.mediaIds)!==JSON.stringify(v.message.mediaIds))throw new BadRequestException('修改时保留原附件；新增材料请再次提交');m.text=v.message.text;m.updatedAt=new Date().toISOString();}
+        if(v.kind==='requirements'){if(row.teacherId!==uid)throw new ForbiddenException();if(data.tasks?.some(t=>!v.tasks.some(n=>n.id===t.id)))throw new BadRequestException('已有任务不能移除');title=v.title;data.requirementsUpdatedAt=eventAt;data.tasks=v.tasks.map(t=>({...t,submissions:data.tasks?.find(o=>o.id===t.id)?.submissions??[]}));}
+        else {const messages=v.kind==='feedback'?data.messages:data.tasks?.find(t=>t.id===v.taskId)?.submissions;const m=messages?.find(m=>m.id===v.message.id);if(!m||m.by!==uid||(v.kind==='feedback'?row.teacherId!==uid:row.studentId!==uid))throw new ForbiddenException();if(JSON.stringify(m.mediaIds)!==JSON.stringify(v.message.mediaIds))throw new BadRequestException('修改时保留原附件；新增材料请再次提交');m.text=v.message.text;m.updatedAt=eventAt;}
       } else throw new BadRequestException();
-      data.history=[...data.history??[],{at:new Date().toISOString(),by:uid,data:{...previous,title:row.title} as Record<string,unknown>}];
-      await tx.update(teachingItems).set({data,title,status:row.kind==='homework'?teachingHomeworkStatus({status:row.status,data}):row.status,updatedAt:new Date()}).where(eq(teachingItems.id,id));return {saved:true};
+      data.history=[...data.history??[],{at:eventAt,by:uid,data:{...previous,title:row.title} as Record<string,unknown>}];
+      await tx.update(teachingItems).set({data,title,status:row.kind==='homework'?teachingHomeworkStatus({status:row.status,data}):row.status,updatedAt:new Date(eventAt)}).where(eq(teachingItems.id,id));return {saved:true};
     });
   }
   async voidItem(id:string,actor:string,reason:string,requestId:string){

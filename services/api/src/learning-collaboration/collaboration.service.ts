@@ -1,5 +1,5 @@
 import { teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
-import { TeachingRecordsService, teachingItemView } from './teaching-records.service';
+import { TeachingRecordsService, teachingItemView, nextTeachingEventTime } from './teaching-records.service';
 import { projectLearningSnapshot, snapshotDirectory, snapshotQuestions, snapshotCatalog, orderSharedQuestionRecordings, type BankSnapshot } from './snapshot';
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { and, eq, gt, ne, sql, desc, inArray } from 'drizzle-orm';
@@ -47,7 +47,13 @@ export class CollaborationService {
     const links=await this.database.db.select().from(teachingLinks).where(p.role==='student'?eq(teachingLinks.studentId,uid):eq(teachingLinks.teacherId,uid));
     const ids=links.map(l=>p.role==='student'?l.teacherId:l.studentId);
     const people=ids.length?await this.database.db.select().from(teachingProfiles).where(inArray(teachingProfiles.userId,ids)):[];
-    const rows=await this.database.db.select().from(teachingItems).where(p.role==='student'?eq(teachingItems.studentId,uid):eq(teachingItems.teacherId,uid)).orderBy(desc(teachingItems.updatedAt)).limit(500);
+    const owner=p.role==='student'?eq(teachingItems.studentId,uid):eq(teachingItems.teacherId,uid);
+    // Course history must not disappear when newer homework/questions fill the dashboard.
+    const [lessons, recent]=await Promise.all([
+      this.database.db.select().from(teachingItems).where(and(owner,eq(teachingItems.kind,'lesson'))).orderBy(desc(teachingItems.createdAt)),
+      this.database.db.select().from(teachingItems).where(and(owner,ne(teachingItems.kind,'lesson'))).orderBy(desc(teachingItems.updatedAt)).limit(500),
+    ]);
+    const rows=[...lessons,...recent];
     return {profile:publicProfile(p),dossiers:await this.records.dossiers(uid,p.role),relations:links.map(l=>({...l,name:people.find(x=>x.userId===(p.role==='student'?l.teacherId:l.studentId))?.name??'飞猪账号',sharedAt:l.sharedAt?.toISOString()??null})),
       items:rows.filter(r=>links.some(l=>l.studentId===r.studentId&&l.teacherId===r.teacherId)||p.role==='student').map(r=>outputItem(r,uid))};
   }
@@ -151,9 +157,10 @@ export class CollaborationService {
         const source=await this.currentQuestion(tx,uid,data.question.bankId,data.question.cardId);const question=v.question?this.sourceMedia(v.question,source):source;
         data.question=question;await this.writeSnapshot(tx,uid,row.teacherId,question);
       }
-      const message:TeachingMessage={id:v.id,by:uid,role:p.role as TeachingMessage['role'],text:v.text,mediaIds:v.mediaIds,createdAt:new Date().toISOString()};
+      const eventAt=nextTeachingEventTime(row);
+      const message:TeachingMessage={id:v.id,by:uid,role:p.role as TeachingMessage['role'],text:v.text,mediaIds:v.mediaIds,createdAt:eventAt};
       data.messages=[...data.messages??[],message];
-      const [updated]=await tx.update(teachingItems).set({data,status:row.kind==='question'?(p.role==='teacher'?'replied':'pending'):teachingHomeworkStatus({status:row.status,data}),updatedAt:new Date()}).where(eq(teachingItems.id,id)).returning();return outputItem(updated,uid);
+      const [updated]=await tx.update(teachingItems).set({data,status:row.kind==='question'?(p.role==='teacher'?'replied':'pending'):teachingHomeworkStatus({status:row.status,data}),updatedAt:new Date(eventAt)}).where(eq(teachingItems.id,id)).returning();return outputItem(updated,uid);
     });
   }
   async lesson(uid:string,body:unknown){
@@ -208,8 +215,9 @@ export class CollaborationService {
       if(!row)throw new NotFoundException();if(row.status==='void')throw new BadRequestException('记录已作废');await this.relation(uid,row.teacherId,false,tx);
       const data=row.data as TeachingItem['data'];const task=data.tasks?.find(t=>t.id===taskId);if(!task)throw new NotFoundException();
       if(task.submissions.some(s=>s.id===v.id))return outputItem(row,uid);
-      task.submissions.push({id:v.id,by:uid,role:'student',text:v.text,mediaIds:v.mediaIds,createdAt:new Date().toISOString()});
-      const [updated]=await tx.update(teachingItems).set({data,status:teachingHomeworkStatus({status:row.status,data}),updatedAt:new Date()}).where(eq(teachingItems.id,id)).returning();return outputItem(updated,uid);
+      const eventAt=nextTeachingEventTime(row);
+      task.submissions.push({id:v.id,by:uid,role:'student',text:v.text,mediaIds:v.mediaIds,createdAt:eventAt});
+      const [updated]=await tx.update(teachingItems).set({data,status:teachingHomeworkStatus({status:row.status,data}),updatedAt:new Date(eventAt)}).where(eq(teachingItems.id,id)).returning();return outputItem(updated,uid);
     });
   }
   async community(uid:string,bankId:string,cardId:string){

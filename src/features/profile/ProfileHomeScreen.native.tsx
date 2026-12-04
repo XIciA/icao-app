@@ -5,12 +5,11 @@ import { useGuide } from '@/features/usage-guide/GuideBindings';
 import { unreadFeedback } from '@/features/feedback/feedback-history-client.native';
 import { trackProductClick } from '@/platform/product-clicks.native';
 import { useFocusEffect } from 'expo-router';
-import { CalendarDays, ChevronRight, ClipboardList, FileText, Download, Flame, HelpCircle, MessageCircle, Settings, Star } from '@/components/ui/icons';
+import { Download, Flame, HelpCircle, MessageCircle, Settings, Star } from '@/components/ui/icons';
 import { useCallback, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { SoftGlow } from '@/components/visual/SoftGlow';
 import { isEdgeOneProductionWeb } from '@/config/web-runtime';
-import { AppText, Card } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 import { ProfileLearningCard } from './ProfileLearningCard.native';
 import { AccountScreen, RowGroup, Row } from '@/components/account/account-ui';
@@ -24,7 +23,7 @@ const menu = [
   { slug: 'exam-feedback', label: '考情反馈', icon: Flame },
   { slug: 'feedback', label: '意见反馈', icon: MessageCircle },
   { slug: 'downloads', label: '下载管理', icon: Download },
-  { slug: 'feizhu', label: '飞猪账号', icon: FeizhuIcon },
+  { slug: 'feizhu', label: '飞猪 ICAO', icon: FeizhuIcon },
   { slug: 'settings', label: '设置', icon: Settings },
 ];
 
@@ -67,7 +66,7 @@ export function ProfileHomeScreen() {
     if (slug === 'membership') { trackProductClick('membership_open','profile'); router.push('/account/membership'); }
     else if (slug === 'guide') router.push({ pathname: '/info/[slug]', params: { slug: 'guide' } });
     else if (slug === 'downloads') router.push('/account/downloads');
-    else if (slug === 'feizhu') router.push('/teaching?view=account');
+    else if (slug === 'feizhu') router.push('/teaching');
     else if (slug === 'settings') router.push('/account/settings');
     else if (slug === 'exam-feedback') router.push({ pathname: '/info/[slug]', params: { slug: 'feedback', source: 'exam_report' } });
     else if (slug === 'feedback')
@@ -88,18 +87,6 @@ export function ProfileHomeScreen() {
         onOpenProfile={() => { guide?.event('setup-profile'); open('profile-detail'); }}
       />
       <ProfileLearningCard />
-      {teachingRole ? <Card style={[styles.menuSpacing, styles.courseCard]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="飞猪课程" onPress={() => router.push('/teaching?view=home')} style={({ pressed }) => [styles.courseHeading, pressed && styles.pressed]}>
-          <View style={styles.courseTitle}><FeizhuIcon size={22} color={colors.primary}/><AppText variant="cardTitle">飞猪课程</AppText></View><ChevronRight size={18} color={colors.mutedForeground}/>
-        </Pressable>
-        <View style={styles.courseShortcuts}>
-          {[
-            { title: '查看课表', view: 'schedule', icon: CalendarDays },
-            { title: teachingRole === 'teacher' ? '作业管理' : '交作业', view: 'homework', icon: ClipboardList },
-            ...(teachingRole === 'teacher' ? [{ title: '填写课程单', view: 'lesson', icon: FileText }] : []),
-          ].map(shortcut => <Pressable key={shortcut.view} accessibilityRole="button" accessibilityLabel={shortcut.title} onPress={() => router.push(`/teaching?view=${shortcut.view}`)} style={({ pressed }) => [styles.courseShortcut, pressed && styles.pressed]}><shortcut.icon size={22} color={colors.primary}/><AppText variant="caption" color={colors.foreground}>{shortcut.title}</AppText></Pressable>)}
-        </View>
-      </Card> : null}
       <View style={styles.menuSpacing}>
         <RowGroup>
           {visibleMenu.map((item, index) => (
@@ -122,10 +109,4 @@ const styles = StyleSheet.create({
   glow: { left: -170, top: -180 },
   unreadDot: {position:'absolute',right:40,top:26,width:8,height:8,borderRadius:4,backgroundColor:colors.primary},
   menuSpacing: { marginTop: spacing[5] },
-  courseCard: { padding: 0, overflow: 'hidden' },
-  courseHeading: { minHeight: 56, paddingHorizontal: spacing[4], paddingVertical: spacing[3], flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  courseTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  courseShortcuts: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, flexDirection: 'row', paddingVertical: spacing[4] },
-  courseShortcut: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: spacing[2] },
-  pressed: { opacity: 0.72 },
 });

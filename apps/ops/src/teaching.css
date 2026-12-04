@@ -14,3 +14,6 @@
 .teaching-page summary{cursor:pointer;font-weight:600;line-height:1.6}.teaching-page article{padding:12px 0;border-bottom:1px solid #11161f12}.teaching-page section{padding-top:8px}
 .teaching-page p{line-height:1.7;white-space:pre-wrap;margin:8px 0}.teaching-page audio{max-width:100%}
 @media(max-width:650px){.teaching-page table{font-size:12px}.teaching-page th,.teaching-page td{padding:10px 6px}.teaching-page th:nth-child(2){width:62px}.teaching-page th:last-child{width:80px}.teaching-page td button{padding:6px;min-height:40px}.teaching-page .actions>input,.teaching-page .actions>select{max-width:none;width:100%}}
+
+.teaching-page .exam-passed { background: #eaf8f1; color: #137a51; border-color: #34c98a; padding: 6px 12px; border-radius: 13px; }
+.teaching-page .exam-pending { background: #f4f2ec; color: #5d636f; border-color: #5d636f; padding: 6px 12px; border-radius: 13px; }

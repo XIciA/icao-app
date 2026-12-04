@@ -17,7 +17,6 @@ const mockRouter = {
   replace: jest.fn(() => { mockHistory[mockHistory.length - 1] = {}; }),
 };
 let mockHomeworkDashboard: TeachingDashboard;
-let mockLessonScope: string | undefined;
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => mockRouter }));
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockHistory.at(-1), useRouter: () => mockRouter }));
@@ -30,8 +29,7 @@ jest.mock('../client', () => ({
 }));
 jest.mock('../TeachingLessons', () => ({
   studentColor: () => '#34C98A',
-  TeachingLessons: ({ initialStudentId, onBack }: { initialStudentId?: string; onBack: () => void }) => {
-    mockLessonScope = initialStudentId;
+  TeachingLessons: ({ onBack }: { initialStudentId?: string; onBack: () => void }) => {
     const { Button } = jest.requireActual('react-native');
     return <Button title="离开课表" onPress={onBack} />;
   },
@@ -44,8 +42,8 @@ jest.mock('../TeachingHomework', () => ({ TeachingHomework: ({ dashboard, initia
 jest.mock('../TeachingStudentSpace', () => ({ TeachingStudentSpace: ({ onBack }: { onBack: () => void }) => {
   const { Button } = jest.requireActual('react-native'); return <Button title="离开学习空间" onPress={onBack} />;
 } }));
-jest.mock('../TeachingDossierScreen', () => ({ TeachingDossierScreen: ({ onLessons, onBack }: { onLessons: () => void; onBack: () => void }) => {
-  const { Button, View } = jest.requireActual('react-native'); return <View><Button title="档案课程记录" onPress={onLessons} /><Button title="离开档案" onPress={onBack} /></View>;
+jest.mock('../TeachingDossierScreen', () => ({ TeachingDossierScreen: ({ onSpace, onBack }: { onSpace: () => void; onBack: () => void }) => {
+  const { Button, View } = jest.requireActual('react-native'); return <View><Button title="查看学习空间" onPress={onSpace} /><Button title="离开档案" onPress={onBack} /></View>;
 } }));
 jest.mock('../TeachingQuestions', () => ({ TeachingQuestions: () => null }));
 
@@ -66,20 +64,19 @@ afterEach(() => jest.restoreAllMocks());
 
 it('uses one home function area, with homework creation inside homework management', async () => {
   const screen = await render(<TeachingScreen />);
-  for (const name of ['查看课表', '作业管理', '填写课程单', '答疑待办', '我的学生', '飞猪账号']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  for (const name of ['查看记录', '作业管理', '填写课程单', '答疑待办', '学生甲的档案', '学生乙的档案']) expect(screen.getByRole('button', { name })).toBeTruthy();
   expect(screen.queryByText('布置作业')).toBeNull(); expect(screen.queryByText('近期作业')).toBeNull(); expect(screen.queryByText('最近课程')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '作业管理' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/teaching', params: { view: 'homework', studentId: '' } });
 });
 
-it('returns from a student course scope to that dossier and then the student list', async () => {
+it('opens a student dossier directly and returns through learning space to the workbench', async () => {
   const screen = await render(<TeachingScreen />);
-  await fireEvent.press(screen.getByRole('button', { name: '我的学生' })); await screen.rerender(<TeachingScreen />);
   await fireEvent.press(screen.getByText('学生甲')); await screen.rerender(<TeachingScreen />);
   expect(mockHistory.at(-1)).toEqual({ view: 'dossier', studentId: 'student-a' });
-  await fireEvent.press(screen.getByText('档案课程记录')); await screen.rerender(<TeachingScreen />);
-  expect(mockLessonScope).toBe('student-a');
-  await fireEvent.press(screen.getByText('离开课表')); await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('查看学习空间')); await screen.rerender(<TeachingScreen />);
+  expect(mockHistory.at(-1)).toEqual({view:'space',studentId:'student-a'});
+  await fireEvent.press(screen.getByText('离开学习空间')); await screen.rerender(<TeachingScreen />);
   expect(mockHistory.at(-1)).toEqual({ view: 'dossier', studentId: 'student-a' });
   await fireEvent.press(screen.getByText('离开档案')); await screen.rerender(<TeachingScreen />);
   expect(screen.getByText('学生甲')).toBeTruthy(); expect(screen.getByText('学生乙')).toBeTruthy();

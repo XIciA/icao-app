@@ -57,30 +57,27 @@ it('never exposes the removed reset entry even if the guide supports testing',as
 
 it('keeps application available while the course entry requires an approved teaching role', async () => {
   const screen = await render(<ProfileHomeScreen />);
-  expect(screen.getByText('飞猪账号')).toBeTruthy();
+  expect(screen.getByText('飞猪 ICAO')).toBeTruthy();
   expect(screen.queryByText('飞猪课程')).toBeNull();
-  await fireEvent.press(screen.getByText('飞猪账号'));
-  expect(mockPush).toHaveBeenLastCalledWith('/teaching?view=account');
+  await fireEvent.press(screen.getByText('飞猪 ICAO'));
+  expect(mockPush).toHaveBeenLastCalledWith('/teaching');
   mockTeachingProfile = { role: 'student', status: 'pending' };
   await screen.rerender(<ProfileHomeScreen />);
   expect(screen.queryByText('飞猪课程')).toBeNull();
   mockTeachingProfile = { role: 'student', status: 'approved' };
   await screen.rerender(<ProfileHomeScreen />);
   expect(screen.getByText('飞猪学员')).toBeTruthy();
-  await fireEvent.press(screen.getByText('飞猪课程'));
-  expect(mockPush).toHaveBeenLastCalledWith('/teaching?view=home');
+  expect(screen.queryByText('飞猪课程')).toBeNull();
+  await fireEvent.press(screen.getByText('飞猪 ICAO'));
+  expect(mockPush).toHaveBeenLastCalledWith('/teaching');
 });
 
 
-it.each(['student', 'teacher'] as const)('exposes only %s course shortcuts and routes to their selected view', async role => {
+it.each(['student', 'teacher'] as const)('uses one teaching menu entry for %s without a duplicate course card', async role => {
   mockTeachingProfile = { role, status: 'approved' };
   const screen = await render(<ProfileHomeScreen/>);
-  await fireEvent.press(screen.getByRole('button', { name: '查看课表' }));
-  expect(mockPush).toHaveBeenLastCalledWith('/teaching?view=schedule');
-  await fireEvent.press(screen.getByRole('button', { name: role === 'teacher' ? '作业管理' : '交作业' }));
-  expect(mockPush).toHaveBeenLastCalledWith('/teaching?view=homework');
-  if (role === 'teacher') {
-    await fireEvent.press(screen.getByRole('button', { name: '填写课程单' }));
-    expect(mockPush).toHaveBeenLastCalledWith('/teaching?view=lesson');
-  } else expect(screen.queryByRole('button', { name: '填写课程单' })).toBeNull();
+  expect(screen.getAllByText('飞猪 ICAO')).toHaveLength(1);
+  for (const label of ['飞猪课程','查看课表','作业管理','交作业','填写课程单']) expect(screen.queryByText(label)).toBeNull();
+  await fireEvent.press(screen.getByText('飞猪 ICAO'));
+  expect(mockPush).toHaveBeenLastCalledWith('/teaching');
 });
