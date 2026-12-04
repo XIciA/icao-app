@@ -73,7 +73,7 @@ async function listen(port,actor){const server=createServer(async(req,res)=>{try
   if(p==='/__test/status'){json(res,{enabled:state.enabled,actors:state.actors.map(({id,name,port})=>({id,name,port})),webVersion,apiVersion:healthy.headers.get('x-icao-api-version')});return;}
   if(req.method==='POST'&&p==='/__test/toggle'){const b=await body(req);if(typeof b.enabled!=='boolean')throw new Error('无效开关');state.enabled=b.enabled;save();json(res,{enabled:state.enabled});return;}
   if(req.method==='POST'&&p==='/__test/actors'){
-   if(!state.enabled||starting)throw new Error('请先打开测试开关，或等待上一个账号创建完成');const b=await body(req);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>40||state.actors.length>=50)throw new Error('填写名称，最多 50 个测试身份');starting=true;
+   if(!state.enabled||starting)throw new Error('请先打开测试开关，或等待上一个账号创建完成');const b=await body(req);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>40||state.actors.length>=100)throw new Error('填写名称，最多 100 个测试身份');starting=true;
    try{const password=randomBytes(32).toString('base64url'),user=await createTemporaryPhoneAuthUser({admin,password});const a={id:randomUUID(),name:b.name.trim(),port:8310+state.actors.length,password,...user};state.actors.push(a);save();await actorSession(a);await listen(a.port,a);json(res,{id:a.id,port:a.port});}finally{starting=false;}return;
   }
   if(p==='/'){res.writeHead(200,{'content-type':'text/html;charset=utf-8','cache-control':'no-store','x-frame-options':'DENY'});res.end(fs.readFileSync(path.join(root,'tools/teaching-workbench.html')));return;}

@@ -174,12 +174,12 @@ export class CollaborationService {
   async homework(uid:string,body:unknown):Promise<TeachingItem|{items:TeachingItem[]}>;
   async homework(uid:string,body:unknown){
     await this.profile(uid,'teacher');
-    const v=parse(homeworkContent.extend({id:z.string().uuid(),studentId:z.string().uuid().optional(),studentIds:z.array(z.string().uuid()).min(1).max(100).optional()}).strict().refine(v=>Boolean(v.studentId)!==Boolean(v.studentIds)),body);
+    const v=parse(homeworkContent.extend({id:z.string().uuid(),dueAt:z.string().datetime().optional(),studentId:z.string().uuid().optional(),studentIds:z.array(z.string().uuid()).min(1).max(100).optional()}).strict().refine(v=>Boolean(v.studentId)!==Boolean(v.studentIds)),body);
     const studentIds=[...new Set(v.studentIds??[v.studentId!])].sort();
     return this.database.db.transaction(async tx=>{
       await this.lockAccount(tx,uid);
       for(const studentId of studentIds)await this.relation(studentId,uid,false,tx);
-      const rows=await tx.insert(teachingItems).values(studentIds.map((studentId,index)=>({id:index===0?v.id:randomUUID(),studentId,teacherId:uid,kind:'homework',title:v.title,status:'pending',data:{tasks:v.tasks.map(text=>({id:randomUUID(),text,submissions:[]})),messages:[]}}))).onConflictDoNothing().returning();
+      const rows=await tx.insert(teachingItems).values(studentIds.map((studentId,index)=>({id:index===0?v.id:randomUUID(),studentId,teacherId:uid,kind:'homework',title:v.title,status:'pending',data:{dueAt:v.dueAt,tasks:v.tasks.map(text=>({id:randomUUID(),text,submissions:[]})),messages:[]}}))).onConflictDoNothing().returning();
       // A repeated request rolls the entire batch back, including its additional students.
       if(rows.length!==studentIds.length)throw new ConflictException('作业已发布，请刷新');
       const items=rows.map(row=>outputItem(row,uid));return v.studentIds?{items}:items[0]!;

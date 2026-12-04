@@ -27,10 +27,12 @@ it('does not submit empty required score and preserves entered fields when the s
   await fireEvent.changeText(screen.getByLabelText('结束时间'), '10:00');
   await fireEvent.press(screen.getByText('提交课程单'));
   expect(onCreate).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText('课程类型'));
+  await fireEvent.press(screen.getByText('测试课'));
   await fireEvent.changeText(screen.getByLabelText('综合评分'), '0');
   await fireEvent.changeText(screen.getByLabelText('评语'), 'Needs practice');
   await fireEvent.press(screen.getByText('提交课程单'));
-  await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ score: 0, comment: 'Needs practice', studentId: student })));
+  await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ score: 0, lessonType:'test', comment: 'Needs practice', studentId: student })));
   expect(screen.getByDisplayValue('Needs practice')).toBeTruthy();
   expect(Alert.alert).toHaveBeenCalledWith('课程单未提交', '暂时无法保存');
 });

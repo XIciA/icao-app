@@ -1,5 +1,7 @@
 import { z } from 'zod';
 export const bankSchema = z.enum(['listening','sentences900','radiotelephony','storytelling','opi']);
+export const teachingDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v => {const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;},'日期无效');
+export const optionalTeachingDate = z.union([z.literal(''),teachingDate]);
 const id = z.string().min(1).max(240);
 export const questionSchema = z.object({
   // Accepted on round trips, then replaced with server-owned release metadata.
@@ -24,7 +26,7 @@ export const messageSchema = z.object({ id:z.string().uuid(),text:z.string().tri
 }).strict().refine(v=>v.text.length>0||v.mediaIds.length>0,'请填写文字或添加语音');
 export const lessonSchema = z.object({ id:z.string().uuid(),studentId:z.string().uuid(),
   date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),start:z.string().regex(/^\d{2}:\d{2}$/),end:z.string().regex(/^\d{2}:\d{2}$/),
-  number:z.number().int().positive(),score:z.number().min(0).max(5),comment:z.string().max(20000).default(''),note:z.string().max(20000).default(''),
+  lessonType:z.enum(['regular','observation','test']).default('regular'),number:z.number().int().positive(),score:z.number().min(0).max(5),comment:z.string().max(20000).default(''),note:z.string().max(20000).default(''),
 }).strict();
 export function lessonEnd(v: z.infer<typeof lessonSchema>, now=new Date()) {
   const day = new Date(`${v.date}T00:00:00Z`);

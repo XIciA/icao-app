@@ -20,6 +20,7 @@ export const PUBLIC_TABLE_ACCESS_CLASSIFICATION = Object.freeze({
   community_preferences: 'server_only',
   teaching_homework_templates: 'server_only',
   teaching_items: 'server_only',
+  teaching_alert_settings: 'server_only',
   teaching_links: 'server_only',
   teaching_profiles: 'server_only',
   teaching_snapshots: 'server_only',

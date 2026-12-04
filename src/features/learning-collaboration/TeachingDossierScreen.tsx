@@ -24,7 +24,7 @@ function DossierContent({ dossier: d, teacher, onRefresh, onSpace }: {
 }) {
   const [editing, setEditing] = useState(false), [expanded, setExpanded] = useState(false), [history, setHistory] = useState(false);
   const [summary, setSummary] = useState(''), [previous, setPrevious] = useState('');
-  const [examEditing, setExamEditing] = useState(false), [examTime, setExamTime] = useState(''), [passed, setPassed] = useState(false);
+  const [examEditing, setExamEditing] = useState(false), [examTime, setExamTime] = useState(''), [passed, setPassed] = useState(false), [examDate,setExamDate]=useState('');
   const [busy, setBusy] = useState(false); const lock = useRef(false);
   const revisions = teachingLearningHistory(d);
   async function save(body: unknown, done: () => void) {
@@ -45,13 +45,14 @@ function DossierContent({ dossier: d, teacher, onRefresh, onSpace }: {
       ].map(([label, value]) => <Field key={label} label={label!} value={value || '未填写'} />)}
     </Card>
     <Card style={styles.section}>
-      <View style={styles.row}><AppText variant="cardTitle">学习情况</AppText>{teacher && !examEditing ? <Button size="sm" variant="outline" accessibilityLabel="编辑考试信息" onPress={() => {setExamTime(time);setPassed(d.examPassed ?? false);setExamEditing(true);}}>编辑</Button> : null}</View>
-      <Field label="已上课时" value={`${d.historicalLessons + d.completedLessons} 课时`} />
+      <View style={styles.row}><AppText variant="cardTitle">学习情况</AppText>{teacher && !examEditing ? <Button size="sm" variant="outline" accessibilityLabel="编辑考试信息" onPress={() => {setExamTime(time);setExamDate(d.examDate??'');setPassed(d.examPassed ?? false);setExamEditing(true);}}>编辑</Button> : null}</View>
+      <Field label="已上课时" value={`${d.historicalLessons + d.completedLessons} 课时${d.historicalLessonsPending?'（历史课时待补）':''}`} />
       {examEditing ? <>
         <TextField label="考试时间" accessibilityLabel="考试时间" value={examTime} onChangeText={setExamTime} maxLength={160} placeholder="填写日期或预计时间" editable={!busy} />
+        <TextField label="明确考试日期（选填）" accessibilityLabel="明确考试日期" value={examDate} onChangeText={setExamDate} placeholder="YYYY-MM-DD" editable={!busy}/>
         <AppText variant="button">考试状态</AppText><View style={styles.actions}>{[false,true].map(value => <Button key={String(value)} size="sm" variant="outline" accessibilityState={{selected:passed===value}} disabled={busy} style={passed === value ? value ? styles.passed : styles.notPassed : undefined} onPress={() => setPassed(value)}>{value ? '已通过' : '未通过'}</Button>)}</View>
-        <View style={styles.actions}><Button size="sm" disabled={busy} onPress={() => void save({kind:'exam',time:examTime,passed},()=>setExamEditing(false))}>保存</Button><Button size="sm" variant="outline" disabled={busy} onPress={() => setExamEditing(false)}>取消</Button></View>
-      </> : <><Field label="考试时间" value={time || '未填写'} /><View style={styles.field}><AppText color={colors.mutedForeground} style={styles.label}>考试状态</AppText><TeachingStatus label={d.examPassed ? '已通过' : '未通过'} tone={d.examPassed ? 'completed' : 'neutral'} /></View></>}
+        <View style={styles.actions}><Button size="sm" disabled={busy} onPress={() => void save({kind:'exam',time:examTime,date:examDate,passed},()=>setExamEditing(false))}>保存</Button><Button size="sm" variant="outline" disabled={busy} onPress={() => setExamEditing(false)}>取消</Button></View>
+      </> : <><Field label="考试时间" value={time || '未填写'} />{d.examDate?<Field label="明确考试日期" value={d.examDate}/>:null}<View style={styles.field}><AppText color={colors.mutedForeground} style={styles.label}>考试状态</AppText><TeachingStatus label={d.examPassed ? '已通过' : '未通过'} tone={d.examPassed ? 'completed' : 'neutral'} /></View></>}
     </Card>
     {teacher ? <Card style={styles.section}>
       <View style={styles.row}><AppText variant="cardTitle">学情状态跟进</AppText>{!editing ? <Button size="sm" variant="outline" accessibilityLabel="编辑学情状态跟进" onPress={() => {setSummary(d.learningSummary);setPrevious(d.learningSummary);setEditing(true);}}>编辑</Button> : null}</View>
@@ -60,7 +61,7 @@ function DossierContent({ dossier: d, teacher, onRefresh, onSpace }: {
         <View style={styles.actions}><Button size="sm" disabled={busy} onPress={() => void save({kind:'summary',text:summary,previous},()=>setEditing(false))}>保存</Button><Button size="sm" variant="outline" disabled={busy} onPress={() => setEditing(false)}>取消</Button></View>
       </> : d.learningSummary ? <AppText numberOfLines={expanded ? undefined : 3}>{d.learningSummary}</AppText> : <TeachingEmptyState embedded title="暂无学情记录" icon={FileText} />}
       <View style={styles.actions}>{d.learningSummary && !editing ? <Button size="sm" variant="outline" onPress={() => setExpanded(v=>!v)}>{expanded ? '收起' : '展开'}</Button> : null}<Button size="sm" variant="outline" onPress={() => setHistory(v=>!v)}>{history ? '收起历史' : '修改历史'}</Button></View>
-      {history ? revisions.length ? revisions.map(h => <View key={h.id} style={styles.history}>
+      {history ? revisions.length ? revisions.map(h => <View key={h.id} style={[styles.history,h.color?{borderLeftColor:h.color,borderLeftWidth:3,paddingLeft:12}:undefined]}>
         <AppText variant="button">{h.label}</AppText><AppText variant="caption" color={colors.mutedForeground}>{h.author} · {new Date(h.at).toLocaleString('zh-CN')}</AppText>
         {h.before !== undefined ? <><AppText variant="caption">修改前</AppText><AppText>{h.before}</AppText><AppText variant="caption">修改后</AppText></> : null}<AppText>{h.text || '已清空'}</AppText>
       </View>) : <TeachingEmptyState embedded title="暂无修改记录" icon={History} /> : null}

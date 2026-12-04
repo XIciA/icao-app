@@ -55,7 +55,7 @@ function TeachingWorkspace() {
   </Screen>;
   const dossier = dashboard.dossiers?.find(d => d.studentId === dashboard.profile!.userId);
   return <Screen scroll header={<TopBar title="飞猪 ICAO" onBack={back} right={<Pressable accessibilityRole="button" accessibilityLabel="刷新课程" disabled={loading} style={styles.refresh} onPress={() => void refresh().catch(() => Alert.alert('未能刷新', '请稍后重试。'))}>{loading ? <ActivityIndicator color={colors.primary} size="small" /> : <RefreshCw size={19} color={colors.mutedForeground} />}</Pressable>} />} contentStyle={styles.page}>
-    <View style={styles.summary}><AppText variant="sectionTitle">{teacher ? dashboard.profile!.name : dossier?.course || '飞猪课程'}</AppText><AppText color={colors.mutedForeground}>{teacher ? `${dashboard.relations.length} 位学生` : `${dossier?.teacherName || dashboard.relations[0]?.name || '待分配教师'} · 已上 ${(dossier?.historicalLessons ?? 0) + (dossier?.completedLessons ?? 0)} 课时${dossier?.graduated ? ' · 已结课' : ''}`}</AppText></View>
+    <View style={styles.summary}><AppText variant="sectionTitle">{teacher ? dashboard.profile!.name : dossier?.course || '飞猪课程'}</AppText><AppText color={colors.mutedForeground}>{teacher ? `${dashboard.relations.length} 位学生` : `${dossier?.teacherName || dashboard.relations[0]?.name || '待分配教师'} · 已上 ${(dossier?.historicalLessons ?? 0) + (dossier?.completedLessons ?? 0)} 课时${dossier?.historicalLessonsPending?'（历史待补）':''}${dossier?.graduated ? ' · 已结课' : ''}`}</AppText></View>
     <TeachingCalendar dashboard={dashboard} compact onOpen={() => open('schedule')} onLesson={item => open('schedule', '', { itemId: item.id })} />
     <Card style={styles.shortcuts}>
       {teacher ? <>
@@ -74,7 +74,7 @@ function TeachingWorkspace() {
         const d = dashboard.dossiers?.find(item => item.studentId === relation.studentId);
         return <Pressable accessibilityRole="button" accessibilityLabel={`${relation.name}的档案`} key={relation.studentId} onPress={() => open('dossier', relation.studentId)} style={({pressed}) => [styles.student, pressed && styles.pressed]}>
           <View style={[styles.studentColor, {backgroundColor:studentColor(relation.studentId,dashboard.relations.map(r=>r.studentId))}]} />
-          <AppText variant="button" style={styles.flex}>{relation.name}</AppText><AppText variant="caption">已上 {(d?.historicalLessons??0)+(d?.completedLessons??0)} 课时</AppText><ChevronRight size={16} color={colors.mutedForeground}/>
+          <AppText variant="button" style={styles.flex}>{relation.name}</AppText><AppText variant="caption">已上 {(d?.historicalLessons??0)+(d?.completedLessons??0)} 课时{d?.historicalLessonsPending?'（历史待补）':''}</AppText><ChevronRight size={16} color={colors.mutedForeground}/>
         </Pressable>;
       }) : <TeachingEmptyState embedded title="暂无学生" icon={Users} />}
     </Card> : null}

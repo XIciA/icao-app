@@ -36,5 +36,5 @@ it('edits free-text exam time and pass state without changing basic information'
   await fireEvent.press(screen.getByLabelText('编辑考试信息'));
   await fireEvent.changeText(screen.getByLabelText('考试时间'),'明年三月，待定');
   await fireEvent.press(screen.getByText('已通过')); await fireEvent.press(screen.getByText('保存'));
-  expect(collaborationRequest).toHaveBeenCalledWith('/dossiers/student/learning',{method:'POST',body:{kind:'exam',time:'明年三月，待定',passed:true}});
+  expect(collaborationRequest).toHaveBeenCalledWith('/dossiers/student/learning',{method:'POST',body:{kind:'exam',time:'明年三月，待定',date:'',passed:true}});
 });
