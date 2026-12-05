@@ -102,3 +102,5 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 历史过程留在原记录，避免在概览中累积流水日志。
 
 - **Android 1.3.2 与官网下载（11 月 13 日）**：用户明确授权正式上线；EdgeOne deployment `dpq5dl5b2k7g`，主干 `89d46fd2`，仅新增官网自动下载触发与回退提示。iOS 正式／测试更新渠道保持，本轮未提交新的 iOS 包。[发布证据](../../records/releases/20261113-course-remote-content.md)
+
+- **测试教学后台配色（12 月 6 日）**：按最新反馈统一学生蓝色、教师绿色、预警琥珀色，仅 Ops 展示修正，账号与数据不变。[交付记录](../../workstreams/feizhu-courses/web-delivery.md#同日轻量配色修正)
