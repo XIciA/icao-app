@@ -3,7 +3,7 @@
     "en": "air conditioning system",
     "cn": "空调系统",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-0",
     "aliases": [],
@@ -21,7 +21,7 @@
     "en": "air conditioning pack",
     "cn": "空调组件",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-1",
     "aliases": [],
@@ -46,7 +46,7 @@
     "en": "cabin air compressor",
     "cn": "客舱空气压缩机",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-2",
     "aliases": [],
@@ -64,7 +64,7 @@
     "en": "pressurization system",
     "cn": "增压系统",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-3",
     "aliases": [],
@@ -82,7 +82,7 @@
     "en": "cabin pressure",
     "cn": "客舱压力",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-4",
     "aliases": [],
@@ -107,7 +107,7 @@
     "en": "cabin altitude",
     "cn": "客舱高度",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-5",
     "aliases": [],
@@ -153,7 +153,7 @@
     "en": "cabin altitude problem",
     "cn": "客舱高度异常",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-6",
     "aliases": [],
@@ -171,7 +171,7 @@
     "en": "cabin rate of climb",
     "cn": "客舱爬升率",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-7",
     "aliases": [],
@@ -189,7 +189,7 @@
     "en": "cabin decompression",
     "cn": "客舱释压",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-8",
     "aliases": [],
@@ -207,7 +207,7 @@
     "en": "unpressurized cabin",
     "cn": "未增压客舱",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-9",
     "aliases": [],
@@ -225,7 +225,7 @@
     "en": "ram air",
     "cn": "冲压空气",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-10",
     "aliases": [],
@@ -250,7 +250,7 @@
     "en": "smoke emergency",
     "cn": "烟雾特情",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-11",
     "aliases": [],
@@ -268,7 +268,7 @@
     "en": "smoke inhalation",
     "cn": "烟雾吸入",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-12",
     "aliases": [],
@@ -293,7 +293,7 @@
     "en": "hypoxia",
     "cn": "缺氧",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-13",
     "aliases": [],
@@ -311,7 +311,7 @@
     "en": "unusual smell",
     "cn": "异常气味",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-14",
     "aliases": [],
@@ -329,8 +329,8 @@
     "en": "descent rate",
     "cn": "下降率",
     "groups": [
-      "空调",
-      "高度"
+      "空调、客舱增压与烟雾火情",
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-15",
     "aliases": [],
@@ -348,8 +348,8 @@
     "en": "shallow descent profile",
     "cn": "缓降剖面",
     "groups": [
-      "空调",
-      "高度"
+      "空调、客舱增压与烟雾火情",
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-16",
     "aliases": [],
@@ -367,7 +367,7 @@
     "en": "bleed air",
     "cn": "引气",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-17",
     "aliases": [],
@@ -427,7 +427,7 @@
     "en": "APU bleed air",
     "cn": "辅助动力装置引气",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-18",
     "aliases": [],
@@ -445,7 +445,7 @@
     "en": "cabin pressure differential",
     "cn": "客舱压差",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-19",
     "aliases": [],
@@ -463,7 +463,7 @@
     "en": "oxygen cylinder pressure",
     "cn": "氧气瓶压力",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-20",
     "aliases": [],
@@ -481,7 +481,7 @@
     "en": "oxygen pressure",
     "cn": "氧气压力",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-21",
     "aliases": [],
@@ -499,7 +499,7 @@
     "en": "fumes",
     "cn": "烟气",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-22",
     "aliases": [],
@@ -524,7 +524,7 @@
     "en": "lavatory waste bin",
     "cn": "洗手间垃圾桶",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-23",
     "aliases": [],
@@ -542,7 +542,7 @@
     "en": "cargo smoke warning",
     "cn": "货舱烟雾告警",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-24",
     "aliases": [],
@@ -567,7 +567,7 @@
     "en": "forward cargo hold",
     "cn": "前货舱",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-25",
     "aliases": [],
@@ -585,7 +585,7 @@
     "en": "avionics bay fire",
     "cn": "航电舱火情",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-26",
     "aliases": [
@@ -605,7 +605,7 @@
     "en": "galley fire",
     "cn": "厨房火情",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-27",
     "aliases": [
@@ -625,7 +625,7 @@
     "en": "engine fire",
     "cn": "发动机火情",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-28",
     "aliases": [],
@@ -650,7 +650,7 @@
     "en": "APU fire warning",
     "cn": "APU火警告警",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-29",
     "aliases": [],
@@ -675,7 +675,7 @@
     "en": "fire extinguisher",
     "cn": "灭火器",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-30",
     "aliases": [],
@@ -700,7 +700,7 @@
     "en": "fire warning light",
     "cn": "火警灯",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-31",
     "aliases": [],
@@ -718,7 +718,7 @@
     "en": "fire trucks",
     "cn": "消防车",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-32",
     "aliases": [],
@@ -764,7 +764,7 @@
     "en": "stairs vehicle",
     "cn": "客梯车",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-33",
     "aliases": [],
@@ -796,7 +796,7 @@
     "en": "ground handlers",
     "cn": "地面人员",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-34",
     "aliases": [],
@@ -814,7 +814,7 @@
     "en": "airport police",
     "cn": "机场公安",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-35",
     "aliases": [],
@@ -839,7 +839,7 @@
     "en": "emergency services",
     "cn": "应急救援",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-36",
     "aliases": [],
@@ -899,8 +899,8 @@
     "en": "medical assistance",
     "cn": "医疗援助",
     "groups": [
-      "空调",
-      "规章"
+      "空调、客舱增压与烟雾火情",
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-37",
     "aliases": [],
@@ -939,8 +939,8 @@
     "en": "medical services",
     "cn": "医疗服务",
     "groups": [
-      "空调",
-      "规章"
+      "空调、客舱增压与烟雾火情",
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-38",
     "aliases": [],
@@ -965,7 +965,7 @@
     "en": "injuries",
     "cn": "伤员",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-39",
     "aliases": [],
@@ -1011,7 +1011,7 @@
     "en": "cuts and burn wounds",
     "cn": "割伤与烧伤",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ],
     "id": "phrases-40",
     "aliases": [],
@@ -1029,7 +1029,7 @@
     "en": "avionics ventilation system",
     "cn": "航电通风系统",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-41",
     "aliases": [],
@@ -1047,7 +1047,7 @@
     "en": "avionics ventilation fan",
     "cn": "航电通风风扇",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-42",
     "aliases": [],
@@ -1065,7 +1065,7 @@
     "en": "avionics bay",
     "cn": "航电舱",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-43",
     "aliases": [],
@@ -1118,7 +1118,7 @@
     "en": "skin heat‑exchangers",
     "cn": "蒙皮热交换器",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-44",
     "aliases": [],
@@ -1136,7 +1136,7 @@
     "en": "blower fan",
     "cn": "鼓风机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-45",
     "aliases": [],
@@ -1154,7 +1154,7 @@
     "en": "electrical failure",
     "cn": "电气故障",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-46",
     "aliases": [],
@@ -1172,7 +1172,7 @@
     "en": "generator",
     "cn": "发电机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-47",
     "aliases": [],
@@ -1204,7 +1204,7 @@
     "en": "emergency generator",
     "cn": "应急发电机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-48",
     "aliases": [],
@@ -1222,7 +1222,7 @@
     "en": "AC BUS",
     "cn": "交流汇流条",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-49",
     "aliases": [],
@@ -1240,7 +1240,7 @@
     "en": "DC BUS",
     "cn": "直流汇流条",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-50",
     "aliases": [],
@@ -1258,7 +1258,7 @@
     "en": "aircraft battery",
     "cn": "飞机蓄电池",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-51",
     "aliases": [],
@@ -1276,7 +1276,7 @@
     "en": "transformer",
     "cn": "变压器",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-52",
     "aliases": [
@@ -1296,7 +1296,7 @@
     "en": "electrical power",
     "cn": "电源",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-53",
     "aliases": [],
@@ -1321,7 +1321,7 @@
     "en": "circuit breaker",
     "cn": "跳开关",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-54",
     "aliases": [],
@@ -1339,7 +1339,7 @@
     "en": "electrical arcing",
     "cn": "电弧",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-55",
     "aliases": [],
@@ -1364,7 +1364,7 @@
     "en": "electrical fire",
     "cn": "电气火情",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-56",
     "aliases": [],
@@ -1389,7 +1389,7 @@
     "en": "master warning lights",
     "cn": "主警告灯",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-57",
     "aliases": [],
@@ -1407,7 +1407,7 @@
     "en": "master caution",
     "cn": "主注意灯",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-58",
     "aliases": [],
@@ -1425,7 +1425,7 @@
     "en": "display unit",
     "cn": "显示组件",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-59",
     "aliases": [
@@ -1445,7 +1445,7 @@
     "en": "CDU",
     "cn": "控制显示组件",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-60",
     "aliases": [],
@@ -1470,7 +1470,7 @@
     "en": "FMS (Flight Management System)",
     "cn": "飞行管理系统",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-61",
     "aliases": [
@@ -1512,7 +1512,7 @@
     "en": "flight management computer",
     "cn": "飞行管理计算机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-62",
     "aliases": [],
@@ -1530,7 +1530,7 @@
     "en": "inertial reference system",
     "cn": "惯性参考系统",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-63",
     "aliases": [],
@@ -1562,7 +1562,7 @@
     "en": "raw data",
     "cn": "原始导航数据",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-64",
     "aliases": [],
@@ -1580,7 +1580,7 @@
     "en": "navigation accuracy",
     "cn": "导航精度",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-65",
     "aliases": [],
@@ -1605,7 +1605,7 @@
     "en": "navigation map shift",
     "cn": "导航地图偏移",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-66",
     "aliases": [],
@@ -1623,7 +1623,7 @@
     "en": "map drift",
     "cn": "导航显示偏移",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-67",
     "aliases": [],
@@ -1648,7 +1648,7 @@
     "en": "systems failure",
     "cn": "系统故障",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-68",
     "aliases": [],
@@ -1666,7 +1666,7 @@
     "en": "multiple failures",
     "cn": "多重故障",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-69",
     "aliases": [],
@@ -1684,7 +1684,7 @@
     "en": "ADS-B transmitter",
     "cn": "ADS-B发射机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-70",
     "aliases": [],
@@ -1709,7 +1709,7 @@
     "en": "ADS-B equipment",
     "cn": "ADS-B设备",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-71",
     "aliases": [],
@@ -1727,7 +1727,7 @@
     "en": "CPDLC",
     "cn": "管制员飞行员数据链通信",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-72",
     "aliases": [],
@@ -1780,7 +1780,7 @@
     "en": "satellite phone",
     "cn": "卫星电话",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-73",
     "aliases": [],
@@ -1798,7 +1798,7 @@
     "en": "data‑link",
     "cn": "数据链",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-74",
     "aliases": [],
@@ -1837,7 +1837,7 @@
     "en": "VHF receiver",
     "cn": "甚高频接收机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-75",
     "aliases": [
@@ -1857,7 +1857,7 @@
     "en": "VHF transmitter",
     "cn": "甚高频发射机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-76",
     "aliases": [
@@ -1877,7 +1877,7 @@
     "en": "HF radio",
     "cn": "高频无线电",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-77",
     "aliases": [],
@@ -1895,7 +1895,7 @@
     "en": "SELCAL",
     "cn": "选择呼叫系统",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-78",
     "aliases": [],
@@ -1920,7 +1920,7 @@
     "en": "ELT signal",
     "cn": "应急定位发射器信号",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-79",
     "aliases": [],
@@ -1938,7 +1938,7 @@
     "en": "boom mike",
     "cn": "吊杆麦克风",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-80",
     "aliases": [],
@@ -1956,7 +1956,7 @@
     "en": "frequency",
     "cn": "频率",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-81",
     "aliases": [],
@@ -2079,7 +2079,7 @@
     "en": "receiver failure",
     "cn": "接收机故障",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-82",
     "aliases": [],
@@ -2097,7 +2097,7 @@
     "en": "microphone jammed",
     "cn": "麦克风卡阻",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ],
     "id": "phrases-83",
     "aliases": [],
@@ -2115,7 +2115,7 @@
     "en": "radar vectors",
     "cn": "雷达引导",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-84",
     "aliases": [],
@@ -2210,7 +2210,7 @@
     "en": "conventional approach",
     "cn": "常规进近",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-85",
     "aliases": [],
@@ -2228,7 +2228,7 @@
     "en": "RNAV approach",
     "cn": "区域导航进近",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-86",
     "aliases": [],
@@ -2260,7 +2260,7 @@
     "en": "RNP approach",
     "cn": "所需导航性能进近",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-87",
     "aliases": [],
@@ -2278,7 +2278,7 @@
     "en": "GPS approach requirement",
     "cn": "GPS进近要求",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-88",
     "aliases": [
@@ -2298,7 +2298,7 @@
     "en": "missed approach / go‑around",
     "cn": "复飞",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-89",
     "aliases": [
@@ -2460,7 +2460,7 @@
     "en": "holding instructions",
     "cn": "等待指令",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-90",
     "aliases": [],
@@ -2506,7 +2506,7 @@
     "en": "holding pattern",
     "cn": "等待程序",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-91",
     "aliases": [],
@@ -2538,7 +2538,7 @@
     "en": "flight path",
     "cn": "飞行轨迹",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-92",
     "aliases": [],
@@ -2570,7 +2570,7 @@
     "en": "ILS signal",
     "cn": "仪表着陆系统信号",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-93",
     "aliases": [],
@@ -2595,7 +2595,7 @@
     "en": "VOR",
     "cn": "甚高频全向信标",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-94",
     "aliases": [],
@@ -2851,7 +2851,7 @@
     "en": "Morse code",
     "cn": "莫尔斯电码",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-95",
     "aliases": [],
@@ -2876,7 +2876,7 @@
     "en": "DME indication",
     "cn": "测距仪指示",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-96",
     "aliases": [],
@@ -2894,7 +2894,7 @@
     "en": "approach chart",
     "cn": "进近图",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-97",
     "aliases": [],
@@ -2912,7 +2912,7 @@
     "en": "airport diagram",
     "cn": "机场图",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-98",
     "aliases": [],
@@ -2930,7 +2930,7 @@
     "en": "approach lights",
     "cn": "进近灯光",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-99",
     "aliases": [],
@@ -2962,7 +2962,7 @@
     "en": "runway",
     "cn": "跑道",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-100",
     "aliases": [],
@@ -3666,7 +3666,7 @@
     "en": "longest runway",
     "cn": "最长跑道",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-101",
     "aliases": [],
@@ -3712,7 +3712,7 @@
     "en": "foaming runway",
     "cn": "泡沫覆盖跑道",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-102",
     "aliases": [
@@ -3732,7 +3732,7 @@
     "en": "foaming capability",
     "cn": "泡沫消防能力",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-103",
     "aliases": [],
@@ -3750,7 +3750,7 @@
     "en": "minimum safe altitude (MEA)",
     "cn": "最低安全高度",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-104",
     "aliases": [
@@ -3798,7 +3798,7 @@
     "en": "RVSM airspace",
     "cn": "缩小垂直间隔空域",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-105",
     "aliases": [],
@@ -3837,7 +3837,7 @@
     "en": "oceanic route",
     "cn": "洋区航路",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-106",
     "aliases": [],
@@ -3855,7 +3855,7 @@
     "en": "basic navigation",
     "cn": "基础导航",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-107",
     "aliases": [],
@@ -3873,7 +3873,7 @@
     "en": "navigation computer",
     "cn": "导航计算机",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-108",
     "aliases": [
@@ -3893,7 +3893,7 @@
     "en": "pitot static heating system",
     "cn": "皮托管静压加热系统",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-109",
     "aliases": [],
@@ -3911,7 +3911,7 @@
     "en": "airspeed indication",
     "cn": "空速指示",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-110",
     "aliases": [],
@@ -3929,7 +3929,7 @@
     "en": "airspeed error",
     "cn": "空速误差",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-111",
     "aliases": [
@@ -3949,7 +3949,7 @@
     "en": "altitude error",
     "cn": "高度误差",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-112",
     "aliases": [],
@@ -3967,7 +3967,7 @@
     "en": "angle of attack probe",
     "cn": "迎角探头",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-113",
     "aliases": [],
@@ -3985,7 +3985,7 @@
     "en": "stall warning",
     "cn": "失速告警",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-114",
     "aliases": [],
@@ -4003,7 +4003,7 @@
     "en": "ground proximity warning (GPWS)",
     "cn": "近地告警",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-115",
     "aliases": [
@@ -4031,7 +4031,7 @@
     "en": "radio altimeter",
     "cn": "无线电高度表",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-116",
     "aliases": [],
@@ -4049,7 +4049,7 @@
     "en": "head‑up display (HUD)",
     "cn": "平视显示器",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-117",
     "aliases": [
@@ -4070,7 +4070,7 @@
     "en": "weather radar",
     "cn": "气象雷达",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-118",
     "aliases": [],
@@ -4102,7 +4102,7 @@
     "en": "TCAS RA",
     "cn": "交通告警与防撞系统决断告警",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-119",
     "aliases": [],
@@ -4127,8 +4127,8 @@
     "en": "conflicting traffic",
     "cn": "冲突交通",
     "groups": [
-      "导航",
-      "高度"
+      "导航、进近、仪表与空域",
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-120",
     "aliases": [],
@@ -4167,7 +4167,7 @@
     "en": "lateral deviation exceedance",
     "cn": "横向偏差超限",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-121",
     "aliases": [],
@@ -4185,7 +4185,7 @@
     "en": "vertical deviation limit",
     "cn": "垂直偏差限制",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-122",
     "aliases": [],
@@ -4203,7 +4203,7 @@
     "en": "altitude warning",
     "cn": "高度告警",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-123",
     "aliases": [],
@@ -4221,7 +4221,7 @@
     "en": "NOTAM",
     "cn": "航行通告",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-124",
     "aliases": [],
@@ -4253,7 +4253,7 @@
     "en": "database",
     "cn": "数据库",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-125",
     "aliases": [],
@@ -4285,7 +4285,7 @@
     "en": "terrain",
     "cn": "地形",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ],
     "id": "phrases-126",
     "aliases": [],
@@ -4331,7 +4331,7 @@
     "en": "flight control computers",
     "cn": "飞控计算机",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-127",
     "aliases": [],
@@ -4349,7 +4349,7 @@
     "en": "flight control surfaces",
     "cn": "飞行操纵面",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-128",
     "aliases": [],
@@ -4367,7 +4367,7 @@
     "en": "pitch control",
     "cn": "俯仰操纵",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-129",
     "aliases": [],
@@ -4385,7 +4385,7 @@
     "en": "elevators",
     "cn": "升降舵",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-130",
     "aliases": [],
@@ -4403,7 +4403,7 @@
     "en": "trim",
     "cn": "配平",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-131",
     "aliases": [],
@@ -4428,7 +4428,7 @@
     "en": "run‑away trim condition",
     "cn": "配平失控",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-132",
     "aliases": [],
@@ -4446,7 +4446,7 @@
     "en": "yaw damping",
     "cn": "偏航阻尼",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-133",
     "aliases": [],
@@ -4464,7 +4464,7 @@
     "en": "aircraft oscillation",
     "cn": "飞机摆动",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-134",
     "aliases": [
@@ -4484,7 +4484,7 @@
     "en": "roll tendency",
     "cn": "侧倾趋势",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-135",
     "aliases": [
@@ -4504,7 +4504,7 @@
     "en": "flight control actuators",
     "cn": "飞控作动器",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-136",
     "aliases": [],
@@ -4522,7 +4522,7 @@
     "en": "speed brakes",
     "cn": "减速板",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-137",
     "aliases": [],
@@ -4547,7 +4547,7 @@
     "en": "flaps",
     "cn": "襟翼",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-138",
     "aliases": [],
@@ -4593,7 +4593,7 @@
     "en": "asymmetric flaps",
     "cn": "不对称襟翼",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-139",
     "aliases": [],
@@ -4611,7 +4611,7 @@
     "en": "spoilers",
     "cn": "扰流板",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-140",
     "aliases": [],
@@ -4629,7 +4629,7 @@
     "en": "landing gear",
     "cn": "起落架",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-141",
     "aliases": [],
@@ -4668,7 +4668,7 @@
     "en": "nose wheel",
     "cn": "前轮",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-142",
     "aliases": [],
@@ -4707,7 +4707,7 @@
     "en": "braking",
     "cn": "刹车",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-143",
     "aliases": [],
@@ -4760,7 +4760,7 @@
     "en": "brakes seizure",
     "cn": "刹车抱死",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-144",
     "aliases": [
@@ -4780,7 +4780,7 @@
     "en": "tyres",
     "cn": "轮胎",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-145",
     "aliases": [],
@@ -4805,7 +4805,7 @@
     "en": "landing capability",
     "cn": "着陆能力",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-146",
     "aliases": [],
@@ -4823,7 +4823,7 @@
     "en": "windshield",
     "cn": "风挡",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-147",
     "aliases": [],
@@ -4890,7 +4890,7 @@
     "en": "cockpit side window",
     "cn": "驾驶舱侧窗",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-148",
     "aliases": [],
@@ -4908,7 +4908,7 @@
     "en": "over‑wing exit",
     "cn": "翼上应急出口",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-149",
     "aliases": [
@@ -4928,7 +4928,7 @@
     "en": "cabin door",
     "cn": "客舱门",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-150",
     "aliases": [],
@@ -4946,7 +4946,7 @@
     "en": "slide",
     "cn": "应急滑梯",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-151",
     "aliases": [],
@@ -4964,7 +4964,7 @@
     "en": "fuselage",
     "cn": "机身",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-152",
     "aliases": [],
@@ -5010,7 +5010,7 @@
     "en": "cabin floor",
     "cn": "客舱地板",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-153",
     "aliases": [],
@@ -5035,7 +5035,7 @@
     "en": "wing root",
     "cn": "翼根",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-154",
     "aliases": [],
@@ -5053,8 +5053,8 @@
     "en": "engine nacelle",
     "cn": "发动机短舱",
     "groups": [
-      "飞行操纵",
-      "发动机"
+      "飞行操纵、气动、机身结构",
+      "发动机、动力与性能"
     ],
     "id": "phrases-155",
     "aliases": [],
@@ -5079,8 +5079,8 @@
     "en": "pylon",
     "cn": "吊架",
     "groups": [
-      "飞行操纵",
-      "发动机"
+      "飞行操纵、气动、机身结构",
+      "发动机、动力与性能"
     ],
     "id": "phrases-156",
     "aliases": [],
@@ -5105,8 +5105,8 @@
     "en": "engine cowling",
     "cn": "发动机整流罩",
     "groups": [
-      "飞行操纵",
-      "发动机"
+      "飞行操纵、气动、机身结构",
+      "发动机、动力与性能"
     ],
     "id": "phrases-157",
     "aliases": [],
@@ -5124,7 +5124,7 @@
     "en": "bird strike",
     "cn": "鸟击",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-158",
     "aliases": [],
@@ -5142,7 +5142,7 @@
     "en": "FOD",
     "cn": "外来物损伤",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ],
     "id": "phrases-159",
     "aliases": [],
@@ -5160,8 +5160,8 @@
     "en": "uncontained engine failure",
     "cn": "非包容式发动机故障",
     "groups": [
-      "飞行操纵",
-      "发动机"
+      "飞行操纵、气动、机身结构",
+      "发动机、动力与性能"
     ],
     "id": "phrases-160",
     "aliases": [],
@@ -5179,7 +5179,7 @@
     "en": "fuel pump",
     "cn": "燃油泵",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-161",
     "aliases": [
@@ -5199,7 +5199,7 @@
     "en": "fuel temperature",
     "cn": "燃油温度",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-162",
     "aliases": [],
@@ -5217,7 +5217,7 @@
     "en": "fuel leak",
     "cn": "燃油泄漏",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-163",
     "aliases": [],
@@ -5263,7 +5263,7 @@
     "en": "fuel odor",
     "cn": "燃油气味",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-164",
     "aliases": [
@@ -5283,7 +5283,7 @@
     "en": "fuel filter clog",
     "cn": "燃油滤堵塞",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-165",
     "aliases": [],
@@ -5301,7 +5301,7 @@
     "en": "fuel starvation",
     "cn": "燃油贫油",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-166",
     "aliases": [],
@@ -5319,7 +5319,7 @@
     "en": "fuel tank contamination",
     "cn": "燃油箱污染",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-167",
     "aliases": [
@@ -5339,7 +5339,7 @@
     "en": "fuel dumping area",
     "cn": "放油区",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-168",
     "aliases": [],
@@ -5357,7 +5357,7 @@
     "en": "fuel dump zone",
     "cn": "放油空域",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-169",
     "aliases": [],
@@ -5375,7 +5375,7 @@
     "en": "fuel dump valve",
     "cn": "放油活门",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-170",
     "aliases": [],
@@ -5393,7 +5393,7 @@
     "en": "fuel endurance",
     "cn": "燃油续航时间",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-171",
     "aliases": [],
@@ -5411,7 +5411,7 @@
     "en": "hydraulic system",
     "cn": "液压系统",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-172",
     "aliases": [],
@@ -5443,7 +5443,7 @@
     "en": "hydraulic fluid",
     "cn": "液压油",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-173",
     "aliases": [],
@@ -5461,7 +5461,7 @@
     "en": "hydraulic pressure",
     "cn": "液压压力",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-174",
     "aliases": [],
@@ -5479,7 +5479,7 @@
     "en": "ram air turbine (RAT)",
     "cn": "冲压空气涡轮",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-175",
     "aliases": [
@@ -5500,7 +5500,7 @@
     "en": "anti‑ice system",
     "cn": "防冰系统",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-176",
     "aliases": [],
@@ -5518,7 +5518,7 @@
     "en": "windshield heating system",
     "cn": "风挡加热系统",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-177",
     "aliases": [
@@ -5538,7 +5538,7 @@
     "en": "icing area",
     "cn": "结冰区",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-178",
     "aliases": [],
@@ -5570,7 +5570,7 @@
     "en": "icing conditions",
     "cn": "结冰环境",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ],
     "id": "phrases-179",
     "aliases": [],
@@ -5595,7 +5595,7 @@
     "en": "engine parameter",
     "cn": "发动机参数",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-180",
     "aliases": [
@@ -5622,7 +5622,7 @@
     "en": "EGT (Exhaust Gas Temperature)",
     "cn": "排气温度",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-181",
     "aliases": [
@@ -5650,7 +5650,7 @@
     "en": "oil pressure",
     "cn": "滑油压力",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-182",
     "aliases": [],
@@ -5682,7 +5682,7 @@
     "en": "oil temperature",
     "cn": "滑油温度",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-183",
     "aliases": [],
@@ -5700,7 +5700,7 @@
     "en": "oil leak",
     "cn": "滑油泄漏",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-184",
     "aliases": [],
@@ -5718,7 +5718,7 @@
     "en": "engine vibration",
     "cn": "发动机振动",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-185",
     "aliases": [],
@@ -5750,7 +5750,7 @@
     "en": "engine control",
     "cn": "发动机控制",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-186",
     "aliases": [],
@@ -5768,7 +5768,7 @@
     "en": "thrust lever",
     "cn": "推力手柄",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-187",
     "aliases": [],
@@ -5786,7 +5786,7 @@
     "en": "thrust reverser",
     "cn": "反推装置",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-188",
     "aliases": [],
@@ -5811,7 +5811,7 @@
     "en": "partial thrust",
     "cn": "部分推力",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-189",
     "aliases": [],
@@ -5829,7 +5829,7 @@
     "en": "idle power setting",
     "cn": "慢车功率",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-190",
     "aliases": [],
@@ -5847,7 +5847,7 @@
     "en": "windmill startup",
     "cn": "风车启动",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-191",
     "aliases": [],
@@ -5865,7 +5865,7 @@
     "en": "ETOPS procedure",
     "cn": "延程运行程序",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-192",
     "aliases": [],
@@ -5883,7 +5883,7 @@
     "en": "jet fuel freezing temperature",
     "cn": "航油冰点",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ],
     "id": "phrases-193",
     "aliases": [
@@ -5903,7 +5903,7 @@
     "en": "Airline policy",
     "cn": "航空公司政策",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-194",
     "aliases": [],
@@ -5921,7 +5921,7 @@
     "en": "operations manual",
     "cn": "运行手册",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-195",
     "aliases": [],
@@ -5939,7 +5939,7 @@
     "en": "Aviation Authority",
     "cn": "民航当局",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-196",
     "aliases": [],
@@ -5964,7 +5964,7 @@
     "en": "flight crew qualifications",
     "cn": "机组资质",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-197",
     "aliases": [],
@@ -5982,7 +5982,7 @@
     "en": "noise abatement procedure",
     "cn": "减噪程序",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-198",
     "aliases": [],
@@ -6000,7 +6000,7 @@
     "en": "CAT IIIC approach",
     "cn": "三类C进近",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-199",
     "aliases": [],
@@ -6018,7 +6018,7 @@
     "en": "CAT IIIB approach",
     "cn": "三类B进近",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-200",
     "aliases": [],
@@ -6036,7 +6036,7 @@
     "en": "auto‑land",
     "cn": "自动着陆",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-201",
     "aliases": [],
@@ -6061,7 +6061,7 @@
     "en": "procedure",
     "cn": "程序",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-202",
     "aliases": [],
@@ -6142,7 +6142,7 @@
     "en": "performance",
     "cn": "飞行性能",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-203",
     "aliases": [],
@@ -6195,7 +6195,7 @@
     "en": "destination",
     "cn": "目的地",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-204",
     "aliases": [],
@@ -6381,7 +6381,7 @@
     "en": "alternate airport",
     "cn": "备降机场",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-205",
     "aliases": [],
@@ -6406,7 +6406,7 @@
     "en": "company operations",
     "cn": "公司运控部门",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-206",
     "aliases": [],
@@ -6424,7 +6424,7 @@
     "en": "ATC clearance",
     "cn": "管制许可",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-207",
     "aliases": [],
@@ -6456,7 +6456,7 @@
     "en": "flight plan",
     "cn": "飞行计划",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-208",
     "aliases": [],
@@ -6488,7 +6488,7 @@
     "en": "ground services",
     "cn": "地面服务",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-209",
     "aliases": [],
@@ -6506,7 +6506,7 @@
     "en": "maintenance inspection",
     "cn": "维修检查",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-210",
     "aliases": [],
@@ -6531,7 +6531,7 @@
     "en": "slot time",
     "cn": "时隙",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-211",
     "aliases": [],
@@ -6563,7 +6563,7 @@
     "en": "airway clearance",
     "cn": "航路许可",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ],
     "id": "phrases-212",
     "aliases": [],
@@ -6588,7 +6588,7 @@
     "en": "cruising level",
     "cn": "巡航高度层",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-213",
     "aliases": [],
@@ -6641,7 +6641,7 @@
     "en": "FL300",
     "cn": "30000英尺高度层",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-214",
     "aliases": [],
@@ -6666,7 +6666,7 @@
     "en": "wind‑shear",
     "cn": "风切变",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-215",
     "aliases": [],
@@ -6733,7 +6733,7 @@
     "en": "TCAS maneuver",
     "cn": "防撞系统机动",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-216",
     "aliases": [],
@@ -6765,7 +6765,7 @@
     "en": "abnormal engine indications",
     "cn": "发动机异常指示",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-217",
     "aliases": [],
@@ -6783,7 +6783,7 @@
     "en": "fuel dumping",
     "cn": "空中放油",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-218",
     "aliases": [],
@@ -6801,7 +6801,7 @@
     "en": "forced landing",
     "cn": "迫降",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-219",
     "aliases": [],
@@ -6826,7 +6826,7 @@
     "en": "ditching procedure",
     "cn": "水上迫降程序",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-220",
     "aliases": [],
@@ -6844,7 +6844,7 @@
     "en": "visual check",
     "cn": "目视检查",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-221",
     "aliases": [],
@@ -6869,7 +6869,7 @@
     "en": "explosion",
     "cn": "爆炸",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-222",
     "aliases": [],
@@ -6901,7 +6901,7 @@
     "en": "onboard explosion",
     "cn": "机上爆炸",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-223",
     "aliases": [],
@@ -6919,7 +6919,7 @@
     "en": "evacuation",
     "cn": "撤离",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ],
     "id": "phrases-224",
     "aliases": [],

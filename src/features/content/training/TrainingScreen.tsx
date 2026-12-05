@@ -33,7 +33,7 @@ function TrainingWorkspace({ owner }: { owner: string }) {
     return () => { active = false; };
   }, [owner, reload]);
   if (topic) return <TrainingPractice key={`${owner}:${topic.id}`} owner={owner} topic={topic} marks={marks} onSaved={setMarks} onBack={() => setTopic(undefined)} />;
-  return <Screen scroll header={<TopBar title="专项训练" />} contentStyle={styles.page}>
+  return <Screen scroll header={<TopBar title="专项训练" onBack={() => router.dismissTo('/teaching')} />} contentStyle={styles.page}>
     <AppText color={colors.mutedForeground}>循序渐进，把每一个细节听清楚。</AppText>
     {error ? <Card style={styles.section}><AppText>练习记录暂未读取成功，请重试。</AppText><Button onPress={() => setReload(value => value + 1)}>重新加载</Button></Card> : !ready ? <ActivityIndicator color={colors.primary} accessibilityLabel="正在读取练习记录" /> :
       <View style={styles.grid}>{trainingTopics.map(item => {

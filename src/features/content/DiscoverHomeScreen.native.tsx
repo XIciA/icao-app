@@ -9,7 +9,6 @@ import {
   Flame,
   FolderOpen,
   GraduationCap,
-  Route,
   ClipboardList,
   Radio,
   type LucideIcon,
@@ -23,11 +22,8 @@ import { colors, fonts, radii, spacing } from '@/theme';
 import { isContentAvailableOnPlatform, resolveMockExamDiscoverCopy } from './native-release-surface';
 
 type Entry = { slug: string; title: string; en: string; description: string; icon: LucideIcon; mock?: boolean };
-const featuredEntries: Entry[] = [
-  { slug: 'voice-study', title: 'AI 对练', en: 'Voice', description: '', icon: Bot },
-  { slug: 'training', title: '专项训练', en: 'Training', description: '', icon: Route },
-];
 const standardFeatures: Entry[] = [
+  { slug: 'voice-study', title: 'AI 对练', en: 'Voice', description: '', icon: Bot },
   { slug: 'vocab', title: '单词学习', en: 'Vocabulary', description: '航空高频词汇记忆与测试', icon: BookMarked },
   { slug: 'radio', title: '随身听', en: 'Listening', description: '碎片时间沉浸式磨耳朵', icon: Radio },
 ];
@@ -67,7 +63,6 @@ export function DiscoverHomeScreen() {
       </View>
       <SectionTitle en="Features" title="功能" />
       <Card style={styles.featureCard}>
-        <View style={[styles.grid, styles.featuredRow]}>{featuredEntries.map(entry => <Feature key={entry.slug} entry={entry} prominent onPress={() => open(entry.slug)} />)}</View>
         <View style={styles.grid}>{visibleFeatures.map((entry) => <Feature key={entry.slug} entry={entry} onPress={() => open(entry.slug)} />)}</View>
       </Card>
       <SectionTitle en="Resources" title="资源" />
@@ -83,9 +78,9 @@ function SectionTitle({ title, en }: { title: string; en: string }) {
   return <View style={styles.sectionTitle}><AppText variant="sectionTitle">{title}</AppText><AppText variant="micro">{en.toUpperCase()}</AppText></View>;
 }
 
-function Feature({ entry, onPress, prominent = false }: { entry: Entry; onPress: () => void; prominent?: boolean }) {
+function Feature({ entry, onPress }: { entry: Entry; onPress: () => void }) {
   const Icon = entry.icon;
-  return <Pressable accessibilityLabel={`打开${entry.title}`} onPress={onPress} style={({ pressed }) => [styles.feature, prominent && styles.featureProminent, pressed ? styles.pressed : null]}><View style={styles.icon}><Icon color={colors.primary} size={20} />{entry.mock ? <View style={styles.soonDot} /> : null}</View><AppText style={styles.featureLabel} variant={prominent ? "button" : "caption"}>{entry.title}</AppText>{prominent && entry.description ? <AppText variant="caption" style={styles.featureDescription}>{entry.description}</AppText> : null}</Pressable>;
+  return <Pressable accessibilityLabel={`打开${entry.title}`} onPress={onPress} style={({ pressed }) => [styles.feature, pressed ? styles.pressed : null]}><View style={styles.icon}><Icon color={colors.primary} size={20} />{entry.mock ? <View style={styles.soonDot} /> : null}</View><AppText style={styles.featureLabel} variant="caption">{entry.title}</AppText></Pressable>;
 }
 
 function ListEntry({ entry, onPress, emphasis }: { entry: Entry; onPress: () => void; emphasis?: boolean }) {
@@ -101,9 +96,6 @@ const styles = StyleSheet.create({
   sectionTitle: { alignItems: 'baseline', flexDirection: 'row', gap: spacing[2], marginBottom: spacing[3], marginTop: spacing[1] },
   featureCard: { padding: spacing[3] },
   grid: { flexDirection: 'row' },
-  featuredRow: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, marginBottom: spacing[3], paddingBottom: spacing[3] },
-  featureProminent: { paddingVertical: spacing[3], paddingHorizontal: spacing[2] },
-  featureDescription: { textAlign: 'center' },
   feature: { alignItems: 'center', flex: 1, gap: spacing[1.5], paddingVertical: spacing[1.5] },
   icon: { alignItems: 'center', backgroundColor: colors.primary08, borderRadius: radii.xl, height: 44, justifyContent: 'center', width: 44 },
   largeIcon: { height: 50, width: 50 },
