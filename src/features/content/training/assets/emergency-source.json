@@ -3,1584 +3,1584 @@
     "en": "air conditioning system",
     "cn": "空调系统",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "air conditioning pack",
     "cn": "空调组件",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cabin air compressor",
     "cn": "客舱空气压缩机",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "pressurization system",
     "cn": "增压系统",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cabin pressure",
     "cn": "客舱压力",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cabin altitude",
     "cn": "客舱高度",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cabin altitude problem",
     "cn": "客舱高度异常",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cabin rate of climb",
     "cn": "客舱爬升率",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cabin decompression",
     "cn": "客舱释压",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "unpressurized cabin",
     "cn": "未增压客舱",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "ram air",
     "cn": "冲压空气",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "smoke emergency",
     "cn": "烟雾特情",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "smoke inhalation",
     "cn": "烟雾吸入",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "hypoxia",
     "cn": "缺氧",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "unusual smell",
     "cn": "异常气味",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "descent rate",
     "cn": "下降率",
     "groups": [
-      "空调",
-      "高度"
+      "空调、客舱增压与烟雾火情",
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "shallow descent profile",
     "cn": "缓降剖面",
     "groups": [
-      "空调",
-      "高度"
+      "空调、客舱增压与烟雾火情",
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "bleed air",
     "cn": "引气",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "APU bleed air",
     "cn": "辅助动力装置引气",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cabin pressure differential",
     "cn": "客舱压差",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "oxygen cylinder pressure",
     "cn": "氧气瓶压力",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "oxygen pressure",
     "cn": "氧气压力",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "fumes",
     "cn": "烟气",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "lavatory waste bin",
     "cn": "洗手间垃圾桶",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cargo smoke warning",
     "cn": "货舱烟雾告警",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "forward cargo hold",
     "cn": "前货舱",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "avionics bay fire",
     "cn": "航电舱火情",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "galley fire",
     "cn": "厨房火情",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "engine fire",
     "cn": "发动机火情",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "APU fire warning APU",
     "cn": "火警告警",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "fire extinguisher",
     "cn": "灭火器",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "fire warning light",
     "cn": "火警灯",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "fire trucks",
     "cn": "消防车",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "stairs vehicle",
     "cn": "客梯车",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "ground handlers",
     "cn": "地面人员",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "airport police",
     "cn": "机场公安",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "emergency services",
     "cn": "应急救援",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "medical assistance",
     "cn": "医疗援助",
     "groups": [
-      "空调",
-      "规章"
+      "空调、客舱增压与烟雾火情",
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "medical services",
     "cn": "医疗服务",
     "groups": [
-      "空调",
-      "规章"
+      "空调、客舱增压与烟雾火情",
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "injuries",
     "cn": "伤员",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "cuts and burn wounds",
     "cn": "割伤与烧伤",
     "groups": [
-      "空调"
+      "空调、客舱增压与烟雾火情"
     ]
   },
   {
     "en": "avionics ventilation system",
     "cn": "航电通风系统",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "avionics ventilation fan",
     "cn": "航电通风风扇",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "avionics bay",
     "cn": "航电舱",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "skin heat‑exchangers",
     "cn": "蒙皮热交换器",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "blower fan",
     "cn": "鼓风机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "electrical failure",
     "cn": "电气故障",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "generator",
     "cn": "发电机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "emergency generator",
     "cn": "应急发电机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "AC BUS",
     "cn": "交流汇流条",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "DC BUS",
     "cn": "直流汇流条",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "aircraft battery",
     "cn": "飞机蓄电池",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "transformer",
     "cn": "变压器",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "electrical power",
     "cn": "电源",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "circuit breaker",
     "cn": "跳开关",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "electrical arcing",
     "cn": "电弧",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "electrical fire",
     "cn": "电气火情",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "master warning lights",
     "cn": "主警告灯",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "master caution",
     "cn": "主注意灯",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "display unit",
     "cn": "显示组件",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "CDU",
     "cn": "控制显示组件",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "FMS (Flight Management System)",
     "cn": "飞行管理系统",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "flight management computer",
     "cn": "飞行管理计算机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "inertial reference system",
     "cn": "惯性参考系统",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "raw data",
     "cn": "原始导航数据",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "navigation accuracy",
     "cn": "导航精度",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "navigation map shift",
     "cn": "导航地图偏移",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "map drift",
     "cn": "导航显示偏移",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "systems failure",
     "cn": "系统故障",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "multiple failures",
     "cn": "多重故障",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "ADS‑B transmitter ADS‑B",
     "cn": "发射机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "ADS‑B equipment ADS‑B",
     "cn": "设备",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "CPDLC",
     "cn": "管制员飞行员数据链通信",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "satellite phone",
     "cn": "卫星电话",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "data‑link",
     "cn": "数据链",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "VHF receiver",
     "cn": "甚高频接收机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "VHF transmitter",
     "cn": "甚高频发射机",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "HF radio",
     "cn": "高频无线电",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "SELCAL",
     "cn": "选择呼叫系统",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "ELT signal",
     "cn": "应急定位发射器信号",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "boom mike",
     "cn": "吊杆麦克风",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "frequency",
     "cn": "频率",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "receiver failure",
     "cn": "接收机故障",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "microphone jammed",
     "cn": "麦克风卡阻",
     "groups": [
-      "航电"
+      "航电、通风、电气系统"
     ]
   },
   {
     "en": "radar vectors",
     "cn": "雷达引导",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "conventional approach",
     "cn": "常规进近",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "RNAV approach",
     "cn": "区域导航进近",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "RNP approach",
     "cn": "所需导航性能进近",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "GPS approach requirement GPS",
     "cn": "进近要求",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "missed approach / go‑around",
     "cn": "复飞",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "holding instructions",
     "cn": "等待指令",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "holding pattern",
     "cn": "等待程序",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "flight path",
     "cn": "飞行轨迹",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "ILS signal",
     "cn": "仪表着陆系统信号",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "VOR",
     "cn": "甚高频全向信标",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "Morse code",
     "cn": "莫尔斯电码",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "DME indication",
     "cn": "测距仪指示",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "approach chart",
     "cn": "进近图",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "airport diagram",
     "cn": "机场图",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "approach lights",
     "cn": "进近灯光",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "runway",
     "cn": "跑道",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "longest runway",
     "cn": "最长跑道",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "foaming runway",
     "cn": "泡沫覆盖跑道",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "foaming capability",
     "cn": "泡沫消防能力",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "minimum safe altitude (MEA)",
     "cn": "最低安全高度",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "RVSM airspace",
     "cn": "缩小垂直间隔空域",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "oceanic route",
     "cn": "洋区航路",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "basic navigation",
     "cn": "基础导航",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "navigation computer",
     "cn": "导航计算机",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "pitot static heating system",
     "cn": "皮托管静压加热系统",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "airspeed indication",
     "cn": "空速指示",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "airspeed error",
     "cn": "空速误差",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "altitude error",
     "cn": "高度误差",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "angle of attack probe",
     "cn": "迎角探头",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "stall warning",
     "cn": "失速告警",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "ground proximity warning (GPWS)",
     "cn": "近地告警",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "radio altimeter",
     "cn": "无线电高度表",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "head‑up display (HUD)",
     "cn": "平视显示器",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "weather radar",
     "cn": "气象雷达",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "TCAS RA",
     "cn": "交通告警与防撞系统决断告警",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "conflicting traffic",
     "cn": "冲突交通",
     "groups": [
-      "导航",
-      "高度"
+      "导航、进近、仪表与空域",
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "lateral deviation exceedance",
     "cn": "横向偏差超限",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "vertical deviation limit",
     "cn": "垂直偏差限制",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "altitude warning",
     "cn": "高度告警",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "NOTAM",
     "cn": "航行通告",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "database",
     "cn": "数据库",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "terrain",
     "cn": "地形",
     "groups": [
-      "导航"
+      "导航、进近、仪表与空域"
     ]
   },
   {
     "en": "flight control computers",
     "cn": "飞控计算机",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "flight control surfaces",
     "cn": "飞行操纵面",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "pitch control",
     "cn": "俯仰操纵",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "elevators",
     "cn": "升降舵",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "trim",
     "cn": "配平",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "run‑away trim condition",
     "cn": "配平失控",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "yaw damping",
     "cn": "偏航阻尼",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "aircraft oscillation",
     "cn": "飞机摆动",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "roll tendency",
     "cn": "侧倾趋势",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "flight control actuators",
     "cn": "飞控作动器",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "speed brakes",
     "cn": "减速板",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "flaps",
     "cn": "襟翼",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "asymmetric flaps",
     "cn": "不对称襟翼",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "spoilers",
     "cn": "扰流板",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "landing gear",
     "cn": "起落架",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "nose wheel",
     "cn": "前轮",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "braking",
     "cn": "刹车",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "brakes seizure",
     "cn": "刹车抱死",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "tyres",
     "cn": "轮胎",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "landing capability",
     "cn": "着陆能力",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "windshield",
     "cn": "风挡",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "cockpit side window",
     "cn": "驾驶舱侧窗",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "over‑wing exit",
     "cn": "翼上应急出口",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "cabin door",
     "cn": "客舱门",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "slide",
     "cn": "应急滑梯",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "fuselage",
     "cn": "机身",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "cabin floor",
     "cn": "客舱地板",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "wing root",
     "cn": "翼根",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "engine nacelle",
     "cn": "发动机短舱",
     "groups": [
-      "飞行操纵",
-      "发动机"
+      "飞行操纵、气动、机身结构",
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "pylon",
     "cn": "吊架",
     "groups": [
-      "飞行操纵",
-      "发动机"
+      "飞行操纵、气动、机身结构",
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "engine cowling",
     "cn": "发动机整流罩",
     "groups": [
-      "飞行操纵",
-      "发动机"
+      "飞行操纵、气动、机身结构",
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "bird strike",
     "cn": "鸟击",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "FOD",
     "cn": "外来物损伤",
     "groups": [
-      "飞行操纵"
+      "飞行操纵、气动、机身结构"
     ]
   },
   {
     "en": "uncontained engine failure",
     "cn": "非包容式发动机故障",
     "groups": [
-      "飞行操纵",
-      "发动机"
+      "飞行操纵、气动、机身结构",
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "fuel pump",
     "cn": "燃油泵",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel temperature",
     "cn": "燃油温度",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel leak",
     "cn": "燃油泄漏",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel odor",
     "cn": "燃油气味",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel filter clog",
     "cn": "燃油滤堵塞",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel starvation",
     "cn": "燃油贫油",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel tank contamination",
     "cn": "燃油箱污染",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel dumping area",
     "cn": "放油区",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel dump zone",
     "cn": "放油空域",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel dump valve",
     "cn": "放油活门",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "fuel endurance",
     "cn": "燃油续航时间",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "hydraulic system",
     "cn": "液压系统",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "hydraulic fluid",
     "cn": "液压油",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "hydraulic pressure",
     "cn": "液压压力",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "ram air turbine (RAT)",
     "cn": "冲压空气涡轮",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "anti‑ice system",
     "cn": "防冰系统",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "windshield heating system",
     "cn": "风挡加热系统",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "icing area",
     "cn": "结冰区",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "icing conditions",
     "cn": "结冰环境",
     "groups": [
-      "燃油"
+      "燃油、液压、防冰系统"
     ]
   },
   {
     "en": "engine parameter",
     "cn": "发动机参数",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "EGT (Exhaust Gas Temperature)",
     "cn": "排气温度",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "oil pressure",
     "cn": "滑油压力",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "oil temperature",
     "cn": "滑油温度",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "oil leak",
     "cn": "滑油泄漏",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "engine vibration",
     "cn": "发动机振动",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "engine control",
     "cn": "发动机控制",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "thrust lever",
     "cn": "推力手柄",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "thrust reverser",
     "cn": "反推装置",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "partial thrust",
     "cn": "部分推力",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "idle power setting",
     "cn": "慢车功率",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "windmill startup",
     "cn": "风车启动",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "ETOPS procedure",
     "cn": "延程运行程序",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "jet fuel freezing temperature",
     "cn": "航油冰点",
     "groups": [
-      "发动机"
+      "发动机、动力与性能"
     ]
   },
   {
     "en": "Airline policy",
     "cn": "航空公司政策",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "operations manual",
     "cn": "运行手册",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "Aviation Authority",
     "cn": "民航当局",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "flight crew qualifications",
     "cn": "机组资质",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "noise abatement procedure",
     "cn": "减噪程序",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "CAT IIIC approach",
     "cn": "三类C进近",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "CAT IIIB approach",
     "cn": "三类B进近",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "auto‑land",
     "cn": "自动着陆",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "procedure",
     "cn": "程序",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "performance",
     "cn": "飞行性能",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "destination",
     "cn": "目的地",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "alternate airport",
     "cn": "备降机场",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "company operations",
     "cn": "公司运控部门",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "ATC clearance",
     "cn": "管制许可",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "flight plan",
     "cn": "飞行计划",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "ground services",
     "cn": "地面服务",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "maintenance inspection",
     "cn": "维修检查",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "slot time",
     "cn": "时隙",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "airway clearance",
     "cn": "航路许可",
     "groups": [
-      "规章"
+      "规章、运行、人员与地面保障"
     ]
   },
   {
     "en": "cruising level",
     "cn": "巡航高度层",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "FL300 30000",
     "cn": "英尺高度层",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "wind‑shear",
     "cn": "风切变",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "TCAS maneuver",
     "cn": "防撞系统机动",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "abnormal engine indications",
     "cn": "发动机异常指示",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "fuel dumping",
     "cn": "空中放油",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "forced landing",
     "cn": "迫降",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "ditching procedure",
     "cn": "水上迫降程序",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "visual check",
     "cn": "目视检查",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "explosion",
     "cn": "爆炸",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "onboard explosion",
     "cn": "机上爆炸",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   },
   {
     "en": "evacuation",
     "cn": "撤离",
     "groups": [
-      "高度"
+      "高度、气象、特情与交通冲突"
     ]
   }
 ]
