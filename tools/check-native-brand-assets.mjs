@@ -453,6 +453,7 @@ function validateAssetInventory() {
   const tracked = spawnSync('git', ['ls-files', '-z'], {
     cwd: repositoryRoot,
     encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
   });
   if (tracked.status !== 0) fail('Unable to inventory tracked brand asset candidates.');
   const trackedFiles = tracked.stdout.split('\0').filter(Boolean);
