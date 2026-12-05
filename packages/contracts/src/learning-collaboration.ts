@@ -67,7 +67,7 @@ export function teachingLearningHistory(d: TeachingDossier) {
   return entries.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-export type TeachingAdminProfile = TeachingProfile & { phone: string; createdAt: string; dossier?: TeachingDossier };
+export type TeachingAdminProfile = TeachingProfile & { phone: string; createdAt: string; dossier?: TeachingDossier; testing?: { virtualStudent?: boolean; enrollmentSupplementedAt?: string; originalStudentNumber?: string } };
 export type TeachingAdminDashboard = { profiles: TeachingAdminProfile[]; items: TeachingItem[]; audit: { id: string; action: string; at: string; actor: string; target: string; reason?: string; before?: unknown; after?: unknown }[] };
 export type TeachingHomeworkTemplate = { id: string; title: string; tasks: string[]; updatedAt: string };
 
