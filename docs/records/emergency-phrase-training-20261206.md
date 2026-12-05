@@ -19,3 +19,10 @@
 发现功能区统一为 AI 对练、单词学习、随身听、模拟练习一行四项，图标与字体共用样式。教师端与学员端第五个入口为专项训练；教师端将已有我的学生页面接入第四个快捷入口。两个训练路由均使用当前账号的飞猪审核身份守卫，仅 approved 的 teacher/student 可进入。不增加作业、学习空间集成。修复8类主题标题提取时被顿号截断的问题。
 
 6个相关测试套件、19项测试通过，TypeScript及聚焦ESLint通过。测试台浏览器实测词组2 → 原句444 → 返回词组，位置、中文释义展开和认识标记均保留。迁移后的入口另行在最终develop测试台核验。
+
+
+## TestFlight 前词组修订（2026-12-06）
+
+依据 [FAA Pilot/Controller Glossary](https://www.faa.gov/Air_Traffic/publications/atpubs/pcg_html/glossary-m.html)，MEA 表示 minimum en route IFR altitude。原材料的 `minimum safe altitude (MEA)` 混用了不同概念。本轮保留题库原句实际使用的 `minimum safe altitude`，删除错误括注，不自动替换成另一个缩写；用户原始材料不改。
+
+`phrases-104` 的身份、中文、主题及五条原句关联不变，去掉与正文重复的别名。只重新合成该词组的 Samantha AAC/m4a，解码通过；独立转写显示旧音频含 MEA，新音频仅为 Minimum safe altitude。新音频 SHA-256 为 `e54d4d80e5ccf1a75510a3f75b22d9fed3d7d86e0240e4b70150aa103a48f4c6`。新增覆盖旧认识状态／展开位置恢复与原句跳转的回归。

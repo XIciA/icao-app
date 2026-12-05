@@ -3,6 +3,7 @@ import level4 from '../../../../../content/question-banks/banks/sentences900/top
 import level5 from '../../../../../content/question-banks/banks/sentences900/topics/sentence900-5级-main.json';
 import phrases from '../assets/emergency-phrases.json';
 import previous from '../assets/phrases.json';
+import { trainingTopics } from '../catalog';
 
 const normal = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 it('covers every source entry, preserves existing identities and only links to verified original sentences', () => {
@@ -22,4 +23,17 @@ it('covers every source entry, preserves existing identities and only links to v
       expect(topic!.id).toBe(`${ref.categoryId}-main`);
     }
   }
+});
+
+it('keeps minimum safe altitude distinct from MEA without changing its identity or sentence scope', () => {
+  const phrase = phrases[104];
+  expect(phrase).toMatchObject({ id: 'phrases-104', en: 'minimum safe altitude', cn: '最低安全高度', aliases: [] });
+  expect(phrase.references.map(ref => ref.cardId)).toEqual([
+    'sentence900-main-467', 'sentence900-main-639', 'sentence900-main-582',
+    'sentence900-main-597', 'sentence900-main-538',
+  ]);
+  expect(phrase.references.every(ref => ref.matchedText === phrase.en)).toBe(true);
+  expect(trainingTopics.find(topic => topic.id === 'phrases')!.items[104]).toMatchObject({
+    id: phrase.id, answer: phrase.en, prompt: phrase.cn,
+  });
 });
