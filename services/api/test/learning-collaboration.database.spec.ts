@@ -451,6 +451,23 @@ it('persists administrator alert settings with stale-update protection and audit
  expect((await r.adminDashboard()).audit.some(a=>a.action==='teaching.alert_rules')).toBe(true);
 });
 
+it('upgrades legacy voice feedback from transcripts without loading audio and caches the new review',async()=>{
+ const uid=await account();
+ const dimensions=Object.fromEntries(['pronunciation','structure','vocabulary','fluency','comprehension','interactions'].map(key=>[key,{description:'从转写看，表达基本连贯。',suggestion:'保持完整表达。',evidence:'limited'}]));
+ const analysis={version:4,dimensions,content:'',language:'',organization:'',corrected:'Answer',polished:'Answer'};
+ const ai={admitOperation:vi.fn(async()=>({})),practiceReview:vi.fn(async()=>analysis),practiceOverall:vi.fn(async()=>({version:4,overview:'文字总评',dimensions,attemptIds:[]}))};
+ const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,service(),config);
+ const read=vi.spyOn(media,'readPracticeAudio');
+ const api=new VoicePracticeService({db:database} as unknown as DatabaseService,media,ai as unknown as AiService);
+ let r=await api.save(uid,reportSeed(),0);const a=await voiceAttempt(uid,r);r=await api.save(uid,{...r,attempts:[a],endedAt:new Date().toISOString()},0);
+ await database.update(schema.voicePracticeReports).set({data:{...r,attempts:[{...a,analysis:{...analysis,version:3}}],overall:{overview:'旧听音结论',dimensions,attemptIds:[a.id]}}}).where(eq(schema.voicePracticeReports.id,r.id));
+ const updated=await api.analyze(uid,r.id,a.id,'upgrade','production');
+ expect(updated.attempts[0]!.analysis?.version).toBe(4);expect(updated.overall).toBeUndefined();expect(read).not.toHaveBeenCalled();
+ await api.analyze(uid,r.id,a.id,'cached','production');expect(ai.practiceReview).toHaveBeenCalledTimes(1);
+ expect((await api.summarize(uid,r.id,'summary','production')).overall?.version).toBe(4);
+ await api.summarize(uid,r.id,'cached-summary','production');expect(ai.practiceOverall).toHaveBeenCalledTimes(1);
+});
+
 it('creates direct text/voice questions without a bank snapshot and protects teacher/media ownership',async()=>{
  const {s,student,teacher}=await pair();
  const id=randomUUID(),request={id,teacherId:teacher,message:{id:randomUUID(),text:'如何制定复习计划？每天一小时。',mediaIds:[]}};

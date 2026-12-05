@@ -19,3 +19,10 @@ it('uses the actual aggregate without repeating individual answers at the top',a
  const screen=await render(<PracticeSummary report={report} analyzing={[]} summarizing={false} onSummarize={jest.fn()} />);
  expect(screen.getByText('整轮共同表现')).toBeTruthy();expect(screen.queryByText('My original answer.')).toBeNull();expect(screen.queryByText('表达回顾')).toBeNull();
 });
+
+it('offers an explicit update for an old report without silently replacing its content',async()=>{
+ const update=jest.fn();
+ const screen=await render(<PracticeSummary report={report} analyzing={[]} summarizing={false} onSummarize={update} />);
+ expect(screen.getByText('整轮共同表现')).toBeTruthy();expect(update).not.toHaveBeenCalled();
+ await fireEvent.press(screen.getByText('更新为文字初评'));expect(update).toHaveBeenCalledTimes(1);
+});

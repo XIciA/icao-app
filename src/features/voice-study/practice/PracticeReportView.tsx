@@ -25,21 +25,22 @@ function Attempt({
     <AppText variant="cardTitle">我的回答</AppText>
     <AppText variant="caption" color={colors.mutedForeground}>第 {index + 1} 次回答 · {new Date(attempt.createdAt).toLocaleString()}</AppText>
     <MediaAttachment id={attempt.mediaId} compact />
-    <AppText>{attempt.transcript || '转写暂不可用，原始录音已保留。'}</AppText>
+    <AppText color={colors.foreground}>{attempt.transcript || '转写暂不可用，原始录音已保留。'}</AppText>
     {a ? <>
       <AppText variant="cardTitle" style={{ marginTop: spacing[3] }}>本题点评</AppText>
       {a.dimensions ? <PracticeDimensions dimensions={a.dimensions} /> : <View style={{gap:spacing[3]}}>
-        <AppText color={colors.mutedForeground}>以下为旧版文字点评，未进行原始录音六项分析。</AppText>
+        <AppText color={colors.mutedForeground}>以下为旧版文字点评，可更新为六项文字初评。</AppText>
         <AppText>{a.content}</AppText><AppText>{a.language}</AppText><AppText>{a.organization}</AppText>
-        <Button variant="outline" size="sm" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在分析原录音与回答' : '生成六项点评'}</Button>
+        <Button variant="outline" size="sm" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在分析回答' : '生成六项点评'}</Button>
       </View>}
-      <View style={{gap:spacing[2], marginTop:spacing[3]}}>
+      {a.version !== 4 ? <Button style={{alignSelf:"flex-start"}} size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>{analyzing ? "正在更新点评" : "更新为文字初评"}</Button> : null}
+      <View style={s.improvement}>
         <AppText variant="cardTitle">表达提升</AppText>
-        {a.polished ? <AppText>{a.polished}</AppText> : null}
+        {a.polished ? <AppText color={colors.foreground}>{a.polished}</AppText> : null}
         {a.improvementNote ? <AppText color={colors.mutedForeground}>{a.improvementNote}</AppText> : null}
       </View>
     </> : <Button size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>
-      {analyzing ? '正在分析原录音与回答' : '生成本次点评'}
+      {analyzing ? '正在分析回答' : '生成本次点评'}
     </Button>}
   </View>;
 }
@@ -222,6 +223,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  improvement: { gap: spacing[3], marginTop: spacing[4], borderLeftWidth: 2, borderLeftColor: colors.border, paddingLeft: spacing[4] },
   attempt: {
     gap: spacing[3],
     paddingVertical: spacing[3],

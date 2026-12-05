@@ -268,7 +268,7 @@ export class PracticeRuntime {
   }
   async summarize() {
     const r = this.state.report;
-    if (!r?.endedAt || !r.attempts.length || r.overall || this.state.summarizing || this.state.analyzing.length) return;
+    if (!r?.endedAt || !r.attempts.length || r.overall?.version === 4 || this.state.summarizing || this.state.analyzing.length) return;
     this.emit({summarizing:true,error:''});
     try {
       await Promise.all(r.attempts.filter(a=>!a.analysis).map(a=>this.analyze(a.id)));
