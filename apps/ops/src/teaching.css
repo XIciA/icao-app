@@ -24,3 +24,5 @@
 .teaching-page .teaching-alert-card{background:white;border:1px solid #11161f1f;border-radius:16px;padding:16px}
 .teaching-alert-label{background:#b7761014;color:#94600b;padding:4px 10px;border-radius:13px;font-size:13px}
 .teaching-alert-empty{padding:48px 16px;text-align:center;border:1px solid #11161f14;border-radius:16px;background:white;color:#5d636f}
+
+.teaching-page .teaching-meta{font-size:13px;color:#5d636f;line-height:1.6;margin:4px 0 12px}.teaching-page .teaching-evidence{padding:12px 0;border-bottom:1px solid #11161f14}.teaching-page .teaching-evidence:last-child{border-bottom:0}.teaching-page .form-stack>section{padding:16px 0;border-top:1px solid #11161f14}

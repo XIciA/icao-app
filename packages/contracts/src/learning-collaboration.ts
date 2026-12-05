@@ -25,11 +25,11 @@ export type TeachingMessage = { id: string; by: string; role: TeachingRole; text
 export type TeachingTask = { id: string; text: string; submissions: TeachingMessage[] };
 export type TeachingItem = {
   id: string; kind: 'lesson' | 'homework' | 'question'; studentId: string; teacherId: string;
-  title: string; status: string; createdAt: string; updatedAt: string;
+  title: string; status: string; createdAt: string; updatedAt: string; unread?: boolean; unreadVersion?: number;
   data: {
     history?: { at: string; by: string; data: Record<string, unknown> }[]; question?: CollaborationQuestion; messages?: TeachingMessage[];
     requirementsUpdatedAt?: string; tasks?: TeachingTask[]; date?: string; start?: string; end?: string;
-    lessonType?: TeachingLessonType; dueAt?: string; number?: number; score?: number; comment?: string; note?: string;
+    lessonType?: TeachingLessonType; /** Legacy storage only; no deadline behavior. */ dueAt?: string; number?: number; score?: number; comment?: string; note?: string;
   };
 };
 export type TeachingDashboard = { profile: TeachingProfile | null; relations: TeachingRelation[]; items: TeachingItem[]; dossiers?: TeachingDossier[] };
@@ -90,12 +90,23 @@ export function countsAsRegularLesson(item: Pick<TeachingItem,'kind'|'status'|'d
 export type TeachingAlertRules = {
  exam: {enabled:boolean;days:number};
  score: {enabled:boolean;count:number;below:number;lessonTypes:TeachingLessonType[]};
- homework: {enabled:boolean;days:number};
  inactivity: {enabled:boolean;days:number};
 };
 export const defaultTeachingAlertRules: TeachingAlertRules = {
  exam:{enabled:true,days:10},score:{enabled:true,count:3,below:3,lessonTypes:['regular','observation','test']},
- homework:{enabled:true,days:0},inactivity:{enabled:true,days:5},
+ inactivity:{enabled:true,days:5},
 };
 export type TeachingAlert = {id:string;kind:keyof TeachingAlertRules;studentId:string;studentName:string;teacherId?:string;teacherName?:string;reason:string;itemIds:string[]};
 export type TeachingAlertDashboard = {rules:TeachingAlertRules;revision:number;alerts:TeachingAlert[];computedAt:string};
+
+export function teachingTimeLabel(value: string, now = new Date()): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '时间待补';
+  const parts = (d: Date) => new Date(d.getTime() + 8 * 3600000).toISOString();
+  const at = parts(date), today = parts(now);
+  const day = at.slice(0,10) === today.slice(0,10) ? '今天' : `${at.slice(0,4) === today.slice(0,4) ? '' : `${at.slice(0,4)}年`}${Number(at.slice(5,7))}月${Number(at.slice(8,10))}日`;
+  return `${day} ${at.slice(11,16)}`;
+}
+export function directTeachingQuestionTitle(text: string) {
+  return text.trim().split(/[\n。！？!?]/u)[0]?.trim().slice(0,80) || (text.trim() ? text.trim().slice(0,80) : '语音提问');
+}

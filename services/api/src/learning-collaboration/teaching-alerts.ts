@@ -1,12 +1,11 @@
 import { z } from 'zod';
-import { teachingHomeworkStatus, type TeachingAdminDashboard, type TeachingAlert, type TeachingAlertRules } from '@icao/contracts/learning-collaboration';
+import { type TeachingAdminDashboard, type TeachingAlert, type TeachingAlertRules } from '@icao/contracts/learning-collaboration';
 const days=z.number().int().min(0).max(3650);
 export const teachingAlertRulesSchema=z.object({
  exam:z.object({enabled:z.boolean(),days}).strict(),
  score:z.object({enabled:z.boolean(),count:z.number().int().min(1).max(100),below:z.number().min(0).max(5),lessonTypes:z.array(z.enum(['regular','observation','test'])).min(1).max(3)}).strict(),
- homework:z.object({enabled:z.boolean(),days}).strict(),
  inactivity:z.object({enabled:z.boolean(),days:z.number().int().min(1).max(3650)}).strict(),
-}).strict();
+}).strip();
 const dayMs=86400000;
 function dayNumber(date:string){return Date.parse(date+'T00:00:00Z')/dayMs;}
 export function computeTeachingAlerts(data:Pick<TeachingAdminDashboard,'profiles'|'items'>,rules:TeachingAlertRules,now=new Date()):TeachingAlert[]{
@@ -20,8 +19,6 @@ export function computeTeachingAlerts(data:Pick<TeachingAdminDashboard,'profiles
    .sort((a,b)=>`${b.data.date} ${b.data.start??''}`.localeCompare(`${a.data.date} ${a.data.start??''}`));
   if(rules.score.enabled){const sample=lessons.filter(i=>rules.score.lessonTypes.includes(i.data.lessonType??'regular')&&typeof i.data.score==='number').slice(0,rules.score.count);
    if(sample.length===rules.score.count){const avg=sample.reduce((n,i)=>n+i.data.score!,0)/sample.length;if(avg<rules.score.below)add('score',`最近 ${sample.length} 次平均 ${avg.toFixed(2)} 分，低于 ${rules.score.below} 分`,sample.map(i=>i.id));}}
-  if(rules.homework.enabled){const overdue=data.items.filter(i=>i.studentId===p.userId&&i.kind==='homework'&&teachingHomeworkStatus(i)==='pending'&&i.data.dueAt&&now.getTime()>Date.parse(i.data.dueAt)+rules.homework.days*dayMs);
-   if(overdue.length)add('homework',`${overdue.length} 份作业超过截止时间${rules.homework.days?` ${rules.homework.days} 天`:''}仍未交齐`,overdue.map(i=>i.id));}
   if(rules.inactivity.enabled&&lessons[0]?.data.date){const elapsed=dayNumber(today)-dayNumber(lessons[0].data.date);if(elapsed>=rules.inactivity.days)add('inactivity',`${elapsed} 天未上课（最近 ${lessons[0].data.date}）`,[lessons[0].id]);}
  }
  return alerts;

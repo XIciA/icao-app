@@ -1,3 +1,4 @@
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 import { teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import type { TeachingDashboard, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { Alert } from 'react-native';
@@ -79,13 +80,12 @@ it('publishes independently selected students with one stable request ID on retr
   await fireEvent.press(screen.getByText('王同学'));
   await fireEvent.changeText(screen.getByLabelText('作业标题'), '课后练习');
   await fireEvent.changeText(screen.getByLabelText('任务 1'), '复习进近通话');
-  await fireEvent.changeText(screen.getByLabelText('截止时间'),'2026-12-10 20:00');
   await fireEvent.press(screen.getByText('发布作业'));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   await fireEvent.press(screen.getByText('发布作业'));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(2));
   expect(onCreate.mock.calls[0]).toEqual(onCreate.mock.calls[1]);
-  expect(onCreate.mock.calls[0][0]).toEqual({ id: expect.any(String),dueAt:'2026-12-10T12:00:00.000Z', studentIds: ['student', 'student2'], title: '课后练习', tasks: ['复习进近通话'] });
+  expect(onCreate.mock.calls[0][0]).toEqual({ id: expect.any(String), studentIds: ['student', 'student2'], title: '课后练习', tasks: ['复习进近通话'] });
   alert.mockRestore();
 });
 it('opens teacher feedback only on demand and keeps write actions out of student view', async () => {

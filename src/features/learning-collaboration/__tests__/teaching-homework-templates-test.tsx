@@ -8,6 +8,7 @@ jest.mock('../client', () => ({ collaborationRequest: (...args: unknown[]) => mo
 jest.mock('expo-crypto', () => ({ randomUUID: () => `template-${++mockId}` }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true }) }));
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('../AudioMessageComposer', () => ({ AudioMessageComposer: () => null }));
 jest.mock('../MediaAttachment', () => ({ MediaAttachment: () => null }));
 const template = { id: 'saved-template', title: '通话练习', tasks: ['练习一', '练习二'], updatedAt: '2026-12-03T00:00:00Z' };

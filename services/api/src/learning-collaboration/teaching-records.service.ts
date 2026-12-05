@@ -1,8 +1,9 @@
-import { defaultTeachingAlertRules, countsAsRegularLesson, teachingStudentNumber, teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
+import { directTeachingQuestionTitle, defaultTeachingAlertRules, countsAsRegularLesson, teachingStudentNumber, teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { notifyTeachingRecipient, teachingAttention, type TeachingItemData } from './teaching-attention';
 import {nameInitials} from './teaching-student-number';
 import type { CollaborationQuestion, TeachingAdminDashboard, TeachingAdminProfile, TeachingDossier, TeachingFollowup, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { DatabaseService } from '../database/database.service';
@@ -26,9 +27,11 @@ export function dossierView(profile: Profile, completedLessons: number, teacher?
   return result;
 }
 export function teachingItemView(row: typeof teachingItems.$inferSelect, student: boolean): TeachingItem {
-  const data = structuredClone(row.data) as TeachingItem['data'];
+  const data = structuredClone(row.data) as TeachingItemData;
+  const attention = teachingAttention(data, student ? 'student' : 'teacher');
+  delete data.attention; delete data.dueAt;
   if (student && row.kind === 'lesson') { delete data.score; delete data.note; delete data.history; }
-  return { ...row, status: row.kind === 'homework' ? teachingHomeworkStatus({status: row.status, data}) : row.status, kind: row.kind as TeachingItem['kind'], data, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
+  return { ...row, ...attention, status: row.kind === 'homework' ? teachingHomeworkStatus({status: row.status, data}) : row.status, kind: row.kind as TeachingItem['kind'], data, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
 }
 /** Transactions lock each item; monotonic event time also orders writes within one millisecond. */
 export function nextTeachingEventTime(row: typeof teachingItems.$inferSelect): string {
@@ -154,16 +157,24 @@ export class TeachingRecordsService {
       const [row]=await tx.select().from(teachingItems).where(eq(teachingItems.id,id)).for('update');
       if(!row||p?.status!=='approved')throw new NotFoundException();if(row.status==='void')throw new ConflictException('此记录已作废');
       const [link]=await tx.select().from(teachingLinks).where(and(eq(teachingLinks.studentId,row.studentId),eq(teachingLinks.teacherId,row.teacherId)));if(!link)throw new ForbiddenException();
-      const data=structuredClone(row.data) as TeachingItem['data'];const previous=structuredClone(data);delete previous.history;
+      const data=structuredClone(row.data) as TeachingItemData;const previous=structuredClone(data);delete previous.history;delete previous.attention;
       let title=row.title;const eventAt=nextTeachingEventTime(row);
       if(row.kind==='lesson') {if(p.role!=='teacher'||row.teacherId!==uid)throw new ForbiddenException();const v=parseTeaching(lessonSchema,input);if(v.studentId!==row.studentId||v.id!==id)throw new BadRequestException();try{lessonEnd(v);}catch(e){throw new BadRequestException((e as Error).message);}Object.assign(data,{date:v.date,start:v.start,end:v.end,number:v.number,lessonType:v.lessonType,score:v.score,comment:v.comment,note:v.note});title=`第 ${v.number} 课时`;}
       else if(row.kind==='homework') {
         const v=parseTeaching(z.union([z.object({kind:z.literal('requirements'),title:text.min(1),dueAt:z.union([z.literal(''),z.string().datetime()]).optional(),tasks:z.array(z.object({id:z.string().uuid(),text:text.min(1)})).min(1).max(30)}),z.object({kind:z.literal('submission'),taskId:z.string().uuid(),message:messageSchema}),z.object({kind:z.literal('feedback'),message:messageSchema})]),input);
-        if(v.kind==='requirements'){if(row.teacherId!==uid)throw new ForbiddenException();if(data.tasks?.some(t=>!v.tasks.some(n=>n.id===t.id)))throw new BadRequestException('已有任务不能移除');title=v.title;if(v.dueAt!==undefined)data.dueAt=v.dueAt||undefined;data.requirementsUpdatedAt=eventAt;data.tasks=v.tasks.map(t=>({...t,submissions:data.tasks?.find(o=>o.id===t.id)?.submissions??[]}));}
-        else {const messages=v.kind==='feedback'?data.messages:data.tasks?.find(t=>t.id===v.taskId)?.submissions;const m=messages?.find(m=>m.id===v.message.id);if(!m||m.by!==uid||(v.kind==='feedback'?row.teacherId!==uid:row.studentId!==uid))throw new ForbiddenException();if(JSON.stringify(m.mediaIds)!==JSON.stringify(v.message.mediaIds))throw new BadRequestException('修改时保留原附件；新增材料请再次提交');m.text=v.message.text;m.updatedAt=eventAt;}
+        if(v.kind==='requirements'){if(row.teacherId!==uid)throw new ForbiddenException();if(row.title===v.title&&JSON.stringify(data.tasks?.map(t=>({id:t.id,text:t.text})))===JSON.stringify(v.tasks))return {saved:true};if(data.tasks?.some(t=>!v.tasks.some(n=>n.id===t.id)))throw new BadRequestException('已有任务不能移除');title=v.title;data.requirementsUpdatedAt=eventAt;data.tasks=v.tasks.map(t=>({...t,submissions:data.tasks?.find(o=>o.id===t.id)?.submissions??[]}));}
+        else {const messages=v.kind==='feedback'?data.messages:data.tasks?.find(t=>t.id===v.taskId)?.submissions;const m=messages?.find(m=>m.id===v.message.id);if(!m||m.by!==uid||(v.kind==='feedback'?row.teacherId!==uid:row.studentId!==uid))throw new ForbiddenException();if(JSON.stringify(m.mediaIds)!==JSON.stringify(v.message.mediaIds))throw new BadRequestException('修改时保留原附件；新增材料请再次提交');if(m.text===v.message.text)return {saved:true};m.text=v.message.text;m.updatedAt=eventAt;}
+      } else if(row.kind==='question') {
+        const v=parseTeaching(z.object({kind:z.literal('message'),message:messageSchema}).strict(),input);
+        const m=data.messages?.find(m=>m.id===v.message.id);
+        if(!m||m.by!==uid||![row.studentId,row.teacherId].includes(uid))throw new ForbiddenException();
+        if(JSON.stringify(m.mediaIds)!==JSON.stringify(v.message.mediaIds))throw new BadRequestException('修改时保留原附件');
+        if(m.text===v.message.text)return {saved:true};m.text=v.message.text;m.updatedAt=eventAt;
+        if(!data.question&&m.id===data.messages?.[0]?.id)title=directTeachingQuestionTitle(m.text);
       } else throw new BadRequestException();
+      if(row.kind!=='lesson')notifyTeachingRecipient(data,uid===row.studentId?'teacher':'student');
       data.history=[...data.history??[],{at:eventAt,by:uid,data:{...previous,title:row.title} as Record<string,unknown>}];
-      await tx.update(teachingItems).set({data,title,status:row.kind==='homework'?teachingHomeworkStatus({status:row.status,data}):row.status,updatedAt:new Date(eventAt)}).where(eq(teachingItems.id,id));return {saved:true};
+      await tx.update(teachingItems).set({data,title,status:row.kind==='homework'?teachingHomeworkStatus({status:row.status,data}):row.kind==='question'&&uid===row.studentId?'pending':row.status,updatedAt:new Date(eventAt)}).where(eq(teachingItems.id,id));return {saved:true};
     });
   }
   async voidItem(id:string,actor:string,reason:string,requestId:string){

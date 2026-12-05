@@ -1,41 +1,74 @@
-import { TeachingStatus } from './TeachingStatus';
+import { teachingTimeLabel, type TeachingDashboard, type TeachingItem } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
-import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, Button, Card, Screen } from '@/components/ui';
-import { ChevronRight, MessageCircle } from '@/components/ui/icons';
+import { ChevronRight, MessageCircle, Plus } from '@/components/ui/icons';
 import { runLearningSync } from '@/features/sync/learning-sync.native';
 import { colors, spacing } from '@/theme';
 import { collaborationRequest, captureCollaborationOwner } from './client';
 import { flushStudentRecordings } from './recording-archive';
 import { SharedQuestionView } from './SharedQuestionView';
 import { AudioMessageComposer } from './AudioMessageComposer';
-import { MediaAttachment } from './MediaAttachment';
+import { TeachingMessageEntry } from './TeachingMessageEntry';
 import { TeachingEmptyState } from './TeachingEmptyState';
+import { TeachingStatus } from './TeachingStatus';
+import { TeachingUnreadDot, useTeachingRead } from './TeachingUnread';
+
 export function TeachingQuestions({ dashboard, onBack, onRefresh }: { dashboard: TeachingDashboard; onBack: () => void; onRefresh: () => Promise<void> }) {
-  const [selected, setSelected] = useState<string>(); const [onlyPending, setOnlyPending] = useState(false); const id = useRef(Crypto.randomUUID());
+  const [selected, setSelected] = useState<string>(), [creating, setCreating] = useState(false), [history, setHistory] = useState(false);
+  const [onlyPending, setOnlyPending] = useState(false);
+  const id = useRef(Crypto.randomUUID());
   const teacher = dashboard.profile?.role === 'teacher';
   const items = dashboard.items.filter(row => row.kind === 'question' && (!onlyPending || row.status === 'pending')).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const current = dashboard.items.find(row => row.kind === 'question' && row.id === selected);
-  return <Screen scroll keyboard header={<TopBar title={current ? '答疑详情' : teacher ? '答疑待办' : '我的提问'} onBack={() => current ? setSelected(undefined) : onBack()} />} contentStyle={styles.page}>
-    {current ? <>
-      <View style={styles.row}><View style={styles.copy}><AppText variant="sectionTitle">{current.title}</AppText><AppText color={colors.mutedForeground}>{dashboard.relations.find(row => teacher ? row.studentId === current.studentId : row.teacherId === current.teacherId)?.name ?? ''}</AppText></View><TeachingStatus label={current.status === 'replied' ? '已完成' : '待回答'} tone={current.status === 'replied' ? 'completed' : 'pending'} /></View>
+  useTeachingRead(!creating ? current : undefined);
+  const name = (userId: string) => dashboard.profile?.userId === userId ? dashboard.profile.name : dashboard.relations.find(r => teacher ? r.studentId === userId : r.teacherId === userId)?.name;
+  const back = () => creating ? setCreating(false) : current ? setSelected(undefined) : onBack();
+  const editMessage = (itemId: string, entry: NonNullable<TeachingItem['data']['messages']>[number]) => async (text: string) => {
+    await collaborationRequest(`/items/${itemId}/edit`, { method: 'POST', body: { kind: 'message', message: { id: entry.id, text, mediaIds: entry.mediaIds } } });
+    await onRefresh();
+  };
+  return <Screen scroll keyboard header={<TopBar title={creating ? '提问' : current ? '答疑详情' : teacher ? '答疑待办' : '我的提问'} onBack={back} actionWidth={!teacher && !current && !creating ? 88 : undefined} right={!teacher && !current && !creating ? <Button size="sm" leading={<Plus size={16} color={colors.primaryForeground} />} onPress={() => { id.current = Crypto.randomUUID(); setCreating(true); }}>提问</Button> : undefined} />} contentStyle={styles.page}>
+    {creating ? dashboard.relations.length ? <Card style={styles.section}>
+      <AppText variant="caption" color={colors.mutedForeground}>{dashboard.relations[0]!.name}</AppText>
+      <AudioMessageComposer label="发送提问" placeholder="写下你的问题，也可以录一段语音…" onSubmit={async (text, mediaIds) => {
+        const assertOwner = captureCollaborationOwner(); assertOwner();
+        const item = await collaborationRequest<TeachingItem>('/questions', { method: 'POST', body: { id: id.current, teacherId: dashboard.relations[0]!.teacherId, message: { id: id.current, text, mediaIds } } });
+        assertOwner(); await onRefresh(); assertOwner();
+        setSelected(item.id); setCreating(false); id.current = Crypto.randomUUID();
+      }} />
+    </Card> : <TeachingEmptyState title="尚未分配教师，请联系管理员" icon={MessageCircle} /> : current ? <>
+      <View style={styles.row}><View style={styles.copy}><AppText variant="sectionTitle">{current.title}</AppText><AppText variant="caption" color={colors.mutedForeground}>{name(teacher ? current.studentId : current.teacherId)}</AppText></View><TeachingStatus label={current.status === 'replied' ? '已完成' : '待回答'} tone={current.status === 'replied' ? 'completed' : 'pending'} /></View>
       {current.data.question ? <SharedQuestionView question={current.data.question} studentId={current.studentId} /> : null}
-      <Card style={styles.page}><AppText variant="cardTitle">答疑记录</AppText>{current.data.messages?.map(message => <View key={message.id} style={styles.message}><AppText variant="caption" color={colors.mutedForeground}>{message.role === 'teacher' ? '老师' : '学生'} · {new Date(message.createdAt).toLocaleString('zh-CN')}</AppText>{message.text ? <AppText selectable>{message.text}</AppText> : null}{message.mediaIds.map(mediaId => <MediaAttachment key={mediaId} id={mediaId} />)}</View>)}<View style={styles.composer}><AppText variant="cardTitle">{teacher ? '回复学生' : '继续提问'}</AppText><AudioMessageComposer label={teacher ? '发送回复' : '发送追问'} onSubmit={async (text, mediaIds) => {
-        const assertOwner = captureCollaborationOwner();
-        if (!teacher) {
-          await flushStudentRecordings(true);
-          let ready = false;
-          for (let batch = 0; batch < 100; batch += 1) { assertOwner(); const result = await runLearningSync(dashboard.profile!.userId); assertOwner(); if (result.lastError) throw new Error('学习状态同步失败'); if (!result.pendingCount) { ready = true; break; } }
-          if (!ready) throw new Error('学习状态尚未同步');
-        }
-        assertOwner();
-        await collaborationRequest(`/items/${current.id}/messages`, { method: 'POST', body: { id: id.current, text, mediaIds } });
-        await onRefresh(); id.current = Crypto.randomUUID();
-      }} /></View></Card>
-    </> : <><View style={styles.row}><Button size="sm" variant={!onlyPending ? 'primary' : 'outline'} onPress={() => setOnlyPending(false)}>全部</Button><Button size="sm" variant={onlyPending ? 'primary' : 'outline'} onPress={() => setOnlyPending(true)}>待回答</Button><Button size="sm" variant="ghost" onPress={() => { void onRefresh().catch(error => Alert.alert('未能刷新', error instanceof Error ? error.message : '请稍后重试。')); }}>刷新</Button></View>{items.length ? items.map(item => <Pressable key={item.id} accessibilityRole="button" onPress={() => { id.current = Crypto.randomUUID(); setSelected(item.id); }}><Card style={styles.row}><View style={styles.copy}><AppText variant="cardTitle">{item.title}</AppText><AppText variant="caption" numberOfLines={2}>{item.data.messages?.at(-1)?.text || '语音提问／回复'}</AppText><AppText variant="caption" color={colors.mutedForeground}>{new Date(item.updatedAt).toLocaleDateString('zh-CN')}</AppText></View><TeachingStatus label={item.status === 'replied' ? '已完成' : '待回答'} tone={item.status === 'replied' ? 'completed' : 'pending'} /><ChevronRight size={18} color={colors.mutedForeground} /></Card></Pressable>) : <TeachingEmptyState title={onlyPending ? '暂无待答疑问题' : '暂无提问'} icon={MessageCircle} />}</>}
+      <Card style={styles.section}>
+        <AppText variant="cardTitle">答疑记录</AppText>
+        {current.data.messages?.map(message => <View key={message.id} style={styles.message}><TeachingMessageEntry value={message} author={name(message.by)} onEdit={message.by === dashboard.profile?.userId ? editMessage(current.id, message) : undefined} /></View>)}
+        {current.data.history?.length ? <><Button size="sm" variant="outline" style={styles.action} onPress={() => setHistory(v => !v)}>{history ? '收起修改记录' : `修改记录（${current.data.history.length}）`}</Button>{history ? [...current.data.history].reverse().map((h,n) => <View key={`${h.at}:${n}`} style={styles.message}><AppText variant="caption" color={colors.mutedForeground}>{name(h.by)} · {teachingTimeLabel(h.at)}</AppText>{(h.data as TeachingItem['data']).messages?.filter(m => m.by === h.by).map(m => <TeachingMessageEntry key={m.id} value={m} author={name(m.by)} />)}</View>) : null}</> : null}
+        <View style={styles.composer}><AppText variant="cardTitle">{teacher ? '回复学生' : '继续提问'}</AppText><AudioMessageComposer label={teacher ? '发送回复' : '发送追问'} onSubmit={async (text, mediaIds) => {
+          const assertOwner = captureCollaborationOwner();
+          if (!teacher && current.data.question) {
+            await flushStudentRecordings(true);
+            let ready = false;
+            for (let batch = 0; batch < 100; batch += 1) { assertOwner(); const result = await runLearningSync(dashboard.profile!.userId); assertOwner(); if (result.lastError) throw new Error('学习状态同步失败'); if (!result.pendingCount) { ready = true; break; } }
+            if (!ready) throw new Error('学习状态尚未同步');
+          }
+          assertOwner();
+          await collaborationRequest(`/items/${current.id}/messages`, { method: 'POST', body: { id: id.current, text, mediaIds } });
+          await onRefresh(); id.current = Crypto.randomUUID();
+        }} /></View>
+      </Card>
+    </> : <>
+      <View style={styles.filters}><Button size="sm" variant={!onlyPending ? 'primary' : 'outline'} onPress={() => setOnlyPending(false)}>全部</Button><Button size="sm" variant={onlyPending ? 'primary' : 'outline'} onPress={() => setOnlyPending(true)}>待回答</Button><View style={styles.spacer} /><Button size="sm" variant="outline" onPress={() => { void onRefresh().catch(error => Alert.alert('未能刷新', error instanceof Error ? error.message : '请稍后重试。')); }}>刷新</Button></View>
+      {items.length ? items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title}${item.unread ? '，有新内容' : ''}`} onPress={() => { id.current = Crypto.randomUUID(); setSelected(item.id); setHistory(false); }}><Card style={styles.row}><View style={styles.copy}><AppText variant="cardTitle" numberOfLines={2}>{item.title}</AppText>{item.data.question || (item.data.messages?.length ?? 0) > 1 ? <AppText numberOfLines={2}>{item.data.messages?.at(-1)?.text || '语音提问／回复'}</AppText> : null}<AppText variant="caption" color={colors.mutedForeground}>{teacher ? `${name(item.studentId) ?? '学生'} · ` : ''}{teachingTimeLabel(item.updatedAt)}</AppText></View><TeachingUnreadDot unread={item.unread} /><TeachingStatus label={item.status === 'replied' ? '已完成' : '待回答'} tone={item.status === 'replied' ? 'completed' : 'pending'} /><ChevronRight size={18} color={colors.mutedForeground} /></Card></Pressable>) : <TeachingEmptyState title={onlyPending ? '暂无待答疑问题' : '暂无提问'} icon={MessageCircle} />}
+    </>}
   </Screen>;
 }
-const styles = StyleSheet.create({ composer: { gap: spacing[3], paddingTop: spacing[3] }, page: { gap: spacing[4], paddingVertical: spacing[3] }, row: { flexDirection: 'row', gap: spacing[3], alignItems: 'center', justifyContent: 'space-between' }, copy: { flex: 1, gap: spacing[2] }, message: { gap: spacing[2], paddingVertical: spacing[3], borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border } });
+const styles = StyleSheet.create({
+  page: { gap: spacing[5], paddingVertical: spacing[5] }, section: { gap: spacing[3] },
+  row: { flexDirection: 'row', gap: spacing[3], alignItems: 'center' }, copy: { flex: 1, gap: spacing[2] },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], alignItems: 'center' }, spacer: { flex: 1 },
+  message: { paddingVertical: spacing[3], borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  composer: { gap: spacing[3], paddingTop: spacing[3] }, action: { alignSelf: 'flex-start' },
+});
