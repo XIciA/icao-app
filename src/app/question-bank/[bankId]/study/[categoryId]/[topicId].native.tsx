@@ -41,7 +41,7 @@ function NativeQuestionBankStudyRouteBody() {
     cardId?: string;
     loginResume?: string;
     guide?: string;
-    returnTo?: 'annotations' | 'radio';
+    returnTo?: 'annotations' | 'radio' | 'training';
     voice?: string;
   }>();
   const packageContinuation = useRef(peekStudyLoginPackage(loginResume, auth.account?.accountId)).current;
@@ -81,6 +81,7 @@ function NativeQuestionBankStudyRouteBody() {
       : router.canGoBack() ? '返回上一页'
         : bankState.status === 'ready' ? '返回题库' : '返回首页';
   const returnToSource = () => {
+    if (returnTo === 'training') { router.dismissTo('/emergency-phrases'); return; }
     if (router.canGoBack()) router.back();
     else if (returnFromRadio) router.replace('/content/radio');
     else if (returnTo === 'annotations') router.replace('/annotations');
@@ -94,7 +95,7 @@ function NativeQuestionBankStudyRouteBody() {
   );
 
   if (packageContinuation?.studyPackage) return <QuestionBankStudyScreen studyPackage={packageContinuation.studyPackage}
-    loginResume={loginResume} returnTo={returnTo} sourceRoute={packageContinuation.returnPath}
+    loginResume={loginResume} returnTo={returnTo === 'training' ? undefined : returnTo} returnHref={returnTo === 'training' ? '/emergency-phrases' : undefined} returnLabel={returnTo === 'training' ? '返回词组练习' : undefined} sourceRoute={packageContinuation.returnPath}
     onReturn={() => router.replace((packageContinuation.returnPath ?? '/(tabs)') as import('expo-router').Href)} />;
   if (reorganizedTopicOnly || bankState.status === 'loading' || topicState.status === 'loading') return stateScreen(<GlobalLoadingScreen />);
   const category = bankState.status === 'ready'
@@ -166,5 +167,5 @@ function NativeQuestionBankStudyRouteBody() {
     );
   }
   if (bankId === 'opi' && voice === 'opi') return <VoiceStudyHomeScreen initialCategoryId={category.id} initialTopicId={topic.id} />;
-  return <QuestionBankStudyScreen category={category} dataset={(manualTeaching || resuming) ? rawCatalog! : bankState.data} initialCardId={cardId} loginResume={loginResume} returnTo={returnTo} topic={topic} />;
+  return <QuestionBankStudyScreen category={category} dataset={(manualTeaching || resuming) ? rawCatalog! : bankState.data} initialCardId={cardId} loginResume={loginResume} returnTo={returnTo === 'training' ? undefined : returnTo} returnHref={returnTo === 'training' ? '/emergency-phrases' : undefined} returnLabel={returnTo === 'training' ? '返回词组练习' : undefined} topic={topic} />;
 }

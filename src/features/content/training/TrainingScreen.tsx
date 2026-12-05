@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Asset } from 'expo-asset';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -18,6 +19,7 @@ export function TrainingScreen() {
 }
 
 function TrainingWorkspace({ owner }: { owner: string }) {
+  const router = useRouter();
   const [topic, setTopic] = useState<TrainingTopic>();
   const [marks, setMarks] = useState<TrainingProgress>({});
   const [ready, setReady] = useState(false);
@@ -37,7 +39,7 @@ function TrainingWorkspace({ owner }: { owner: string }) {
       <View style={styles.grid}>{trainingTopics.map(item => {
         const learned = item.items.filter(entry => marks[entry.id]).length;
         const Icon = item.kind === 'phrases' ? BookMarked : Radio;
-        return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`打开${item.name}`} onPress={() => setTopic(item)} style={styles.tile}>
+        return <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`打开${item.name}`} onPress={() => item.kind === 'phrases' ? router.push('/emergency-phrases') : setTopic(item)} style={styles.tile}>
           <View style={styles.row}><View style={styles.icon}><Icon color={colors.primary} size={24} /></View><ArrowUpRight color={colors.mutedForeground} size={18} /></View>
           <AppText variant="cardTitle">{item.name}</AppText><AppText variant="caption">{item.description}</AppText>
           <AppText variant="caption" color={colors.mutedForeground}>{item.items.length} 条 · {item.kind === 'phrases' ? '短语练习' : '模拟音频'}{learned ? ` · 已练 ${learned}` : ''}</AppText>

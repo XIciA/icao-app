@@ -37,4 +37,19 @@ export async function saveTrainingMark(accountId: string, itemId: string, unders
 export async function clearTrainingProgress(accountId: string) {
   await writes.get(accountId)?.catch(() => undefined);
   await Storage.removeItem(keyFor(accountId));
+  await Storage.removeItem(positionKey(accountId));
+}
+
+export type PhrasePosition = { id: string; revealed: boolean; expanded: boolean; listening: boolean };
+const positionKey = (owner: string) => `${keyFor(owner)}.phrase-position`;
+export async function readPhrasePosition(owner: string): Promise<PhrasePosition | undefined> {
+  const raw = await Storage.getItem(positionKey(owner));
+  if (!raw) return undefined;
+  const value = JSON.parse(raw) as PhrasePosition;
+  if (!trainingItemIds.has(value.id) || ![value.revealed, value.expanded, value.listening].every(x => typeof x === 'boolean')) return undefined;
+  return value;
+}
+export async function savePhrasePosition(owner: string, position: PhrasePosition) {
+  if (!trainingItemIds.has(position.id)) throw new Error('unknown_training_item');
+  await Storage.setItem(positionKey(owner), JSON.stringify(position));
 }
