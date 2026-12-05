@@ -18,7 +18,7 @@ const dbUrl=new URL(execFileSync('ssh',['-i',path.join(os.homedir(),'.ssh/icao_a
 if(dbUrl.pathname!=='/icao_testing')throw new Error('not_testing_database');
 dbUrl.hostname='127.0.0.1';dbUrl.port='15439'; // Existing workbench's isolated test tunnel.
 const db=postgres(dbUrl.toString(),{max:1,prepare:false});
-const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const digest=x=>createHash('sha256').update(JSON.stringify(x,(_key,value)=>value&&typeof value==='object'&&!Array.isArray(value)?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b))):value)).digest('hex');
 const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 try{
  const [identity]=await db`select current_database() as name`;if(identity.name!=='icao_testing')throw new Error('wrong_database');
@@ -33,7 +33,7 @@ try{
   if(virtual){dossier.testing={...dossier.testing,virtualStudent:true};if(name==='测试学生·作业逾期')name='测试学生·作业提醒';}
   if(!dossier.enrolledAt){dossier.testing={...dossier.testing,enrollmentSupplementedAt:date,originalStudentNumber:snapshot.profiles.find(x=>x.userId===p.user_id)?.dossier?.studentNumber||dossier.studentNumber||undefined};dossier.enrolledAt=date;}
   return {before:p,name,dossier};
- }).filter(x=>x.name!==x.before.name||JSON.stringify(x.dossier)!==JSON.stringify(x.before.dossier));
+ }).filter(x=>x.name!==x.before.name||digest(x.dossier)!==digest(x.before.dossier));
  console.log(JSON.stringify({mode:process.argv.includes('--apply')?'apply':'dry-run',date,profiles:profiles.length,records:items.length,actors:state.actors.length,changedProfiles:plans.length,virtualStudents:plans.filter(x=>x.dossier.testing?.virtualStudent).length,dateSupplements:plans.filter(x=>!x.before.dossier.enrolledAt).length}));
  if(!process.argv.includes('--apply'))process.exitCode=0;
  else{
