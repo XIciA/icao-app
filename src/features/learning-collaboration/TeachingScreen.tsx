@@ -6,7 +6,7 @@ import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { FeizhuIcon } from '@/components/ui/FeizhuIcon';
-import { ChevronRight, ClipboardList, FileText, FolderOpen, MessageCircle, RefreshCw, Users, type LucideIcon } from '@/components/ui/icons';
+import { ChevronRight, ClipboardList, FileText, FolderOpen, MessageCircle, RefreshCw, Route, Users, type LucideIcon } from '@/components/ui/icons';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { colors, radii, spacing } from '@/theme';
 import { collaborationRequest, syncStudentLearning, useTeachingDashboard, refreshTeachingDashboardStrict } from './client';
@@ -60,15 +60,17 @@ function TeachingWorkspace() {
     <TeachingCalendar dashboard={dashboard} compact onOpen={() => open('schedule')} onLesson={item => open('schedule', '', { itemId: item.id })} />
     <Card style={styles.shortcuts}>
       {teacher ? <>
-        <Shortcut compact icon={FileText} label="填写课程单" onPress={() => open('lesson')} />
-        <Shortcut compact icon={ClipboardList} label="作业管理" unread={dashboard.items.some(item => item.kind === 'homework' && item.status !== 'void' && item.unread)} onPress={() => open('homework')} />
-        <Shortcut compact icon={MessageCircle} label="答疑待办" unread={dashboard.items.some(item => item.kind === 'question' && item.status !== 'void' && item.unread)} onPress={() => open('questions')} />
+        <Shortcut icon={FileText} label="填写课程单" onPress={() => open('lesson')} />
+        <Shortcut icon={ClipboardList} label="作业管理" unread={dashboard.items.some(item => item.kind === 'homework' && item.status !== 'void' && item.unread)} onPress={() => open('homework')} />
+        <Shortcut icon={MessageCircle} label="答疑待办" unread={dashboard.items.some(item => item.kind === 'question' && item.status !== 'void' && item.unread)} onPress={() => open('questions')} />
+        <Shortcut icon={Users} label="我的学生" onPress={() => open('students')} />
       </> : <>
         <Shortcut icon={FolderOpen} label="我的档案" onPress={() => open('dossier')} />
         <Shortcut icon={MessageCircle} label="我的提问" unread={dashboard.items.some(item => item.kind === 'question' && item.status !== 'void' && item.unread)} onPress={() => open('questions')} />
         <LearningSyncShortcut dashboard={dashboard} onSync={async id => { await syncStudentLearning(id); await refresh(); }} />
         <Shortcut icon={ClipboardList} label="提交作业" unread={dashboard.items.some(item => item.kind === 'homework' && item.status !== 'void' && item.unread)} onPress={() => open('homework')} />
       </>}
+      <Shortcut icon={Route} label="专项训练" onPress={() => router.push('/content/training')} />
     </Card>
     {teacher ? <Card style={styles.students}><AppText variant="cardTitle">我的学生</AppText>
       {dashboard.relations.length ? [...dashboard.relations].sort((a,b) => a.studentId.localeCompare(b.studentId)).map(relation => {
