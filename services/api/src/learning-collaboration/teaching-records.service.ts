@@ -70,7 +70,7 @@ export class TeachingRecordsService {
     const links = await this.database.db.select().from(teachingLinks);
     const items = await this.database.db.select().from(teachingItems).orderBy(desc(teachingItems.updatedAt));
     const audit = await this.database.db.select().from(opsAuditEvents).where(eq(opsAuditEvents.targetType,'teaching')).orderBy(desc(opsAuditEvents.createdAt)).limit(100);
-    return { profiles: profiles.map(p => ({ userId:p.userId,role:p.role as TeachingAdminProfile['role'],status:p.status as TeachingAdminProfile['status'],name:p.name,phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,inviteCode:'',createdAt:p.createdAt.toISOString(),
+    return { profiles: profiles.map(p => ({ userId:p.userId,role:p.role as TeachingAdminProfile['role'],status:p.status as TeachingAdminProfile['status'],name:p.name,phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,inviteCode:'',createdAt:p.createdAt.toISOString(),testing:(p.dossier as {testing?:TeachingAdminProfile['testing']}).testing,
       dossier:p.role === 'student' ? dossierView(p,items.filter(i=>i.studentId===p.userId&&countsAsRegularLesson(teachingItemView(i,false))).length,profiles.find(t=>t.userId===links.find(l=>l.studentId===p.userId)?.teacherId)) : undefined })),
       items: items.map(i=>teachingItemView(i,false)), audit: audit.map(a=>({id:String(a.sequence),action:a.action,at:a.createdAt.toISOString(),actor:a.actorStaffId??'测试管理员',target:a.targetId??'',reason:a.reason,before:a.beforeState,after:a.afterState})) };
   }

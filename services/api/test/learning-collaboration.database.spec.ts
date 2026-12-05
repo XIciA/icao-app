@@ -534,3 +534,17 @@ it('retains historical items without marking them new, and includes unread work 
  await database.insert(schema.teachingItems).values(Array.from({length:501},()=>({...old,id:randomUUID(),updatedAt:new Date()})));
  expect((await s.dashboard(teacher)).items.find(i=>i.id===old.id)?.unread).toBe(true);
 });
+
+it('keeps testing provenance in admin profiles without exposing it in student or teacher dossiers',async()=>{
+ const {s,student,teacher}=await pair(),r=records();
+ const [before]=await database.select().from(schema.teachingProfiles).where(eq(schema.teachingProfiles.userId,student));
+ const testing={virtualStudent:true,enrollmentSupplementedAt:'2026-12-06',originalStudentNumber:'L待补日期'};
+ await database.update(schema.teachingProfiles).set({dossier:{...before!.dossier as object,testing}}).where(eq(schema.teachingProfiles.userId,student));
+ expect((await r.adminDashboard()).profiles.find(p=>p.userId===student)?.testing).toEqual(testing);
+ for(const uid of [student,teacher]){
+  const view=await s.dashboard(uid);
+  expect(JSON.stringify(view.dossiers)).not.toContain('enrollmentSupplementedAt');
+  expect(view.dossiers?.find(d=>d.studentId===student)?.studentId).toBe(student);
+ }
+ expect((await database.select().from(schema.teachingProfiles).where(eq(schema.teachingProfiles.userId,student)))[0]!.inviteCode).toBe(before!.inviteCode);
+});
