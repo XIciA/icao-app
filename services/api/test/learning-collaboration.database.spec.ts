@@ -417,7 +417,7 @@ it('reuses concurrent analysis operations, allows released retries and new AI ge
  const [removed]=await database.select().from(schema.aiPointReservations).where(eq(schema.aiPointReservations.operationId,retry));expect(removed!.resultPayload).toBeNull();expect(removed!.resultDeletedAt).toBeTruthy();
 });
 
-it('counts only regular lessons and preserves typed lesson history and homework deadlines',async()=>{
+it('counts only regular lessons and preserves typed lesson history and ignores retired homework deadlines',async()=>{
  const {s,student,teacher}=await pair(),r=records();
  const base={studentId:student,date:'2026-01-01',start:'10:00',end:'11:00',number:1,score:2,comment:'评语',note:'内部'};
  const regular=await s.lesson(teacher,{...base,id:randomUUID()});
@@ -429,7 +429,7 @@ it('counts only regular lessons and preserves typed lesson history and homework 
  expect((await s.dashboard(student)).dossiers?.[0]?.completedLessons).toBe(2);
  expect((await s.dashboard(student)).items.find(i=>i.id===regular.id)?.data.score).toBeUndefined();
  const h=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'截止测试',tasks:['一项'],dueAt:'2026-12-10T12:00:00Z'});
- if('items' in h)throw new Error('single');expect(h.data.dueAt).toBe('2026-12-10T12:00:00Z');
+ if('items' in h)throw new Error('single');expect(h.data.dueAt).toBeUndefined();
  await r.editItem(teacher,h.id,{kind:'requirements',title:h.title,tasks:h.data.tasks!.map(t=>({id:t.id,text:t.text})),dueAt:''});
  expect((await s.dashboard(student)).items.find(i=>i.id===h.id)?.data.dueAt).toBeUndefined();
  await expect(r.updateLearning(teacher,student,{kind:'exam',time:'2月',date:'2026-02-30',passed:false})).rejects.toThrow();
@@ -466,4 +466,71 @@ it('upgrades legacy voice feedback from transcripts without loading audio and ca
  await api.analyze(uid,r.id,a.id,'cached','production');expect(ai.practiceReview).toHaveBeenCalledTimes(1);
  expect((await api.summarize(uid,r.id,'summary','production')).overall?.version).toBe(4);
  await api.summarize(uid,r.id,'cached-summary','production');expect(ai.practiceOverall).toHaveBeenCalledTimes(1);
+});
+
+it('creates direct text/voice questions without a bank snapshot and protects teacher/media ownership',async()=>{
+ const {s,student,teacher}=await pair();
+ const id=randomUUID(),request={id,teacherId:teacher,message:{id:randomUUID(),text:'如何制定复习计划？每天一小时。',mediaIds:[]}};
+ const question=await s.createQuestion(student,request);
+ expect(question.title).toBe('如何制定复习计划');expect(question.data.question).toBeUndefined();expect(question.unread).toBe(false);
+ expect(await s.createQuestion(student,request)).toEqual(question);
+ expect((await s.dashboard(teacher)).items.find(i=>i.id===id)?.unread).toBe(true);
+ expect(await database.select().from(schema.teachingSnapshots).where(eq(schema.teachingSnapshots.studentId,student))).toEqual([]);
+ await expect(s.createQuestion(teacher,request)).rejects.toThrow();
+ await expect(s.createQuestion(student,{...request,id:randomUUID(),teacherId:(await pair()).teacher})).rejects.toThrow();
+ await expect(s.createQuestion(student,{...request,id:randomUUID(),message:{id:randomUUID(),text:'',mediaIds:[]}})).rejects.toThrow();
+ await expect(s.createQuestion(student,{...request,id:randomUUID(),message:{id:randomUUID(),text:'',mediaIds:[randomUUID()]}})).rejects.toThrow();
+ await s.message(teacher,id,{id:randomUUID(),text:'先复习听力。',mediaIds:[]});
+ const followup=await s.message(student,id,{id:randomUUID(),text:'每天多久？',mediaIds:[]});
+ expect(followup.status).toBe('pending');expect(followup.data.question).toBeUndefined();
+ const mediaId=randomUUID();await database.insert(schema.collaborationMedia).values({id:mediaId,userId:student,objectKey:'immutable/direct-question.wav',mimeType:'audio/wav',name:'语音提问',byteSize:100,durationMillis:1000});
+ const voice=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,message:{id:randomUUID(),text:'',mediaIds:[mediaId]}});
+ expect(voice.title).toBe('语音提问');expect(voice.data.messages![0]!.mediaIds).toEqual([mediaId]);expect(voice.data.question).toBeUndefined();
+});
+it('keeps unread revision per recipient, does not clear newer replies, and leaves business status and order intact',async()=>{
+ const {s,student,teacher}=await pair(),other=await pair();
+ const q=await s.createQuestion(student,{id:randomUUID(),teacherId:teacher,message:{id:randomUUID(),text:'复习建议',mediaIds:[]}});
+ const item=async(uid:string)=>(await s.dashboard(uid)).items.find(i=>i.id===q.id)!;
+ expect((await item(teacher)).unreadVersion).toBe(1);
+ await expect(s.markRead(other.teacher,q.id,{version:1})).rejects.toThrow();
+ await expect(s.markRead(teacher,q.id,{version:999})).rejects.toThrow();
+ await s.message(student,q.id,{id:randomUUID(),text:'再补充一下',mediaIds:[]});
+ await s.markRead(teacher,q.id,{version:1});expect((await item(teacher)).unread).toBe(true);
+ const before=await item(teacher);await s.markRead(teacher,q.id,{version:2});const after=await item(teacher);
+ expect(after.unread).toBe(false);expect(after.updatedAt).toBe(before.updatedAt);expect(after.status).toBe('pending');
+ expect(after.data.history).toEqual(before.data.history);expect(after.data).not.toHaveProperty('attention');
+ const replyId=randomUUID();await s.message(teacher,q.id,{id:replyId,text:'老师回复',mediaIds:[]});
+ expect((await item(student)).unread).toBe(true);expect((await item(teacher)).unread).toBe(false);
+ await s.markRead(student,q.id,{version:1});
+ await records().editItem(teacher,q.id,{kind:'message',message:{id:replyId,text:'修订建议',mediaIds:[]}});
+ expect((await item(student)).unread).toBe(true);expect((await item(student)).unreadVersion).toBe(2);
+ await records().editItem(teacher,q.id,{kind:'message',message:{id:replyId,text:'修订建议',mediaIds:[]}});
+ expect((await item(student)).unreadVersion).toBe(2);
+ await expect(records().editItem(student,q.id,{kind:'message',message:{id:replyId,text:'冒充老师',mediaIds:[]}})).rejects.toThrow();
+});
+it('notifies new homework, partial submissions, edits and feedback without a deadline or self-notifications',async()=>{
+ const {s,student,teacher}=await pair();
+ const result=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'作业',tasks:['一','二'],dueAt:'2020-01-01T00:00:00Z'});if('items' in result)throw new Error('single');
+ const id=result.id,item=async(uid:string)=>(await s.dashboard(uid)).items.find(i=>i.id===id)!;
+ expect((await item(student)).unread).toBe(true);expect(result.data.dueAt).toBeUndefined();expect(result.unread).toBe(false);
+ await s.markRead(student,id,{version:1});
+ const submission={id:randomUUID(),text:'第一条',mediaIds:[]};await s.submitTask(student,id,result.data.tasks![0]!.id,submission);
+ expect((await item(teacher)).unread).toBe(true);expect((await item(teacher)).status).toBe('pending');
+ await s.markRead(teacher,id,{version:1});await s.submitTask(student,id,result.data.tasks![0]!.id,submission);
+ expect((await item(teacher)).unread).toBe(false);
+ await records().editItem(student,id,{kind:'submission',taskId:result.data.tasks![0]!.id,message:{...submission,text:'修改第一条'}});
+ expect((await item(teacher)).unread).toBe(true);
+ await s.message(teacher,id,{id:randomUUID(),text:'收到',mediaIds:[]});expect((await item(student)).unread).toBe(true);
+ const old=await database.select().from(schema.teachingItems).where(eq(schema.teachingItems.id,id));
+ expect(old[0]!.data).not.toHaveProperty('dueAt');
+});
+it('retains historical items without marking them new, and includes unread work beyond the recent page',async()=>{
+ const {s,student,teacher}=await pair();
+ const old={id:randomUUID(),studentId:student,teacherId:teacher,kind:'question',status:'pending',title:'历史问题',data:{messages:[]},updatedAt:new Date('2000-01-01T00:00:00Z')};
+ await database.insert(schema.teachingItems).values(old);
+ expect((await s.dashboard(teacher)).items.find(i=>i.id===old.id)?.unread).toBe(false);
+ await s.message(student,old.id,{id:randomUUID(),text:'新追问',mediaIds:[]});
+ await database.update(schema.teachingItems).set({updatedAt:new Date('2000-01-01T00:00:00Z')}).where(eq(schema.teachingItems.id,old.id));
+ await database.insert(schema.teachingItems).values(Array.from({length:501},()=>({...old,id:randomUUID(),updatedAt:new Date()})));
+ expect((await s.dashboard(teacher)).items.find(i=>i.id===old.id)?.unread).toBe(true);
 });

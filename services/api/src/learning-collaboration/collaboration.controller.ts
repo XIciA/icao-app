@@ -16,6 +16,7 @@ export class CollaborationController {
   @Get() @Header('Cache-Control','private, no-store')
   dashboard(@Req() r:AuthenticatedRequest){return this.result(r,this.service.dashboard(r.user!.id));}
   @Post('dossiers/:id/learning') learning(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.records.updateLearning(r.user!.id,identifier(id),b));}
+  @Post('items/:id/read') read(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.service.markRead(r.user!.id,identifier(id),b));}
   @Post('items/:id/edit') edit(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.records.editItem(r.user!.id,identifier(id),b));}
   @Post('apply') apply(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.apply(r.user!.id,b));}
   @Post('link') link(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.link(r.user!.id,b));}

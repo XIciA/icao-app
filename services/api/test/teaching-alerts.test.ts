@@ -24,9 +24,10 @@ describe('admin teaching alerts',()=>{
   for(const d of [{graduated:true},{alertsPausedUntil:'2026-12-05'}])expect(computeTeachingAlerts(data(d,items),defaultTeachingAlertRules,now)).toEqual([]);
   expect(computeTeachingAlerts(data({},[{...items[0]!,status:'void'}]),defaultTeachingAlertRules,now)).toEqual([]);
  });
- it('uses deadlines only for unsubmitted work and ignores submitted pending-review work',()=>{
+ it('ignores all legacy homework deadlines and strips the retired alert rule',()=>{
   const homework:TeachingItem={...lesson('h','2026-12-01',2),kind:'homework',status:'pending',data:{dueAt:'2026-12-04T04:00:00Z',tasks:[{id:'task',text:'任务',submissions:[]}]}};
-  expect(computeTeachingAlerts(data({},[homework]),defaultTeachingAlertRules,now).map(a=>a.kind)).toEqual(['homework']);
+  expect(computeTeachingAlerts(data({},[homework]),defaultTeachingAlertRules,now).map(a=>a.kind)).toEqual([]);
+  expect(teachingAlertRulesSchema.parse({...defaultTeachingAlertRules,homework:{enabled:true,days:0}})).toEqual(defaultTeachingAlertRules);
   expect(computeTeachingAlerts(data({},[{...homework,data:{tasks:homework.data.tasks}}]),defaultTeachingAlertRules,now)).toEqual([]);
   homework.data.tasks![0]!.submissions=[{id:'m',by:'student',role:'student',text:'已交',mediaIds:[],createdAt:now.toISOString()}];
   expect(computeTeachingAlerts(data({},[homework]),defaultTeachingAlertRules,now)).toEqual([]);
