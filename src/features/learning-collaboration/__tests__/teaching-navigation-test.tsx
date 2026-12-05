@@ -119,3 +119,11 @@ it('presents role as one field and submits the chosen identity with the other ap
   await fireEvent.press(screen.getByText('提交申请'));
   await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('/apply', { method: 'POST', body: { role: 'teacher', name: '新老师', phone: '+8613900000000', applicationNote: '教师申请' } }));
 });
+
+// The same training route is available to both approved teaching roles.
+it.each(['teacher', 'student'] as const)('opens specialist training from the %s workspace', async role => {
+  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, role } };
+  const screen = await render(<TeachingScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: '专项训练' }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith('/content/training');
+});
