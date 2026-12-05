@@ -704,7 +704,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   summary: { gap: spacing[6], paddingVertical: spacing[5], width: '100%', maxWidth: 800, alignSelf: 'center' },
-  finishUtterance: { alignSelf: 'center', minHeight: 44, borderWidth: 0, paddingHorizontal: spacing[4] },
+  finishUtterance: { alignSelf: 'center', minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radii.full, paddingHorizontal: spacing[4] },
   chat: { gap: spacing[5], paddingVertical: spacing[6] },
   empty: { gap: spacing[4], paddingVertical: spacing[8], alignItems: 'center' },
   status: {
