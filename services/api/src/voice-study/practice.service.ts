@@ -265,7 +265,7 @@ export class VoicePracticeService {
       if(owner?.status!=='active'||owner.aiResultGeneration!==generation)throw new ConflictException('AI 结果已清除');
       const [row]=await tx.select().from(voicePracticeReports).where(this.visible(uid,id)).for('update');
       if(!row)throw new NotFoundException();
-      const data=row.data as StoredReport, scopedKey=`v3:${generation}:${key}`;
+      const data=row.data as StoredReport, scopedKey=`v4:${generation}:${key}`;
       const operations=data.reviewOperations ?? [], previous=[...operations].reverse().find(o=>o.key===scopedKey);
       if(previous){
         const [reservation]=await tx.select().from(aiPointReservations).where(and(eq(aiPointReservations.accountId,uid),eq(aiPointReservations.operationId,previous.id)));
@@ -287,7 +287,7 @@ export class VoicePracticeService {
     const attempt = report.attempts.find((a) => a.id === attemptId);
     const question = report.questions.find((q) => q.id === attempt?.questionId);
     if (!attempt || !question) throw new NotFoundException();
-    if (attempt.analysis?.version === 3) return report;
+    if (attempt.analysis?.version === 4) return report;
     if (
       report.mode === 'exam' &&
       !report.endedAt &&
@@ -311,7 +311,6 @@ export class VoicePracticeService {
         },
         grant,
         operationId,
-        () => this.media.readPracticeAudio(uid, id, attempt.mediaId),
       );
       return this.database.db.transaction(async (tx) => {
         const [currentOwner] = await tx
@@ -371,7 +370,7 @@ export class VoicePracticeService {
   async summarize(uid: string, id: string, requestId: string, environment: 'production' | 'sandbox') {
     const report = await this.get(uid, id);
     if (!report.endedAt) throw new ConflictException('本轮结束后才能生成总评');
-    if (report.overall) return report;
+    if (report.overall?.version === 4) return report;
     if (!report.attempts.length || report.attempts.some(a=>!a.analysis)) throw new ConflictException('请先完成各题点评');
     const fingerprint = (r: PracticeReport) => createHash('sha256').update(JSON.stringify(r.attempts.map(a=>({id:a.id,analysis:a.analysis})))).digest('hex');
     const source = fingerprint(report);
@@ -380,7 +379,7 @@ export class VoicePracticeService {
     const operationId = await this.reviewOperation(uid,id,`summary:${source}`,owner!.generation);
     try {
     const generated = await this.ai.practiceOverall(uid, requestId, report, grant, operationId);
-    const overall = {overview:generated.overview,dimensions:generated.dimensions,attemptIds:generated.attemptIds};
+    const overall = {version:4 as const,overview:generated.overview,dimensions:generated.dimensions,attemptIds:generated.attemptIds};
     return await this.database.db.transaction(async tx=>{
       const [currentOwner] = await tx.select().from(accounts).where(eq(accounts.id,uid)).for('update');
       if (currentOwner?.status !== 'active' || currentOwner.aiResultGeneration !== owner?.generation) throw new ConflictException('AI 结果已清除');

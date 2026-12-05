@@ -457,7 +457,7 @@ function OwnedPracticeScreen({
             onPress={() => setSheet('add')}>选题</Button> : null}
         </View>
         {active && voice.recording && voice.phase === 'listening' && !voice.muted ? (
-          <Button variant="ghost" size="sm" onPress={completeVoiceUtterance}>我说完了</Button>
+          <Button variant="ghost" size="sm" style={s.finishUtterance} onPress={completeVoiceUtterance}>我说完了</Button>
         ) : null}
         <View style={s.controls}>
           <Pressable
@@ -703,7 +703,8 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  summary: { gap: spacing[5], paddingVertical: spacing[5] },
+  summary: { gap: spacing[6], paddingVertical: spacing[5], width: '100%', maxWidth: 800, alignSelf: 'center' },
+  finishUtterance: { alignSelf: 'center', minHeight: 44, borderWidth: 0, paddingHorizontal: spacing[4] },
   chat: { gap: spacing[5], paddingVertical: spacing[6] },
   empty: { gap: spacing[4], paddingVertical: spacing[8], alignItems: 'center' },
   status: {

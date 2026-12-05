@@ -20,8 +20,9 @@ export function PracticeSummary({ report, analyzing, summarizing, onSummarize }:
     </View>
     <AppText variant="sectionTitle">本轮总评</AppText>
     {report.overall ? <>
-      <AppText>{report.overall.overview}</AppText>
+      <AppText color={colors.foreground}>{report.overall.overview}</AppText>
       <PracticeDimensions dimensions={report.overall.dimensions} />
+      {report.overall.version !== 4 ? <Button style={{alignSelf:"flex-start"}} variant="outline" size="sm" disabled={summarizing || !!analyzing.length} onPress={onSummarize}>{summarizing ? "正在更新总评" : "更新为文字初评"}</Button> : null}
     </> : <>
       <AppText color={colors.mutedForeground}>{!report.attempts.length ? '本轮尚无有效回答，暂无总评。' : analyzing.length ? '正在分析各题回答…' : summarizing ? '正在整理本轮总评…' : '各题原始回答已保存在下方，可生成本轮总评。'}</AppText>
       {report.attempts.length && !analyzing.length && !summarizing ? <Button variant="outline" onPress={onSummarize}>生成本轮总评</Button> : null}
@@ -30,6 +31,6 @@ export function PracticeSummary({ report, analyzing, summarizing, onSummarize }:
 }
 const s = StyleSheet.create({
   root: { gap: spacing[5] },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[8], paddingBottom: spacing[3] },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[8], paddingBottom: spacing[5], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   stat: { gap: spacing[1] },
 });
