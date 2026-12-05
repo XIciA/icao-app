@@ -3747,15 +3747,13 @@
     ]
   },
   {
-    "en": "minimum safe altitude (MEA)",
+    "en": "minimum safe altitude",
     "cn": "最低安全高度",
     "groups": [
       "导航、进近、仪表与空域"
     ],
     "id": "phrases-104",
-    "aliases": [
-      "minimum safe altitude"
-    ],
+    "aliases": [],
     "references": [
       {
         "cardId": "sentence900-main-467",

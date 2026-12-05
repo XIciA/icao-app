@@ -21,3 +21,18 @@ it('maps chapter boundaries and rejects unrelated IDs',()=>{
  expect(sentenceScenario('sentence900-main-900')?.id).toBe('other');
  expect(sentenceScenario('sentence900-main-901')).toBeUndefined();
 });
+
+it('keeps every scene in the supplied release order without mutating cards or rewriting identity', () => {
+ const bank = { ...original, categories: original.categories.map(category => ({
+  ...category, topics: category.topics.map(topic => ({ ...topic, cards: [...topic.cards].reverse() })),
+ })) };
+ const source = bank.categories.flatMap(category => category.topics.flatMap(topic => topic.cards));
+ const before = source.map(card => card.id);
+ for (const scene of SENTENCE_SCENARIOS) {
+  const expected = source.filter(card => !card.retired && Number(card.id.split('-').at(-1)) >= scene.first && Number(card.id.split('-').at(-1)) <= scene.last);
+  const actual = sentenceScenarioPackage(bank, scene.id);
+  expect(actual.items.map(item => item.card)).toEqual(expected);
+  actual.items.forEach((item, index) => expect(item.card).toBe(expected[index]));
+ }
+ expect(bank.categories.flatMap(category => category.topics.flatMap(topic => topic.cards.map(card => card.id)))).toEqual(before);
+});

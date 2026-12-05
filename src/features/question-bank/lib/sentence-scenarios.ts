@@ -16,6 +16,11 @@ export function sentenceScenario(cardId: string) {
   const number = match ? Number(match[1]) : NaN;
   return SENTENCE_SCENARIOS.find(scene => number >= scene.first && number <= scene.last);
 }
+/** Scene membership filters the supplied content order; sentence IDs are not sort keys. */
+export function filterSentenceScenarios<T extends { card: { id: string } }>(items: T[], sceneIds: readonly string[]): T[] {
+  const selected = new Set(sceneIds);
+  return items.filter(item => selected.has(sentenceScenario(item.card.id)?.id ?? ''));
+}
 export function sentenceScenarioCount(dataset: QuestionBankDataset, sceneId: string) {
   return sentenceScenarioCounts(dataset)[sceneId] ?? 0;
 }
@@ -33,10 +38,9 @@ export function sentenceScenarioCounts(dataset: QuestionBankDataset): Record<str
 export function sentenceScenarioPackage(dataset: QuestionBankDataset, sceneId: string): QuestionBankStudyPackage {
   const scene = SENTENCE_SCENARIOS.find(value => value.id === sceneId);
   if (!scene || dataset.id !== 'sentences900') throw new Error('invalid_sentence_scenario');
-  const items = dataset.categories.flatMap(category => category.topics.flatMap(topic => topic.cards
-    .filter(card => !card.retired && sentenceScenario(card.id)?.id === sceneId)
-    .map(card => ({ id: card.id, dataset, category, topic, card }))));
-  items.sort((a, b) => Number(a.card.id.split('-').at(-1)) - Number(b.card.id.split('-').at(-1)));
+  const items = filterSentenceScenarios(dataset.categories.flatMap(category => category.topics.flatMap(topic => topic.cards
+    .filter(card => !card.retired)
+    .map(card => ({ id: card.id, dataset, category, topic, card })))), [sceneId]);
   return { id: `scenario-${scene.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`, startedAt: new Date().toISOString(),
     progressMode: 'persistent', items,
     record: { bankId: dataset.id, bankTitle: dataset.title, categoryTitle: scene.name, topicTitle: scene.name, recordType: 'session', source: 'question-bank' } };

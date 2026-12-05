@@ -22,7 +22,7 @@ it('stops an abandoned export before font loading or output serialization', asyn
   expect(yieldControl).toHaveBeenCalledTimes(1);
 });
 
-it('writes one scene heading per chapter and original Sentence IDs into the actual PDF',async()=>{
+it('writes scene headings and original Sentence IDs without regrouping the supplied order',async()=>{
  const font=readFileSync(`${process.cwd()}/assets/fonts/NotoSerifSC_600SemiBold.ttf`);
  const draw=jest.spyOn(PDFPage.prototype,'drawText');
  try {
@@ -32,9 +32,10 @@ it('writes one scene heading per chapter and original Sentence IDs into the actu
   expect(pdf.getTitle()).toBe('900句 · 按场景 · 我的学习资料');
   expect(result.sentenceCount).toBe(4);
   const labels=draw.mock.calls.map(call=>call[0]);
-  expect(labels.filter(text=>/^Sentence\d+$/.test(text))).toEqual(['Sentence1','Sentence2','Sentence584','Sentence900']);
-  // One heading per chapter; the summary is emitted as a separate combined run.
-  for(const scene of ['基本通话术语','紧急情况通话术语','其它情况通话术语']) expect(labels.filter(text=>text===scene)).toHaveLength(1);
+  expect(labels.filter(text=>/^Sentence\d+$/.test(text))).toEqual(['Sentence584','Sentence2','Sentence900','Sentence1']);
+  // Returning to a scene repeats its heading rather than moving its later sentences forward.
+  expect(labels.filter(text=>text==='基本通话术语')).toHaveLength(2);
+  for(const scene of ['紧急情况通话术语','其它情况通话术语']) expect(labels.filter(text=>text===scene)).toHaveLength(1);
  } finally { draw.mockRestore(); }
 },30000);
 
