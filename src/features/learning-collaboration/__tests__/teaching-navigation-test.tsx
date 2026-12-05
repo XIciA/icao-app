@@ -1,3 +1,4 @@
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';

@@ -17,6 +17,7 @@ import { TeachingStudentSpace } from './TeachingStudentSpace';
 import { TeachingQuestions } from './TeachingQuestions';
 import { TeachingDossierScreen } from './TeachingDossierScreen';
 import { TeachingEmptyState } from './TeachingEmptyState';
+import { TeachingUnreadDot } from './TeachingUnread';
 import { TeachingRoleField } from './TeachingRoleField';
 
 type ViewName = 'account' | 'home' | 'schedule' | 'homework' | 'lesson' | 'students' | 'questions' | 'space' | 'new-homework' | 'dossier';
@@ -60,13 +61,13 @@ function TeachingWorkspace() {
     <Card style={styles.shortcuts}>
       {teacher ? <>
         <Shortcut compact icon={FileText} label="填写课程单" onPress={() => open('lesson')} />
-        <Shortcut compact icon={ClipboardList} label="作业管理" onPress={() => open('homework')} />
-        <Shortcut compact icon={MessageCircle} label="答疑待办" onPress={() => open('questions')} />
+        <Shortcut compact icon={ClipboardList} label="作业管理" unread={dashboard.items.some(item => item.kind === 'homework' && item.status !== 'void' && item.unread)} onPress={() => open('homework')} />
+        <Shortcut compact icon={MessageCircle} label="答疑待办" unread={dashboard.items.some(item => item.kind === 'question' && item.status !== 'void' && item.unread)} onPress={() => open('questions')} />
       </> : <>
         <Shortcut icon={FolderOpen} label="我的档案" onPress={() => open('dossier')} />
-        <Shortcut icon={MessageCircle} label="我的提问" onPress={() => open('questions')} />
+        <Shortcut icon={MessageCircle} label="我的提问" unread={dashboard.items.some(item => item.kind === 'question' && item.status !== 'void' && item.unread)} onPress={() => open('questions')} />
         <LearningSyncShortcut dashboard={dashboard} onSync={async id => { await syncStudentLearning(id); await refresh(); }} />
-        <Shortcut icon={ClipboardList} label="提交作业" onPress={() => open('homework')} />
+        <Shortcut icon={ClipboardList} label="提交作业" unread={dashboard.items.some(item => item.kind === 'homework' && item.status !== 'void' && item.unread)} onPress={() => open('homework')} />
       </>}
     </Card>
     {teacher ? <Card style={styles.students}><AppText variant="cardTitle">我的学生</AppText>
@@ -80,8 +81,8 @@ function TeachingWorkspace() {
     </Card> : null}
   </Screen>;
 }
-function Shortcut({ icon: Icon, label, onPress, disabled = false, compact = false }: { compact?: boolean; icon: LucideIcon; label: string; onPress: () => void; disabled?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} style={({ pressed }) => [styles.shortcut, compact && styles.compactShortcut, pressed && styles.pressed, disabled && styles.disabled]} onPress={onPress}><View style={styles.icon}><Icon color={colors.primary} size={26} strokeWidth={1.8} /></View><AppText variant="button">{label}</AppText></Pressable>;
+function Shortcut({ icon: Icon, label, onPress, disabled = false, compact = false, unread = false }: { unread?: boolean; compact?: boolean; icon: LucideIcon; label: string; onPress: () => void; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${label}${unread ? '，有新内容' : ''}`} accessibilityState={{ disabled }} disabled={disabled} style={({ pressed }) => [styles.shortcut, compact && styles.compactShortcut, pressed && styles.pressed, disabled && styles.disabled]} onPress={onPress}><View style={styles.icon}><Icon color={colors.primary} size={26} strokeWidth={1.8} /><TeachingUnreadDot unread={unread} floating /></View><AppText variant="button">{label}</AppText></Pressable>;
 }
 function LearningSyncShortcut({ dashboard, onSync }: { dashboard: TeachingDashboard; onSync: (id: string) => Promise<void> }) {
   const [busy, setBusy] = useState(false); const lock = useRef(false);

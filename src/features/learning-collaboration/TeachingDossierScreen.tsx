@@ -1,3 +1,4 @@
+import { teachingTimeLabel } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { teachingLearningHistory, type TeachingDashboard, type TeachingDossier } from '@icao/contracts/learning-collaboration';
@@ -62,7 +63,7 @@ function DossierContent({ dossier: d, teacher, onRefresh, onSpace }: {
       </> : d.learningSummary ? <AppText numberOfLines={expanded ? undefined : 3}>{d.learningSummary}</AppText> : <TeachingEmptyState embedded title="暂无学情记录" icon={FileText} />}
       <View style={styles.actions}>{d.learningSummary && !editing ? <Button size="sm" variant="outline" onPress={() => setExpanded(v=>!v)}>{expanded ? '收起' : '展开'}</Button> : null}<Button size="sm" variant="outline" onPress={() => setHistory(v=>!v)}>{history ? '收起历史' : '修改历史'}</Button></View>
       {history ? revisions.length ? revisions.map(h => <View key={h.id} style={[styles.history,h.color?{borderLeftColor:h.color,borderLeftWidth:3,paddingLeft:12}:undefined]}>
-        <AppText variant="button">{h.label}</AppText><AppText variant="caption" color={colors.mutedForeground}>{h.author} · {new Date(h.at).toLocaleString('zh-CN')}</AppText>
+        <AppText variant="button">{h.label}</AppText><AppText variant="caption" color={colors.mutedForeground}>{h.author} · {teachingTimeLabel(h.at)}</AppText>
         {h.before !== undefined ? <><AppText variant="caption">修改前</AppText><AppText>{h.before}</AppText><AppText variant="caption">修改后</AppText></> : null}<AppText>{h.text || '已清空'}</AppText>
       </View>) : <TeachingEmptyState embedded title="暂无修改记录" icon={History} /> : null}
     </Card> : null}

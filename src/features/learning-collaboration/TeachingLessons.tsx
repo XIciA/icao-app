@@ -1,3 +1,4 @@
+import { teachingTimeLabel } from '@icao/contracts/learning-collaboration';
 import {teachingLessonTypes, countsAsRegularLesson, type TeachingLessonType, type TeachingDashboard, type TeachingItem, type TeachingRelation} from '@icao/contracts/learning-collaboration';
 import {TeachingSelectField} from './TeachingSelectField';
 import { randomUUID } from 'expo-crypto';
@@ -42,7 +43,7 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
 }) {
   const [selection, setView] = useState<'calendar' | 'create' | TeachingItem>(() => initialMode === 'create' ? 'create' : dashboard.items.find(item => item.id === initialItemId && item.kind === 'lesson') ?? 'calendar');
   const view = typeof selection === 'object' ? dashboard.items.find(item => item.id === selection.id) ?? 'calendar' : selection;
-  const [editing,setEditing]=useState(false);
+  const [editing,setEditing]=useState(false); const [historyOpen,setHistoryOpen]=useState(false);
   const calendarState = useTeachingCalendarState();
   const [createReturnsHome, setCreateReturnsHome] = useState(initialMode === 'create');
   const [visibleCount, setVisibleCount] = useState(20);
@@ -58,12 +59,12 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
   return <Screen scroll header={<TopBar title="课程记录" onBack={back} actionWidth={teacher && view === 'calendar' ? 112 : undefined} right={teacher && view === 'calendar' ? <Button size="sm" onPress={() => { setCreateReturnsHome(false); setView('create'); }}>填写课程单</Button> : undefined} />} contentStyle={styles.page}>
     {typeof view === 'object' ? <Card style={styles.section}>
       <AppText variant="sectionTitle">{view.title}</AppText>{view.status === 'void' ? <AppText color={colors.mutedForeground}>已作废</AppText> : null}<AppText>{dashboard.relations.find(item => item.studentId === view.studentId)?.name ?? dashboard.profile?.name}</AppText>
-      <AppText>{teachingLessonTypes[view.data.lessonType??'regular']}</AppText><AppText>{view.data.date}　{view.data.start}—{view.data.end}{view.data.end! < view.data.start! ? '（次日）' : ''}</AppText>
+      <AppText variant="caption" color={colors.mutedForeground}>{teachingLessonTypes[view.data.lessonType??'regular']}</AppText><AppText variant="caption" color={colors.mutedForeground}>{view.data.date}　{view.data.start}—{view.data.end}{view.data.end! < view.data.start! ? '（次日）' : ''}</AppText>
       {teacher ? <><AppText variant="cardTitle">综合评分</AppText><AppText>{view.data.score} / 5</AppText></> : null}
       <AppText variant="cardTitle">课后评语</AppText><AppText>{view.data.comment || '未填写评语'}</AppText>
       {teacher ? <><AppText variant="cardTitle">备注（学生不可见）</AppText><AppText>{view.data.note || '未填写备注'}</AppText></> : null}
       {teacher&&onEdit&&view.status==='completed'?<Button variant="outline" onPress={()=>setEditing(true)}>修改课程单</Button>:null}
-      {teacher?view.data.history?.map((h,i)=><AppText key={i} variant="caption">修改前：{h.at} · {String(h.data.date)} {String(h.data.start)}—{String(h.data.end)}，评分 {String(h.data.score)}，评语：{String(h.data.comment||'无')}，备注：{String(h.data.note||'无')}</AppText>):null}
+      {teacher&&view.data.history?.length?<><Button size="sm" variant="outline" onPress={()=>setHistoryOpen(v=>!v)}>{historyOpen?'收起修改记录':`修改记录（${view.data.history.length}）`}</Button>{historyOpen?[...view.data.history].reverse().map((h,i)=><View key={`${h.at}:${i}`} style={{gap:spacing[2],paddingVertical:spacing[3],borderTopWidth:1,borderColor:colors.border}}><AppText variant="button">修订 {view.data.history!.length-i}</AppText><AppText variant="caption" color={colors.mutedForeground}>{dashboard.profile?.userId===h.by?dashboard.profile.name:'教师'} · {teachingTimeLabel(h.at)}</AppText><AppText variant="caption" color={colors.mutedForeground}>{String(h.data.date)} · {String(h.data.start)}—{String(h.data.end)}</AppText><AppText>综合评分 {String(h.data.score)} / 5</AppText>{h.data.comment?<AppText>{String(h.data.comment)}</AppText>:null}{h.data.note?<View style={{gap:spacing[1]}}><AppText variant="caption" color={colors.mutedForeground}>备注（学生不可见）</AppText><AppText>{String(h.data.note)}</AppText></View>:null}</View>):null}</>:null}
     </Card> : <>
       {teacher ? <StudentPicker relations={dashboard.relations} value={student} onChange={id => { setStudent(id); setVisibleCount(20); }} allowAll /> : null}
       <TeachingCalendar state={calendarState} dashboard={dashboard} student={student} onLesson={setView} />
