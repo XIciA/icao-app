@@ -24,8 +24,8 @@ import { isContentAvailableOnPlatform, resolveMockExamDiscoverCopy } from './nat
 
 type Entry = { slug: string; title: string; en: string; description: string; icon: LucideIcon; mock?: boolean };
 const featuredEntries: Entry[] = [
-  { slug: 'voice-study', title: 'AI 对练', en: 'Voice', description: '与 ICAO Teacher 对话', icon: Bot },
-  { slug: 'training', title: '专项训练', en: 'Training', description: '把每个细节听清楚', icon: Route },
+  { slug: 'voice-study', title: 'AI 对练', en: 'Voice', description: '', icon: Bot },
+  { slug: 'training', title: '专项训练', en: 'Training', description: '', icon: Route },
 ];
 const standardFeatures: Entry[] = [
   { slug: 'vocab', title: '单词学习', en: 'Vocabulary', description: '航空高频词汇记忆与测试', icon: BookMarked },
@@ -85,7 +85,7 @@ function SectionTitle({ title, en }: { title: string; en: string }) {
 
 function Feature({ entry, onPress, prominent = false }: { entry: Entry; onPress: () => void; prominent?: boolean }) {
   const Icon = entry.icon;
-  return <Pressable accessibilityLabel={`打开${entry.title}`} onPress={onPress} style={({ pressed }) => [styles.feature, prominent && styles.featureProminent, pressed ? styles.pressed : null]}><View style={styles.icon}><Icon color={colors.primary} size={20} />{entry.mock ? <View style={styles.soonDot} /> : null}</View><AppText style={styles.featureLabel} variant={prominent ? "button" : "caption"}>{entry.title}</AppText>{prominent ? <AppText variant="caption" style={styles.featureDescription}>{entry.description}</AppText> : null}</Pressable>;
+  return <Pressable accessibilityLabel={`打开${entry.title}`} onPress={onPress} style={({ pressed }) => [styles.feature, prominent && styles.featureProminent, pressed ? styles.pressed : null]}><View style={styles.icon}><Icon color={colors.primary} size={20} />{entry.mock ? <View style={styles.soonDot} /> : null}</View><AppText style={styles.featureLabel} variant={prominent ? "button" : "caption"}>{entry.title}</AppText>{prominent && entry.description ? <AppText variant="caption" style={styles.featureDescription}>{entry.description}</AppText> : null}</Pressable>;
 }
 
 function ListEntry({ entry, onPress, emphasis }: { entry: Entry; onPress: () => void; emphasis?: boolean }) {
