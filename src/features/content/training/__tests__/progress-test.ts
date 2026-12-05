@@ -1,5 +1,5 @@
 import Storage from '@/platform/storage';
-import { clearTrainingProgress, readTrainingProgress, saveTrainingMark } from '../progress';
+import { clearTrainingProgress, readTrainingProgress, saveTrainingMark, readPhrasePosition, savePhrasePosition } from '../progress';
 import { trainingTopics } from '../catalog';
 
 jest.mock('@/platform/storage', () => {
@@ -40,8 +40,18 @@ it('does not store unknown items or replace unreadable historical data with an e
 
 it('uses exactly the supplied categories and materials, marking procedure data as demonstration content', () => {
   expect(trainingTopics.map(topic => [topic.id, topic.items.length])).toEqual([
-    ['frequency', 10], ['runway', 6], ['distance', 6], ['procedure', 6], ['phrases', 24],
+    ['frequency', 10], ['runway', 6], ['distance', 6], ['procedure', 6], ['phrases', 225],
   ]);
   expect(trainingTopics.find(topic => topic.id === 'procedure')!.items.every(item => item.answer.startsWith('DEMO '))).toBe(true);
   expect(trainingTopics.flatMap(topic => topic.items).every(item => Boolean(item.answer) && Boolean(item.prompt || item.audioKey))).toBe(true);
+});
+
+it('restores phrase position and reveal state independently per account and clears them with training progress', async () => {
+  const position = { id: 'phrases-55', revealed: true, expanded: false, listening: true };
+  await savePhrasePosition('phrase-a', position);
+  await saveTrainingMark('phrase-a', position.id, false);
+  expect(await readPhrasePosition('phrase-a')).toEqual(position);
+  expect(await readPhrasePosition('phrase-b')).toBeUndefined();
+  await clearTrainingProgress('phrase-a');
+  expect(await readPhrasePosition('phrase-a')).toBeUndefined();
 });
