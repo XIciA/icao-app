@@ -160,6 +160,17 @@ it('selected questions are used before the default opening question', async () =
   expect(runtime.snapshot().report!.questions).toHaveLength(2);
 });
 
+it('repairs an old exam position before restarting capture without replacing its saved answer', async () => {
+  const old = { ...seed(), mode: 'exam' as const, attempts: [{ id: 'a1', mediaId: 'm1', questionId: 'first', transcript: 'Original answer', createdAt: new Date().toISOString() }] };
+  jest.mocked(api.createPracticeReport).mockResolvedValue(old);
+  await runtime.create('icao4', 'exam', old.questions);
+  await runtime.prepareConversation();
+  expect(runtime.snapshot().report?.currentId).toBe('second');
+  expect(runtime.snapshot().report?.attempts).toEqual(old.attempts);
+  expect(getVoiceStudyBridge()?.advancesOnSave).toBe(true);
+  expect(JSON.parse(getVoiceStudyBridge()!.context).question).toBe('Original second');
+});
+
 it('adding questions during a conversation preserves the current answer bridge and prioritizes the queue', async () => {
   jest.mocked(api.createPracticeReport).mockResolvedValue({ ...seed(), mode: 'free', questions: [q('opening')], currentId: 'opening' });
   await runtime.create('icao4', 'free', [q('opening')]);

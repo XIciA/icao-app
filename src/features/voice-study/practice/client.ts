@@ -185,6 +185,14 @@ async function flushPracticeAnswer(
     if (!latest.attempts.some((a) => a.id === p.id))
       latest = await savePracticeReport({
         ...latest,
+        // Persist the next exam position in the same revision as the answer.
+        // response.done/background saving does not necessarily receive a model
+        // `next` tool call; leaving currentId behind would record the next turn
+        // against an already answered question and fail the server's order check.
+        ...(latest.mode === 'exam' ? {
+          currentId: latest.questions.find(q => !q.removed && q.kind === 'practice' &&
+            q.id !== p.questionId && !latest.attempts.some(a => a.questionId === q.id))?.id,
+        } : {}),
         attempts: [
           ...latest.attempts,
           {

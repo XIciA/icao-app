@@ -211,15 +211,23 @@ export async function executeVoiceAction(input: StudyVoiceAction, expectedKey = 
   const validActions = state.mode === 'practice' ? ['finish_answer','review','next','add_question','free','resume'] : ['finish_answer','review','next'];
   if (!validActions.includes(input.action)) throw new Error('unsupported_action');
   const bridge = getVoiceStudyBridge(); if (!bridge) return '请先打开 OPI 练习题。';
+  const savedExamAdvance = () => {
+    if (!bridge.advancesOnSave || getVoiceStudyBridge()?.key === expectedKey) return false;
+    const next = getVoiceStudyBridge();
+    if (expectedEpoch !== epoch || (next && next.sessionId !== bridge.sessionId)) throw new Error('voice_stale_action');
+    return true;
+  };
   if (input.action === 'finish_answer') {
     if (answerBytes < 12_800 && !saving) return '没有足够长的学生录音，尚未保存回答。';
     await finishVoiceAnswer();
+    if (savedExamAdvance()) return '回答已保存，请按更新后的当前题继续。';
     assertCurrent();
     // Practice advances only after durable storage, in the same tool transaction.
     // OPI's explicitly requested next-question behavior remains unchanged.
     return state.mode === 'practice' ? `已保存学生回答。${await bridge.execute({ action: 'next' })}` : '已保存学生回答。';
   }
   await finishVoiceAnswer();
+  if (savedExamAdvance()) return '回答已保存，请按更新后的当前题继续。';
   assertCurrent();
   return bridge.execute(input);
 }

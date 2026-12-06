@@ -293,3 +293,15 @@ it('practice does not advance on a failed save, and advances exactly once after 
   await executeVoiceAction({action:'finish_answer'});
   expect(navigate).toHaveBeenCalledTimes(1);
 });
+
+it('accepts an atomic exam save and does not mistake its new bridge for a stale action or skip another question', async () => {
+  mockSave.mockResolvedValue({ id: 'setup' }); await stopVoiceSession(); mockSave.mockClear();
+  const nextBridge = { key: 'exam:q2', sessionId: 'exam', context: '{"mode":"exam","current":2}', advancesOnSave: true, saveAnswer: mockPersistAnswer, execute: navigate };
+  unbind = bindVoiceStudyBridge({ ...nextBridge, key: 'exam:q1', context: '{"mode":"exam","current":1}' });
+  mockPersistAnswer.mockImplementation(async () => { unbind = bindVoiceStudyBridge(nextBridge); });
+  await startVoiceSession('practice'); receive({ type: 'session.created' }); await settleTools();
+  speak('exam-answer', 'My first answer.'); mockSave.mockResolvedValue({ id: 'saved' });
+  await expect(executeVoiceAction({ action: 'finish_answer' })).resolves.toContain('回答已保存');
+  expect(navigate).not.toHaveBeenCalled();
+  expect(mockPersistAnswer).toHaveBeenCalledTimes(2); // setup answer + this exam answer
+});
