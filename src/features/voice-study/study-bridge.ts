@@ -2,6 +2,8 @@ import type { RecordingAsset } from '@/features/question-bank/recording/types';
 export type StudyVoiceAction = { action: 'finish_answer' | 'review' | 'next' | 'add_question' | 'free' | 'resume'; question?: string; category?: string; kind?: 'practice' | 'discussion' };
 export type VoiceStudyBridge = {
   key: string; sessionId: string; context: string; audioUri?: string;
+  /** Exam answers atomically advance their persisted position when saved. */
+  advancesOnSave?: boolean;
   saveAnswer(asset: RecordingAsset, transcript: string, capturedAt?:string): Promise<void>;
   onTeacherReply?(text:string):Promise<void>;
   execute(action: StudyVoiceAction): Promise<string>;

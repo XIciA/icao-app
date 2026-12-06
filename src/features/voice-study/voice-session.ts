@@ -58,7 +58,7 @@ let opiPrevious: { key: string; chunks: Uint8Array[]; transcript: string } | und
 let pendingCombined: { draft: Uint8Array[]; chunks: Uint8Array[]; transcript: string; asset?: RecordingAsset } | undefined;
 let scenarioContext = '';
 export function setVoiceScenarioContext(value: string) { scenarioContext = value; send({ type: 'study.context', context: voiceStudyContext(value) }); }
-export function interruptVoiceResponse() { send({ type: 'response.cancel' }); void audio?.clearOutput(); update({ phase: 'listening', message: '正在聆听' }); }
+export function interruptVoiceResponse() { if (state.status !== 'connected') return; send({ type: 'response.cancel' }); void audio?.clearOutput(); update({ phase: 'listening', message: '正在聆听' }); }
 let packet = new Uint8Array(0);
 const seenCalls = new Set<string>();
 const actionQueue = new VoiceActionQueue();
@@ -140,6 +140,8 @@ export function voiceError(code: string) {
   if (code === 'voice_native_build_required') return '请安装包含语音功能的最新测试版本。';
   if (code === 'voice_microphone_no_frames') return '麦克风未产生音频，请结束通话后重试；若持续出现，请反馈当前测试版本。';
   if (code === 'voice_pcm_conversion_failed') return '麦克风音频转换失败，请结束通话后重试。';
+  if (code === 'voice_engine_configuration_unstable' || code === 'voice_engine_restart_failed' || code === 'voice_media_services_reset') return '麦克风音频通道未能启动，请结束通话后重试；若持续出现，请反馈当前测试版本。';
+  if (code === 'voice_capture_interrupted') return '通话被系统中断（如来电或其他应用占用音频），请重新开始。';
   if (/microphone|NotAllowed/.test(code)) return '请允许麦克风权限后重试。';
   if (code === 'voice_learning_record_save_failed') return '学习记录尚未保存，请返回重试。';
   if (code === 'voice_answer_save_failed') return '回答暂未保存，请重试保存后再切题。';
@@ -169,6 +171,8 @@ export async function finishVoiceAnswer() {
   })().catch(() => { throw new Error('voice_answer_save_failed'); }).finally(() => { saving = undefined; });
   return saving;
 }
+// Call-progress captions derived from capture/server events; they never outlive the call.
+const LIVE_MESSAGES = new Set(['正在连接', '正在聆听', '正在思考', '正在回答', '请作答', '这次没有听清，请再说一次']);
 export async function stopVoiceSession(): Promise<boolean> {
   ++startIntent; const stoppingEpoch = ++epoch; turnEnd = undefined;
   const closingSocket = socket, closingAudio = audio, closingPrepared = preparedAudio, closingLease = lease ?? relinquishedLease, dispose = cleanup;
@@ -186,7 +190,7 @@ export async function stopVoiceSession(): Promise<boolean> {
   catch (error) { if (epoch === stoppingEpoch) fail(error); return false; }
   if (epoch !== stoppingEpoch) return !cleanupFailed;
   if (cleanupFailed) { fail(new Error('voice_audio_cleanup_failed')); return false; }
-  update({ status: 'idle', muted: false, recording: false }); return true;
+  update({ status: 'idle', muted: false, recording: false, phase: 'listening', ...(LIVE_MESSAGES.has(state.message) ? { message: '' } : {}) }); return true;
 }
 export async function deactivateVoiceStudySession(sessionId: string) {
   const unbound = deactivateVoiceStudyBridge(sessionId);
@@ -207,15 +211,23 @@ export async function executeVoiceAction(input: StudyVoiceAction, expectedKey = 
   const validActions = state.mode === 'practice' ? ['finish_answer','review','next','add_question','free','resume'] : ['finish_answer','review','next'];
   if (!validActions.includes(input.action)) throw new Error('unsupported_action');
   const bridge = getVoiceStudyBridge(); if (!bridge) return '请先打开 OPI 练习题。';
+  const savedExamAdvance = () => {
+    if (!bridge.advancesOnSave || getVoiceStudyBridge()?.key === expectedKey) return false;
+    const next = getVoiceStudyBridge();
+    if (expectedEpoch !== epoch || (next && next.sessionId !== bridge.sessionId)) throw new Error('voice_stale_action');
+    return true;
+  };
   if (input.action === 'finish_answer') {
     if (answerBytes < 12_800 && !saving) return '没有足够长的学生录音，尚未保存回答。';
     await finishVoiceAnswer();
+    if (savedExamAdvance()) return '回答已保存，请按更新后的当前题继续。';
     assertCurrent();
     // Practice advances only after durable storage, in the same tool transaction.
     // OPI's explicitly requested next-question behavior remains unchanged.
     return state.mode === 'practice' ? `已保存学生回答。${await bridge.execute({ action: 'next' })}` : '已保存学生回答。';
   }
   await finishVoiceAnswer();
+  if (savedExamAdvance()) return '回答已保存，请按更新后的当前题继续。';
   assertCurrent();
   return bridge.execute(input);
 }
@@ -229,8 +241,14 @@ export async function startVoiceSession(mode: State['mode']) {
   const sessionAudio = audio;
   const endpoint = new VoiceTurnEnd(); turnEnd = endpoint;
   let sessionConnection: WebSocket | undefined;
-  let userTurn = 0, teacherTurn = 0, meterAt = 0;
+  let userTurn = 0, teacherTurn = 0, meterAt = 0, teacherAudioPending = false;
+  // Server events may arrive before capture is proven (first PCM frame) or after a
+  // failure; only a live, connected call may change the visible call phase.
+  const setPhase = (patch: Pick<State, 'phase'> & Partial<Pick<State, 'message'>>) => { if (generation === epoch && state.status === 'connected') update(patch); };
   try {
+    // Any OS microphone prompt resolves before the call owns the session or watches app state.
+    await sessionAudio.requestCapturePermission?.();
+    if (generation !== epoch) return;
     const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json', [COMMERCE_ENVIRONMENT_HEADER]:owner.environment }, body: JSON.stringify({ voiceConsent: true, mode, context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }) });
     if (generation !== epoch) return;
     const unregister = audioManager().register('voice', { deactivate: async () => {
@@ -259,7 +277,8 @@ export async function startVoiceSession(mode: State['mode']) {
     const acquired = await audioManager().acquire('voice', 'voice-study');
     if (generation !== epoch) { unregister(); await audioManager().release(acquired); return; }
     lease = acquired;
-    const app = AppState.addEventListener('change', value => { if (value !== 'active') void stopVoiceSession(); });
+    // Transient 'inactive' (system alerts, Control Center) is not leaving the call; background is.
+    const app = AppState.addEventListener('change', value => { if (value === 'background') void stopVoiceSession(); });
     const unsubscribe = subscribeNativeCommerceEnvironment(() => { const next = getNativeCommerceEnvironmentState(); if (next.accountId !== owner.accountId || next.environment !== owner.environment || next.status !== 'active') { update({ messages: [], transcript: '', level: 0 }); void stopVoiceSession(); } });
     cleanup = () => { unregister(); app.remove(); unsubscribe(); };
     const url = `${getApiBaseUrl()?.replace(/^http/, 'ws')}${ticket.socketPath}`;
@@ -273,7 +292,7 @@ export async function startVoiceSession(mode: State['mode']) {
           const bytes = decodePcm(base64);
           if (mode === 'practice' && endpoint.observe(pcmLevel(bytes), bytes.length / 32)) {
             send({ type: 'input_audio_buffer.commit' });
-            update({ phase: 'thinking', message: '正在思考' });
+            setPhase({ phase: 'thinking', message: '正在思考' });
           }
           if (Date.now() - meterAt >= 100) { meterAt = Date.now(); update({ level: pcmLevel(bytes) }); }
           preRoll.push(bytes); preRollBytes += bytes.length;
@@ -282,13 +301,13 @@ export async function startVoiceSession(mode: State['mode']) {
           const combined = new Uint8Array(packet.length + bytes.length); combined.set(packet); combined.set(bytes, packet.length);
           let offset = 0; while (combined.length - offset >= 640) { if (connection.bufferedAmount > 128_000) { void stopAfterError(new Error('voice_backpressure')); return; } send({ type: 'input_audio_buffer.append', audio: encodePcm(combined.slice(offset, offset + 640)) }); offset += 640; }
           packet = combined.slice(offset);
-        }, error => { if (generation === epoch) void stopAfterError(error); }).then(() => { if (generation !== epoch) return; update({ status: 'connected', muted: false, message: '正在聆听' }); send({ type: 'study.context', context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }); }).catch(error => { if (generation === epoch) void stopAfterError(error); });
+        }, error => { if (generation === epoch) void stopAfterError(error); }).then(() => { if (generation !== epoch) return; update({ status: 'connected', muted: false, ...(teacherAudioPending ? { phase: 'speaking', message: '正在回答' } : { phase: 'listening', message: '正在聆听' }) }); send({ type: 'study.context', context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }); }).catch(error => { if (generation === epoch) void stopAfterError(error); });
       }
-      if (payload.type === 'response.output_audio.delta') { update({ phase: 'speaking', message: '正在回答' }); const value = payload.delta ?? payload.audio; if (typeof value === 'string') void sessionAudio.play(value).catch(error => { if (generation === epoch) void stopAfterError(error); }); }
+      if (payload.type === 'response.output_audio.delta') { teacherAudioPending = true; setPhase({ phase: 'speaking', message: '正在回答' }); const value = payload.delta ?? payload.audio; if (typeof value === 'string') void sessionAudio.play(value).catch(error => { if (generation === epoch) void stopAfterError(error); }); }
       if (payload.type === 'conversation.item.input_audio_transcription.started') {
         if (typeof payload.item_id === 'string' && payload.item_id === answerTurn?.id) return;
         endpoint.start();
-        userTurn += 1; update({ phase: 'listening', message: '正在聆听' });
+        userTurn += 1; setPhase({ phase: 'listening', message: '正在聆听' });
         const overlappingResponse = Boolean(answerTurn && !answerTurn.resolved);
         turnContext = getVoiceStudyBridge()?.key; void sessionAudio.clearOutput();
         if (state.recording && answerTurn?.completed) { answerChunks.push(...preRoll); answerBytes += preRollBytes; }
@@ -305,13 +324,13 @@ export async function startVoiceSession(mode: State['mode']) {
       }
       if ((payload.type === 'response.output_text.delta' || payload.type === 'response.output_text.done') && (typeof payload.text === 'string' || typeof payload.delta === 'string')) {
         const text = String(payload.text ?? payload.delta ?? '');
-        update({ messages: updateConversation(state.messages, String(payload.item_id ?? `teacher-${teacherTurn}`), 'teacher', text, payload.type === 'response.output_text.delta'), phase: 'speaking' });
+        update({ messages: updateConversation(state.messages, String(payload.item_id ?? `teacher-${teacherTurn}`), 'teacher', text, payload.type === 'response.output_text.delta') }); setPhase({ phase: 'speaking' });
       }
       if (mode === 'practice' && payload.type === 'response.output_text.done' && typeof payload.text === 'string') void getVoiceStudyBridge()?.onTeacherReply?.(payload.text).catch(() => update({message:'答疑暂未保存，请重试。'}));
-      if (payload.type === 'response.output_audio.done' || payload.type === 'response.canceled') update({ phase: 'listening', message: '正在聆听' });
+      if (payload.type === 'response.output_audio.done' || payload.type === 'response.canceled') { teacherAudioPending = false; setPhase({ phase: 'listening', message: '正在聆听' }); }
       if (payload.type === 'conversation.item.input_audio_transcription.completed') {
         if (answerTurn?.id && payload.item_id !== answerTurn.id) return;
-        const text = String(payload.transcript ?? payload.text ?? ''); update({ transcript: text, messages: updateConversation(state.messages, String(payload.item_id ?? `user-${userTurn}`), 'you', text), phase: 'thinking', message: '正在思考' });
+        const text = String(payload.transcript ?? payload.text ?? ''); update({ transcript: text, messages: updateConversation(state.messages, String(payload.item_id ?? `user-${userTurn}`), 'you', text) }); setPhase({ phase: 'thinking', message: '正在思考' });
         endpoint.complete();
         if (answerTurn) answerTurn.completed = true;
         preRoll = []; preRollBytes = 0;
@@ -349,7 +368,7 @@ export async function startVoiceSession(mode: State['mode']) {
           if (!completedTurn?.ambiguous && completedTurn?.decision !== 'command' && completedTurn?.decision !== 'unknown' && state.recording && answerTranscript) await finishVoiceAnswer();
         }).catch(error => { if (error?.message !== 'voice_stale_action') fail(error); });
       }
-      if (payload.type === 'conversation.item.input_audio_transcription.failed') { endpoint.complete(); update({ message: '这次没有听清，请再说一次', phase: 'listening' }); }
+      if (payload.type === 'conversation.item.input_audio_transcription.failed') { endpoint.complete(); setPhase({ message: '这次没有听清，请再说一次', phase: 'listening' }); }
       if (payload.type === 'error') void stopAfterError(new Error('voice_provider_error'));
     };
     connection.onclose = () => { if (generation === epoch) void stopAfterError(new Error('voice_connection_closed')); };

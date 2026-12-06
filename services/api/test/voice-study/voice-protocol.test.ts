@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import { allowedClientEvent, checkVoiceUpgrade, safeProviderEvent, voiceRequestSchema, voiceSession } from '../../src/voice-study/voice-protocol';
-import { VoiceStudyService } from '../../src/voice-study/voice-study.service';
+import { VoiceStudyService, voicePracticeAllowed } from '../../src/voice-study/voice-study.service';
 
 describe('voice preview authorization and protocol', () => {
   const original = { ...process.env };
@@ -49,6 +49,13 @@ describe('voice preview authorization and protocol', () => {
     const issued = service.issue('student', { mode: 'free', context: '' }, async () => undefined);
     expect(issued.ticket).toMatch(/^[A-Za-z0-9_-]{43}$/); expect(issued.expiresInSeconds).toBe(30);
     expect(JSON.stringify(issued)).not.toContain('test-placeholder');
+  });
+  it('admits every authenticated account only in the isolated testing environment', () => {
+    expect(voicePracticeAllowed('student', { ICAO_DATA_ENVIRONMENT: 'testing' })).toBe(true);
+    expect(voicePracticeAllowed('student', { ICAO_DATA_ENVIRONMENT: 'production' })).toBe(false);
+    expect(voicePracticeAllowed('student', {})).toBe(false);
+    expect(voicePracticeAllowed('student', { ICAO_DATA_ENVIRONMENT: 'production', ICAO_VOICE_ALLOWED_USERS: 'teacher, student' })).toBe(true);
+    expect(voicePracticeAllowed('other', { ICAO_DATA_ENVIRONMENT: 'production', ICAO_VOICE_ALLOWED_USERS: 'teacher,student' })).toBe(false);
   });
 });
 

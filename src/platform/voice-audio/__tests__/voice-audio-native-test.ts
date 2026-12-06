@@ -87,3 +87,32 @@ it('surfaces conversion errors after startup instead of silently dropping the mi
   expect(error).toHaveBeenCalledWith(new Error('voice_pcm_conversion_failed'));
   await audio.stop();
 });
+it('resolves microphone permission as a separate preflight and reports denial', async () => {
+  const audio = createVoiceAudio();
+  await expect(audio.requestCapturePermission!()).resolves.toBeUndefined();
+  mockNative.requestPermission.mockResolvedValueOnce(false);
+  await expect(audio.requestCapturePermission!()).rejects.toThrow('voice_microphone_denied');
+  expect(mockNative.start).not.toHaveBeenCalled();
+});
+it('a native engine failure before the first frame rejects start with its stage code', async () => {
+  const audio = createVoiceAudio();
+  const started = audio.start(jest.fn());
+  const rejected = expect(started).rejects.toThrow('voice_engine_configuration_unstable');
+  await flush();
+  mockEvents.get('onError')!({ code: 'voice_engine_configuration_unstable' });
+  await rejected;
+  expect(mockEvents.size).toBe(0);
+  expect(mockNative.stop).toHaveBeenCalled();
+});
+it('silent startup captures native stage diagnostics before reporting no frames', async () => {
+  const diagnostics = jest.fn(async () => ({ tapCallbacks: 0 }));
+  Object.assign(mockNative, { diagnostics });
+  const audio = createVoiceAudio();
+  const started = audio.start(jest.fn());
+  const rejected = expect(started).rejects.toThrow('voice_microphone_no_frames');
+  await flush();
+  await jest.advanceTimersByTimeAsync(5000);
+  await rejected;
+  expect(diagnostics).toHaveBeenCalledTimes(1);
+  delete (mockNative as { diagnostics?: unknown }).diagnostics;
+});

@@ -65,6 +65,7 @@ export class PracticeRuntime {
     this.unbind = bindVoiceStudyBridge({
       key: `${report.id}:${q?.id ?? 'free'}`,
       sessionId: report.id,
+      advancesOnSave: report.mode === 'exam',
       context: JSON.stringify({
         flow: 'continuous',
         mode: report.mode === 'exam' ? 'exam' : q ? 'list' : 'free',
@@ -167,7 +168,17 @@ export class PracticeRuntime {
   }
   async prepareConversation() {
     const r = this.current();
-    if (r.mode === 'exam' || r.currentId) return;
+    if (r.mode === 'exam') {
+      // Older clients could persist an answer without advancing currentId.
+      // Repair the position before opening the microphone, preserving answers.
+      if (!r.endedAt) {
+        const pending = r.questions.find(q => !q.removed && q.kind === 'practice' &&
+          !r.attempts.some(a => a.questionId === q.id));
+        if (pending && pending.id !== r.currentId) await this.action({ action: 'next' });
+      }
+      return;
+    }
+    if (r.currentId) return;
     const pending = r.questions.find((q) => !q.removed && q.kind === 'practice' &&
       !r.attempts.some((a) => a.questionId === q.id));
     if (pending) await this.choose(pending.id);

@@ -7,6 +7,7 @@ import {
 import { contentReleaseOf } from '@/features/question-bank/data/content-version.native';
 import { captureCollaborationOwner } from '@/features/learning-collaboration/client';
 import { refreshHotspotBriefs } from '@/features/content/hotspot/repository.native';
+import { mockExamTopicCardCount } from '@/features/mock-exam/topic-loader.native';
 export async function practiceDirectory() {
   const result = await loadQuestionBank('opi');
   if (!result) throw new Error('OPI 题库暂不可用');
@@ -46,42 +47,89 @@ export async function practiceTopic(
       imageAlt: picture?.kind === 'image' ? picture.imageAlt : undefined,
     }));
 }
-export async function examQuestions(random = Math.random) {
-  const assertOwner = captureCollaborationOwner(),
-    dataset = await practiceDirectory();
-  assertOwner();
-  const topics = dataset.categories.flatMap((c) =>
-    c.topics.map((t) => ({ categoryId: c.id, topicId: t.id })),
+const EXAM_QUESTION_COUNT = 10;
+export const EXAM_DRAW_CANCELLED = 'exam_draw_cancelled';
+type ExamCandidate = {
+  categoryId: string;
+  topicId: string;
+  /** Undrawn questions: the catalog count until hydrated, then the real remainder. */
+  weight: number;
+  questions?: PracticeQuestion[];
+};
+function weightedIndex(weights: number[], random: () => number) {
+  let point = random() * weights.reduce((sum, w) => sum + w, 0);
+  for (let i = 0; i < weights.length; i++) {
+    if (point < weights[i]) return i;
+    point -= weights[i];
+  }
+  // Floating-point remainder: fall back to the last drawable topic.
+  for (let i = weights.length - 1; i >= 0; i--) if (weights[i] > 0) return i;
+  return -1;
+}
+/**
+ * Draw ten distinct exam questions uniformly from every authorized OPI question,
+ * the same way as the question-bank mock exam: catalog counts choose topics and
+ * only drawn topics are hydrated (concurrently, at most ten per round). Loading
+ * all 200+ authorized topics first blocked the practice screen for ~28 s.
+ * Cancellation stops the draw at the next await; nothing is created from it.
+ */
+export async function examQuestions(random = Math.random, signal?: AbortSignal) {
+  const assertOwner = captureCollaborationOwner();
+  const assertActive = () => {
+    assertOwner();
+    if (signal?.aborted) throw new Error(EXAM_DRAW_CANCELLED);
+  };
+  // Settle as soon as the user cancels; a slow request's late result is ignored.
+  const cancelled = new Promise<never>((_, reject) => {
+    if (signal?.aborted) reject(new Error(EXAM_DRAW_CANCELLED));
+    signal?.addEventListener('abort', () => reject(new Error(EXAM_DRAW_CANCELLED)), { once: true });
+  });
+  cancelled.catch(() => undefined);
+  const until = <T,>(work: Promise<T>) => Promise.race([work, cancelled]);
+  const dataset = await until(practiceDirectory());
+  assertActive();
+  const candidates: ExamCandidate[] = dataset.categories.flatMap((c) =>
+    c.topics
+      .map((t) => ({ categoryId: c.id, topicId: t.id, weight: mockExamTopicCardCount(dataset, t) }))
+      .filter((t) => t.weight > 0),
   );
-  const pool: PracticeQuestion[] = [];
-  for (let start = 0; start < topics.length; start += 3) {
-    const batch = await Promise.all(
-      topics.slice(start, start + 3).map(async (t) => {
+  const picked: PracticeQuestion[] = [];
+  while (picked.length < EXAM_QUESTION_COUNT) {
+    // Draw the missing slots without replacement, proportional to undrawn questions.
+    const slots = new Map<ExamCandidate, number>();
+    for (let n = picked.length; n < EXAM_QUESTION_COUNT; n++) {
+      const weights = candidates.map((c) => c.weight - (slots.get(c) ?? 0));
+      const index = weightedIndex(weights, random);
+      if (index < 0) break;
+      slots.set(candidates[index], (slots.get(candidates[index]) ?? 0) + 1);
+    }
+    if (!slots.size) break;
+    await until(Promise.all(
+      [...slots.keys()].filter((c) => !c.questions).map(async (c) => {
         try {
-          return await practiceTopic(t.categoryId, t.topicId, dataset);
+          c.questions = await practiceTopic(c.categoryId, c.topicId, dataset);
         } catch (error) {
-          if ((error as { status?: number }).status === 403) return [];
-          throw error;
+          if ((error as { status?: number }).status !== 403) throw error;
+          c.questions = [];
         }
       }),
-    );
-    assertOwner();
-    pool.push(...batch.flat());
+    ));
+    assertActive();
+    for (const [candidate, count] of slots) {
+      const questions = candidate.questions!;
+      for (let i = 0; i < count && questions.length; i++)
+        picked.push(questions.splice(Math.floor(random() * questions.length), 1)[0]);
+      // Unfilled slots (image/retired/denied cards) are redrawn from what remains.
+      candidate.weight = questions.length;
+    }
   }
-  if (pool.length < 10)
+  if (picked.length < EXAM_QUESTION_COUNT)
     throw new Error('当前可用 OPI 题目不足十道，暂不能开始模考');
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
   // Only explicit content tiers determine order; unknown tiers stay in their sampled order.
-  return pool
-    .slice(0, 10)
-    .sort(
-      (a, b) =>
-        (a.tier ?? Number.MAX_SAFE_INTEGER) -
-        (b.tier ?? Number.MAX_SAFE_INTEGER),
-    );
+  return picked.sort(
+    (a, b) =>
+      (a.tier ?? Number.MAX_SAFE_INTEGER) - (b.tier ?? Number.MAX_SAFE_INTEGER),
+  );
 }
 export const practiceHotspots = refreshHotspotBriefs;
 

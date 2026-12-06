@@ -54,7 +54,7 @@ import { PracticeChooser } from './PracticeChooser';
 import { PracticeRecorder } from './PracticeRecorder';
 import { PracticeReportView } from './PracticeReportView';
 import { PracticeSummary } from './PracticeSummary';
-import { examQuestions, practiceScope } from './catalog';
+import { EXAM_DRAW_CANCELLED, examQuestions, practiceScope } from './catalog';
 import { listPracticeReports, deletePracticeReport } from './client';
 type Sheet =
   | 'report'
@@ -117,12 +117,14 @@ function OwnedPracticeScreen({
     [removed, setRemoved] = useState<string>(),
     [retry, setRetry] = useState<string>(),
     [deleteId, setDeleteId] = useState<string>(),
-    [seconds, setSeconds] = useState(900);
+    [seconds, setSeconds] = useState(900),
+    [examStep, setExamStep] = useState<'drawing' | 'creating'>();
   const mounted = useRef(true),
     working = useRef(false),
     expiring = useRef(false),
     chat = useRef<ScrollView>(null),
-    following = useRef(true);
+    following = useRef(true),
+    examDraw = useRef<AbortController | undefined>(undefined);
   const active = voice.status === 'connected' || voice.status === 'connecting',
     r = report,
     current = r?.questions.find((q) => q.id === r.currentId && !q.removed),
@@ -140,7 +142,8 @@ function OwnedPracticeScreen({
     try {
       await fn();
     } catch (e) {
-      if (mounted.current)
+      // A user-cancelled exam draw is not an error; the sheet is already closed.
+      if (mounted.current && !(e instanceof Error && e.message === EXAM_DRAW_CANCELLED))
         setError(e instanceof Error ? e.message : '操作未完成，请重试');
     } finally {
       working.current = false;
@@ -176,6 +179,7 @@ function OwnedPracticeScreen({
     });
     return () => {
       mounted.current = false;
+      examDraw.current?.abort();
       void stopVoiceSession().then((saved) => {
         if (saved) runtime.dispose();
       });
@@ -245,6 +249,37 @@ function OwnedPracticeScreen({
     await prepareVoiceSessionAudio();
     if (await hasAiConsent()) await connect();
     else setSheet('consent');
+  }
+  function cancelExamDraw() {
+    examDraw.current?.abort();
+    setSheet(undefined);
+  }
+  /**
+   * Cancellation boundary: until the server create request is sent (saving the
+   * current answer, drawing questions) cancel/close/leave withdraw the exam and
+   * nothing is created. Sending create commits it: the cancel control is removed,
+   * and an exam created after the user left is the account's open exam, resumed
+   * with its running timer on the next visit; cancel does not revoke it.
+   */
+  async function startExam() {
+    const draw = new AbortController();
+    const cancelled = () => draw.signal.aborted || !mounted.current;
+    examDraw.current = draw;
+    setExamStep('drawing');
+    try {
+      await pause();
+      if (cancelled()) throw new Error(EXAM_DRAW_CANCELLED);
+      const questions = await examQuestions(Math.random, draw.signal);
+      if (cancelled()) throw new Error(EXAM_DRAW_CANCELLED);
+      examDraw.current = undefined;
+      setExamStep('creating');
+      clearVoiceConversation();
+      await runtime.create('icao4', 'exam', questions);
+      if (mounted.current) setSheet('consent');
+    } finally {
+      if (examDraw.current === draw) examDraw.current = undefined;
+      if (mounted.current) setExamStep(undefined);
+    }
   }
   function reportView() {
     return r ? (
@@ -493,7 +528,8 @@ function OwnedPracticeScreen({
       <BottomSheet
         visible={!!sheet}
         onClose={() => {
-          if (!busy) setSheet(undefined);
+          if (examDraw.current) cancelExamDraw();
+          else if (!busy) setSheet(undefined);
         }}
         accessibilityLabel="对练面板"
         dismissOnHandleDrag
@@ -601,17 +637,16 @@ function OwnedPracticeScreen({
               <Button
                 disabled={busy}
                 onPress={() => {
-                  void run(async () => {
-                    await pause();
-                    const questions = await examQuestions();
-                    clearVoiceConversation();
-                    await runtime.create('icao4', 'exam', questions);
-                    setSheet('consent');
-                  });
+                  void run(startExam);
                 }}
               >
-                抽题并开始计时
+                {examStep === 'creating' ? '正在创建模考…' : examStep === 'drawing' ? '正在抽题…' : '抽题并开始计时'}
               </Button>
+              {examStep === 'drawing' ? (
+                <Button variant="outline" onPress={cancelExamDraw}>
+                  取消抽题
+                </Button>
+              ) : null}
             </>
           ) : null}
           {sheet === 'history' ? (

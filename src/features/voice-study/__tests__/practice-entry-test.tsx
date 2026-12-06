@@ -3,6 +3,7 @@ import { PracticeScreen } from '../practice/PracticeScreen';
 import { startVoiceSession, stopVoiceSession } from '../voice-session';
 import { hasAiConsent, acceptAiConsent } from '@/features/ai/ai-client.native';
 import * as api from '../practice/client';
+import { examQuestions } from '../practice/catalog';
 
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'opening-question' }));
@@ -17,7 +18,7 @@ jest.mock('@/features/learning-collaboration/SharedQuestionView', () => ({ Share
 jest.mock('../practice/PracticeRecorder', () => ({ PracticeRecorder: () => null }));
 jest.mock('../practice/PracticeReportView', () => ({ PracticeReportView: () => null }));
 jest.mock('../practice/PracticeSummary', () => ({ PracticeSummary: () => null }));
-jest.mock('../practice/catalog', () => ({ examQuestions: jest.fn(), practiceScope: jest.fn() }));
+jest.mock('../practice/catalog', () => ({ EXAM_DRAW_CANCELLED: 'exam_draw_cancelled', examQuestions: jest.fn(), practiceScope: jest.fn() }));
 jest.mock('../practice/PracticeChooser', () => ({ PracticeChooser: ({ onAdd }: { onAdd: (q: unknown[]) => Promise<void> }) => {
   const { Button } = jest.requireActual('@/components/ui');
   return <Button onPress={() => { void onAdd([{ id: 'selected', text: 'Selected question?', kind: 'practice', category: 'OPI' }]); }}>加入题目</Button>;
@@ -102,4 +103,94 @@ it('returns from the finished report to one-tap practice without a router back a
  await fireEvent.press(screen.getByLabelText('返回'));
  await waitFor(()=>expect(screen.getByText('AI 对练')).toBeTruthy());
  expect(mockRouter.back).not.toHaveBeenCalled();expect(mockRouter.replace).not.toHaveBeenCalled();
+});
+
+const examPool = Array.from({ length: 10 }, (_, i) => ({ id: `opi/c/t/${i}`, text: `Exam question ${i}?`, kind: 'practice', category: 'OPI' }));
+function pendingDraw() {
+  let resolve!: (value: unknown) => void, reject!: (error: Error) => void;
+  jest.mocked(examQuestions).mockImplementationOnce((_random, signal) => new Promise((res, rej) => {
+    resolve = res; reject = rej;
+    signal?.addEventListener('abort', () => rej(new Error('exam_draw_cancelled')));
+  }) as never);
+  return { resolve: (v: unknown) => resolve(v), reject: (e: Error) => reject(e) };
+}
+const examCreated = () => jest.mocked(api.createPracticeReport).mock.calls.some(call => call[1] === 'exam');
+it('a slow exam draw can be cancelled: the sheet closes, nothing is created and the screen is usable', async () => {
+  pendingDraw();
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始模考'));
+  await fireEvent.press(screen.getByText('抽题并开始计时'));
+  await waitFor(() => expect(screen.getByText('正在抽题…')).toBeTruthy());
+  await fireEvent.press(screen.getByText('取消抽题'));
+  await waitFor(() => expect(screen.getByLabelText('开始对练').props.accessibilityState?.disabled).not.toBe(true));
+  expect(screen.queryByText('15 分钟 OPI 模拟考试')).toBeNull();
+  expect(screen.queryByText('exam_draw_cancelled')).toBeNull();
+  expect(examCreated()).toBe(false);
+});
+it('leaving during the draw never creates a hidden exam', async () => {
+  const draw = pendingDraw();
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始模考'));
+  await fireEvent.press(screen.getByText('抽题并开始计时'));
+  await waitFor(() => expect(examQuestions).toHaveBeenCalled());
+  const signal = jest.mocked(examQuestions).mock.calls[0][1]!;
+  await screen.unmount();
+  expect(signal.aborted).toBe(true);
+  draw.resolve(examPool);
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  expect(examCreated()).toBe(false);
+});
+it('a failed draw shows its error and a retry starts the exam', async () => {
+  jest.mocked(examQuestions).mockRejectedValueOnce(new Error('当前可用 OPI 题目不足十道，暂不能开始模考'));
+  jest.mocked(examQuestions).mockResolvedValueOnce(examPool as never);
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始模考'));
+  await fireEvent.press(screen.getByText('抽题并开始计时'));
+  await waitFor(() => expect(screen.getAllByText('当前可用 OPI 题目不足十道，暂不能开始模考').length).toBeGreaterThan(0));
+  await fireEvent.press(screen.getByText('抽题并开始计时'));
+  await waitFor(() => expect(examCreated()).toBe(true));
+  await waitFor(() => expect(screen.getByText('同意并开始')).toBeTruthy());
+});
+it('cancel while the current answer is still being saved withdraws the exam before any draw', async () => {
+  let saved!: (value: boolean) => void;
+  const screen = await ready();
+  jest.mocked(stopVoiceSession).mockImplementationOnce(() => new Promise<boolean>(resolve => { saved = resolve; }));
+  await fireEvent.press(screen.getByLabelText('开始模考'));
+  await fireEvent.press(screen.getByText('抽题并开始计时'));
+  await waitFor(() => expect(saved).toBeDefined());
+  await fireEvent.press(screen.getByText('取消抽题'));
+  expect(screen.queryByText('15 分钟 OPI 模拟考试')).toBeNull();
+  saved(true);
+  await waitFor(() => expect(screen.getByLabelText('开始对练').props.accessibilityState?.disabled).not.toBe(true));
+  expect(examQuestions).not.toHaveBeenCalled();
+  expect(examCreated()).toBe(false);
+});
+it('sending create is the commit point: no cancel control, and the consent step follows', async () => {
+  let created!: () => void;
+  jest.mocked(examQuestions).mockResolvedValueOnce(examPool as never);
+  jest.mocked(api.createPracticeReport).mockImplementationOnce((level, mode, questions = []) => new Promise(resolve => {
+    created = () => resolve({ id: 'exam', revision: 1, title: '模拟考试', level, mode, questions, attempts: [], createdAt: '', updatedAt: '' } as never);
+  }));
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始模考'));
+  await fireEvent.press(screen.getByText('抽题并开始计时'));
+  await waitFor(() => expect(screen.getByText('正在创建模考…')).toBeTruthy());
+  expect(screen.queryByText('取消抽题')).toBeNull();
+  created();
+  await waitFor(() => expect(screen.getByText('同意并开始')).toBeTruthy());
+});
+it('leaving after create was sent does not open the consent step; the committed exam is not reported as withdrawn', async () => {
+  let created!: () => void;
+  jest.mocked(examQuestions).mockResolvedValueOnce(examPool as never);
+  jest.mocked(api.createPracticeReport).mockImplementationOnce((level, mode, questions = []) => new Promise(resolve => {
+    created = () => resolve({ id: 'exam', revision: 1, title: '模拟考试', level, mode, questions, attempts: [], createdAt: '', updatedAt: '' } as never);
+  }));
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始模考'));
+  await fireEvent.press(screen.getByText('抽题并开始计时'));
+  await waitFor(() => expect(created).toBeDefined());
+  await screen.unmount();
+  created();
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  expect(examCreated()).toBe(true);
 });
