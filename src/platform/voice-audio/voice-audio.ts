@@ -12,6 +12,11 @@ export function createVoiceAudio(): VoiceAudio {
     listeners = [];
   };
   return {
+    async requestCapturePermission() {
+      if (!nativeVoiceAudio) throw new Error('voice_native_build_required');
+      if (!(await nativeVoiceAudio.requestPermission()))
+        throw new Error('voice_microphone_denied');
+    },
     async start(onPcm, onError) {
       const operation = ++generation;
       ready = false;
@@ -29,7 +34,11 @@ export function createVoiceAudio(): VoiceAudio {
       const captureStarted = firstFrame.then(() => undefined);
       void captureStarted.catch(() => undefined);
       const timer = setTimeout(
-        () => pendingStart?.(new Error('voice_microphone_no_frames')),
+        () => {
+          // Stage evidence (engine running, tap callbacks, route) lands in the native log.
+          void nativeVoiceAudio?.diagnostics?.().catch(() => undefined);
+          pendingStart?.(new Error('voice_microphone_no_frames'));
+        },
         5000,
       );
       listeners = [

@@ -7,6 +7,15 @@ import { allowedClientEvent, checkVoiceUpgrade, safeProviderEvent, voiceSession 
 
 type Ticket = { userId: string; expiresAt: number; mode: 'free' | 'opi' | 'practice'; context: string; reauthorize: () => Promise<void> };
 const MAX_SESSION_MS = 20 * 60_000;
+/**
+ * The account allowlist remains the production authority. The isolated testing
+ * environment admits every authenticated account (user-authorized 2026-12-06);
+ * AI consent and session re-authorization still apply to every account.
+ */
+export function voicePracticeAllowed(userId: string, environment: NodeJS.ProcessEnv = process.env) {
+  if (environment.ICAO_DATA_ENVIRONMENT === 'testing') return true;
+  return (environment.ICAO_VOICE_ALLOWED_USERS ?? '').split(',').map(value => value.trim()).filter(Boolean).includes(userId);
+}
 @Injectable()
 export class VoiceStudyService {
   private tickets = new Map<string, Ticket>();
@@ -15,8 +24,7 @@ export class VoiceStudyService {
 
   issue(userId: string, input: Pick<Ticket, 'mode' | 'context'>, reauthorize: () => Promise<void>) {
     if (process.env.ICAO_VOICE_STUDY_ENABLED !== '1' || !process.env.DOUBAO_REALTIME_API_KEY) throw new ServiceUnavailableException('voice_service_not_configured');
-    const allowed = new Set((process.env.ICAO_VOICE_ALLOWED_USERS ?? '').split(',').map(value => value.trim()).filter(Boolean));
-    if (!allowed.has(userId)) throw new ForbiddenException('voice_preview_not_enabled');
+    if (!voicePracticeAllowed(userId)) throw new ForbiddenException('voice_preview_not_enabled');
     const now = Date.now();
     for (const [key, value] of this.tickets) if (value.expiresAt <= now || value.userId === userId) this.tickets.delete(key);
     if (this.tickets.size >= 200) throw new ServiceUnavailableException('voice_service_busy');

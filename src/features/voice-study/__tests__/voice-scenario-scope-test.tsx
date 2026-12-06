@@ -11,8 +11,54 @@ it('keeps published order and one release when adding a whole category, without 
  expect(mockLoad).toHaveBeenCalledTimes(1);expect(mockTopic).toHaveBeenNthCalledWith(1,'opi','weather','thunder',release);expect(mockTopic).toHaveBeenNthCalledWith(2,'opi','weather','wind',release);expect(questions[0].image).toBe('/material.png');
 });
 it('a topic entry includes only that topic and excludes retired cards and image cards',async()=>{const questions=await practiceScope('weather','wind');expect(mockTopic).toHaveBeenCalledTimes(1);expect(questions.map(q=>q.text)).toEqual(['Question one','Question two']);});
-it('samples all authorized topics, excludes denied content and orders by actual tiers',async()=>{
- mockLoad.mockResolvedValue({dataset:{...dataset,categories:[{...dataset.categories[0],topics:[{id:'denied'},{id:'wind'},{id:'thunder'}]}]}});
- mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>{if(id==='denied')throw Object.assign(new Error('denied'),{status:403});return {id,name:id,cards:Array.from({length:8},(_,i)=>({id:id+i,kind:'text',audioText:`Original ${id} ${i}`,studyTier:i%3+1}))};});
- const questions=await examQuestions(()=>0.4);expect(questions).toHaveLength(10);expect(new Set(questions.map(q=>q.id)).size).toBe(10);expect(questions.every(q=>q.text.startsWith('Original'))).toBe(true);expect(questions.map(q=>q.tier)).toEqual(questions.map(q=>q.tier).sort());expect(mockTopic).toHaveBeenCalledTimes(3);
+// Mirrors the real OPI catalog: 223 member topics carry counts, not cards.
+function memberCatalog(topicCount:number,cardsPerTopic=8){return {...dataset,access:{membershipActive:true},categories:[{...dataset.categories[0],topics:Array.from({length:topicCount},(_,i)=>({id:`t${i}`,name:`t${i}`,cards:[],declaredCardCount:cardsPerTopic,access:{level:'member'}}))}]};}
+function topicCards(id:string,length=8){return {id,name:id,cards:Array.from({length},(_,i)=>({id:`${id}-${i}`,kind:'text',audioText:`Original ${id} ${i}`,studyTier:i%3+1}))};}
+it('draws ten exam questions by hydrating only drawn topics, never the whole bank',async()=>{
+ mockLoad.mockResolvedValue({dataset:memberCatalog(223)});
+ mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>topicCards(id));
+ let seed=7;const random=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+ const questions=await examQuestions(random);
+ expect(questions).toHaveLength(10);expect(new Set(questions.map(q=>q.id)).size).toBe(10);
+ expect(questions.every(q=>q.text.startsWith('Original'))).toBe(true);
+ expect(questions.map(q=>q.tier)).toEqual(questions.map(q=>q.tier).sort());
+ expect(mockTopic.mock.calls.length).toBeLessThanOrEqual(10);
+ for(const call of mockTopic.mock.calls)expect(call[3]).toEqual(release);
+});
+it('skips denied topics, keeps sampling the rest and fails clearly when fewer than ten remain',async()=>{
+ mockLoad.mockResolvedValue({dataset:memberCatalog(3)});
+ mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>{if(id==='t0')throw Object.assign(new Error('denied'),{status:403});return topicCards(id);});
+ const questions=await examQuestions(()=>0.01);expect(questions).toHaveLength(10);expect(questions.some(q=>q.source?.topicId==='t0')).toBe(false);
+ mockTopic.mockClear();mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>{if(id!=='t2')throw Object.assign(new Error('denied'),{status:403});return topicCards(id);});
+ await expect(examQuestions(()=>0.5)).rejects.toThrow('当前可用 OPI 题目不足十道');expect(mockTopic).toHaveBeenCalledTimes(3);
+});
+it('propagates non-permission failures instead of silently shrinking the exam',async()=>{
+ mockLoad.mockResolvedValue({dataset:memberCatalog(5)});
+ mockTopic.mockRejectedValue(Object.assign(new Error('offline'),{status:503}));
+ await expect(examQuestions(()=>0.3)).rejects.toThrow('offline');expect(mockTopic.mock.calls.length).toBeLessThanOrEqual(10);
+});
+it('draws uniformly per question, not per topic',async()=>{
+ // One large topic (40) and four small ones (5 each): ~2/3 of draws must come from the large one.
+ const big={id:'big',name:'big',cards:[],declaredCardCount:40,access:{level:'member'}};
+ const small=Array.from({length:4},(_,i)=>({id:`s${i}`,name:`s${i}`,cards:[],declaredCardCount:5,access:{level:'member'}}));
+ mockLoad.mockResolvedValue({dataset:{...dataset,access:{membershipActive:true},categories:[{...dataset.categories[0],topics:[big,...small]}]}});
+ mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>topicCards(id,id==='big'?40:5));
+ let seed=11,fromBig=0;const random=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+ for(let run=0;run<200;run++)fromBig+=(await examQuestions(random)).filter(q=>q.source?.topicId==='big').length;
+ expect(fromBig/2000).toBeGreaterThan(0.6);expect(fromBig/2000).toBeLessThan(0.73);
+});
+it('cancellation settles immediately, ignores the slow request and allows a clean retry',async()=>{
+ mockLoad.mockResolvedValue({dataset:memberCatalog(30)});
+ let release!:()=>void;const slow=new Promise<void>(resolve=>{release=resolve;});
+ mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>{await slow;return topicCards(id);});
+ const controller=new AbortController();
+ const draw=examQuestions(Math.random,controller.signal);
+ for(let i=0;i<10;i++)await Promise.resolve();
+ const calls=mockTopic.mock.calls.length;expect(calls).toBeGreaterThan(0);expect(calls).toBeLessThanOrEqual(10);
+ controller.abort();
+ await expect(draw).rejects.toThrow('exam_draw_cancelled');
+ release();for(let i=0;i<10;i++)await Promise.resolve();
+ expect(mockTopic.mock.calls.length).toBe(calls);
+ mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>topicCards(id));
+ await expect(examQuestions(Math.random)).resolves.toHaveLength(10);
 });
