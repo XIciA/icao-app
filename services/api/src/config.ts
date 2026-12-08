@@ -73,6 +73,7 @@ const schema = z.object({
 });
 
 const opsRuntimeSchema = z.object({
+  ICAO_DATA_ENVIRONMENT: z.enum(['production', 'testing']).default('production'),
   DATABASE_URL: z.string().url().startsWith('postgresql://'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_RELEASE_ID: z.string().regex(/^[A-Za-z0-9._-]+$/u).default('development'),
@@ -182,6 +183,7 @@ export type ApiConfig = {
 };
 
 export type OpsApiConfig = {
+  dataEnvironment: 'production' | 'testing';
   databaseUrl: string;
   nodeEnv: 'development' | 'test' | 'production';
   apiReleaseId: string;
@@ -603,6 +605,7 @@ export function loadOpsConfig(
     ) throw new Error('invalid_ops_api_configuration:OPS_CORS_ORIGINS');
   }
   return {
+    dataEnvironment: parsed.data.ICAO_DATA_ENVIRONMENT,
     databaseUrl: parsed.data.DATABASE_URL,
     nodeEnv: parsed.data.NODE_ENV,
     apiReleaseId: parsed.data.API_RELEASE_ID,

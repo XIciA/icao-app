@@ -152,6 +152,7 @@ describe('ops high-risk request gates', () => {
 describe('ops login anti-abuse boundary', () => {
   const secret = 'test-ops-rate-limit-secret-that-is-long-enough';
   const authConfig = {
+    dataEnvironment: 'testing',
     databaseUrl: 'postgresql://postgres:test@127.0.0.1:5432/postgres',
     nodeEnv: 'test',
     apiReleaseId: 'ops-test',
@@ -184,6 +185,7 @@ describe('ops login anti-abuse boundary', () => {
     });
     expect(config).toEqual({
       ...authConfig,
+      dataEnvironment: 'production',
       nodeEnv: 'production',
       apiReleaseId: 'ops-production-test',
       opsCorsOrigins: ['https://api.readyoufife.com'],

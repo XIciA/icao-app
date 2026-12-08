@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { StabilityAiBucket, StabilityDashboard, StabilityMonitor } from '@icao/contracts/ops-stability';
 import { DatabaseService } from '../database/database.service';
+import { OPS_API_CONFIG, type OpsApiConfig } from '../config';
 
 const nonnegative = z.number().finite().nonnegative();
 const percent = nonnegative.max(100).nullable();
@@ -26,7 +27,9 @@ export const monitorSchema = z.object({
   deepseek: z.object({ at: z.iso.datetime({ offset: true }), available: z.boolean(), balances: z.array(z.object({ currency: z.enum(['CNY', 'USD']), total: nonnegative })).max(2) }).nullable(),
 });
 
-export async function readMonitor(file: string): Promise<StabilityMonitor | null> {
+export async function readMonitor(file: string, dataEnvironment: 'production' | 'testing' = 'production'): Promise<StabilityMonitor | null> {
+  // Existing monitor exports describe production. Never label them as testing data.
+  if (dataEnvironment === 'testing') return null;
   try {
     const info = await stat(file);
     if (!info.isFile() || info.size > 8 * 1024 * 1024) return null;
@@ -38,7 +41,7 @@ export async function readMonitor(file: string): Promise<StabilityMonitor | null
 export class AdminStabilityService {
   private cached?: { at: number; data: StabilityDashboard };
   private pending?: Promise<StabilityDashboard>;
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, @Inject(OPS_API_CONFIG) private readonly config: OpsApiConfig) {}
 
   async snapshot(): Promise<StabilityDashboard> {
     if (this.cached && Date.now() - this.cached.at < 60_000) return this.cached.data;
@@ -58,7 +61,7 @@ export class AdminStabilityService {
     const monitorFile = process.env.NODE_ENV === 'production' ? '/run/icao-monitor/dashboard.json'
       : join(homedir(), '.config/icao-app/local-ops/monitor-dashboard.json');
     const [monitor, aggregates] = await Promise.all([
-      readMonitor(monitorFile),
+      readMonitor(monitorFile, this.config.dataEnvironment),
       this.database.db.transaction(async tx => {
         await tx.execute(sql`set transaction read only`);
         await tx.execute(sql`set local statement_timeout = '5s'`);

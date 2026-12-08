@@ -5,9 +5,20 @@ import { join } from 'node:path';
 import { monitorSchema, readMonitor } from '../src/admin/admin-stability.service';
 import { AdminStabilityService } from '../src/admin/admin-stability.service';
 import type { DatabaseService } from '../src/database/database.service';
+import type { OpsApiConfig } from '../src/config';
 import type { StabilityAiBucket, StabilityPoint } from '@icao/contracts/ops-stability';
 
 describe('stability measurements', () => {
+  it('never exposes an available production monitor export in the testing console', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'icao-stability-isolation-'));
+    const file = join(dir, 'dashboard.json');
+    const data = { version: 1, generatedAt: '2026-10-22T00:00:00Z', points: [], deepseek: null };
+    try {
+      await writeFile(file, JSON.stringify(data));
+      expect(await readMonitor(file, 'production')).toEqual(data);
+      expect(await readMonitor(file, 'testing')).toBeNull();
+    } finally { await rm(dir, { recursive: true, force: true }); }
+  });
   it('projects the monitor schema without copying arbitrary fields', () => {
     const parsed = monitorSchema.parse({ version: 1, generatedAt: '2026-10-22T00:00:00Z', points: [], deepseek: null, token: 'private' });
     expect(parsed).not.toHaveProperty('token');
@@ -38,7 +49,7 @@ describe('stability measurements', () => {
   });
   it('coalesces concurrent expensive aggregate queries and returns partial source failure', async () => {
     const transaction = vi.fn().mockRejectedValue(new Error('database unavailable'));
-    const service = new AdminStabilityService({ db: { transaction } } as unknown as DatabaseService);
+    const service = new AdminStabilityService({ db: { transaction } } as unknown as DatabaseService, { dataEnvironment: 'testing' } as OpsApiConfig);
     const [a, b] = await Promise.all([service.snapshot(), service.snapshot()]);
     expect(transaction).toHaveBeenCalledTimes(1);
     expect(a).toBe(b); expect(a.ai).toBeNull(); expect(a.sources.ai).toBe('unavailable');
