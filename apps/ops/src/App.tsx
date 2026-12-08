@@ -98,11 +98,11 @@ export function App({ renderAiRules }: { renderAiRules?: (props: AiRulesPageProp
       <div className="ops-brand">听你五个 · 管理后台</div>
       <nav aria-label="管理功能" className="ops-tabs">
         {session.staff.role==='admin'&&<button onClick={()=>changePage('teaching')}>飞猪教学</button>}
-        {!teachingTestWorkspace&&<>{session.staff.role === 'admin' && <button className={page === 'operations' ? 'active' : ''} aria-current={page === 'operations' ? 'page' : undefined} onClick={() => changePage('operations')}>运营数据</button>}
+        {session.staff.role === 'admin' && <button className={page === 'operations' ? 'active' : ''} aria-current={page === 'operations' ? 'page' : undefined} onClick={() => changePage('operations')}>运营数据</button>}
         {session.staff.role === 'admin' && <button className={page === 'stability' ? 'active' : ''} aria-current={page === 'stability' ? 'page' : undefined} onClick={() => changePage('stability')}>稳定性看板</button>}
         <button className={page === 'feedback' ? 'active' : ''} aria-current={page === 'feedback' ? 'page' : undefined} onClick={() => changePage('feedback')}>用户反馈</button>
         {session.staff.role === 'admin' && <button className={page==='vocabulary'?'active':''} onClick={()=>changePage('vocabulary')}>词库管理</button>}
-        {(['content','clicks','usage','ai','entitlements'] as const).map(key=><button key={key} className={page===key?'active':''} onClick={()=>changePage(key)}>{key==='content'?'内容发布':key==='clicks'?'点击统计':key==='usage'?'AI 用量与费用':key==='ai'?'AI 规则设置':'用户权益'}</button>)}</>}
+        {(['content','clicks','usage','ai','entitlements'] as const).map(key=><button key={key} className={page===key?'active':''} onClick={()=>changePage(key)}>{key==='content'?'内容发布':key==='clicks'?'点击统计':key==='usage'?'AI 用量与费用':key==='ai'?'AI 规则设置':'用户权益'}</button>)}
       </nav>
       <div className="ops-session"><span>{teachingTestWorkspace?"独立测试数据":local ? "本地连接 · 正式数据" : session.staff.email}</span>{!local && !teachingTestWorkspace && <button className="link-button" onClick={() => void logout()}>退出</button>}</div>
     </header>
