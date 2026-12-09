@@ -1,6 +1,9 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { VoiceStudyPanel } from '../VoiceStudyPanel';
 import { prepareVoiceSessionAudio, startVoiceSession } from '../voice-session';
+jest.mock('@/config/data-environment', () => ({ DATA_ENVIRONMENT: 'production' }));
+jest.mock('@/features/native-commercial-testflight/commerce-environment.native', () => ({ getNativeCommerceEnvironmentState: () => ({ status: 'active', environment: 'production' }) }));
+jest.mock('@/platform/api-client', () => ({ apiRequest: jest.fn(async () => ({ metered: true, pointsPerMinute: 20, version: 'voice-points-v1', ruleVersion: 'current' })) }));
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => ({ back: jest.fn() }) }));
 const mockBank={status:'ready',data:{categories:[{id:'weather',name:'气象',topics:[{id:'thunder',name:'雷击'}]}]},retry:jest.fn()};
@@ -24,8 +27,9 @@ it('opens the requested OPI consent once and never starts a microphone before co
   expect(screen.queryByText('同意并开始')).toBeNull();
   expect(startVoiceSession).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByLabelText('开始通话'));
+  await waitFor(() => expect(screen.getByText(/实时对练 20 点／分钟/)).toBeTruthy());
   await fireEvent.press(screen.getByText('同意并开始'));
-  await waitFor(() => expect(startVoiceSession).toHaveBeenCalledWith('opi'));
+  await waitFor(() => expect(startVoiceSession).toHaveBeenCalledWith('opi', expect.objectContaining({ metered: true, pointsPerMinute: 20 })));
   expect(startVoiceSession).toHaveBeenCalledTimes(1);
   await screen.rerender(<VoiceStudyPanel mode="opi" consentRequestKey="category/topic" />);
   expect(screen.queryByText('同意并开始')).toBeNull();

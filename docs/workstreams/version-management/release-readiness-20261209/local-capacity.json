@@ -1,0 +1,19 @@
+{
+  "scope": "local-synthetic-transport",
+  "clients": 50,
+  "seconds": 30,
+  "sent": 71900,
+  "received": 71900,
+  "prematurelyClosed": 0,
+  "capacityGuard": true,
+  "rttP50Ms": 4.59,
+  "rttP95Ms": 5.57,
+  "rttP99Ms": 6.49,
+  "connectP95Ms": 2.14,
+  "eventLoopP99Ms": 11.84,
+  "peakRssMiB": 154,
+  "chargedIntervals": 550,
+  "cpuMs": 7239,
+  "elapsedMs": 30400
+}
+
