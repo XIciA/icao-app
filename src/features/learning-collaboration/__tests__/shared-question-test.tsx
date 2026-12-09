@@ -17,7 +17,8 @@ test('only matching text version is interactive; tapping displays each color cou
  {blockId:'question',wordIndex:0,quote:'Cabin',contentFingerprint:contentFingerprint(text),color:'blue',count:2},
  {blockId:'question',wordIndex:1,quote:'altitude',contentFingerprint:'old-version',color:'red',count:90},
  ]} aggregate />);
- await fireEvent.press(screen.getByText('Cabin'));expect(screen.getByText('绿色 · 4 人')).toBeTruthy();expect(screen.getByText('蓝色 · 2 人')).toBeTruthy();expect(screen.queryByText('红色 · 90 人')).toBeNull();
+ await fireEvent.press(screen.getByText('Cabin'));expect(screen.getByText('绿色')).toBeTruthy();expect(screen.getByText('4 人')).toBeTruthy();expect(screen.getByText('蓝色')).toBeTruthy();expect(screen.getByText('2 人')).toBeTruthy();expect(screen.queryByText('90 人')).toBeNull();
+ await fireEvent.press(screen.getByLabelText('关闭统计'));expect(screen.queryByText('4 人')).toBeNull();
 });
 
 test('teacher snapshot retains reference translation and correct choice even before the student answers', async () => {

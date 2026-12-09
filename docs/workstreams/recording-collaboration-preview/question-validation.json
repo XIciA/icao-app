@@ -1,0 +1,30 @@
+{
+  "scope": "独立参考，无真实申请或发送",
+  "viewports": [
+    736,
+    390,
+    320
+  ],
+  "identityBranches": 6,
+  "measurements": [
+    {
+      "width": 736,
+      "font": "10px",
+      "icon": 13,
+      "height": 44
+    },
+    {
+      "width": 390,
+      "font": "10px",
+      "icon": 13,
+      "height": 44
+    },
+    {
+      "width": 320,
+      "font": "10px",
+      "icon": 13,
+      "height": 44
+    }
+  ],
+  "runtimeErrors": []
+}

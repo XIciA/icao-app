@@ -240,6 +240,8 @@ export class CollaborationService {
   }
   async community(uid:string,bankId:string,cardId:string){
     parse(bankSchema,bankId);
+    const global = await this.communitySetting(uid);
+    if (!global.enabled) return { enabled: false, tags: [], highlights: [], notes: [] };
     const entries=sql`case when jsonb_typeof(${userDocuments.payload}->'entries')='object' then ${userDocuments.payload}->'entries' else '{}'::jsonb end`;
     // Project one question inside PostgreSQL: large personal annotation histories never cross into Node here.
     const payload=sql<unknown>`jsonb_build_object(
@@ -248,9 +250,29 @@ export class CollaborationService {
       'entries',coalesce((select jsonb_object_agg(e.key,e.value) from jsonb_each(${entries}) e where e.value->>'bankId'=${bankId} and e.value->>'cardId'=${cardId}),'{}'::jsonb))`;
     const rows=await this.database.db.select({userId:userDocuments.userId,payload}).from(userDocuments).where(and(eq(userDocuments.documentKey,'annotations'),
       sql`exists (select 1 from jsonb_each(${entries}) e where e.value->>'bankId'=${bankId} and e.value->>'cardId'=${cardId})`,
-      sql`not exists(select 1 from community_preferences p where p.user_id=${userDocuments.userId} and p.bank_id=${bankId} and p.card_id=${cardId} and not p.enabled)`));
-    const [preference]=await this.database.db.select().from(communityPreferences).where(and(eq(communityPreferences.userId,uid),eq(communityPreferences.bankId,bankId),eq(communityPreferences.cardId,cardId)));
+      sql`coalesce((select p.enabled from community_preferences p where p.user_id=${userDocuments.userId} and p.bank_id='*' and p.card_id='*'), true) and coalesce((select p.enabled from community_preferences p where p.user_id=${userDocuments.userId} and p.bank_id=${bankId} and p.card_id=${cardId}), true)`));
+    // Retain the legacy per-question response for installed clients. New clients
+    // gate the module using the account setting endpoint.
+    const [preference] = await this.database.db.select().from(communityPreferences).where(and(eq(communityPreferences.userId,uid),eq(communityPreferences.bankId,bankId),eq(communityPreferences.cardId,cardId)));
     return {...aggregateCommunity(rows,bankId,cardId),enabled:preference?.enabled??true};
+  }
+  // Reserved scope in the existing preference owner. Real bank IDs cannot be '*'.
+  // Explicitly enabling all questions clears legacy withdrawals. Later withdrawals
+  // from installed clients remain respected; a global off always wins.
+  async communitySetting(uid: string) {
+    const [row] = await this.database.db.select().from(communityPreferences).where(and(
+      eq(communityPreferences.userId, uid), eq(communityPreferences.bankId, '*'), eq(communityPreferences.cardId, '*')));
+    return { enabled: row?.enabled ?? true };
+  }
+  async setCommunitySetting(uid: string, body: unknown) {
+    const { enabled } = parse(z.object({ enabled: z.boolean() }).strict(), body);
+    await this.database.db.transaction(async tx => {
+      await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, uid)).for('update');
+      if (enabled) await tx.delete(communityPreferences).where(and(eq(communityPreferences.userId, uid), ne(communityPreferences.bankId, '*')));
+      await tx.insert(communityPreferences).values({ userId: uid, bankId: '*', cardId: '*', enabled })
+        .onConflictDoUpdate({ target: [communityPreferences.userId, communityPreferences.bankId, communityPreferences.cardId], set: { enabled, updatedAt: new Date() } });
+    });
+    return { enabled };
   }
   async sharePreference(uid:string,body:unknown){
     const v=parse(z.object({bankId:bankSchema,cardId:z.string().min(1).max(240),enabled:z.boolean()}).strict(),body);

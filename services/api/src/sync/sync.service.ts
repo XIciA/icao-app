@@ -706,7 +706,8 @@ export class SyncService {
         .where(eq(teachingLinks.studentId, userId)).for('update');
       await tx.delete(teachingSnapshots).where(eq(teachingSnapshots.studentId, userId));
       await tx.update(teachingLinks).set({ sharedAt: null }).where(eq(teachingLinks.studentId, userId));
-      await tx.delete(communityPreferences).where(eq(communityPreferences.userId, userId));
+      // Clearing learning content must not silently turn account-wide sharing back on.
+      await tx.delete(communityPreferences).where(and(eq(communityPreferences.userId, userId), ne(communityPreferences.bankId, '*')));
       // Preserve recordings already delivered in a question or homework snapshot.
       // The account lock also serializes media upload and teaching-item submission.
       const obsoleteMedia = await tx.select({ id: collaborationMedia.id, objectKey: collaborationMedia.objectKey })

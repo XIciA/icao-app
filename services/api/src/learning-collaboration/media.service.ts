@@ -3,7 +3,7 @@ import type { CollaborationQuestion } from '@icao/contracts/learning-collaborati
 import type { BankSnapshot } from './snapshot';
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, ServiceUnavailableException, Logger, type OnModuleInit, type OnModuleDestroy } from '@nestjs/common';
 import { createClient } from '@supabase/supabase-js';
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, eq, or, sql, desc } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { API_CONFIG, type ApiConfig } from '../config';
@@ -164,7 +164,7 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
     });
   }
   async list(uid:string,bankId?:string,cardId?:string){
-    const rows=await this.database.db.select().from(collaborationMedia).where(and(eq(collaborationMedia.userId,uid),bankId?eq(collaborationMedia.bankId,bankId):undefined,cardId?eq(collaborationMedia.cardId,cardId):undefined));
+    const rows=await this.database.db.select().from(collaborationMedia).where(and(eq(collaborationMedia.userId,uid),bankId?eq(collaborationMedia.bankId,bankId):undefined,cardId?eq(collaborationMedia.cardId,cardId):undefined)).orderBy(desc(collaborationMedia.createdAt),desc(collaborationMedia.id));
     return rows.map(r=>({id:r.id,name:r.name,mimeType:r.mimeType,durationMillis:r.durationMillis,bankId:r.bankId,cardId:r.cardId,createdAt:r.createdAt.toISOString()}));
   }
 }

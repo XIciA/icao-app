@@ -3,6 +3,7 @@ import { StyleSheet, Text, View, Image } from 'react-native';
 import { ANNOTATION_PALETTE } from '@icao/contracts/annotation-management';
 import type { CollaborationQuestion, CommunitySummary } from '@icao/contracts/learning-collaboration';
 import { AppText, Card, Button } from '@/components/ui';
+import { CommunityStatsPopover } from './CommunityStatsPopover';
 import { sharedHighlightRuns } from './highlight-runs';
 import { colors, radii, spacing } from '@/theme';
 import { StudyAudioPlayer } from '@/features/question-bank/components/StudyAudioPlayer';
@@ -16,9 +17,13 @@ type Mark = CollaborationQuestion['highlights'][number] & { count?: number };
 export function HighlightedBlocks({ question, highlights, aggregate = false }: { question: Pick<CollaborationQuestion, 'audioText' | 'referenceText' | 'choices'>; highlights: Mark[] | CommunitySummary['highlights']; aggregate?: boolean }) {
   const [selected, setSelected] = useState<{ text: string; marks: Mark[] }>();
   const blocks = useMemo(() => [...(question.choices ?? []).map((text, index) => ({ id: `choice-${index}`, label: String.fromCharCode(65 + index), text })), { id: 'question', label: '音频原文', text: question.audioText }, { id: 'reference', label: '参考答案', text: question.referenceText }].filter(block => Boolean(block.text)), [question]);
-  return <View style={styles.blocks}>{blocks.map(block => {
-    return <View key={block.id} style={styles.block}><AppText variant="caption" color={colors.mutedForeground}>{block.label}</AppText><Text selectable style={styles.prose}>{sharedHighlightRuns(block.text!, block.id, highlights).map((run, index) => <Text key={index} onPress={aggregate && run.marks.length ? () => setSelected({ text: run.text, marks: run.marks }) : undefined} style={run.color ? { backgroundColor: `${toneColor(run.color)}55` } : undefined}>{run.text}</Text> )}</Text></View>;
-  })}{selected && aggregate ? <View style={styles.detail}><AppText variant="button">{selected.text}</AppText>{selected.marks.map(mark => <View key={mark.color} style={styles.row}><View style={[styles.dot, { backgroundColor: toneColor(mark.color) }]} /><AppText variant="caption">{toneName(mark.color)} · {mark.count ?? 1} 人</AppText></View>)}<Button variant="outline" size="sm" onPress={() => setSelected(undefined)}>收起</Button></View> : null}</View>;
+  const rendered = useMemo(() => blocks.map(block => ({ ...block, runs: sharedHighlightRuns(block.text!, block.id, highlights) })), [blocks, highlights]);
+  useEffect(() => { setSelected(undefined); }, [question.audioText, question.referenceText, question.choices, highlights]);
+  const topCount = Math.max(0, ...selected?.marks.map(mark => mark.count ?? 1) ?? []);
+  const tied = (selected?.marks.filter(mark => (mark.count ?? 1) === topCount).length ?? 0) > 1;
+  return <View style={styles.blocks}>{rendered.map(block => {
+    return <View key={block.id} style={styles.block}><AppText variant="caption" color={colors.mutedForeground}>{block.label}</AppText><Text selectable style={styles.prose}>{block.runs.map((run, index) => <Text key={index} accessibilityRole={aggregate && run.marks.length ? 'button' : undefined} accessibilityLabel={aggregate && run.marks.length ? `${run.text}，查看高亮人数` : undefined} onPress={aggregate && run.marks.length ? () => setSelected({ text: run.text, marks: run.marks }) : undefined} style={run.color ? { backgroundColor: `${toneColor(run.color)}55` } : undefined}>{run.text}</Text> )}</Text></View>;
+  })}{selected && aggregate ? <CommunityStatsPopover title={selected.text} scope="本题 · 当前词的高亮人数" rows={selected.marks.map(mark => ({ key: mark.color, label: toneName(mark.color), count: mark.count ?? 1, color: toneColor(mark.color), leading: tied && (mark.count ?? 1) === topCount }))} onClose={() => setSelected(undefined)} /> : null}</View>;
 }
 export function SharedQuestionView({ question, studentId }: { question: CollaborationQuestion; studentId?: string }) {
   return <View style={styles.blocks}>
