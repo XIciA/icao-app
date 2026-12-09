@@ -29,6 +29,16 @@ API_GROUPS = {'sync', 'question-banks', 'ai', 'resources', 'commerce',
               'app-content', 'auth', 'hooks', 'feedback', 'vocabulary', 'editorial', 'voice-study', 'learning'}
 
 
+def probe_environment_matches(name, headers, environment):
+    if environment != 'testing':
+        return True
+    # The environment header is added by the public gateway. Direct container
+    # probes instead verify the API's own release marker at the pinned testing IP.
+    if name == 'api_local':
+        return headers.get('x-icao-api-version', '').startswith('testing-')
+    return headers.get('x-icao-data-environment') == 'testing'
+
+
 def balance_due(balance, now=None):
     """Node emits UTC Z; Python 3.10 needs an explicit +00:00 offset."""
     now = time.time() if now is None else now
@@ -143,7 +153,7 @@ def collect(previous=None):
         try:
             with urllib.request.urlopen(url, timeout=5) as response:
                 data = json.load(response)
-                probes[name] = response.status == 200 and data.get('data', {}).get('database') == 'ok' and (ENVIRONMENT != 'testing' or response.headers.get('x-icao-data-environment') == 'testing')
+                probes[name] = response.status == 200 and data.get('data', {}).get('database') == 'ok' and probe_environment_matches(name, response.headers, ENVIRONMENT)
         except (OSError, ValueError):
             probes[name] = False
     dumps = list(BACKUPS.glob('*.dump'))
