@@ -1,3 +1,5 @@
+import { DATA_ENVIRONMENT } from '@/config/data-environment';
+import { useVoiceBillingQuote } from '../voice-billing';
 import {
   useCallback,
   useEffect,
@@ -119,6 +121,7 @@ function OwnedPracticeScreen({
     [deleteId, setDeleteId] = useState<string>(),
     [seconds, setSeconds] = useState(900),
     [examStep, setExamStep] = useState<'drawing' | 'creating'>();
+  const billing = useVoiceBillingQuote(sheet === 'consent');
   const mounted = useRef(true),
     working = useRef(false),
     expiring = useRef(false),
@@ -236,7 +239,7 @@ function OwnedPracticeScreen({
     await ensure();
     await runtime.prepareConversation();
     setSheet(undefined);
-    await startVoiceSession('practice');
+    await startVoiceSession('practice', billing.quote);
   }
   async function finish() {
     await pause();
@@ -247,7 +250,7 @@ function OwnedPracticeScreen({
     // Prepare browser playback in the click gesture; only first-time consent
     // needs a second interaction. The actual capture still starts in connect.
     await prepareVoiceSessionAudio();
-    if (await hasAiConsent()) await connect();
+    if (DATA_ENVIRONMENT === 'testing' && await hasAiConsent()) await connect();
     else setSheet('consent');
   }
   function cancelExamDraw() {
@@ -617,8 +620,9 @@ function OwnedPracticeScreen({
                 AI
                 建议保存在你的私人报告中，可跨端回看并删除，不会自动共享给老师。
               </AppText>
+              <AppText>{billing.message}</AppText>
               <Button
-                disabled={busy}
+                disabled={busy || !billing.ready}
                 onPress={() => {
                   void run(() => connect(true));
                 }}

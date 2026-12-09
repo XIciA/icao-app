@@ -15,6 +15,8 @@ export type AiAllowanceSummary = {
 };
 
 export type AiRuleCosts = {
+  /** Points per connected minute; legacy rule rows default to 20. */
+  voice_realtime?: number;
   transcription: number;
   grammar_correction: number;
   opi_refinement: number;

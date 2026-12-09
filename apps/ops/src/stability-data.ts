@@ -1,6 +1,6 @@
 import type { StabilityAiBucket, StabilityPoint } from '@icao/contracts/ops-stability';
 
-export const capabilityNames: Record<string, string> = { transcribe: '语音转写', grammar_review: '语法纠错', polish: '表达优化' };
+export const capabilityNames: Record<string, string> = { voice_realtime: '实时对练', transcribe: '语音转写', grammar_review: '语法纠错', polish: '表达优化' };
 export const shanghaiDay = (at: string) => new Date(at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' });
 export const stamp = (at?: string | null) => at ? new Date(at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '未接入';
 export const finite = (n: number | null | undefined) => n != null && Number.isFinite(n) ? n : null;

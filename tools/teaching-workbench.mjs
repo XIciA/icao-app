@@ -29,6 +29,14 @@ const stateFile=path.join(privateDir,'state.json');
 const state=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile,'utf8')):{enabled:true,actors:[],adminPassword:randomBytes(32).toString('base64url'),sessionSecret:randomBytes(32).toString('base64url'),encryptionKey:randomBytes(32).toString('base64'),proxySecret:randomBytes(32).toString('base64url')};
 const save=()=>fs.writeFileSync(stateFile,JSON.stringify(state),{mode:0o600});save();
 const ssh=['-i',path.join(os.homedir(),'.ssh/icao_app_codex'),'-o','BatchMode=yes','-o','ConnectTimeout=15'];
+async function refreshTestingMonitor(){
+ const result=spawn('ssh',[...ssh,'root@47.108.90.19','cat /var/lib/icao-testing-monitor/dashboard/dashboard.json'],{stdio:['ignore','pipe','ignore']});
+ let output='',valid=true;const timeout=setTimeout(()=>result.kill(),15000);
+ result.stdout.on('data',chunk=>{output+=chunk;if(output.length>8*1024*1024){valid=false;result.kill();}});
+ result.on('error',()=>{valid=false;});
+ result.on('close',code=>{clearTimeout(timeout);if(code!==0||!valid)return;try{const value=JSON.parse(output);if(value.dataEnvironment!=='testing'||value.version!==1)return;const file=path.join(privateDir,'monitor-dashboard.json');fs.writeFileSync(file+'.tmp',output,{mode:0o600});fs.renameSync(file+'.tmp',file);}catch{/* The dashboard exposes stale/unavailable state. */}});
+}
+void refreshTestingMonitor();setInterval(()=>void refreshTestingMonitor(),300000).unref();
 const remote=`import json,subprocess\nc=json.load(open('/opt/icao/testing/compose.json'));e=c['services']['api']['environment']\nr=dict(x.split('=',1) for x in json.loads(subprocess.check_output(['docker','inspect','icao-testing-api']))[0]['Config']['Env'] if '=' in x)\nkeys=['DATABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY','ICAO_DATA_ENVIRONMENT','SUPABASE_PUBLIC_URL','ACCOUNT_IDENTITY_HASH_SECRET','TESTING_CONTENT_CREDENTIAL_PUBLIC_KEY']\nassert all(e[k]==r[k] for k in keys)\nd=json.loads(subprocess.check_output(['docker','inspect','icao-testing-db']))[0]\nprint(json.dumps({'env':{k:e[k] for k in keys},'dbHost':d['NetworkSettings']['Networks']['icao-testing']['IPAddress']}))`;
 let material;try{material=JSON.parse(execFileSync('ssh',[...ssh,'root@47.108.90.19','python3 -'],{input:remote,encoding:'utf8',stdio:['pipe','pipe','pipe']}));}catch{throw new Error('testing_configuration_unavailable');}assertTestingMaterial(material);
 const healthy=await fetch(api+'/health/ready');if(!healthy.ok||healthy.headers.get('x-icao-data-environment')!=='testing')throw new Error('testing_api_unavailable');

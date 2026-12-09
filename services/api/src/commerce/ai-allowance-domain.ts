@@ -1,3 +1,4 @@
+import { VOICE_BILLING_POLICY } from '@icao/contracts/voice-practice';
 import type { AiRuleChangeImpact, AiUsageRuleValues } from '@icao/contracts/commerce-rules';
 
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1_000;
@@ -30,10 +31,12 @@ export function ruleChangeImpact(before: AiUsageRuleValues, after: AiUsageRuleVa
     field: 'trialAllowance', before: before.trialAllowance, after: after.trialAllowance,
     audience: 'all_users',
   });
-  for (const key of Object.keys(before.costs) as Array<keyof AiUsageRuleValues['costs']>) {
-    if (before.costs[key] !== after.costs[key]) changes.push({
-      field: `costs.${key}`, before: before.costs[key], after: after.costs[key],
-      audience: 'all_users',
+  for (const key of new Set([...Object.keys(before.costs), ...Object.keys(after.costs)]) as Set<keyof AiUsageRuleValues['costs']>) {
+    const oldCost = before.costs[key] ?? VOICE_BILLING_POLICY.pointsPerMinute;
+    const newCost = after.costs[key] ?? VOICE_BILLING_POLICY.pointsPerMinute;
+    if (oldCost !== newCost) changes.push({
+      field: `costs.${key}`, before: oldCost, after: newCost,
+      audience: key === 'voice_realtime' ? 'all_members' : 'all_users',
     });
   }
   return changes;

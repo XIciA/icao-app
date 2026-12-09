@@ -177,10 +177,13 @@ export class PersistentCommerceBenefitsService {
         eq(aiPointReservations.status, 'reserved'),
       ))
       .limit(1);
-    if (active) return { state: 'wait', retryAfterMs: 250 };
+    // Voice quanta settle inside this transaction. Existing reservations already reduce
+    // available balances, so a concurrent review must not interrupt a paid call.
+    if (active && input.capability !== 'voice_realtime') return { state: 'wait', retryAfterMs: 250 };
 
     const context = await this.allowance.prepare(transaction, input.accountId, input.environment, input.reservedAt);
-    const points = context.rule.costs[input.capability];
+    if (input.capability === 'voice_realtime' && context.summary.mode !== 'weekly') throw new Error('voice_membership_required');
+    const points = input.capability === 'voice_realtime' ? AI_POINT_COSTS.voice_realtime : context.rule.costs[input.capability];
     let batchIds = [...context.batchIds, ...context.bonusBatchIds];
     const ruleVersion = context.ruleVersion;
     let budget = context.available + context.bonusAvailable;

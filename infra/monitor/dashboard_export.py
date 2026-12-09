@@ -8,10 +8,11 @@ import tempfile
 
 GROUPS = {'v1/' + name for name in ('sync', 'question-banks', 'ai', 'resources', 'commerce',
           'product-clicks', 'account', 'legal-consent', 'content-access', 'app-content',
-          'auth', 'hooks', 'feedback', 'vocabulary', 'editorial')} | {'other', 'unknown'}
+          'auth', 'hooks', 'feedback', 'vocabulary', 'editorial', 'voice-study', 'learning')} | {'other', 'unknown'}
 CONTAINERS = {'icao-api', 'icao-gateway', 'icao-ops-api', 'icao-ops-web',
               'supabase-db', 'supabase-storage', 'supabase-auth', 'supabase-kong'}
 
+TESTING_CONTAINERS = {'icao-testing-' + name for name in ('api', 'db', 'storage', 'auth', 'kong', 'rest', 'imgproxy', 'mailpit')}
 
 def number(value):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0 else None
@@ -24,6 +25,10 @@ def statuses(value):
 
 def project(snapshot):
     # Never copy raw logs, request URLs, container IDs, paths or environment values.
+    environment = snapshot.get('dataEnvironment', 'production')
+    if environment not in ('testing', 'production'):
+        raise ValueError('invalid_monitor_environment')
+    containers = TESTING_CONTAINERS if environment == 'testing' else CONTAINERS
     api = snapshot.get('api_last_5m', {})
     routes = {}
     for name, stats in api.get('routes', {}).items():
@@ -44,21 +49,24 @@ def project(snapshot):
             'containers': [{'name': name, 'running': value.get('running') is True,
                             'health': value.get('health') if value.get('health') in ('healthy', 'unhealthy', 'starting', 'none') else 'unknown',
                             'restarts': number(value.get('restarts')) or 0}
-                           for name, value in snapshot.get('containers', {}).items() if name in CONTAINERS],
+                           for name, value in snapshot.get('containers', {}).items() if name in containers],
             'api': {'completed': number(api.get('completed')) or 0, 'statuses': statuses(api.get('statuses')),
                     'routes': routes, 'truncated': snapshot.get('log_sample_may_be_truncated') is True},
             'alerts': [a for a in snapshot.get('alerts', []) if isinstance(a, str) and
                        (a in {'critical:disk_space', 'warning:disk_space', 'critical:memory_available',
                               'warning:cpu_load', 'critical:database_backup_stale', 'warning:api_payload_rejected',
                               'warning:api_server_errors'} or a in {'critical:probe:' + p for p in ('api_local', 'api_public')}
-                        or a in {'critical:container:' + c for c in CONTAINERS}
-                        or a in {'warning:container_restarted:' + c for c in CONTAINERS}
+                        or a in {'critical:container:' + c for c in containers}
+                        or a in {'warning:container_restarted:' + c for c in containers}
                         or a in {'warning:api_latency:' + r for r in GROUPS})]}
 
 
 def dashboard(state, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     snapshots = {}
+    environment = os.environ.get('ICAO_DATA_ENVIRONMENT', 'production')
+    if environment not in ('testing', 'production'):
+        raise ValueError('invalid_monitor_environment')
     for file in sorted(Path(state).glob('history-*.ndjson'))[-7:]:
         # Bound input size even if a file is corrupt or replaced.
         if file.is_symlink() or file.stat().st_size > 16 * 1024**2:
@@ -66,6 +74,8 @@ def dashboard(state, now=None):
         for line in file.read_text().splitlines()[-400:]:
             try:
                 source = json.loads(line)
+                if source.get('dataEnvironment', 'production') != environment:
+                    continue
                 at = datetime.datetime.fromisoformat(source['at'])
                 if now - datetime.timedelta(days=7) <= at <= now:
                     snapshots[source['at']] = project(source)
@@ -73,19 +83,21 @@ def dashboard(state, now=None):
                 continue
     try:
         current = json.loads((Path(state) / 'status.json').read_text())
+        if current.get('dataEnvironment', 'production') != environment:
+            raise ValueError('monitor_environment_mismatch')
         at = datetime.datetime.fromisoformat(current['at'])
         if now - datetime.timedelta(days=7) <= at <= now:
             snapshots[current['at']] = project(current)
     except (OSError, ValueError, KeyError, TypeError):
         current = {}
-    balance = current.get('deepseek_balance')
+    balance = current.get('deepseek_balance') if environment == 'production' else None
     safe_balance = None
     if isinstance(balance, dict) and isinstance(balance.get('at'), str) and isinstance(balance.get('available'), bool):
         safe_balance = {'at': balance['at'], 'available': balance['available'],
                         'balances': [{'currency': b['currency'], 'total': float(b['total'])}
                                      for b in balance.get('balances', [])[:2]
                                      if b.get('currency') in ('CNY', 'USD') and number(b.get('total')) is not None]}
-    return {'version': 1, 'generatedAt': now.isoformat(), 'points': sorted(snapshots.values(), key=lambda s: s['at'])[-2200:],
+    return {'dataEnvironment': environment, 'version': 1, 'generatedAt': now.isoformat(), 'points': sorted(snapshots.values(), key=lambda s: s['at'])[-2200:],
             'deepseek': safe_balance}
 
 

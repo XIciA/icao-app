@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily backup for independent ICAO testing data
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+RandomizedDelaySec=5min
+Persistent=true
+Unit=icao-testing-backup.service
+
+[Install]
+WantedBy=timers.target

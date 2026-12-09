@@ -1,3 +1,6 @@
+/** Shared disclosure and server metering unit; charged from the existing AI wallet. */
+export const VOICE_BILLING_POLICY = { version: 'voice-points-v1', intervalMs: 3000, pointsPerInterval: 1, pointsPerMinute: 20 } as const;
+
 export type PracticeLevel = 'preview' | 'icao4' | 'icao5';
 export type PracticeMode = 'list' | 'free' | 'exam';
 export type PracticeQuestion = {

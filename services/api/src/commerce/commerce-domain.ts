@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { VOICE_BILLING_POLICY } from '@icao/contracts/voice-practice';
 
 import {
   AI_POINT_RULE_VERSION,
@@ -12,6 +13,7 @@ const FREE_TRIAL_POINTS = 100;
 
 export const AI_POINT_COSTS = {
   local_dictionary_lookup: 0,
+  voice_realtime: VOICE_BILLING_POLICY.pointsPerInterval,
   transcription: 5,
   grammar_correction: 3,
   opi_refinement: 5,
