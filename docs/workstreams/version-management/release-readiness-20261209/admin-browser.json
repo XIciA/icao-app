@@ -1,0 +1,17 @@
+{
+  "checkedAt": "2026-12-09T04:37:18.786Z",
+  "environment": "testing",
+  "rateRoundTrip": [
+    {
+      "rate": 30,
+      "version": "36d7652e-9d57-48c6-b4d8-32b7fa40e319"
+    },
+    {
+      "rate": 20,
+      "version": "81624307-d293-47a9-a786-5a8595448ba0"
+    }
+  ],
+  "unrelatedRulesUnchanged": true,
+  "stabilityHasTestingMarker": true,
+  "runtimeErrors": []
+}

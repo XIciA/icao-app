@@ -1,0 +1,36 @@
+{
+  "environment": "testing",
+  "startedAt": "2026-12-09T04:41:15.779Z",
+  "checks": {
+    "testing_new_accounts_pending_and_admin_approval": true,
+    "link_requires_student_initial_sharing": true,
+    "bank_listening": {
+      "total": 1498
+    },
+    "bank_sentences900": {
+      "total": 900
+    },
+    "bank_radiotelephony": {
+      "total": 5700
+    },
+    "bank_storytelling": {
+      "total": 365
+    },
+    "bank_opi": {
+      "total": 2365
+    },
+    "five_banks_and_pagination": true,
+    "private_audio_upload_and_generation_fence": true,
+    "manual_sync_audio_snapshot_and_playback": true,
+    "teacher_shared_original_without_vip": true,
+    "question_voice_text_reply_followup_and_idempotency": true,
+    "completed_lessons_and_homework": true,
+    "anonymous_community_withdrawal_and_restore": true,
+    "student_cannot_change_admin_relationship": true,
+    "feedback_submission_admin_reply_read_and_owner_isolation": true,
+    "browser_fixtures_retained": true
+  },
+  "status": "passed",
+  "apiVersion": "testing-35548f8417f0",
+  "completedAt": "2026-12-09T04:41:32.133Z"
+}

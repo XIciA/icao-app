@@ -1,0 +1,34 @@
+{
+  "environment": "testing",
+  "apiVersion": "testing-35548f8417f0",
+  "realProvider": true,
+  "concurrency": 2,
+  "at": "2026-12-09T04:40:50.265Z",
+  "results": [
+    {
+      "index": 0,
+      "connectedMs": 354,
+      "receivedAudioBytes": 1104676,
+      "transcriptionEvents": 2,
+      "sentAudioFrames": 500,
+      "errors": [],
+      "earlyClose": false,
+      "renewalWindowCovered": true,
+      "allowanceUnchanged": true,
+      "passed": true
+    },
+    {
+      "index": 1,
+      "connectedMs": 328,
+      "receivedAudioBytes": 1026750,
+      "transcriptionEvents": 2,
+      "sentAudioFrames": 500,
+      "errors": [],
+      "earlyClose": false,
+      "renewalWindowCovered": true,
+      "allowanceUnchanged": true,
+      "passed": true
+    }
+  ],
+  "passed": true
+}
