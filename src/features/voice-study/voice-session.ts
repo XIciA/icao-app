@@ -1,3 +1,4 @@
+import type { VoiceBillingQuote } from './voice-billing';
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
 import { COMMERCE_ENVIRONMENT_HEADER } from '@icao/contracts';
 import { updateConversation, pcmLevel, type VoiceMessage } from './conversation';
@@ -135,7 +136,13 @@ onVoiceBridgeChange(bridge => {
 function fail(error: unknown) { const code = error instanceof Error ? error.message : ''; update({ message: voiceError(code), status: 'error' }); }
 export function reportVoiceSessionError(error: Error) { fail(error); }
 export function voiceError(code: string) {
+  if (code === 'voice_service_busy') return '当前对练人数较多，请稍后重试。';
   if (code === 'voice_service_not_configured') return '语音服务尚未开通，请联系管理员完成配置。';
+  if (code === 'voice_membership_required') return '实时对练仅限有效会员，请先开通或续费会员。';
+  if (code === 'insufficient_ai_points') return 'AI 点数不足，对练已停止。';
+  if (code === 'voice_billing_consent_required') return '对练费率已更新，请重新确认后开始。';
+  if (code === 'voice_billing_unavailable') return '点数服务暂不可用，对练已停止，请稍后重试。';
+  if (code === 'ai_operation_in_progress') return '另一项 AI 操作正在处理中，请稍后重试对练。';
   if (code === 'voice_preview_not_enabled') return '此账号尚未开通语音样板体验。';
   if (code === 'voice_native_build_required') return '请安装包含语音功能的最新测试版本。';
   if (code === 'voice_microphone_no_frames') return '麦克风未产生音频，请结束通话后重试；若持续出现，请反馈当前测试版本。';
@@ -232,7 +239,7 @@ export async function executeVoiceAction(input: StudyVoiceAction, expectedKey = 
   return bridge.execute(input);
 }
 
-export async function startVoiceSession(mode: State['mode']) {
+export async function startVoiceSession(mode: State['mode'], billing?: VoiceBillingQuote) {
   const prepared = preparedAudio; preparedAudio = undefined;
   const stopping = stopVoiceSession(); const intent = startIntent;
   if (!await stopping || intent !== startIntent) { await prepared?.stop(); return; } if (answerBytes >= 12_800) { fail(new Error('voice_answer_save_failed')); return; } const generation = ++epoch; const owner = getNativeCommerceEnvironmentState();
@@ -249,7 +256,7 @@ export async function startVoiceSession(mode: State['mode']) {
     // Any OS microphone prompt resolves before the call owns the session or watches app state.
     await sessionAudio.requestCapturePermission?.();
     if (generation !== epoch) return;
-    const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json', [COMMERCE_ENVIRONMENT_HEADER]:owner.environment }, body: JSON.stringify({ voiceConsent: true, mode, context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }) });
+    const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json', [COMMERCE_ENVIRONMENT_HEADER]:owner.environment }, body: JSON.stringify({ voiceConsent: true, ...(billing ? { billingConsent: billing.version, billingPointsPerMinute: billing.pointsPerMinute } : {}), mode, context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }) });
     if (generation !== epoch) return;
     const unregister = audioManager().register('voice', { deactivate: async () => {
       // Manual capture/playback must not race an old tool call or overwrite an unsaved answer.

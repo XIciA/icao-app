@@ -1,3 +1,4 @@
+import { VoiceBillingService } from '../src/voice-study/voice-billing.service';
 import { AdminGlobalResetService } from '../src/admin/admin-global-reset.service';
 import { AdminUsersController } from '../src/admin/admin-users.controller';
 import type { AdminAuditService } from '../src/admin/admin-audit.service';
@@ -441,3 +442,65 @@ it('lists users with real phone, membership and order search, pagination and det
   const detail=await controller.detail(owner,'production',req);expect(detail.data.orders).toHaveLength(1);
   const orderSearch=await controller.list({query:String(detail.data.orders[0]!.external_order_id)},req);expect(orderSearch.data.total).toBe(1);
 }));
+
+
+describe('realtime voice uses the existing allowance and configurable rate', () => {
+  it('publishes a rate, preserves it for legacy admin writes, and requires fresh consent', async () => scenario(async tx => {
+    const user = await account(tx);
+    await member(tx, user, new Date('2020-01-01'), new Date('2040-01-01'));
+    const db = { db: { transaction: (fn: (transaction: CommerceTransaction) => unknown) => fn(tx) } } as unknown as DatabaseService;
+    const billing = new VoiceBillingService(db, allowance, benefits);
+    const oldEnvironment = process.env.ICAO_DATA_ENVIRONMENT;
+    process.env.ICAO_DATA_ENVIRONMENT = 'production';
+    try {
+      const initial = await billing.quote(user, 'production');
+      expect(initial.pointsPerMinute).toBe(20);
+      await expect(billing.authorize(user, 'production')).rejects.toThrow('voice_billing_consent_required');
+      const now = new Date();
+      const { result: published } = await publish(tx, { ...INITIAL_AI_RULE, costs: { ...INITIAL_AI_RULE.costs, voice_realtime: 30 } }, now);
+      const quote = await billing.quote(user, 'production');
+      expect(quote.pointsPerMinute).toBe(30);
+      await expect(billing.authorize(user, 'production', initial.version, 20)).rejects.toThrow('voice_billing_consent_required');
+      expect((await billing.authorize(user, 'production', quote.version, 30)).pointsPerMinute).toBe(30);
+      const preview = await rules.preview(tx, { ...INITIAL_AI_RULE, weeklyAllowance: 600,
+        expectedVersionId: published.id, effectiveAt: now.toISOString(), idempotencyKey: randomUUID() }, now);
+      expect(preview.proposed.costs.voice_realtime).toBe(30);
+      process.env.ICAO_DATA_ENVIRONMENT = 'testing';
+      expect(await billing.authorize(await account(tx), 'production')).toMatchObject({ metered: false, pointsPerMinute: 0 });
+    } finally { if (oldEnvironment === undefined) delete process.env.ICAO_DATA_ENVIRONMENT; else process.env.ICAO_DATA_ENVIRONMENT = oldEnvironment; }
+  }));
+  it('rejects nonmembers and debits one point exactly once while a review reservation is active', async () => scenario(async tx => {
+    const user = await account(tx); const date = new Date();
+    const debit = (operationId: string) => benefits.reserveAiPoints(tx, { accountId: user, environment: 'production', capability: 'voice_realtime', operationId, requestDigest: 'locked-rate-20', reservedAt: date });
+    await expect(debit('nonmember')).rejects.toThrow('voice_membership_required');
+    await member(tx, user, new Date('2020-01-01'), new Date('2040-01-01'));
+    await benefits.reserveAiPoints(tx, { accountId: user, environment: 'production', capability: 'grammar_correction', operationId: 'review', requestDigest: 'review', reservedAt: date });
+    const before = await allowance.summary(tx, user, 'production', date);
+    expect(await debit('quantum')).toMatchObject({ state: 'execute', points: 1 });
+    await benefits.settleAiPoints(tx, { accountId: user, environment: 'production', operationId: 'quantum', result: { durationMs: 3000, pointsPerMinute: 20 }, settledAt: date });
+    expect(await debit('quantum')).toMatchObject({ state: 'replay' });
+    const after = await allowance.summary(tx, user, 'production', date);
+    expect(after.available).toBe(before.available - 1);
+    expect((await tx.select().from(schema.aiPointReservations).where(eq(schema.aiPointReservations.operationId, 'review')))[0]?.status).toBe('reserved');
+  }));
+});
+
+it('serializes duplicate realtime debits and rolls back a debit cancelled during its transaction', async () => {
+  const user = await database.transaction(async tx => {
+    const owner = await account(tx);
+    await member(tx, owner, new Date('2020-01-01'), new Date('2040-01-01'));
+    await allowance.summary(tx, owner, 'production'); return owner;
+  });
+  const billing = new VoiceBillingService({ db: database } as unknown as DatabaseService, allowance, benefits);
+  const balance = () => database.transaction(tx => allowance.summary(tx, user, 'production'));
+  const before = (await balance()).available;
+  await Promise.all([1, 2].map(() => billing.charge(user, 'production', 'duplicate-voice', () => true, 20, INITIAL_AI_RULE_ID)));
+  expect((await balance()).available).toBe(before - 1);
+  let checks = 0;
+  await expect(billing.charge(user, 'production', 'cancelled-voice', () => ++checks === 1, 20, INITIAL_AI_RULE_ID)).rejects.toThrow('voice_session_closed');
+  expect((await balance()).available).toBe(before - 1);
+  expect(await database.select().from(schema.aiPointReservations).where(eq(schema.aiPointReservations.operationId, 'cancelled-voice'))).toHaveLength(0);
+  const rows = await database.select().from(schema.aiPointReservations).where(eq(schema.aiPointReservations.operationId, 'duplicate-voice'));
+  expect(rows).toHaveLength(1); expect(rows[0]?.points).toBe(1);
+  expect(rows[0]?.resultPayload).toMatchObject({ durationMs: 3000, pointsPerMinute: 20, pricingRuleVersion: INITIAL_AI_RULE_ID });
+});

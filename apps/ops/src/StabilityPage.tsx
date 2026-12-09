@@ -49,7 +49,7 @@ export function StabilityPage({ onUsage }: { onUsage: () => void }) {
   return <section className="stability-page">
     <div className="stability-heading"><h1>稳定性看板</h1><div className="stability-controls"><label>时间范围<select value={days} onChange={e => setDays(Number(e.target.value))}><option value={1}>今日</option><option value={7}>近 7 天</option></select></label><button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? '读取中…' : '刷新'}</button></div></div>
     <div className="stability-tabs" aria-label="看板分类">{categories.map(c => <button key={c.id} aria-pressed={category === c.id} onClick={() => setCategory(c.id)}>{c.name}</button>)}</div>
-    <div className="stability-freshness"><span>北京时间 · 更新 {stamp(data?.generatedAt)}</span><span className={stale ? 'stability-warning' : ''}>服务器采集 {stamp(latest?.at)}{stale ? ' · 未接入或已过期' : ''}</span></div>
+    <div className="stability-freshness">{data?.monitor?.dataEnvironment === 'testing' ? <span>测试服务 · CPU、内存、磁盘为共享宿主机指标</span> : null}<span>北京时间 · 更新 {stamp(data?.generatedAt)}</span><span className={stale ? 'stability-warning' : ''}>服务器采集 {stamp(latest?.at)}{stale ? ' · 未接入或已过期' : ''}</span></div>
     {error && <p className="notice error" role="alert">本次读取失败。{data ? '以下保留上次结果，请核对采集时间。' : '请刷新重试。'}</p>}
     {!data ? <p className="stability-empty">{busy ? '正在读取真实监控数据…' : '暂时没有可用数据'}</p> : <div className={`stability-grid ${category !== 'all' ? 'stability-single' : ''}`}>
       {visible('experience') && <article className="stability-panel">

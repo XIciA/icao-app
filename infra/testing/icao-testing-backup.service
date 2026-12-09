@@ -1,0 +1,17 @@
+[Unit]
+Description=Back up independent ICAO testing database
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/icao/testing/monitor/current/backup.py
+TimeoutStartSec=32min
+UMask=0077
+Nice=15
+MemoryMax=192M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/icao/testing/backups /run/lock

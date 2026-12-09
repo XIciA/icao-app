@@ -5,11 +5,15 @@ import { hasAiConsent, acceptAiConsent } from '@/features/ai/ai-client.native';
 import * as api from '../practice/client';
 import { examQuestions } from '../practice/catalog';
 
+let mockDataEnvironment = 'testing';
+const mockPolicyRequest = jest.fn();
+jest.mock('@/config/data-environment', () => ({ get DATA_ENVIRONMENT() { return mockDataEnvironment; } }));
+jest.mock('@/platform/api-client', () => ({ apiRequest: (...args: unknown[]) => mockPolicyRequest(...args) }));
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'opening-question' }));
 const mockRouter={back:jest.fn(),canGoBack:jest.fn(()=>false),replace:jest.fn()};
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => mockRouter }));
-const mockOwner = { status: 'active', accountId: 'account', generation: 1 };
+const mockOwner = { status: 'active', accountId: 'account', generation: 1, environment: 'production' };
 jest.mock('@/features/native-commercial-testflight/commerce-environment.native', () => ({
   getNativeCommerceEnvironmentState: () => mockOwner, subscribeNativeCommerceEnvironment: () => () => {},
 }));
@@ -34,7 +38,8 @@ jest.mock('@/features/ai/ai-client.native', () => ({ hasAiConsent: jest.fn(), ac
 jest.mock('../practice/client', () => ({ listPracticeReports: jest.fn(async () => []), createPracticeReport: jest.fn(), savePracticeReport: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context/jest/mock').default, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 beforeEach(() => {
-  jest.clearAllMocks(); mockVoice.status = 'idle';
+  jest.clearAllMocks(); mockVoice.status = 'idle'; mockDataEnvironment = 'testing';
+  mockPolicyRequest.mockResolvedValue({ metered: true, pointsPerMinute: 30, version: 'voice-points-v1', ruleVersion: 'current' });
   jest.mocked(hasAiConsent).mockResolvedValue(true);
   jest.mocked(api.createPracticeReport).mockImplementation(async (level, mode, questions = []) => ({
     id: 'report', revision: 1, title: '口语对练', level, mode, questions, attempts: [], createdAt: '', updatedAt: '',
@@ -52,7 +57,7 @@ it('starts with one microphone press after existing consent, without choosing a 
   expect(screen.queryByLabelText('结束本轮')).toBeNull();
   expect(screen.queryByText(/本轮记录/)).toBeNull();
   await fireEvent.press(screen.getByLabelText('开始对练'));
-  await waitFor(() => expect(startVoiceSession).toHaveBeenCalledWith('practice'));
+  await waitFor(() => expect(startVoiceSession).toHaveBeenCalledWith('practice', expect.objectContaining({ metered: false, pointsPerMinute: 0 })));
   expect(screen.queryByText('同意并开始')).toBeNull();
   expect(acceptAiConsent).not.toHaveBeenCalled();
   expect(api.savePracticeReport).toHaveBeenCalledWith(expect.objectContaining({ currentId: 'opening-question' }));
@@ -193,4 +198,21 @@ it('leaving after create was sent does not open the consent step; the committed 
   created();
   for (let i = 0; i < 20; i++) await Promise.resolve();
   expect(examCreated()).toBe(true);
+});
+
+it('requires the current formal rate to be displayed and accepted even with previous AI consent', async () => {
+  mockDataEnvironment = 'production';
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始对练'));
+  await waitFor(() => expect(screen.getByText(/实时对练 30 点／分钟/)).toBeTruthy());
+  expect(startVoiceSession).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText('同意并开始'));
+  await waitFor(() => expect(startVoiceSession).toHaveBeenCalledWith('practice', expect.objectContaining({ metered: true, pointsPerMinute: 30 })));
+});
+it('does not start a formal paid call when its rate cannot be loaded', async () => {
+  mockDataEnvironment = 'production'; mockPolicyRequest.mockRejectedValue(new Error('offline'));
+  const screen = await ready(); await fireEvent.press(screen.getByLabelText('开始对练'));
+  await waitFor(() => expect(screen.getByText('暂时无法读取对练费率，请关闭后重试。')).toBeTruthy());
+  await fireEvent.press(screen.getByText('同意并开始'));
+  expect(startVoiceSession).not.toHaveBeenCalled();
 });

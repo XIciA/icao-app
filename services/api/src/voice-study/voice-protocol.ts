@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 export const voiceRequestSchema = z.object({
   voiceConsent: z.literal(true),
+  billingConsent: z.literal('voice-points-v1').optional(),
+  billingPointsPerMinute: z.number().int().min(0).max(120).optional(),
   mode: z.enum(['free', 'opi', 'practice']),
   context: z.string().max(24_000).default(''),
 }).strict();

@@ -12,12 +12,21 @@ import time
 import urllib.request
 from dashboard_export import write_dashboard
 
-STATE = Path('/var/lib/icao-monitor')
+ENVIRONMENT = os.environ.get('ICAO_DATA_ENVIRONMENT', 'production')
+if ENVIRONMENT not in ('production', 'testing'):
+    raise ValueError('invalid_monitor_environment')
+STATE = Path('/var/lib/icao-testing-monitor' if ENVIRONMENT == 'testing' else '/var/lib/icao-monitor')
 REQUIRED = {'icao-api', 'icao-gateway', 'icao-ops-api', 'icao-ops-web',
             'supabase-db', 'supabase-storage', 'supabase-auth', 'supabase-kong'}
+if ENVIRONMENT == 'testing':
+    REQUIRED = {'icao-testing-' + name for name in ('api', 'db', 'storage', 'auth', 'kong', 'rest', 'imgproxy', 'mailpit')}
+API_CONTAINER = 'icao-testing-api' if ENVIRONMENT == 'testing' else 'icao-api'
+PROBES = ({'api_local': 'http://172.30.244.10:3101/health/ready', 'api_public': 'https://test-api.readyoufife.com/health/ready'}
+          if ENVIRONMENT == 'testing' else {'api_local': 'http://127.0.0.1:3101/health/ready', 'api_public': 'https://api.readyoufife.com/health/ready'})
+BACKUPS = Path('/opt/icao/testing/backups' if ENVIRONMENT == 'testing' else '/opt/icao/backups/postgres')
 API_GROUPS = {'sync', 'question-banks', 'ai', 'resources', 'commerce',
               'product-clicks', 'account', 'legal-consent', 'content-access',
-              'app-content', 'auth', 'hooks', 'feedback', 'vocabulary', 'editorial'}
+              'app-content', 'auth', 'hooks', 'feedback', 'vocabulary', 'editorial', 'voice-study', 'learning'}
 
 
 def balance_due(balance, now=None):
@@ -130,25 +139,24 @@ def collect(previous=None):
         except (subprocess.SubprocessError, ValueError, KeyError):
             containers[name] = {'running': False}
     probes = {}
-    for name, url in {'api_local': 'http://127.0.0.1:3101/health/ready',
-                      'api_public': 'https://api.readyoufife.com/health/ready'}.items():
+    for name, url in PROBES.items():
         try:
             with urllib.request.urlopen(url, timeout=5) as response:
                 data = json.load(response)
-                probes[name] = response.status == 200 and data.get('data', {}).get('database') == 'ok'
+                probes[name] = response.status == 200 and data.get('data', {}).get('database') == 'ok' and (ENVIRONMENT != 'testing' or response.headers.get('x-icao-data-environment') == 'testing')
         except (OSError, ValueError):
             probes[name] = False
-    dumps = list(Path('/opt/icao/backups/postgres').glob('*.dump'))
+    dumps = list(BACKUPS.glob('*.dump'))
     latest = max((f.stat().st_mtime for f in dumps if f.stat().st_size > 0), default=None)
     # A strict tail bounds memory even during request floods.
-    logs = run('docker', 'logs', '--since', '5m', '--tail', '20000', 'icao-api')
+    logs = run('docker', 'logs', '--since', '5m', '--tail', '20000', API_CONTAINER)
     cpu = [int(v) for v in Path('/proc/stat').read_text().splitlines()[0].split()[1:9]]
     counters = {'total': sum(cpu), 'idle': cpu[3] + cpu[4]}
     old = previous.get('cpu_counters', {})
     delta = counters['total'] - old.get('total', counters['total'])
     idle_delta = counters['idle'] - old.get('idle', counters['idle'])
     cpu_percent = round(100 * (1 - idle_delta / delta), 1) if delta > 0 and 0 <= idle_delta <= delta else None
-    return {'at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    return {'dataEnvironment': ENVIRONMENT, 'at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
             'cpu_counters': counters, 'cpu_percent': cpu_percent,
             'disk': {'used_percent': round((disk.f_blocks - disk.f_bfree) / usable * 100, 1),
                      'available_bytes': disk.f_bavail * disk.f_frsize},
@@ -171,10 +179,10 @@ def main():
         previous = {}
     try:
         snapshot = collect(previous)
-        snapshot['deepseek_balance'] = previous.get('deepseek_balance')
+        snapshot['deepseek_balance'] = previous.get('deepseek_balance') if ENVIRONMENT == 'production' else None
         # Balance is read inside the existing API container; the key never leaves it.
         balance = snapshot['deepseek_balance']
-        if balance_due(balance):
+        if ENVIRONMENT == 'production' and balance_due(balance):
             try:
                 code = """(async()=>{const k=process.env.DEEPSEEK_API_KEY;if(!k)process.exit(1);const r=await fetch('https://api.deepseek.com/user/balance',{headers:{Authorization:'Bearer '+k},signal:AbortSignal.timeout(5000)});if(!r.ok)process.exit(1);const d=await r.json();process.stdout.write(JSON.stringify({at:new Date().toISOString(),available:d.is_available===true,balances:(d.balance_infos||[]).filter(b=>['CNY','USD'].includes(b.currency)&&Number.isFinite(Number(b.total_balance))).map(b=>({currency:b.currency,total:Number(b.total_balance)}))}));})().catch(()=>process.exit(1))"""
                 snapshot['deepseek_balance'] = json.loads(run('docker', 'exec', 'icao-api', 'node', '-e', code))

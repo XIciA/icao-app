@@ -1,3 +1,4 @@
+import { useVoiceBillingQuote } from './voice-billing';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -12,6 +13,7 @@ import { interruptVoiceResponse, prepareVoiceSessionAudio, startVoiceSession, st
 export function VoiceCallSurface({ mode = 'free', compact = false, consentRequestKey, scenarioLabel, onSelectScenario, onEnded, ready = true, onRestart }: { ready?: boolean; onRestart?: () => Promise<void>; scenarioLabel?: string; onSelectScenario?: (categoryId?: string, topicId?: string) => Promise<void>; onEnded?: () => Promise<void>; mode?: 'free' | 'opi'; compact?: boolean; consentRequestKey?: string }) {
   const state = useSyncExternalStore(subscribeVoiceSession, voiceSnapshot, voiceSnapshot);
   const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const billing = useVoiceBillingQuote(confirm);
   const [captions, setCaptions] = useState(true), [scenarios, setScenarios] = useState(false), [categoryId, setCategoryId] = useState<string>();
   const [label, setLabel] = useState(scenarioLabel ?? (mode === 'opi' ? 'OPI 对练' : '自由对话'));
   const bank = useQuestionBank('opi');
@@ -26,7 +28,7 @@ export function VoiceCallSurface({ mode = 'free', compact = false, consentReques
   }, [mode, consentRequestKey, active]);
   async function connect() {
     setBusy(true); setError('');
-    try { await prepareVoiceSessionAudio(); if (!await hasAiConsent()) await acceptAiConsent(); setConfirm(false); await startVoiceSession(mode); }
+    try { await prepareVoiceSessionAudio(); if (!await hasAiConsent()) await acceptAiConsent(); setConfirm(false); await startVoiceSession(mode, billing.quote); }
     catch { setError('暂时无法开启语音，请检查登录状态后重试。'); }
     finally { setBusy(false); }
   }
@@ -95,7 +97,8 @@ export function VoiceCallSurface({ mode = 'free', compact = false, consentReques
         <AppText variant="sectionTitle">开启语音对练</AppText>
         <AppText>通话期间，麦克风声音及当前练习内容将经服务器发送给豆包实时语音服务，用于理解与回复。你可以随时静音或结束通话。</AppText>
         <AppText>{mode === 'free' ? '自由通话不会写入题目学习记录。' : '题目作答的录音和文字会保存在学习记录中。'}</AppText>
-        <Button disabled={busy} onPress={() => { void connect(); }}>同意并开始</Button>
+        <AppText>{billing.message}</AppText>
+        <Button disabled={busy || !billing.ready} onPress={() => { void connect(); }}>同意并开始</Button>
         <Button disabled={busy} variant="outline" onPress={() => setConfirm(false)}>暂不开启</Button>
       </View>
     </BottomSheet>

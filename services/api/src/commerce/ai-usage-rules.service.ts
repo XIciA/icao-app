@@ -1,3 +1,4 @@
+import { VOICE_BILLING_POLICY } from '@icao/contracts/voice-practice';
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { asc, desc, eq, lte, sql } from 'drizzle-orm';
@@ -15,6 +16,7 @@ export const aiRuleValuesSchema = z.object({
   weeklyAllowance: z.number().int().min(1).max(1_000_000),
   trialAllowance: z.number().int().min(0).max(1_000_000),
   costs: z.object({
+    voice_realtime: z.number().int().min(1).max(120).optional(),
     transcription: costSchema, grammar_correction: costSchema, opi_refinement: costSchema,
     transcription_grammar: costSchema, transcription_opi: costSchema,
   }).strict(),
@@ -95,7 +97,7 @@ export class AiUsageRulesService {
     }
     const current = await this.effective(transaction, effectiveAt);
     const proposed = aiRuleValuesSchema.parse({
-      weeklyAllowance: input.weeklyAllowance, trialAllowance: input.trialAllowance, costs: input.costs,
+      weeklyAllowance: input.weeklyAllowance, trialAllowance: input.trialAllowance, costs: { ...input.costs, voice_realtime: input.costs.voice_realtime ?? ruleValues(current).costs.voice_realtime ?? VOICE_BILLING_POLICY.pointsPerMinute },
     });
     const changes = ruleChangeImpact(ruleValues(current), proposed);
     if (changes.length === 0) throw new BadRequestException('ai_usage_rule_unchanged');

@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import { allowedClientEvent, checkVoiceUpgrade, safeProviderEvent, voiceRequestSchema, voiceSession } from '../../src/voice-study/voice-protocol';
-import { VoiceStudyService, voicePracticeAllowed } from '../../src/voice-study/voice-study.service';
+import { VoiceStudyService } from '../../src/voice-study/voice-study.service';
 
 describe('voice preview authorization and protocol', () => {
   const original = { ...process.env };
@@ -39,23 +39,24 @@ describe('voice preview authorization and protocol', () => {
     inspect(tools);
     expect(tools?.[0]?.parameters.properties.action.enum).toEqual(['finish_answer', 'review', 'next']);
   });
-  it('fails closed without provider configuration or preview user authorization', () => {
+  it('fails closed without provider configuration or metered member authorization', () => {
+    process.env.ICAO_DATA_ENVIRONMENT = 'production';
     delete process.env.ICAO_VOICE_STUDY_ENABLED; delete process.env.DOUBAO_REALTIME_API_KEY;
     const service = new VoiceStudyService();
     expect(() => service.issue('student', { mode: 'free', context: '' }, async () => undefined)).toThrow('voice_service_not_configured');
     process.env.ICAO_VOICE_STUDY_ENABLED = '1'; process.env.DOUBAO_REALTIME_API_KEY = 'test-placeholder';
-    expect(() => service.issue('student', { mode: 'free', context: '' }, async () => undefined)).toThrow('voice_preview_not_enabled');
+    expect(() => service.issue('student', { mode: 'free', context: '' }, async () => undefined)).toThrow('voice_membership_required');
     process.env.ICAO_VOICE_ALLOWED_USERS = 'student';
-    const issued = service.issue('student', { mode: 'free', context: '' }, async () => undefined);
+    const issued = service.issue('student', { mode: 'free', context: '' }, async () => undefined, async () => undefined);
     expect(issued.ticket).toMatch(/^[A-Za-z0-9_-]{43}$/); expect(issued.expiresInSeconds).toBe(30);
     expect(JSON.stringify(issued)).not.toContain('test-placeholder');
   });
-  it('admits every authenticated account only in the isolated testing environment', () => {
-    expect(voicePracticeAllowed('student', { ICAO_DATA_ENVIRONMENT: 'testing' })).toBe(true);
-    expect(voicePracticeAllowed('student', { ICAO_DATA_ENVIRONMENT: 'production' })).toBe(false);
-    expect(voicePracticeAllowed('student', {})).toBe(false);
-    expect(voicePracticeAllowed('student', { ICAO_DATA_ENVIRONMENT: 'production', ICAO_VOICE_ALLOWED_USERS: 'teacher, student' })).toBe(true);
-    expect(voicePracticeAllowed('other', { ICAO_DATA_ENVIRONMENT: 'production', ICAO_VOICE_ALLOWED_USERS: 'teacher,student' })).toBe(false);
+  it('keeps isolated testing accounts unmetered without a membership override', () => {
+    process.env.ICAO_VOICE_STUDY_ENABLED = '1'; process.env.DOUBAO_REALTIME_API_KEY = 'test-placeholder';
+    const old = process.env.ICAO_DATA_ENVIRONMENT;
+    process.env.ICAO_DATA_ENVIRONMENT = 'testing';
+    try { expect(new VoiceStudyService().issue('student', {mode:'free',context:''}, async()=>{}).ticket).toBeTruthy(); }
+    finally { if (old === undefined) delete process.env.ICAO_DATA_ENVIRONMENT; else process.env.ICAO_DATA_ENVIRONMENT = old; }
   });
 });
 

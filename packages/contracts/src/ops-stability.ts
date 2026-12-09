@@ -9,6 +9,7 @@ export type StabilityPoint = {
   alerts: string[];
 };
 export type StabilityMonitor = {
+  dataEnvironment?: 'testing' | 'production';
   version: 1; generatedAt: string; points: StabilityPoint[];
   deepseek: { at: string; available: boolean; balances: { currency: string; total: number }[] } | null;
 };

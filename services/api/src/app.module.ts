@@ -6,6 +6,7 @@ import { CollaborationController } from './learning-collaboration/collaboration.
 import { CollaborationService } from './learning-collaboration/collaboration.service';
 import { CollaborationMediaService } from './learning-collaboration/media.service';
 import { VoiceStudyController } from './voice-study/voice-study.controller';
+import { VoiceBillingService } from './voice-study/voice-billing.service';
 import { VoiceStudyService } from './voice-study/voice-study.service';
 import { ProductClicksController } from './product-clicks.controller';
 import { WechatMerchantClient } from './commerce/wechat-merchant-client';
@@ -95,7 +96,7 @@ import { AppleServerReconciliationService } from './commerce/apple-server-reconc
 
 @Module({
   controllers: [VoicePracticeController, CollaborationController, VoiceStudyController, ProductClicksController, WechatPayController, WechatPayNotificationController,AccountLoginMethodsController, LegalConsentController, AppContentController, CommerceRulesController, HealthController, WechatUniversalLinkController, MeController, PhoneAuthController, WechatAuthController, RecentAuthController, AppleAuthController, SupabaseSmsHookController, AccountController, AccountPrivacyController, AccountDeletionStatusController, QuestionBankController, ContentAccessController, ResourceController, EditorialController, SyncController, AiController, VocabularyController, FeedbackController, CommerceController, AppleNotificationController],
-  providers: [VoicePracticeService, TeachingRecordsService, AdminAuditService, CollaborationService, CollaborationMediaService, VoiceStudyService, WechatMerchantClient, WechatPayService,
+  providers: [VoiceBillingService, VoicePracticeService, TeachingRecordsService, AdminAuditService, CollaborationService, CollaborationMediaService, VoiceStudyService, WechatMerchantClient, WechatPayService,
     { provide: API_CONFIG, useFactory: () => loadConfig() },
     DatabaseService,
     AppContentService,

@@ -17,6 +17,10 @@ describe('stability measurements', () => {
       await writeFile(file, JSON.stringify(data));
       expect(await readMonitor(file, 'production')).toEqual(data);
       expect(await readMonitor(file, 'testing')).toBeNull();
+      const testing = { ...data, dataEnvironment: 'testing' };
+      await writeFile(file, JSON.stringify(testing));
+      expect(await readMonitor(file, 'testing')).toEqual(testing);
+      expect(await readMonitor(file, 'production')).toBeNull();
     } finally { await rm(dir, { recursive: true, force: true }); }
   });
   it('projects the monitor schema without copying arbitrary fields', () => {

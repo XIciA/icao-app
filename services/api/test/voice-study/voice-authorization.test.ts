@@ -22,3 +22,11 @@ describe('voice authority renewal', () => {
     authority.stop(); expect(authority.canForward).toBe(false);
   });
 });
+
+it('resumes buffered transport only after authorization succeeds', async () => {
+  vi.useFakeTimers(); let resolve!: () => void; const resumed = vi.fn();
+  const authority = new VoiceAuthorizationMonitor(() => new Promise<void>(r => { resolve = r; }), vi.fn(), 30_000, resumed);
+  await vi.advanceTimersByTimeAsync(30_000); expect(authority.canForward).toBe(false); expect(resumed).not.toHaveBeenCalled();
+  resolve(); await vi.advanceTimersByTimeAsync(0); expect(authority.canForward).toBe(true); expect(resumed).toHaveBeenCalledTimes(1);
+  authority.stop();
+});
