@@ -29,7 +29,7 @@ const local = http.address(); if (!local || typeof local === 'string') throw new
 const latencies: number[] = [], connectTimes: number[] = []; const sockets: WebSocket[] = []; let sent = 0, charged = 0, closed = 0, peakRss = process.memoryUsage().rss;
 const delay = monitorEventLoopDelay({ resolution: 10 }); delay.enable(); const cpuStart = process.cpuUsage(); const started = performance.now();
 for (let i = 0; i < clients; i++) {
-  const ticket = service.issue(`local-${i}`, { mode: 'free', context: '' }, async () => {}, async (_sequence, open) => {
+  const ticket = service.issue(`local-${i}`, { mode: 'free', context: '' }, async () => { await new Promise(r => setTimeout(r, 120)); }, async (_sequence, open) => {
     await new Promise(r => setTimeout(r, 1)); if (open()) charged++;
   });
   const began = performance.now(); const socket = new WebSocket(`ws://127.0.0.1:${local.port}/v1/voice-study/socket`, ['icao-ticket.' + ticket.ticket]);

@@ -62,21 +62,21 @@ export class VoiceStudyService {
     }
     this.active.get(ticket.userId)?.end(1000, 'replaced');
     const upstream = this.openProvider();
-    const authority = new VoiceAuthorizationMonitor(ticket.reauthorize, () => { end(1008, 'authorization_expired'); });
+    const authority = new VoiceAuthorizationMonitor(ticket.reauthorize, () => { end(1008, 'authorization_expired'); }, 30_000, () => flush());
     const connectedAt = performance.now();
     let readyAt = 0;
     let failed = false;
     let closed = false;
     let bufferedBytes = 0;
     const buffered: Array<{bytes: number; run: () => void}> = [];
-    const flush = () => { while (buffered.length && meter?.canForward && !closed) { const item = buffered.shift()!; bufferedBytes -= item.bytes; item.run(); } };
+    const flush = () => { while (buffered.length && authority.canForward && (!meter || meter.canForward) && !closed) { const item = buffered.shift()!; bufferedBytes -= item.bytes; item.run(); } };
     const meter = ticket.charge ? new VoiceMeter(ticket.charge, code => {
       if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'error', code }));
       end(1008, code);
     }, flush, ticket.intervalMs) : undefined;
-    const afterPayment = (bytes: number, run: () => void) => {
+    const forwardAuthorized = (bytes: number, run: () => void) => {
       if (closed) return;
-      if (!meter || meter.canForward) { run(); return; }
+      if (authority.canForward && (!meter || meter.canForward)) { run(); return; }
       if (bufferedBytes + bytes > 512_000) { end(1013, 'slow_connection'); return; }
       bufferedBytes += bytes; buffered.push({bytes, run});
     };
@@ -106,7 +106,7 @@ export class VoiceStudyService {
     client.on('error', close);
     upstream.on('open', () => upstream.send(JSON.stringify(voiceSession(ticket.mode, ticket.context, process.env.DOUBAO_REALTIME_VOICE ?? 'zh_female_vv_jupiter_bigtts'))));
     upstream.on('message', (data) => {
-      if (!authority.canForward || client.readyState !== WebSocket.OPEN) return;
+      if (closed || client.readyState !== WebSocket.OPEN) return;
       if (client.bufferedAmount > 1024 * 1024) { end(1013, 'slow_connection'); return; }
       let event: Record<string, unknown> | undefined;
       try { event = safeProviderEvent(JSON.parse(data.toString())); } catch { end(1011, 'provider_protocol_error'); return; }
@@ -130,12 +130,12 @@ export class VoiceStudyService {
         client.send(JSON.stringify({ type: 'error', code: 'voice_provider_error' }));
         end(1011, 'voice_provider_error');
       }
-      else afterPayment(Buffer.byteLength(data.toString()), () => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(event)); });
+      else forwardAuthorized(Buffer.byteLength(data.toString()), () => { if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(event)); });
     });
     upstream.on('error', () => end(1011, 'provider_unavailable'));
     upstream.on('close', () => end(1000, 'provider_closed'));
     client.on('message', (data) => {
-      if (!authority.canForward) return;
+      if (closed) return;
       if (Date.now() - intervalStart > 1000) { bytesThisSecond = 0; intervalStart = Date.now(); }
       bytesThisSecond += Buffer.byteLength(data.toString());
       if (bytesThisSecond > 160_000) { end(1008, 'rate_limit'); return; }
@@ -144,7 +144,7 @@ export class VoiceStudyService {
       if (!allowedClientEvent(event)) { end(1008, 'invalid_event'); return; }
       if (!ready || upstream.readyState !== WebSocket.OPEN) return;
       if (upstream.bufferedAmount > 256_000) { end(1013, 'slow_connection'); return; }
-      afterPayment(Buffer.byteLength(data.toString()), () => {
+      forwardAuthorized(Buffer.byteLength(data.toString()), () => {
         if (upstream.readyState !== WebSocket.OPEN) return;
         const incoming = event as Record<string, unknown>;
         if (incoming.type === 'study.context') {

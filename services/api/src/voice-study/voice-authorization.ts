@@ -4,7 +4,7 @@ export class VoiceAuthorizationMonitor {
   private stopped = false;
   private checking = false;
   private readonly timer: ReturnType<typeof setInterval>;
-  constructor(private readonly authorize: () => Promise<void>, private readonly onFailure: () => void, intervalMs = 30_000) {
+  constructor(private readonly authorize: () => Promise<void>, private readonly onFailure: () => void, intervalMs = 30_000, private readonly renewed: () => void = () => {}) {
     this.timer = setInterval(() => { void this.check(); }, intervalMs);
   }
   get canForward() { return this.allowed && !this.stopped; }
@@ -14,7 +14,7 @@ export class VoiceAuthorizationMonitor {
     let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([this.authorize(), new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('voice_auth_timeout')), 5_000); })]);
-      if (!this.stopped) this.allowed = true;
+      if (!this.stopped) { this.allowed = true; this.renewed(); }
     } catch {
       if (!this.stopped) { this.stop(); this.onFailure(); }
     } finally { clearTimeout(timeout); this.checking = false; }
