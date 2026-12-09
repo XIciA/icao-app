@@ -14,23 +14,15 @@ export function sharedHighlightRuns(
 ) {
   const fingerprint = contentFingerprint(text);
   const tokens = tokenizeStudyText(text);
-  const marks = tokens.map((token) =>
-    token.whitespace
-      ? []
-      : highlights
-          .filter(
-            (mark) =>
-              mark.blockId === blockId &&
-              mark.wordIndex === token.wordIndex &&
-              (!mark.contentFingerprint ||
-                mark.contentFingerprint === fingerprint) &&
-              (!mark.quote || mark.quote === token.text),
-          )
-          .sort(
-            (a, b) =>
-              (b.count ?? 1) - (a.count ?? 1) || a.color.localeCompare(b.color),
-          ),
-  );
+  const byWord = new Map<number, SharedHighlight[]>();
+  for (const mark of highlights) {
+    if (mark.blockId !== blockId || (mark.contentFingerprint && mark.contentFingerprint !== fingerprint)) continue;
+    const list = byWord.get(mark.wordIndex) ?? [];
+    list.push(mark); byWord.set(mark.wordIndex, list);
+  }
+  const marks = tokens.map(token => token.wordIndex === undefined ? [] : (byWord.get(token.wordIndex) ?? [])
+    .filter(mark => !mark.quote || mark.quote === token.text)
+    .sort((a, b) => (b.count ?? 1) - (a.count ?? 1) || a.color.localeCompare(b.color)));
   const runs: {
     text: string;
     marks: SharedHighlight[];

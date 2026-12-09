@@ -1,4 +1,4 @@
-import { CommunityBulkSetting } from '@/features/learning-collaboration/StudyCollaboration';
+import { CommunityPrivacySetting } from '@/features/learning-collaboration/CommunityPrivacySetting';
 import { DownloadManagementScreen } from '@/features/question-bank/downloads/DownloadManagementScreen';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { DEFAULT_TENCENT_ASR_MODEL, maskChinaMobile, normalizeChinaMobile } from '@icao/contracts';
@@ -93,7 +93,6 @@ function SettingsPage() {
 
   return (
     <Page title="设置">
-      <CommunityBulkSetting />
       <View style={styles.content}>
         <Section title="账号">
           <Row first icon={Shield} label="账号安全" onPress={() => router.push('/account/security')} />
@@ -235,6 +234,7 @@ function PrivacyPage() {
             value={aiConsent ? '已同意' : '未同意'}
           />
         </Section>
+        <Section title="共学"><CommunityPrivacySetting /></Section>
         <Section title="数据自助">
           <Row first danger hint="保留其他学习数据" icon={Trash2} label="删除全部 AI 结果" onPress={confirmDeleteAllAiResults} value={`${aiResultCount} 条`} />
           <Row danger hint="保留账号、会员和订单" icon={Trash2} label="清除全部学习数据" onPress={confirmClearLearningData} value={busy === 'learning' ? '清除中…' : undefined} />

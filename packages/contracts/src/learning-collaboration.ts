@@ -20,7 +20,7 @@ export type CollaborationStudyCatalog<Dataset = Record<string, unknown>> = {
   syncedAt: string;
   banks: { dataset: Dataset; metadataComplete: boolean; progress: Record<string, { visited: boolean; completed: boolean; recorded: boolean }> }[];
 };
-export type CollaborationMedia = { id: string; name: string; mimeType: string; durationMillis: number; url?: string };
+export type CollaborationMedia = { id: string; name: string; mimeType: string; durationMillis: number; createdAt?: string; url?: string };
 export type TeachingMessage = { id: string; by: string; role: TeachingRole; text: string; mediaIds: string[]; createdAt: string; updatedAt?: string };
 export type TeachingTask = { id: string; text: string; submissions: TeachingMessage[] };
 export type TeachingItem = {
@@ -35,7 +35,7 @@ export type TeachingItem = {
 export type TeachingDashboard = { profile: TeachingProfile | null; relations: TeachingRelation[]; items: TeachingItem[]; dossiers?: TeachingDossier[] };
 export type CommunitySummary = {
   enabled: boolean;
-  tags: { color: string; count: number }[];
+  tags: { color: string; count: number; labels?: { label: string; count: number }[] }[];
   highlights: { blockId: string; wordIndex: number; color: string; quote: string; contentFingerprint: string; count: number }[];
   notes: { id: string; text: string }[];
 };

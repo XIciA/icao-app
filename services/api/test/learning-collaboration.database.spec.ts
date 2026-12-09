@@ -138,10 +138,27 @@ it('keeps lesson private notes and score teacher-only; rejects invalid and futur
 it('withdraws anonymous community data immediately, keeps twelve colors and bulk only existing catalogue',async()=>{
  await publish();const {s,student}=await pair(),colors=Object.keys(ANNOTATION_PALETTE),definitions=colors.map(color=>({id:color,color,label:`private-${color}`}));
  await database.insert(schema.userDocuments).values({userId:student,documentKey:'annotations',payload:{tagDefinitions:definitions,highlightDefinitions:definitions,entries:{one:{bankId:'sentences900',cardId:'card-0',tagIds:colors,note:'Public note',answerText:'NEVER',recordingIds:['NEVER'],highlights:[{blockId:'question',wordIndex:0,colorId:'cyan',quote:'Original'}]}}}});
- let result=await s.community(student,'sentences900','card-0');expect(result.tags).toHaveLength(12);expect(JSON.stringify(result)).not.toContain(student);expect(JSON.stringify(result)).not.toContain('NEVER');expect(JSON.stringify(result)).not.toContain('private-');
+ let result=await s.community(student,'sentences900','card-0');expect(result.tags).toHaveLength(12);expect(JSON.stringify(result)).not.toContain(student);expect(JSON.stringify(result)).not.toContain('NEVER');expect(result.tags[0]?.labels?.[0]?.label).toMatch(/^private-/);
  await s.sharePreference(student,{bankId:'sentences900',cardId:'card-0',enabled:false});result=await s.community(student,'sentences900','card-0');expect(result.tags).toEqual([]);expect(result.notes).toEqual([]);
  await s.bulkPreference(student,{enabled:false});expect((await s.community(student,'listening','card-104')).enabled).toBe(false);expect((await s.community(student,'listening','future-card')).enabled).toBe(true);
  await s.sharePreference(student,{bankId:'sentences900',cardId:'card-0',enabled:true});expect((await s.community(student,'sentences900','card-0')).tags).toHaveLength(12);
+});
+it('applies account sharing to all current and future questions and denies community reads when off', async () => {
+ const {s,student,teacher}=await pair();
+ await database.insert(schema.userDocuments).values({userId:student,documentKey:'annotations',payload:{tagDefinitions:[{id:'red',color:'red',label:'待复习'}],entries:{one:{bankId:'listening',cardId:'global-test',tagIds:['red'],note:'global note'}}}});
+ expect(await s.communitySetting(student)).toEqual({enabled:true});
+ await s.sharePreference(student,{bankId:'listening',cardId:'global-test',enabled:false});
+ expect((await s.community(teacher,'listening','global-test')).tags).toEqual([]);
+ await s.setCommunitySetting(student,{enabled:true});
+ expect((await s.community(teacher,'listening','global-test')).tags[0]?.labels).toEqual([{label:'待复习',count:1}]);
+ await s.setCommunitySetting(student,{enabled:false});
+ expect(await s.community(student,'listening','future-question')).toEqual({enabled:false,tags:[],highlights:[],notes:[]});
+ expect((await s.community(teacher,'listening','global-test')).tags).toEqual([]);
+ expect((await database.select().from(schema.userDocuments).where(eq(schema.userDocuments.userId,student))).length).toBe(1);
+ await s.sharePreference(student,{bankId:'listening',cardId:'global-test',enabled:true});
+ expect((await s.community(teacher,'listening','global-test')).tags).toEqual([]);
+ await s.setCommunitySetting(student,{enabled:true});
+ expect((await s.community(teacher,'listening','global-test')).tags[0]?.count).toBe(1);
 });
 it('serves only explicitly shared audio versions and refuses new signed URLs immediately after unlink',async()=>{
  const {s,student,teacher}=await pair(),id=randomUUID();

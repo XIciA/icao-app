@@ -40,6 +40,10 @@ export class CollaborationController {
   @Post('homework/:id/tasks/:taskId') submit(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Param('taskId') taskId:string,@Body() b:unknown){return this.result(r,this.service.submitTask(r.user!.id,identifier(id),identifier(taskId),b));}
   @Get('community') @Header('Cache-Control','private, no-store')
   community(@Req() r:AuthenticatedRequest,@Query('bankId') bank:string,@Query('cardId') card:string){if(!card||card.length>240)throw new BadRequestException();return this.result(r,this.service.community(r.user!.id,bank,card));}
+  @Get('community/setting') @Header('Cache-Control','private, no-store')
+  setting(@Req() r:AuthenticatedRequest){return this.result(r,this.service.communitySetting(r.user!.id));}
+  @Post('community/setting')
+  setSetting(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.setCommunitySetting(r.user!.id,b));}
   @Post('community/preference') preference(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.sharePreference(r.user!.id,b));}
   @Post('community/bulk') bulk(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.bulkPreference(r.user!.id,b));}
   @Get('media') @Header('Cache-Control','private, no-store')
