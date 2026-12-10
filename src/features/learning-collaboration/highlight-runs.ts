@@ -32,7 +32,7 @@ export function sharedHighlightRuns(
   tokens.forEach((token, index) => {
     const selected = marks[index];
     const color = token.whitespace
-      ? marks[index - 1]?.[0]?.color === marks[index + 1]?.[0]?.color
+      ? !/[\r\n]/.test(token.text) && marks[index - 1]?.[0]?.color === marks[index + 1]?.[0]?.color
         ? marks[index - 1]?.[0]?.color
         : undefined
       : selected[0]?.color;
@@ -40,8 +40,12 @@ export function sharedHighlightRuns(
       .map((mark) => `${mark.color}:${mark.count ?? 1}`)
       .join('|');
     const previous = runs[runs.length - 1];
-    // Keep each different count region independently inspectable; whitespace has no click target.
-    if (previous && previous.key === key && previous.color === color)
+    // Keep words independently inspectable, but paint a connecting space inside
+    // the preceding word. A separate inline whitespace Text is shorter than a
+    // pressable Text on Web and cuts a notch into the highlight.
+    if (previous && token.whitespace && color && previous.color === color)
+      previous.text += token.text;
+    else if (previous && !color && !previous.color && previous.key === key)
       previous.text += token.text;
     else runs.push({ text: token.text, marks: selected, color, key });
   });

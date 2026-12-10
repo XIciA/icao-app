@@ -201,8 +201,10 @@ export function InteractiveStudyText({
                     sentence: sentenceAround(text, token.start),
                     sourceText: text,
                   })}
-                  style={wordSpacingStyle}
-                  textStyle={[styles.word, backgroundColor ? { backgroundColor } : null]}
+                  style={connectsToNext ? undefined : wordSpacingStyle}
+                  // Paint the connecting space on the same Text as the word.
+                  // Padding on the outer press target leaves an unpainted seam.
+                  textStyle={[styles.word, connectsToNext ? styles.connectedWord : null, backgroundColor ? { backgroundColor } : null]}
                 >
                   {token.text}
                 </InteractiveWordTarget>

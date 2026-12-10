@@ -1,9 +1,10 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { State } from 'react-native-gesture-handler';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { InteractiveStudyText } from '../components/InteractiveStudyText';
 import { DEFAULT_ANNOTATION_HIGHLIGHTS } from '../annotations/types';
+import { annotationHighlightBackgrounds } from '../annotations/colors';
 
 async function fixture() {
   const onHighlightRange = jest.fn(), onHighlight = jest.fn(), onLookup = jest.fn();
@@ -75,4 +76,22 @@ it('keeps the completed stroke visible until saved props take over, without mask
   expect(StyleSheet.flatten(screen.getByLabelText('更新或取消高亮：four.').props.style).backgroundColor).toBeTruthy();
   await screen.rerender(<InteractiveStudyText {...props} highlights={[]} />);
   expect(StyleSheet.flatten(screen.getByLabelText('添加高亮：four.').props.style).backgroundColor).toBeUndefined();
+});
+
+it('paints the connecting space inside each Web word target in highlight and lookup modes',async()=>{
+ const platform=jest.replaceProperty(Platform,'OS','web');
+ try {
+  const { screen,props }=await fixture();
+  const highlights=[0,1].map(wordIndex=>({...props.highlights[0],wordIndex}));
+  for(const highlightMode of [true,false]){
+   await screen.rerender(<InteractiveStudyText {...props} highlights={highlights} highlightMode={highlightMode} dictionaryMode={!highlightMode} lookupInteraction="tap" />);
+   const word=screen.getByLabelText(highlightMode?'更新或取消高亮：One':'查词：One');
+   const text=screen.getByText('One');
+   expect(StyleSheet.flatten(text.props.style)).toMatchObject({paddingRight:4,backgroundColor:annotationHighlightBackgrounds.green});
+   expect(StyleSheet.flatten(word.props.style)?.paddingRight).toBeUndefined();
+   expect(StyleSheet.flatten(word.props.style)?.marginRight).toBeUndefined();
+   const end=screen.getByLabelText(highlightMode?'更新或取消高亮：two':'查词：two');
+   expect(StyleSheet.flatten(end.props.style)?.marginRight).toBe(4);
+  }
+ } finally { platform.restore(); }
 });
