@@ -12,7 +12,7 @@ import { AdminAuditService } from '../admin/admin-audit.service';
 import { optionalTeachingDate, lessonSchema, lessonEnd, messageSchema } from './collaboration.schemas';
 import {computeTeachingAlerts,teachingAlertRulesSchema} from './teaching-alerts';
 const text = z.string().trim().max(20000);
-export const dossierSchema = z.object({ historicalLessonsPending:z.boolean().optional(),nameInitials:z.string().trim().regex(/^[A-Za-z]+$/).max(40).optional(), alertsPausedUntil:optionalTeachingDate.optional(), supervisorName:z.string().trim().max(80).default(''), course: z.string().trim().max(160), enrolledAt: z.string().regex(/^$|^\d{4}-\d{2}-\d{2}$/), historicalLessons: z.number().int().min(0).max(10000), graduated: z.boolean(),
+export const dossierSchema = z.object({ historicalLessonsPending:z.boolean().optional(),nameInitials:z.string().trim().regex(/^[A-Za-z]+$/).max(40).optional(), alertsPausedUntil:optionalTeachingDate.optional(), supervisorName:z.string().trim().max(80).default(''), course: z.string().trim().max(160), enrolledAt: optionalTeachingDate, historicalLessons: z.number().int().min(0).max(10000), graduated: z.boolean(),
   examinations: z.array(z.object({ id: z.string().uuid(), time: z.string().max(40), status: z.enum(['备考中','已报名','已考待结果','已出结果']), result: text, note: text }).strict()).max(100) }).strict();
 export const reviewSchema = z.object({ decision: z.enum(['approved','rejected']), reason: z.string().trim().min(1).max(2000), teacherId: z.string().uuid().optional(), name: z.string().trim().min(1).max(40).optional(), phone: z.string().regex(/^\+?[0-9 -]{7,20}$/).optional(), dossier: dossierSchema.optional() }).strict();
 export const parseTeaching = <T>(schema: z.ZodType<T>, value: unknown): T => { const result = schema.safeParse(value); if (!result.success) throw new BadRequestException('请核对填写内容'); return result.data; };
@@ -92,11 +92,11 @@ export class TeachingRecordsService {
   }
   async review(id:string, input:unknown, actor:string, requestId:string) {
     const v = parseTeaching(reviewSchema,input);
-    if (!v.reason) throw new BadRequestException('请填写给申请人的回复');
     return this.database.db.transaction(async tx => {
       const [p] = await tx.select().from(teachingProfiles).where(eq(teachingProfiles.userId,id)).for('update');
       if (!p) throw new NotFoundException();
       if (p.status === 'approved') throw new ConflictException('已审核通过，请从档案维护资料');
+      if (p.status !== 'pending') throw new ConflictException('申请已处理，请等待申请人重新提交');
       if (v.decision === 'approved' && p.role === 'student') {
         if (!v.teacherId || !v.dossier?.course || !v.dossier.enrolledAt) throw new BadRequestException('请指定教师、课程班型和报名日期');
         const [teacher] = await tx.select().from(teachingProfiles).where(eq(teachingProfiles.userId,v.teacherId)).for('update');
