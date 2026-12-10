@@ -32,26 +32,79 @@ function ProfileView({profile:p,data,busy,mutate,onBack,onStudent}:{profile:Teac
  const records=data.items.filter(i=>i.studentId===p.userId||i.teacherId===p.userId);
  const run=async(path:string,body:unknown)=>{try{await mutate(path,body);return true;}catch{return false;}};
  const fields: [string,string][]=[['学号',studentNumber(p)],['联系手机号',p.phone||'未填写'],['课程',d?.course||'待补'],['报名日期',d?.enrolledAt||'未填写'],['授课教师',d?.teacherName||'待分配'],['监管教师',d?.supervisorName||'未填写']];
- if(p.status!=='approved') return <><button onClick={onBack}>← 返回列表</button><ApplicationReview key={p.userId+ p.status} profile={p} data={data} busy={busy} mutate={mutate}/></>;
+ if(p.status!=='approved') return <><button onClick={onBack}>← 返回列表</button><ApplicationReview key={`${p.userId}:${p.status}`} profile={p} data={data} busy={busy} mutate={mutate}/></>;
  return <><div className="actions"><button onClick={onBack}>← 返回列表</button></div><div className="teaching-profile-heading"><Person name={p.name} role={p.role}/><span className="teaching-badge">{statusLabel(p)}</span>{p.testing?.virtualStudent?<span className="teaching-badge">测试学生</span>:null}</div><nav className="actions" aria-label="档案栏目">{(['档案','课程','作业','答疑',...(p.role==='student'?['学习空间']:[])] as DetailTab[]).map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);setEditing(false);}}>{t}</button>)}</nav>
- {tab==='档案'?<>{editing||p.status!=='approved'?<><button onClick={()=>setEditing(false)} disabled={p.status!=='approved'}>返回资料</button><ProfileEditor profile={p} data={data} busy={busy} mutate={mutate}/></>:<section className="teaching-sheet"><div className="teaching-section-heading"><h2>基本信息</h2><button onClick={()=>setEditing(true)}>编辑资料</button></div><dl className="teaching-facts">{(p.role==='student'?fields:[['姓名',p.name],['联系手机号',p.phone||'未填写']]).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}{label==='报名日期'&&p.testing?.enrollmentSupplementedAt?<span className="teaching-badge">测试补录</span>:null}</dd></div>)}</dl>{d?<LearningEditor dossier={d} busy={busy} run={run}/>:<><h2>所教学生</h2><div className="actions">{data.profiles.filter(s=>s.dossier?.teacherId===p.userId).map(s=><button key={s.userId} onClick={()=>onStudent(s.userId)}>{s.name}</button>)}</div></>}</section>}</>:tab==='学习空间'?<SharedSpace id={p.userId}/>:<Records items={records.filter(i=>i.kind===(tab==='课程'?'lesson':tab==='作业'?'homework':'question'))} data={data} mutate={mutate}/>}</>;
+ {tab==='档案'?<>{editing?<><button onClick={()=>setEditing(false)}>返回资料</button><ProfileEditor profile={p} data={data} busy={busy} mutate={mutate}/></>:<section className="teaching-sheet"><div className="teaching-section-heading"><h2>基本信息</h2><button onClick={()=>setEditing(true)}>编辑资料</button></div><dl className="teaching-facts">{(p.role==='student'?fields:[['姓名',p.name],['联系手机号',p.phone||'未填写']]).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}{label==='报名日期'&&p.testing?.enrollmentSupplementedAt?<span className="teaching-badge">测试补录</span>:null}</dd></div>)}</dl>{d?<LearningEditor dossier={d} busy={busy} run={run}/>:<><h2>所教学生</h2><div className="actions">{data.profiles.filter(s=>s.dossier?.teacherId===p.userId).map(s=><button key={s.userId} onClick={()=>onStudent(s.userId)}>{s.name}</button>)}</div></>}</section>}</>:tab==='学习空间'?<SharedSpace id={p.userId}/>:<Records items={records.filter(i=>i.kind===(tab==='课程'?'lesson':tab==='作业'?'homework':'question'))} data={data} mutate={mutate}/>}</>;
 }
 type Mutate=(path:string,body:unknown)=>Promise<void>;
-function ApplicationReview({profile:p,data,busy,mutate}:{profile:TeachingAdminProfile;data:TeachingAdminDashboard;busy:boolean;mutate:Mutate}){
- const [decision,setDecision]=useState<'approved'|'rejected'>('approved');
- const [course,setCourse]=useState(p.dossier?.course??''),[date,setDate]=useState(p.dossier?.enrolledAt??''),[teacher,setTeacher]=useState(p.dossier?.teacherId??'');
- const [reply,setReply]=useState('');
- const teachers=data.profiles.filter(t=>t.role==='teacher'&&t.status==='approved');
- const defaultReply=p.role==='teacher'?'你的飞猪教师身份已开通，可进入“我的教学”查看学生并开展教学。':`你的飞猪学员身份已开通，课程为${course}，授课教师为${teachers.find(t=>t.userId===teacher)?.name??''}，可进入“我的课程”开始学习。`;
- const valid=Boolean(reply.trim())&&(decision==='rejected'||p.role==='teacher'||Boolean(course.trim()&&date&&teacher));
- return <section className="form-stack"><h2>申请审核 · {p.role==='student'?'学员':'教师'}</h2><dl className="teaching-facts">{[['姓名',p.name],['联系手机号',p.phone],['申请备注',p.applicationNote||'无'],['提交时间',teachingTimeLabel(p.createdAt)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
- {p.reviewReply||p.rejectionReason?<p>上次审核回复：{p.reviewReply||p.rejectionReason}</p>:null}
- {p.status==='rejected'?<p>等待申请人修改并重新提交。</p>:<>
- <label>审核结果<select value={decision} disabled={busy} onChange={e=>{setDecision(e.target.value as 'approved'|'rejected');setReply('');}}><option value="approved">同意开通</option><option value="rejected">不同意开通</option></select></label>
- {decision==='approved'&&p.role==='student'?<><label>报名日期（必填）<input type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label><label>课程等级／班型（必填）<input required value={course} onChange={e=>setCourse(e.target.value)}/></label><label>授课教师（必填）<select required value={teacher} onChange={e=>setTeacher(e.target.value)}><option value="">请选择教师</option>{teachers.map(t=><option key={t.userId} value={t.userId}>{t.name}</option>)}</select></label></>:null}
- <label>给申请人的回复（必填）<textarea required maxLength={2000} value={reply} onChange={e=>setReply(e.target.value)}/></label>
- {decision==='approved'?<button disabled={busy||(p.role==='student'&&!(course.trim()&&date&&teacher))} onClick={()=>setReply(defaultReply)}>生成开通回复</button>:null}
- <button className="primary" disabled={busy||!valid} onClick={()=>void mutate(`/${p.userId}/review`,{decision,reason:reply.trim(),...(decision==='approved'&&p.role==='student'?{teacherId:teacher,dossier:{...emptyDossier,course:course.trim(),enrolledAt:date}}:{})}).catch(()=>{})}>{busy?'正在提交':'提交审核结果'}</button></>}</section>;
+function ApplicationReview({profile, data, busy, mutate}: {
+  profile: TeachingAdminProfile;
+  data: TeachingAdminDashboard;
+  busy: boolean;
+  mutate: Mutate;
+}) {
+  const [decision, setDecision] = useState<'approved' | 'rejected'>('approved');
+  const [course, setCourse] = useState(profile.dossier?.course ?? '');
+  const [date, setDate] = useState(profile.dossier?.enrolledAt ?? '');
+  const [teacherId, setTeacherId] = useState(profile.dossier?.teacherId ?? '');
+  const [reply, setReply] = useState('');
+  const teachers = data.profiles.filter(person => person.role === 'teacher' && person.status === 'approved');
+  const teacher = teachers.find(person => person.userId === teacherId);
+  const needsEnrollment = decision === 'approved' && profile.role === 'student';
+  const enrollmentReady = !needsEnrollment || Boolean(course.trim() && date && teacher);
+  const fields = [
+    ['姓名', profile.name], ['联系手机号', profile.phone], ['申请备注', profile.applicationNote || '无'],
+    ['提交时间', teachingTimeLabel(profile.createdAt)],
+  ];
+  const pastReply = profile.reviewReply || profile.rejectionReason;
+
+  function submit() {
+    if (busy || !reply.trim() || !enrollmentReady) return;
+    const enrollment = needsEnrollment
+      ? {teacherId, dossier: {...emptyDossier, course: course.trim(), enrolledAt: date}}
+      : {};
+    void mutate(`/${profile.userId}/review`, {decision, reason: reply.trim(), ...enrollment}).catch(() => {});
+  }
+
+  return (
+    <section className="form-stack">
+      <h2>申请审核 · {profile.role === 'student' ? '学员' : '教师'}</h2>
+      <dl className="teaching-facts">
+        {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      {pastReply ? <p>上次审核回复：{pastReply}</p> : null}
+      {profile.status === 'rejected' ? <p>等待申请人修改并重新提交。</p> : <>
+        <label>审核结果
+          <select value={decision} disabled={busy} onChange={event => {
+            setDecision(event.target.value === 'approved' ? 'approved' : 'rejected');
+            setReply('');
+          }}>
+            <option value="approved">同意开通</option>
+            <option value="rejected">不同意开通</option>
+          </select>
+        </label>
+        {needsEnrollment ? <>
+          <label>报名日期（必填）<input type="date" required value={date} onChange={event => setDate(event.target.value)} /></label>
+          <label>课程等级／班型（必填）<input required maxLength={160} value={course} onChange={event => setCourse(event.target.value)} /></label>
+          <label>授课教师（必填）
+            <select required value={teacherId} onChange={event => setTeacherId(event.target.value)}>
+              <option value="">请选择教师</option>
+              {teachers.map(person => <option key={person.userId} value={person.userId}>{person.name}</option>)}
+            </select>
+          </label>
+        </> : null}
+        <label>给申请人的回复（必填）<textarea required maxLength={2000} value={reply} onChange={event => setReply(event.target.value)} /></label>
+        <div className="actions">
+          {decision === 'approved' ? <button disabled={busy || !enrollmentReady} onClick={() => setReply(needsEnrollment
+            ? `你的飞猪学员身份已开通，课程为${course.trim()}，授课教师为${teacher?.name}，可进入“我的课程”开始学习。`
+            : '你的飞猪教师身份已开通，可进入“我的教学”查看学生并开展教学。')}>生成开通回复</button> : null}
+          <button className="primary" disabled={busy || !reply.trim() || !enrollmentReady} onClick={submit}>
+            {busy ? '正在提交' : '提交审核结果'}
+          </button>
+        </div>
+      </>}
+    </section>
+  );
 }
 function ProfileEditor({profile:p,data,busy,mutate}:{profile:TeachingAdminProfile;data:TeachingAdminDashboard;busy:boolean;mutate:Mutate}){
  const [name,setName]=useState(p.name);const [phone,setPhone]=useState(p.phone);const [teacher,setTeacher]=useState(p.dossier?.teacherId??'');const [d,setD]=useState(()=>{const x=p.dossier??emptyDossier;return {historicalLessonsPending:'historicalLessonsPending' in x?x.historicalLessonsPending:false,nameInitials:('nameInitials' in x?x.nameInitials:'')||'',alertsPausedUntil:('alertsPausedUntil' in x?x.alertsPausedUntil:'')||'',supervisorName:'supervisorName' in x?x.supervisorName??'':'',course:x.course,enrolledAt:x.enrolledAt,historicalLessons:x.historicalLessons,graduated:x.graduated,examinations:x.examinations};});const [saved,setSaved]=useState('');

@@ -20,7 +20,7 @@ type Profile = typeof teachingProfiles.$inferSelect;
 export function dossierView(profile: Profile, completedLessons: number, teacher?: Profile, viewer: 'student'|'teacher'|'admin' = 'admin'): TeachingDossier {
   const d = profile.dossier as Partial<TeachingDossier>;
   const initials=d.nameInitials||nameInitials(profile.name);
-  const result: TeachingDossier = { studentId: profile.userId, name: profile.name, phone: profile.phone, studentNumber: teachingStudentNumber(initials,d.enrolledAt??''), teacherId: teacher?.userId, teacherName: teacher?.name,supervisorName:d.supervisorName??'',
+  const result: TeachingDossier = { studentId: profile.userId, name: profile.name, phone: profile.phone, studentNumber: teachingStudentNumber(initials,d.enrolledAt??''), teacherId: teacher?.userId, teacherName: teacher?.name,supervisorName:viewer === 'student' ? undefined : d.supervisorName ?? '',
     historicalLessonsPending:d.historicalLessonsPending,course: d.course ?? '', enrolledAt: d.enrolledAt ?? '', historicalLessons: d.historicalLessons ?? 0, completedLessons, graduated: d.graduated ?? false, learningSummary: viewer === 'student' ? '' : d.learningSummary ?? '', examinations: d.examinations ?? [],
     nameInitials:initials,examDate:d.examDate??'',alertsPausedUntil:viewer==='admin'?d.alertsPausedUntil:undefined,examTime: d.examTime ?? d.examinations?.at(-1)?.time ?? '', examPassed: d.examPassed ?? false, learningHistory: viewer === 'student' ? undefined : d.learningHistory ?? [],
     followups: viewer === 'student' ? [] : d.followups ?? [], summaryHistory: viewer === 'student' ? undefined : d.summaryHistory ?? [] };
