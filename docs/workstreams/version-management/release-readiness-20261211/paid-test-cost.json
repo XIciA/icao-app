@@ -1,0 +1,22 @@
+{
+  "environment": "testing",
+  "apiVersion": "testing-1d9041e05a90",
+  "asrAttempts": 1,
+  "asrAudioSeconds": 6.59,
+  "reviewAttempts": 2,
+  "reviewTokens": {
+    "input": 430,
+    "output": 206
+  },
+  "reviewEstimateCny": 0.002508,
+  "conservativeTotalEstimateCny": 0.04,
+  "conservativeAsrBasis": "one full minute at 1.75 CNY/hour; fixed sample is 6.59 seconds",
+  "taskBudgetCny": 20,
+  "batchReservedUpperBoundCny": 9,
+  "additionalPaidCalls": 0,
+  "invoiceStatus": "not reconciled; estimate, not settled bill",
+  "sources": [
+    "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/",
+    "https://cloud.tencent.com/document/product/1093/35686"
+  ]
+}

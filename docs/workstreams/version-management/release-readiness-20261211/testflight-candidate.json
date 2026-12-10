@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "runtime": {
+    "environment": "testing",
+    "branch": "develop",
+    "apiUrl": "https://test-api.readyoufife.com",
+    "supabaseUrl": "https://test-cloud.readyoufife.com"
+  },
+  "commitSha": "1d9041e05a9085f97dbb410df38518249f203d63",
+  "createdAt": "2026-12-10T18:34:14.736Z",
+  "bundleIdentifier": "com.readyoufife.ios",
+  "marketingVersion": "1.3.3",
+  "buildNumber": "3596186",
+  "codeFingerprints": {
+    "src/features/question-bank/recording/recording-engine.ts": "69d600c2ba302a5af3e61a55a3aee25dff3473884b95da1ddf222dde068cc9d0",
+    "src/features/question-bank/recording/expo-recorder-adapter.ts": "553a3e5e49ce9b5a4ed4ffc94199e66fc2b9479c50bb0b6eeb54ce890a099e60",
+    "src/features/question-bank/recording/expo-recorder-adapter.web.ts": "05e4172c0b985b610995c20c31be1407cf685daff6f8beab27880429a507eb82",
+    "src/features/question-bank/recording/recording-repository.ts": "24fe08479095c2ed4818995fd148918a1a706cf3143ceeebcd52b6b64f85cbac",
+    "src/features/question-bank/recording/recording-repository.web.ts": "f31755e9a3ddf8b72836b69fc47c837c37c67982a603b7d7bb30a850f9de0bef",
+    "src/features/question-bank/recording/recording-container-validator.ts": "b6e84ed6757d68fcd07d3372a0f86856f49fa3add5858afc62e8c24e92c953de",
+    "src/features/question-bank/recording/use-speaking-recording-controller.ts": "8bb0ef4eb25336e8ad13f7b49c91e50bdbe27682b0a2fe0b6f1ea8fe5a4c46e9",
+    "src/features/question-bank/recording/types.ts": "64b7bac592eb84c364c7643fec0a8b56aee3ff8a9a0bfb0e9da1d9d2ac623117",
+    "src/platform/audio/audio-session-orchestrator.ts": "8db498d7b81739cc6a89da72a4fb0428511ef6fda49b445e97ac5bdf855a0021"
+  },
+  "archiveInfoSha256": "005f88f32c159ef130cc6c98608586eef7d4ef7ed7109e57c70077aafa500e09",
+  "archiveAuditSha256": "e4cd59ccfc0e7119cba3f7b8b800bf6956bf79daf961f0a2dd6959718f031b34",
+  "ipaSha256": "4c70b271f518af83e257bdc6b9b972a59af1ed9405a10094e59a31da320ccd22"
+}

@@ -1,0 +1,18 @@
+{
+  "verifiedAt": "2026-12-10T18:31:33.452018+00:00",
+  "productionContainersUnchanged": {
+    "icao-api": true,
+    "icao-ops-api": true,
+    "icao-ops-web": true,
+    "icao-gateway": true,
+    "supabase-db": true,
+    "supabase-storage": true,
+    "supabase-auth": true
+  },
+  "allProductionContainersUnchanged": true,
+  "testingApi": {
+    "id": "a669460a68b2df9ad7011cbcbd6ff385007a29b0da2c304c60980182ac28fc9c",
+    "image": "sha256:04119d998be0390bf656af84f82488d6d2b050b105dfb8bf51d54090ff9dc7fa",
+    "startedAt": "2026-12-10T18:21:01.369829629Z"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "kind": "ai-live",
+  "environment": "testing",
+  "status": "passed",
+  "apiOrigin": "https://test-api.readyoufife.com",
+  "apiVersion": "testing-1d9041e05a90",
+  "verifiedAt": "2026-12-10T18:22:01.517Z",
+  "paidUsage": {
+    "asr": {
+      "model": "16k_en",
+      "attempts": 1
+    },
+    "review": [
+      {
+        "capability": "grammar_review",
+        "model": "deepseek-v4-flash",
+        "attempts": 1,
+        "inputTokens": 187,
+        "outputTokens": 97
+      },
+      {
+        "capability": "polish",
+        "model": "deepseek-v4-flash",
+        "attempts": 1,
+        "inputTokens": 243,
+        "outputTokens": 109
+      }
+    ]
+  },
+  "checks": {
+    "transcribe": true,
+    "grammar": true,
+    "polish": true,
+    "aviationTerms": true,
+    "temporaryAudioRemoved": true
+  }
+}

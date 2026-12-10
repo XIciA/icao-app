@@ -1,0 +1,41 @@
+{
+  "verifiedAt": "2026-12-10T18:32:45.015Z",
+  "sourceCommit": "1d9041e05a9085f97dbb410df38518249f203d63",
+  "webVersion": "1d9041e05a",
+  "apiVersion": "testing-1d9041e05a90",
+  "workbenchEnabled": true,
+  "endpoints": [
+    {
+      "url": "http://127.0.0.1:8085",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:48327",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8301",
+      "status": 200
+    },
+    {
+      "url": "https://test-api.readyoufife.com/health/ready",
+      "status": 200,
+      "apiVersion": "testing-1d9041e05a90",
+      "dataEnvironment": "testing"
+    },
+    {
+      "url": "https://test-cloud.readyoufife.com/auth/v1/health",
+      "status": 200
+    }
+  ],
+  "processes": [
+    {
+      "pid": 28086,
+      "cwd": "/Users/zhouyide/Desktop/icao-learning-upgrade/.generated/testing-delivery"
+    },
+    {
+      "pid": 28092,
+      "cwd": "/Users/zhouyide/Desktop/icao-learning-upgrade/.generated/testing-delivery"
+    }
+  ]
+}
