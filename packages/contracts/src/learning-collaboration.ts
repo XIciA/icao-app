@@ -1,5 +1,5 @@
 export type TeachingRole = 'student' | 'teacher';
-export type TeachingProfile = { userId: string; role: TeachingRole; name: string; status: 'approved' | 'pending' | 'rejected'; inviteCode: string; phone?: string; applicationNote?: string; rejectionReason?: string };
+export type TeachingProfile = { userId: string; role: TeachingRole; name: string; status: 'approved' | 'pending' | 'rejected'; inviteCode: string; phone?: string; applicationNote?: string; reviewReply?: string; rejectionReason?: string };
 export type TeachingRelation = { studentId: string; teacherId: string; name: string; sharedAt: string | null };
 export type CollaborationQuestion = {
   bankId: string; categoryId: string; topicId: string; cardId: string;

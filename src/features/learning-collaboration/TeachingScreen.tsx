@@ -41,7 +41,7 @@ function TeachingWorkspace() {
   const approved = dashboard.profile?.status === 'approved';
   const teacher = dashboard.profile?.role === 'teacher';
   const scopedDashboard = studentId && teacher ? { ...dashboard, relations: dashboard.relations.filter(r => r.studentId === studentId), items: dashboard.items.filter(i => i.studentId === studentId) } : dashboard;
-  if (!approved) return <AccountView key={dashboard.profile?.userId ?? 'application'} dashboard={dashboard} onBack={back} onApply={body => mutate('/apply', body)} onOpen={() => router.replace('/teaching')} />;
+  if (!approved || view === 'account') return <AccountView key={dashboard.profile?.userId ?? 'application'} dashboard={dashboard} onBack={back} onApply={body => mutate('/apply', body)} onOpen={() => router.replace('/teaching')} />;
   if (view === 'dossier') return <TeachingDossierScreen key={studentId || dashboard.profile!.userId} dashboard={dashboard} studentId={studentId || dashboard.profile!.userId} onBack={back} onRefresh={refresh} onSpace={() => open('space', studentId)} />;
   if (view === 'schedule' || (view === 'lesson' && teacher)) return <TeachingLessons key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={dashboard} initialStudentId={studentId} onBack={back} initialMode={view === 'lesson' ? 'create' : 'calendar'} initialItemId={params.itemId} onCreate={body => mutate('/lessons', body)} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} />;
   if (view === 'homework' || (view === 'new-homework' && teacher)) return <TeachingHomework key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={scopedDashboard} onBack={back} initialMode={view === 'new-homework' ? 'create' : 'list'} initialItemId={params.itemId} onCreate={({ id, studentIds, title, tasks }) => mutate('/homework', { id, studentIds, title, tasks })} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} onSubmitTask={(id, task, body) => mutate(`/homework/${id}/tasks/${task}`, body)} onFeedback={(id, body) => mutate(`/items/${id}/messages`, body)} onStudentSpace={(id, homeworkId) => {
@@ -57,6 +57,7 @@ function TeachingWorkspace() {
   const dossier = dashboard.dossiers?.find(d => d.studentId === dashboard.profile!.userId);
   return <Screen scroll header={<TopBar title="飞猪 ICAO" onBack={back} right={<Pressable accessibilityRole="button" accessibilityLabel="刷新课程" disabled={loading} style={styles.refresh} onPress={() => void refresh().catch(() => Alert.alert('未能刷新', '请稍后重试。'))}>{loading ? <ActivityIndicator color={colors.primary} size="small" /> : <RefreshCw size={19} color={colors.mutedForeground} />}</Pressable>} />} contentStyle={styles.page}>
     <View style={styles.summary}><AppText variant="sectionTitle">{teacher ? dashboard.profile!.name : dossier?.course || '飞猪课程'}</AppText><AppText color={colors.mutedForeground}>{teacher ? `${dashboard.relations.length} 位学生` : `${dossier?.teacherName || dashboard.relations[0]?.name || '待分配教师'} · 已上 ${(dossier?.historicalLessons ?? 0) + (dossier?.completedLessons ?? 0)} 课时${dossier?.historicalLessonsPending?'（历史待补）':''}${dossier?.graduated ? ' · 已结课' : ''}`}</AppText></View>
+    {dashboard.profile?.reviewReply ? <Button size="sm" variant="outline" onPress={() => open('account')}>查看审核回复</Button> : null}
     <TeachingCalendar dashboard={dashboard} compact onOpen={() => open('schedule')} onLesson={item => open('schedule', '', { itemId: item.id })} />
     <Card style={styles.shortcuts}>
       {teacher ? <>
@@ -121,7 +122,8 @@ function AccountView({ dashboard, onBack, onApply, onOpen }: { dashboard: Teachi
       <Button disabled={busy} onPress={() => void submit()}>{busy ? '正在提交' : '提交申请'}</Button>
     </> : <Card style={styles.account}>
       <FeizhuIcon size={40} /><AppText variant="sectionTitle">{profile.name}</AppText><AppText>{profile.role === 'teacher' ? '飞猪教师' : '飞猪学员'} · {profile.status === 'approved' ? '已开通' : profile.status === 'rejected' ? '申请未通过' : '审核中'}</AppText><AppText color={colors.mutedForeground}>{profile.phone}</AppText>
-      {profile.status === 'approved' ? <Button onPress={onOpen}>进入{profile.role === 'teacher' ? '我的教学' : '我的课程'}</Button> : profile.status === 'rejected' ? <><AppText>{profile.rejectionReason}</AppText><Button onPress={() => setEditing(true)}>修改申请</Button></> : <Button variant="outline" onPress={() => void refreshTeachingDashboardStrict().catch(() => Alert.alert('刷新未完成', '请稍后重试'))}>刷新审核状态</Button>}
+      {profile.reviewReply && profile.status !== 'pending' ? <AppText>审核回复：{profile.reviewReply}</AppText> : null}
+      {profile.status === 'approved' ? <Button onPress={onOpen}>进入{profile.role === 'teacher' ? '我的教学' : '我的课程'}</Button> : profile.status === 'rejected' ? <>{!profile.reviewReply ? <AppText>{profile.rejectionReason}</AppText> : null}<Button onPress={() => setEditing(true)}>修改申请</Button></> : <Button variant="outline" onPress={() => void refreshTeachingDashboardStrict().catch(() => Alert.alert('刷新未完成', '请稍后重试'))}>刷新审核状态</Button>}
     </Card>}
   </Screen>;
 }

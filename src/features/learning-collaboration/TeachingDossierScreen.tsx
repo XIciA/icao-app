@@ -42,7 +42,8 @@ function DossierContent({ dossier: d, teacher, onRefresh, onSpace }: {
       <AppText variant="cardTitle">基本信息</AppText>
       {[
         ['学号', d.studentNumber], ['姓名', d.name], ['联系手机号', d.phone], ['课程', d.course],
-        ['报名日期', d.enrolledAt], ['授课教师', d.teacherName], ['监管教师', d.supervisorName === '资料字段：无额外权限' ? '' : d.supervisorName],
+        ['报名日期', d.enrolledAt], ['授课教师', d.teacherName],
+        ...(teacher ? [['监管教师', d.supervisorName === '资料字段：无额外权限' ? '' : d.supervisorName]] : []),
       ].map(([label, value]) => <Field key={label} label={label!} value={value || '未填写'} />)}
     </Card>
     <Card style={styles.section}>

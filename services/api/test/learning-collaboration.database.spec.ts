@@ -219,13 +219,18 @@ it('requires manual review, supports rejection/resubmission, assigns one teacher
  const s=service(),r=records(),adminId=await administrator(),student=await account(),teacher=await account();
  await s.apply(teacher,{role:'teacher',name:'教师',phone:'13800000000'});await s.apply(student,{role:'student',name:'学生',phone:'13800000001'});
  await expect(s.lesson(teacher,{id:randomUUID(),studentId:student,date:'2020-01-01',start:'10:00',end:'11:00',number:1,score:4,comment:'',note:''})).rejects.toThrow();
- await expect(r.review(student,{decision:'approved',teacherId:teacher,dossier:dossierInput},adminId,randomUUID())).rejects.toThrow('已开通教师');
- await r.review(teacher,{decision:'approved'},adminId,randomUUID());
+ await expect(r.review(student,{decision:'approved',reason:'欢迎开通',teacherId:teacher,dossier:dossierInput},adminId,randomUUID())).rejects.toThrow('已开通教师');
+ for(const decision of ['approved','rejected']) {
+  await expect(r.review(teacher,{decision,reason:'  '},adminId,randomUUID())).rejects.toThrow();
+ }
+ await r.review(teacher,{decision:'approved',reason:'欢迎开通'},adminId,randomUUID());
+ expect((await s.dashboard(teacher)).profile?.reviewReply).toBe('欢迎开通');
+ for(const field of ['course','enrolledAt']) await expect(r.review(student,{decision:'approved',reason:'欢迎',teacherId:teacher,dossier:{...dossierInput,[field]:''}},adminId,randomUUID())).rejects.toThrow('报名日期');
  await r.review(student,{decision:'rejected',reason:'补资料'},adminId,randomUUID());expect((await s.dashboard(student)).profile?.rejectionReason).toBe('补资料');
  await s.apply(student,{role:'student',name:'学生已更正',phone:'13800000001',applicationNote:'已补齐'});expect((await s.dashboard(student)).profile?.status).toBe('pending');
- await r.review(student,{decision:'approved',teacherId:teacher,dossier:dossierInput},adminId,randomUUID());
- const board=await s.dashboard(student);expect(board.relations).toHaveLength(1);expect(board.dossiers?.[0]).toMatchObject({historicalLessons:3,teacherId:teacher,course:'ICAO 四级'});
- await expect(s.link(student,{code:'anything'})).rejects.toThrow();await expect(r.review(student,{decision:'approved',teacherId:await account(),dossier:dossierInput},adminId,randomUUID())).rejects.toThrow('已审核通过');
+ await r.review(student,{decision:'approved',reason:'欢迎开通',teacherId:teacher,dossier:dossierInput},adminId,randomUUID());
+ const board=await s.dashboard(student);expect(board.profile?.reviewReply).toBe('欢迎开通');expect(board.relations).toHaveLength(1);expect(board.dossiers?.[0]).toMatchObject({historicalLessons:3,teacherId:teacher,course:'ICAO 四级'});
+ await expect(s.link(student,{code:'anything'})).rejects.toThrow();await expect(r.review(student,{decision:'approved',reason:'欢迎开通',teacherId:await account(),dossier:dossierInput},adminId,randomUUID())).rejects.toThrow('已审核通过');
  expect((await r.adminDashboard()).audit.some(a=>a.target===student)).toBe(true);
 });
 it('enforces dossier ownership and keeps internal followups and lesson history off student responses',async()=>{
