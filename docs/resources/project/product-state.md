@@ -8,7 +8,7 @@
 
 2026-12-06 补充：教学测试后台按 PR #434 整理学生监控、档案分栏与记录层次；21 份报名日期测试补录、9 位虚拟学生后台零学号及保全核对已完成。与专项训练 #433／#435／#436 一起保留，用户体验待验；正式渠道不变。[本轮验收内容](../../workstreams/feizhu-courses/web-delivery.md#2026-12-06-测试后台整理pr-434)。
 
-2026-12-10 补充：短信登录排查确认“已发送但提前超时、结果查询无权限”的故障链。经用户确认，生产短信账号已增加 QuerySendDetails，历史失败记录通过实际生产核对函数验证。超时与脱敏诊断修复已由 PR #446 合入 develop `97ffdd8b`，最小正式候选 #447 待正式部署授权；当前正式 API 现场版本为 `ai-output-20261113-bd9b8988`。41 条云端标注与 12 月 1 日备份比对无缺失，更多恢复需原手机快照。[事故与验证记录](../../records/20261210-sms-login-and-annotations.md)。
+2026-12-10 补充：短信登录排查确认“已发送但提前超时、结果查询无权限”的故障链。经用户确认，生产短信账号已增加 QuerySendDetails，历史失败记录通过实际生产核对函数验证。超时与脱敏诊断修复已由 PR #446 合入 develop `97ffdd8b`，最小正式候选 #447 经用户授权部署，当前正式 API 为 `sms-login-20261210-e895534b`，生产健康与两条历史短信核对通过。[正式发布记录](../../records/releases/20261210-sms-login.md)。41 条云端标注与 12 月 1 日备份比对无缺失，更多恢复需原手机快照。[事故与验证记录](../../records/20261210-sms-login-and-annotations.md)。
 
 ## 产品与运行链路
 
@@ -36,7 +36,7 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 | iOS TestFlight | **1.3.3 / 3596181**，源码 `13af39cc9b05`；12 月 1 日 07:03 回读 Apple `VALID / IN_BETA_TESTING`，内部“测试”组可用 | 独立 testing 数据环境。本轮学习设置、听力恢复、原文例句朗读、新 AI 通话、共学及飞猪教学协作已交付；Agent 语音操控已移除。代码、制品和真实服务检查通过，新版真机体验待验；未提交 App Store 审核。[实施与交付记录](../../workstreams/next-round-2026-11-26/implementation-plan.md) |
 | EdgeOne 产品 Web | 源码 `1b139ae6`，deployment `dpshq1pa1y7y`，11 月 21 日已上线 | 仅在首页底部新增 ICP 备案号与工信部链接；桌面/手机布局、正式脚本和完整检查通过。未改 ECS、API、数据库或移动端。上轮录音评分真实体验仍待用户验收。[页脚记录](../../records/releases/20261121-web-icp-footer.md)／[上轮修复](../../records/releases/20261120-web-ai-upload-hotfix.md) |
 | 宣传站 | 11 月 28 日上线 ICAO 4 复考包过班和冲刺班更新，源码 `58cf780f` | 包过班 6999 元／无限课时，冲刺班 3600 元／12 节课＋1 次模拟测试。两个入口的跳转、卡片和详情均通过桌面与手机尺寸复查。[本轮发布记录](../../records/releases/20261128-promo-icao4-retake-course-alignment.md)／[基础班发布记录](../../records/releases/20261128-promo-icao4-retake-foundation.md) |
-| ECS API | `offline-sync-reliability-20261104-c841dbae`，源码 `c841dbae`，11 月 4 日经授权部署 | 五题库凭据／音频、限流冷却及真实 AI 验证通过；无迁移，热点 v33、OPI v29／预览 v30 及词表保持。[本轮记录](../../records/releases/20261104-offline-sync-reliability-1.3.1.md) |
+| ECS API | `sms-login-20261210-e895534b`，源码 `e895534b`，12 月 10 日经授权部署 | 修复短信提前超时及查询诊断，RAM 查询权限已补齐；生产健康、运行配置和历史短信核对通过，无迁移、内容 v38 保持。完整手机登录待复测。[发布记录](../../records/releases/20261210-sms-login.md) |
 | 题库 | 正式 OPI、陆空通话仍 v29；OPI v30 已导入为不激活测试候选 | 237→223 话题、443 卡迁移；2365 卡内容/ID、最全/精选/冲刺及免费范围、图片题保持。无用户表改写，正式 active 仍 v29；本轮新 Web 与 iOS 候选按已有请求头使用 v30 预览，其他题库版本不变；目录及旧数据体验待用户验收。[记录](../../records/2026-11-02-opi-directory-v30.md) |
 | 基础监控 | 10 月 22 日部署 `74d1d5d4`，五分钟采集 CPU、内存、磁盘及服务状态，余额缓存读取正常 | 自动定时运行验证通过，告警仅留服务器；部署后磁盘可用约 14 GiB，未删除回滚与备份。[记录](../../records/20261022-stability-dashboard.md) |
 | 运营后台 | `voucher-reasons-20261115-f4d58bae`，源码 `f4d58bae`，11 月 15 日 14:01 已上线 | 增加四条代金券快捷备注。已用生产页面与浏览器内模拟账号逐条核对填入和编辑；普通 App API 镜像及启动时间保持，公网健康正常。[本轮记录](../../records/releases/20261115-ops-voucher-reasons.md) |
