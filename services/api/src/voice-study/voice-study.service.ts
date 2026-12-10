@@ -119,8 +119,10 @@ export class VoiceStudyService {
           if (closed || client.readyState !== WebSocket.OPEN || upstream.readyState !== WebSocket.OPEN || (meter && !meter.canForward)) return;
           ready = true; readyAt = performance.now(); clearTimeout(connectTimeout);
           let question = ''; try { question = String(JSON.parse(ticket.context).question ?? ''); } catch { /* Empty context uses the generic greeting. */ }
-          upstream.send(JSON.stringify({ type: 'speech_text_buffer.commit', text: ticket.mode !== 'free' && question ? question : '你好，我们开始练习吧。' }));
-          client.send(JSON.stringify(event));
+          const openingText = ticket.mode !== 'free' && question ? question : '你好，我们开始练习吧。';
+          upstream.send(JSON.stringify({ type: 'speech_text_buffer.commit', text: openingText }));
+          // Direct TTS does not emit the model output-text stream. Share the exact spoken text.
+          client.send(JSON.stringify({ ...event, opening_text: openingText }));
           flush();
         };
         void begin().catch(() => end(1011, 'provider_unavailable')); return;
