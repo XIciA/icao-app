@@ -19,6 +19,25 @@ export type SmsSubmission = {
 type AliyunSmsSubmitClient = Pick<Dysmsapi20170525, 'sendSms'>;
 type AliyunSmsReconciliationClient = Pick<Dysmsapi20170525, 'querySendDetails'>;
 
+// The pinned SDK's httpx transport applies connectTimeout to socket inactivity
+// while waiting for the response too. 1.5s aborted successfully accepted SMS.
+// Leave room for a read-only reconciliation inside GoTrue's 5s HTTP hook budget.
+export const ALIYUN_SMS_SEND_TIMEOUTS = { connectTimeout: 3_000, readTimeout: 3_000 };
+export const ALIYUN_SMS_QUERY_TIMEOUTS = { connectTimeout: 1_000, readTimeout: 1_000 };
+
+export function smsFailureDiagnostic(error: unknown) {
+  const value = error && typeof error === 'object' ? error as Record<string, unknown> : {};
+  const codes = ['NoPermission', 'Forbidden', 'InvalidAccessKeyId.NotFound', 'SignatureDoesNotMatch',
+    'RequestTimeout', 'RequestTimeoutError', 'ETIMEDOUT', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN'];
+  const code = codes.includes(String(value.code)) ? String(value.code)
+    : codes.includes(String(value.name)) ? String(value.name) : 'unknown';
+  // Never log the SDK message/data/request: they may include signed URLs, OTPs
+  // and credentials. The code and elapsed time are enough to classify failures.
+  const status = typeof value.statusCode === 'number' && Number.isInteger(value.statusCode)
+    && value.statusCode >= 100 && value.statusCode <= 599 ? value.statusCode : undefined;
+  return { code, ...(status ? { status } : {}) };
+}
+
 export class DefinitiveSmsSubmissionError extends HttpException {
   readonly definitive = true;
 }
@@ -84,10 +103,11 @@ export async function reconcileAliyunOtpSubmission(
 export class AliyunSmsProvider {
   private readonly logger = new Logger(AliyunSmsProvider.name);
   private client?: Dysmsapi20170525;
+  private queryClient?: Dysmsapi20170525;
 
   constructor(@Inject(API_CONFIG) private readonly config: ApiConfig) {}
 
-  private sdk() {
+  private sdk(reconciliation = false) {
     const sms = this.config.sms ?? DISABLED_SMS_CONFIG;
     if (
       sms.provider !== 'aliyun'
@@ -97,14 +117,17 @@ export class AliyunSmsProvider {
     ) {
       throw new ServiceUnavailableException('sms_provider_unavailable');
     }
-    this.client ??= new Dysmsapi20170525(new OpenApi.Config({
+    const existing = reconciliation ? this.queryClient : this.client;
+    if (existing) return existing;
+    const client = new Dysmsapi20170525(new OpenApi.Config({
       accessKeyId: sms.aliyunAccessKeyId,
       accessKeySecret: sms.aliyunAccessKeySecret,
-      connectTimeout: 1_500,
+      ...(reconciliation ? ALIYUN_SMS_QUERY_TIMEOUTS : ALIYUN_SMS_SEND_TIMEOUTS),
       endpoint: sms.aliyunEndpoint,
-      readTimeout: 2_500,
     }));
-    return this.client;
+    if (reconciliation) this.queryClient = client;
+    else this.client = client;
+    return client;
   }
 
   prepare() {
@@ -117,6 +140,7 @@ export class AliyunSmsProvider {
     const sms = this.config.sms ?? DISABLED_SMS_CONFIG;
     const templateCode = sms.aliyunTemplateCode;
     if (!templateCode) throw new ServiceUnavailableException('sms_provider_unavailable');
+    const startedAt = Date.now();
     try {
       this.prepare();
       const submitted = await submitAliyunOtp(this.sdk(), {
@@ -128,17 +152,18 @@ export class AliyunSmsProvider {
       return submitted;
     } catch (error) {
       if (error instanceof HttpException || error instanceof ServiceUnavailableException) throw error;
-      this.logger.warn('aliyun_sms_submission_failed');
+      this.logger.warn({ event: 'aliyun_sms_submission_failed', ...smsFailureDiagnostic(error), elapsedMs: Date.now() - startedAt });
       throw new ServiceUnavailableException('sms_delivery_failed');
     }
   }
 
   async reconcileOtpSubmission(input: { outId: string; phone: string; submissionStartedAt: Date }) {
+    const startedAt = Date.now();
     try {
-      return await reconcileAliyunOtpSubmission(this.sdk(), input);
+      return await reconcileAliyunOtpSubmission(this.sdk(true), input);
     } catch (error) {
       if (error instanceof HttpException || error instanceof ServiceUnavailableException) throw error;
-      this.logger.warn('aliyun_sms_reconciliation_failed');
+      this.logger.warn({ event: 'aliyun_sms_reconciliation_failed', ...smsFailureDiagnostic(error), elapsedMs: Date.now() - startedAt });
       throw new ServiceUnavailableException('sms_delivery_reconciliation_failed');
     }
   }
