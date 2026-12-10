@@ -1,0 +1,9 @@
+{
+  "environment": "testing",
+  "temporaryAccountsRemoved": 2,
+  "privateAudioObjectsRemoved": 3,
+  "credentialFixturesDeleted": 1,
+  "workbenchActorsUntouched": true,
+  "at": "2026-12-10T18:27:20.269Z",
+  "passed": true
+}

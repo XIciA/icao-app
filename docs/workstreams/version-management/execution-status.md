@@ -1,26 +1,43 @@
 # 版本管理实施记录
 
-## 历史入口、加载恢复与正式发布准备：2026-12-11（实施中）
+## 历史入口、加载恢复与正式发布准备：2026-12-11
 
-当前用户授权修复、PR 整合 develop、更新独立测试环境及上传 TestFlight；正式服务仅只读检查，正式发布等待下一次明确指令。验收后复用同一业务代码，预先解决配置差异、旧客户端兼容、迁移和回滚问题；不承诺未经验证的零风险或 100 人供应商容量。
+本轮实现已通过 PR [#455](https://github.com/XIciA/icao-app/pull/455) 整合 develop。业务候选精确提交 `1d9041e05a9085f97dbb410df38518249f203d63`；原主目录旧 develop `21461210` 的未提交修改及独立 8081 UI 服务保持不变。
 
-- 开工工作区 `/Users/zhouyide/Desktop/icao-release-readiness`，`feature/history-errors-release-readiness`，同步开发基线 `228673f29e44c6e51ab51a0b939387315aaa833a`；原主目录旧 develop `21461210` 的未提交修改全部保留。
-- Antigravity 实际菜单提供 `/teamwork` 与 `/swarm`；以 Orchestrator Gemini 4 Neon High 启动，工具记录确认启动两个研究子代理，分别负责历史状态与请求错误链路。后续界面模型被切换为 Gemini 4 Neon Extra High、Gemini 4 Hydrogen High。Gemini 负责客户端修复，Codex 审查及最终整合部署；独立容量代理负责语音连接与媒体上传保护。最终以实际 diff 与运行证据验收。
-- main `e895534b` 的短信实现、运营数据、备份/存储工具和宣传课程有效业务改动已在 develop 有等价实现；漏入的 `59ac5d15` 无迁移后台部署复用已验证备份修复已定向补入，保留 develop 的环境隔离 CI 和新功能。4 项备份回归及 Ops 发布合同检查通过。main 的历史规则差异未据此覆盖当前规则。
-- 现场服务：8085 网页、8301 测试后台来自 `/Users/zhouyide/Desktop/icao-learning-upgrade/.generated/testing-delivery` 的干净 develop `d3c8ca77`；48327 是受保护工作台入口。8081 属于独立旧 UI 工作区，本轮不抢占。测试 API `testing-d3c8ca773e06`，正式 API `sms-login-20261210-e895534b`，正式 Ops `operations-data-20261201-59ac5d15`；健康回读正常。
-- Apple 当前状态：1.3.3 / 3596185 已 `VALID / IN_BETA_TESTING`，取代下文未交付的旧记录。本轮在功能分支准备 1.3.3 / 3596186，尚未构建或上传。
-- 当前候选迁移文件与 12 月 9 日通过的正式快照演练逐文件相同；当前正式账本 61 条、测试账本 67 条，两端各自已部署源码无 drift。复用既有隔离演练证据，最终候选还需复核迁移文件没有变化。环境隔离与迁移边界 12 项测试通过。
-- 额外付费调用总预算人民币 20 元；截至本条记录尚未运行付费调用。容量合成测试不连接真实供应商。
-- 本轮容量证据：本机 100 路/60 秒 289,800 分片、服务器无外网 1 CPU/768 MiB 100 路/65 秒 321,900 分片均完整返回、无提前断线；服务器 P95 15.52 ms、RSS 113 MiB。真实本机 PostgreSQL 100 账号/5 连接/耐久开启，35 秒完成 1,200 次结算及 100 次续检，8 项账本/取消/撤销断言通过。供应商、服务器真实钱包混合负载、20 分钟耐久和真机整链不在这些结果内；见 [容量审查](release-readiness-20261211/capacity-audit.md)。
-- 当前测试库只读 schema contract 78 表、RLS/权限分类与商品恢复映射通过；4 文件/48 项旧内容契约、身份、会员商品与认证回归通过。主代理独立审核容量 diff 与媒体共享准入，仍要求客户端繁忙时保留录音草稿。
-- 正式发布组件、配置差异、迁移、旧客户端边界与失败处理记录于 [本轮发布准备](release-readiness-20261211/release-plan.md)。现场发现正式 API 尚未配置实时语音新开关及凭据；必须在正式指令后按受保护路径定向补齐。阿里云当前公网峰值 100 Mbps，供应商控制台尚待用户自行登录核实账号额度，不放宽默认 10 路保护。
+### 实现与检查
 
-- Codex 全量 `pnpm check:ci` exit 0：客户端 345 套件 / 2,427 测试，API 105 文件 / 967 测试通过（原有 1 文件 / 3 测试跳过）；不是远端最终提交 CI。随后独立复核补齐语音错误 CTA、音频/图片错误恢复及 Native/EdgeOne 文章 hook 的原始错误传递，末轮改动另做聚焦验证并由 GitHub 最终 CI 验证。
-- [加载与历史入口覆盖清单](release-readiness-20261211/error-coverage.md) 记录实际入口、发现和验证边界；未知异常沿用现有意见反馈。
+- AI 对练首页、进行中练习/模考、结束报告统一右上角历史入口；历史查看使用独立只读数据，不切换当前会话 owner，防止晚到请求和删除结果覆盖当前练习。
+- 共享错误链保留 HTTP 状态和业务错误，分别处理登录、明确会员不足、其他权限、网络/超时、繁忙、内容不存在、正常空态及未知异常。登录/会员/重试按钮接入现有真实入口，导航前保存已有输入和录音，保存失败留页；未知异常指向现有意见反馈。实际模块、平台变体和验证边界见[覆盖清单](release-readiness-20261211/error-coverage.md)。
+- Antigravity 实际 `/teamwork` 启动 Gemini 4 Neon High 的研究与客户端实施；后续界面切换为 Neon Extra High、Hydrogen High。Codex 独立审查 diff，定向要求修正并补齐语音错误 cause、资源恢复、原生文章 hook 与晚到历史请求保护。容量代理限定负责语音连接和上传准入，最终整合部署由 Codex 串行执行；Gemini 已结束写入。
+- [PR CI](https://github.com/XIciA/icao-app/actions/runs/48612954019) 和 [develop CI](https://github.com/XIciA/icao-app/actions/runs/48614570134) 均成功。最终客户端 346 套件 / 2,469 测试，API 105 文件 / 967 测试通过，保留原有 1 文件 / 3 测试跳过；类型、lint、环境隔离、数据库权限合同和 EdgeOne 导出通过。
+- main `e895534bee576260414e1e700e7c51976de9dbb9` 的短信、运营数据、存储/备份及宣传课程有效业务变化已在候选有等价实现；漏入的 `59ac5d15` 已验证备份复用修复定向补入，4 项回归通过。没有整分支覆盖、复制正式配置或将候选合入 main。
 
-- 末轮修正已独立检查：语音错误保留 cause，两个真实消费面板接入登录/会员/手动重试并保存安全返回路径；5 套件 / 47 项末轮语音回归通过。音频/图片恢复、保存后导航与保存失败留页回归通过，资源改动 ESLint 无告警、类型检查通过。Native/EdgeOne 文章 hook 与通用提示 4 套件 / 14 项通过；最终项目 lint 无错误，保留原有告警。
+### 测试环境与真实业务
 
-待完成：PR/远端 CI、测试环境真实业务验证与部署、TestFlight 可安装确认。当前不标记用户验收或正式发布完成。
+- 统一交付源码：`/Users/zhouyide/Desktop/icao-learning-upgrade/.generated/testing-delivery`，构建时干净且与实时 origin/develop 一致的 `1d9041e0`。网页 [8085](http://127.0.0.1:8085)、受保护工作台 [48327](http://127.0.0.1:48327)、后台 [8301](http://127.0.0.1:8301) 均可访问。工作台网页版本 `1d9041e05a`，API `testing-1d9041e05a90`；现有 70 个测试身份保留。
+- LaunchAgent `com.icao.teaching-workbench` 从上述源码启动并保活工作台、网页和测试后台；受保护入口沿用 `~/.config/icao-private/teaching-workbench` 的现有代理。重启电脑后由现有 LaunchAgent 恢复，不需要启动原主目录的旧源码。[运行证据](release-readiness-20261211/runtime-delivery.json) 含进程工作目录及健康检查。
+- 测试 API 镜像 `sha256:04119d998be0390bf656af84f82488d6d2b050b105dfb8bf51d54090ff9dc7fa`，发布归档 SHA-256 `39f0599cd6fb8a6def3a1308333aee4d22fb5fa5483d9512ce733af7251af023`。测试迁移 67 条，pending/drift 均为 0；此次未新增迁移。身份、数据库和存储保持独立测试归属。
+- [真实业务验证](release-readiness-20261211/business-live.json) 通过：五题库分页、普通/有效/到期会员、非会员型 403、401/404、历史持久化及跨账号隔离、私有录音上传/同步/签名播放、教学问答及幂等、作业、社区撤回恢复、反馈回复和权限。
+- 第一次业务脚本因缺少管理员审批 reason 被 API 正确拒绝；只修正隔离验证脚本后重跑成功。两批合计清理 3 个临时账号；成功批次 2 个账号和 3 个私有音频对象已清理，原有工作台账号未改动。[清理证据](release-readiness-20261211/business-cleanup.json)；真实 AI 验证另由原脚本清理临时数据。
+- 浏览器实查：旧历史报告展开无编辑/分析/重答操作，返回后当前对练仍为原空闲状态；有效账号可进入热点学习，普通账号跳到带原学习返回地址的会员页；后台、工作台加载正常。截图保存在交付源码 `.generated/readiness-20261211/history-readonly.jpg` 与 `membership-return.jpg`。未以浏览器结果替代用户真机录音/通话验收。
+
+### TestFlight
+
+**1.3.3 / 3596186 已可安装**，测试环境，精确业务源码 `1d9041e05a9085f97dbb410df38518249f203d63`，Bundle ID `com.readyoufife.ios`。2026-12-11 02:43（北京时间）Apple 回读 `VALID / IN_BETA_TESTING`，现有内部“测试”组 `hasAccessToAllBuilds=true`，未过期；[Apple 证据](release-readiness-20261211/apple-status.json)。没有提交外部 Beta 或 App Store 正式审核。
+
+归档、导出、签名、环境、隐私/SDK 审计和 Apple 校验/上传均成功；[制品证据](release-readiness-20261211/testflight-candidate.json)、[归档审计](release-readiness-20261211/ios-archive-audit.json)。IPA SHA-256：`4c70b271f518af83e257bdc6b9b972a59af1ed9405a10094e59a31da320ccd22`。Apple 唯一非阻断提示为 2027 年 4 月起要求 iOS 27 SDK，当前 iOS 26.2 SDK 构建已接收；后续跨到该期限的发布需升级构建环境。
+
+测试 annotated tag：`release/ios-testflight/v1.3.3-b3596186-testing`，固定上述业务提交。安装入口是已加入内部组用户 iPhone 上的 TestFlight → Read You 5 → 1.3.3（3596186）。用户真机重点验收通话中打开历史再返回、录音保存/回放、权限跳转返回及断网恢复；不得以 Apple 可安装替代用户确认。
+
+### 容量、费用与正式发布准备
+
+- 本机 100 路/60 秒 289,800 分片；服务器无外网、1 CPU/768 MiB 的 100 路/65 秒 321,900 分片全部返回，无提前断线，P95 15.52 ms，RSS 113 MiB。真实本机 PostgreSQL 100 账号/5 连接/耐久开启，35 秒 1,200 次结算、100 次续检及 8 项账本断言通过。[容量审查](release-readiness-20261211/capacity-audit.md) 明确区分模拟供应商与真实数据库。
+- **100 人真实供应商语音未验证。** 当前服务器 4 vCPU/16 GiB、公网峰值 100 Mbps；100 路持续 PCM/base64 的理论出口约 85.3 Mbps，余量不足以保证真实体验。供应商账号并发额度尚无法读取；默认 10 路保护保留。服务器真实钱包混合压力、20 分钟耐久及 100 路真实供应商不在已证明范围内，不因模拟通过自动提额。
+- [真实 AI 检查](release-readiness-20261211/ai-live-usage.json) 已通过：6.59 秒 ASR 一次，语法点评/润色各一次；DeepSeek 总计输入 430、输出 206 token，无追加重试。按官方价格保守估算合计不超过 **0.04 元**，不是结算账单；一次性预算预留 9 元，总授权上限 20 元。[费用证据与价格来源](release-readiness-20261211/paid-test-cost.json)。未充值或购买资源。
+- [发布准备](release-readiness-20261211/release-plan.md) 已记录组件、精确业务候选、正式配置差异、旧客户端边界、61→67 迁移演练、当次备份、发布顺序和失败处理。最终候选迁移与 12 月 9 日演练版本相同；当前正式数据继续保留，不使用测试库覆盖。正式实时语音开关和凭据需在正式授权后定向补齐。
+- [正式组件只读前后核对](release-readiness-20261211/production-unchanged.json)：API、Ops API/Web、网关、数据库、身份、存储共 7 个组件的容器 ID、镜像及启动时间均未改变。没有正式配置写入、迁移、部署或 App Store 提交。
+
+状态：代码检查通过；develop 整合完成；测试环境部署与真实业务验证完成；TestFlight 已可安装；**用户验收尚未完成，正式发布未执行**。用户验收后下一条明确上线指令可进入已准备流程，但仍需当日备份、正式配置构建与平台处理；现有迁移包含短暂写入排空，不承诺未经验证的零中断。
 
 更新时间：2026-11-28（北京时间）
 

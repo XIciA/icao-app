@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "bundleIdentifier": "com.readyoufife.ios",
+  "marketingVersion": "1.3.3",
+  "buildNumber": "3596186",
+  "minimumOSVersion": "15.1",
+  "usageDescriptions": [
+    "NSMicrophoneUsageDescription",
+    "NSPhotoLibraryUsageDescription"
+  ],
+  "privacyManifests": [
+    {
+      "path": "ExpoApplication_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "b48763ffd29cbad815125ae56e1073273e418ae086103fc7dff7efbec1675aaa",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 1
+    },
+    {
+      "path": "ExpoConstants_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "2b2d8edb71d51c5b1f1ace4cdb28a94baf22fdde9bbf2e2bfc17d187ff7b5f47",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 1
+    },
+    {
+      "path": "ExpoDevice_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "d898a8356dc87b7cd2b17921d68a4636d424067b3a75c83b7935fd797719c9cb",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 1
+    },
+    {
+      "path": "ExpoFileSystem_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "33b0e074f273f588a64ba5632909c6a8cf1f16db8e4cd84c6978bd222dfd65bd",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 2
+    },
+    {
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "d3559c988dff940d4f758f37a0ba1863208304e33ab0b97c0e3dd5d3762f5f1d",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 2
+    },
+    {
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "0587d155c56a6f4f0647ebc6b6a0bd026615cd610ee8f209a9786b79a96ad335",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 1
+    },
+    {
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "0587d155c56a6f4f0647ebc6b6a0bd026615cd610ee8f209a9786b79a96ad335",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 1
+    },
+    {
+      "path": "PrivacyInfo.xcprivacy",
+      "sha256": "d224f4076f4e3214db897627c1ea329eefaae889bc82d6b83ff79ebaab88f335",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 4
+    },
+    {
+      "path": "React-Core_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "7c08969e459621a6ecec043ccdb9012651f185811945f75517c623dae2e11627",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 2
+    },
+    {
+      "path": "React-cxxreact_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "0587d155c56a6f4f0647ebc6b6a0bd026615cd610ee8f209a9786b79a96ad335",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 1
+    },
+    {
+      "path": "SDWebImage.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "03b2c70833a331a2b1efd11ff168ed02a8eadfd5e7d1fbf30eecc7509a4aea47",
+      "tracking": false,
+      "trackingDomainCount": 0,
+      "collectedDataTypeCount": 0,
+      "accessedApiTypeCount": 1
+    }
+  ],
+  "requiredReasonAPIs": [
+    {
+      "apiType": "NSPrivacyAccessedAPICategoryDiskSpace",
+      "reasons": [
+        "85F4.1",
+        "E174.1"
+      ]
+    },
+    {
+      "apiType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+      "reasons": [
+        "0A2A.1",
+        "3B52.1",
+        "C617.1"
+      ]
+    },
+    {
+      "apiType": "NSPrivacyAccessedAPICategorySystemBootTime",
+      "reasons": [
+        "35F9.1"
+      ]
+    },
+    {
+      "apiType": "NSPrivacyAccessedAPICategoryUserDefaults",
+      "reasons": [
+        "CA92.1"
+      ]
+    }
+  ],
+  "embeddedCode": [
+    {
+      "path": "Frameworks/React.framework",
+      "identifier": "react-native.React",
+      "teamIdentifier": "3FX69S3S8P"
+    },
+    {
+      "path": "Frameworks/ReactNativeDependencies.framework",
+      "identifier": "third-party.ReactNativeDependencies",
+      "teamIdentifier": "3FX69S3S8P"
+    },
+    {
+      "path": "Frameworks/hermesvm.framework",
+      "identifier": "dev.hermesengine.iphoneos",
+      "teamIdentifier": "3FX69S3S8P"
+    }
+  ]
+}
