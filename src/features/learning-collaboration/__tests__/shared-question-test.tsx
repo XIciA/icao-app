@@ -27,3 +27,17 @@ test('teacher snapshot retains reference translation and correct choice even bef
  expect(screen.getByText('尚未作答 · 正确答案 B')).toBeTruthy();
  expect(screen.getByText('Student note')).toBeTruthy();
 });
+
+test('connected community words retain separate statistics and clean accessible names',async()=>{
+ const text='Maintaining FL310.';
+ const screen=await render(<HighlightedBlocks question={{audioText:text}} highlights={[
+  {blockId:'question',wordIndex:0,quote:'Maintaining',contentFingerprint:contentFingerprint(text),color:'green',count:3},
+  {blockId:'question',wordIndex:1,quote:'FL310.',contentFingerprint:contentFingerprint(text),color:'green',count:2},
+ ]} aggregate />);
+ await fireEvent.press(screen.getByLabelText('Maintaining，查看高亮人数'));
+ expect(screen.getByText('3 人')).toBeTruthy();
+ await fireEvent.press(screen.getByLabelText('关闭统计'));
+ await fireEvent.press(screen.getByLabelText('FL310.，查看高亮人数'));
+ expect(screen.getByText('2 人')).toBeTruthy();
+ expect(screen.queryByText('3 人')).toBeNull();
+});
