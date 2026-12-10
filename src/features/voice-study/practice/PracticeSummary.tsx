@@ -1,7 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import type { PracticeReport } from '@icao/contracts/voice-practice';
 import { AppText, Button } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, radii, shadows } from '@/theme';
 import { PracticeDimensions } from './PracticeDimensions';
 
 export function PracticeSummary({ report, analyzing, summarizing, onSummarize }: {
@@ -31,6 +31,6 @@ export function PracticeSummary({ report, analyzing, summarizing, onSummarize }:
 }
 const s = StyleSheet.create({
   root: { gap: spacing[5] },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[8], paddingBottom: spacing[5], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  stat: { gap: spacing[1] },
+  stats: { flexDirection: 'row', gap: spacing[4], padding: spacing[4], borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: radii.lg, backgroundColor: colors.card, ...shadows.card },
+  stat: { flex: 1, alignItems: 'center', gap: spacing[1] },
 });

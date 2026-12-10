@@ -56,3 +56,5 @@
 - [版本管理迁移](version-management/README.md)：已确认三层分支与独立测试数据需求，实施进度及阻塞记录。
 
 - [2026-11-26 学习体验升级](next-round-2026-11-26/requirements.md)：11 项已经 PR #388 合入 develop；测试 API、词库 v9 和本地 Web 已就绪，TestFlight 1.3.3（3596179）已交付内部测试组，豆包开通与用户验收待完成。见[执行计划与记录](next-round-2026-11-26/implementation-plan.md)；仅测试交付，不发布正式版。
+
+- [AI 对练视觉参考接入](voice-practice-visual-integration/README.md)：2026-12-10 用户确认参考，接入真实业务，仅开发测试网页。

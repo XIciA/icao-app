@@ -27,13 +27,18 @@ import {
   ClipboardList,
   Mic,
   MicOff,
-  X,
   ImageIcon,
   History,
   Plus,
+  Captions,
+  CaptionsOff,
+  Headphones,
+  MessagesSquare,
+  Clock,
+  Check,
 } from '@/components/ui/icons';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
-import { colors, radii, spacing } from '@/theme';
+import { colors, radii, spacing, shadows } from '@/theme';
 import { hasAiConsent, acceptAiConsent } from '@/features/ai/ai-client.native';
 import {
   getNativeCommerceEnvironmentState,
@@ -52,6 +57,7 @@ import {
   voiceSnapshot,
 } from '../voice-session';
 import { PracticeRuntime } from './runtime';
+import { PracticeRoundWidget } from './PracticeRoundWidget';
 import { PracticeChooser } from './PracticeChooser';
 import { PracticeRecorder } from './PracticeRecorder';
 import { PracticeReportView } from './PracticeReportView';
@@ -111,16 +117,16 @@ function OwnedPracticeScreen({
     ),
     router = useAppRouter();
   const [sheet, setSheet] = useState<Sheet>(),
-    [captions, setCaptions] = useState(true),
+    [captions, setCaptions] = useState<'all' | 'mine' | 'off'>('all'),
     [picture, setPicture] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [history, setHistory] = useState<PracticeReportSummary[]>([]),
-    [removed, setRemoved] = useState<string>(),
     [retry, setRetry] = useState<string>(),
     [deleteId, setDeleteId] = useState<string>(),
     [seconds, setSeconds] = useState(900),
     [examStep, setExamStep] = useState<'drawing' | 'creating'>();
+  const [layout, setLayout] = useState({ width: 0, height: 0 });
   const billing = useVoiceBillingQuote(sheet === 'consent');
   const mounted = useRef(true),
     working = useRef(false),
@@ -303,7 +309,6 @@ function OwnedPracticeScreen({
           void run(async () => {
             await pause();
             await runtime.remove(id);
-            setRemoved(id);
           });
         }}
         onRetry={(id) => {
@@ -323,7 +328,7 @@ function OwnedPracticeScreen({
   }
   return (
     <Screen>
-      <View style={s.page}>
+      <View testID="practice-page" style={s.page} onLayout={e => setLayout(e.nativeEvent.layout)}>
         <View style={s.header}>
           <Pressable
             accessibilityRole="button"
@@ -343,22 +348,15 @@ function OwnedPracticeScreen({
           </Pressable>
           <AppText variant="sectionTitle" style={{ flex: 1, minWidth:100 }}>{r?.endedAt ? '对练报告' : exam ? '模拟考试' : 'AI 对练'}</AppText>
           <View style={s.headerActions}>
-          {!r?.endedAt ? <Button variant="ghost" size="sm" disabled={busy || !!exam || active}
-            accessibilityLabel="开始模考" onPress={() => setSheet('exam')}>开始模考</Button> : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="历史报告" style={s.icon}
+          {r?.endedAt ? <Pressable accessibilityRole="button" accessibilityLabel="历史报告" style={s.icon}
             onPress={() => { void run(async () => { setHistory(await listPracticeReports()); setSheet('history'); }); }}>
             <History size={22} color={colors.mutedForeground} />
-          </Pressable>
-          {!r?.endedAt ? <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={captions ? '关闭字幕' : '显示字幕'}
-            style={s.icon}
-            onPress={() => setCaptions((v) => !v)}
-          >
-            <AppText style={{fontSize:22,lineHeight:26}} color={captions ? colors.primary : colors.mutedForeground}>
-              字
-            </AppText>
+          </Pressable> : <>
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={`字幕：${captions === 'all' ? '全部（考官与我）' : captions === 'mine' ? '仅我的' : '关闭'}，点按切换`}
+            style={s.icon} onPress={() => setCaptions(v => v === 'all' ? 'mine' : v === 'mine' ? 'off' : 'all')}>
+            {captions === 'off' ? <CaptionsOff size={23} color={colors.mutedForeground} /> : <Captions size={23} color={colors.primary} />}
+            {captions === 'mine' ? <AppText variant="micro" color={colors.primary} style={s.captionBadge}>我</AppText> : null}
           </Pressable>
           {current?.image ? <Pressable
             accessibilityRole="button"
@@ -373,62 +371,37 @@ function OwnedPracticeScreen({
               }
             />
           </Pressable> : null}
-          </> : null}
+          </>}
           </View>
         </View>
         {r?.endedAt ? (
+          <View style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={s.summary}>
             <PracticeSummary report={r} analyzing={analyzing} summarizing={summarizing} onSummarize={() => {void runtime.summarize();}} />
             {error || reportError ? <AppText color={colors.destructive}>{error || reportError}</AppText> : null}
             <AppText variant="sectionTitle">全部记录</AppText>
             {reportView()}
-            <Button variant="outline" disabled={busy} onPress={() => { void run(async () => {
-              await pause(); clearVoiceConversation(); runtime.reset(); setSheet(undefined);
-            }); }}>开始新的对练</Button>
           </ScrollView>
+          <View style={s.reportFooter}><Button disabled={busy} onPress={() => { void run(async () => {
+            await pause(); clearVoiceConversation(); runtime.reset(); setSheet(undefined);
+          }); }}>开始新的对练</Button></View>
+          </View>
         ) : <>
         <View style={s.status}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              voice.phase === 'speaking' ? '打断老师' : '麦克风音量'
-            }
-            onPress={() => {
-              if (voice.phase === 'speaking') interruptVoiceResponse();
-            }}
-            style={s.waveButton}
-          >
-            <View style={s.wave}>
-            {[0.5, 0.8, 1, 0.8, 0.5].map((scale, i) => (
-              <View
-                key={i}
-                style={[
-                  s.bar,
-                  { height: voice.muted ? 6 : 8 + (0.55 + voice.level * 0.45) * 26 * scale },
-                ]}
-              />
-            ))}
-            </View>
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={`${error || reportError || voice.message || '准备开始'}${voice.phase === 'speaking' ? '，点按打断考官' : ''}`}
+            onPress={() => { if (voice.phase === 'speaking') interruptVoiceResponse(); }}
+            style={[s.statusPill, active && { borderColor: colors.primary }]}>
+            {busy || voice.status === 'connecting' || (active && voice.phase === 'thinking') ? <ActivityIndicator size="small" color={colors.primary} /> :
+              active && voice.muted ? <MicOff size={16} color={colors.mutedForeground} /> :
+              active && voice.phase === 'speaking' ? <View style={s.wave}>{[0.5, 0.8, 1, 0.8, 0.5].map((scale, i) => <View key={i} style={[s.bar, { height: 4 + (0.5 + voice.level * 0.5) * 14 * scale }]} />)}</View> :
+              active && voice.message.includes('保存') ? <Check size={16} color={colors.answerCorrect} /> :
+              active ? <Mic size={16} color={colors.primary} /> : <View style={s.dot} />}
+            <AppText variant="caption" color={error || reportError || voice.status === 'error' ? colors.destructive : colors.foreground}>
+              {error || reportError || (voice.status === 'error' ? voice.message : busy ? '正在处理…' : voice.status === 'connecting' ? '正在连接' : active ? exam ? '模拟考试中' : current?.source || current?.category === '自定义' ? '正在按计划提问' : '正在自由提问' : '准备开始')}
+              {exam ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : ''}
+            </AppText>
           </Pressable>
-          <AppText
-            variant="caption"
-            color={
-              error || reportError ? colors.destructive : colors.mutedForeground
-            }
-          >
-            {error ||
-              reportError ||
-              (busy
-                ? '正在处理…'
-                : r?.endedAt
-                  ? '报告已保存'
-                  : voice.muted && active
-                    ? '麦克风已关闭'
-                    : voice.message || '准备开始')}
-            {exam
-              ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-              : ''}
-          </AppText>
         </View>
         {picture && current?.image ? (
           <SharedMaterial
@@ -440,7 +413,7 @@ function OwnedPracticeScreen({
         <ScrollView
           ref={chat}
           style={{ flex: 1 }}
-          contentContainerStyle={s.chat}
+          contentContainerStyle={[s.chat, !voice.messages.length && { flexGrow: 1 }]}
           onScroll={(event) => {
             const { contentOffset, layoutMeasurement, contentSize } =
               event.nativeEvent;
@@ -454,11 +427,11 @@ function OwnedPracticeScreen({
               chat.current?.scrollToEnd({ animated: true });
           }}
         >
-          {captions
-            ? voice.messages.map((m) => (
+          {captions !== 'off'
+            ? voice.messages.filter(m => captions === 'all' || m.role === 'you').map((m) => (
                 <View key={`${m.role}:${m.id}`} style={{ gap: spacing[2] }}>
                   <AppText variant="caption" color={colors.mutedForeground}>
-                    {m.role === 'teacher' ? 'ICAO Teacher' : 'You'}
+                    {m.role === 'teacher' ? '考官' : '我'}
                   </AppText>
                   <AppText
                     color={
@@ -473,63 +446,41 @@ function OwnedPracticeScreen({
               ))
             : null}
           {!active && !voice.messages.length ? (
-            <View style={s.empty}>
-              <ClipboardList size={30} color={colors.mutedForeground} />
+            <View style={s.hero}>
+              <View style={s.heroIcon}><Headphones size={30} color={colors.primary} /></View>
               <AppText variant="cardTitle">
-                点击麦克风，开始对练
+                准备好就开始
               </AppText>
-              {current ? <AppText>{current.text}</AppText> : null}
             </View>
           ) : null}
+          {captions === 'off' && voice.messages.length ? <View style={s.empty}><CaptionsOff size={24} color={colors.mutedForeground} /><AppText variant="caption" color={colors.mutedForeground}>字幕已关闭</AppText></View> : null}
         </ScrollView>
-        <View style={s.progress}>
-          {visible.length || r?.attempts.length ? (
-            <Button variant="outline" size="sm"
-              leading={<ClipboardList size={16} color={colors.foreground} />}
-              onPress={() => setSheet('report')}>
-              本轮记录 · 已练 {done} 题
-            </Button>
-          ) : <View />}
-          {!exam ? <Button variant="ghost" size="sm" disabled={busy}
-            leading={<Plus size={16} color={colors.foreground} />}
-            onPress={() => setSheet('add')}>选题</Button> : null}
-        </View>
         {active && voice.recording && voice.phase === 'listening' && !voice.muted ? (
           <Button variant="ghost" size="sm" style={s.finishUtterance} onPress={completeVoiceUtterance}>我说完了</Button>
         ) : null}
-        <View style={s.controls}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={active ? '切换麦克风' : '开始对练'}
-            disabled={busy || !!r?.endedAt || (!!exam && seconds === 0)}
-            style={s.control}
-            onPress={() => {
-              if (active) void run(toggleVoiceMute);
-              else void run(requestStart);
-            }}
-          >
-            {active && voice.muted ? (
-              <MicOff size={28} color={colors.foreground} />
-            ) : (
-              <Mic size={28} color={colors.primary} />
-            )}
-          </Pressable>
-          {active || !!r?.attempts.length || !!voice.messages.length || exam ? <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="结束本轮"
-            disabled={busy || !r}
-            style={s.control}
-            onPress={() => {
-              void run(finish);
-            }}
-          >
-            <X size={28} color={colors.destructive} />
-          </Pressable> : null}
-        </View>
+        {active ? <View style={s.controls}>
+          <View style={s.controlGroup}>
+            <Pressable accessibilityRole="button" accessibilityLabel={voice.muted ? '开启麦克风' : '静音麦克风'} accessibilityState={{ selected: voice.muted }}
+              disabled={busy || voice.status === 'connecting'} style={s.control} onPress={() => void run(toggleVoiceMute)}>
+              {voice.muted ? <MicOff size={27} color={colors.mutedForeground} /> : <Mic size={27} color={colors.primary} />}
+            </Pressable><AppText variant="caption" color={colors.mutedForeground}>{voice.muted ? '已静音' : '麦克风开'}</AppText>
+          </View>
+          <View style={s.controlGroup}>
+            <Pressable accessibilityRole="button" accessibilityLabel="结束本轮" disabled={busy || !r} style={[s.control, s.endControl]} onPress={() => void run(finish)}>
+              <MicOff size={27} color={colors.primaryForeground} />
+            </Pressable><AppText variant="caption" color={colors.mutedForeground}>结束</AppText>
+          </View>
+        </View> : <View style={s.idleControls}>
+          <Button style={{ flex: 1 }} disabled={busy || (!!exam && seconds === 0)} accessibilityLabel="开始练习" leading={<MessagesSquare size={20} color={colors.primaryForeground} />} onPress={() => void run(requestStart)}>{exam || voice.messages.length ? '继续练习' : '开始练习'}</Button>
+          {!exam && !voice.messages.length ? <Button style={{ flex: 1 }} variant="outline" disabled={busy} accessibilityLabel="开始模考" leading={<Clock size={20} color={colors.foreground} />} onPress={() => setSheet('exam')}>开始模考</Button> : null}
+          {r && (voice.messages.length || r.attempts.length || exam) ? <Button variant="outline" disabled={busy} accessibilityLabel="结束本轮" onPress={() => void run(finish)}>结束本轮</Button> : null}
+        </View>}
+        {layout.width > 0 ? <PracticeRoundWidget width={layout.width} height={layout.height} done={done} total={visible.length} onPress={() => setSheet('report')} /> : null}
         </>}
       </View>
       <BottomSheet
         visible={!!sheet}
+        scrollable={sheet !== 'add'}
         onClose={() => {
           if (examDraw.current) cancelExamDraw();
           else if (!busy) setSheet(undefined);
@@ -542,47 +493,25 @@ function OwnedPracticeScreen({
             <>
               <View style={s.progress}>
                 <AppText variant="sectionTitle">本轮记录 · 已练 {done} 题</AppText>
+                {!exam ? <Pressable accessibilityRole="button" accessibilityLabel="添加题目" style={s.icon} disabled={busy} onPress={() => setSheet('add')}><Plus size={22} color={colors.primary} /></Pressable> : null}
                 <Pressable accessibilityRole="button" accessibilityLabel="收起本轮记录" style={s.icon} onPress={() => setSheet(undefined)}>
                   <ChevronDown size={22} color={colors.foreground} />
                 </Pressable>
               </View>
-              {removed ? (
-                <Button
-                  variant="outline"
-                  onPress={() => {
-                    void run(async () => {
-                      await runtime.remove(removed, false);
-                      setRemoved(undefined);
-                    });
-                  }}
-                >
-                  已移除题目 · 撤销
-                </Button>
-              ) : null}
               {reportView()}
             </>
           ) : null}
           {sheet === 'add' ? (
             <>
-              {!active ? <View style={s.progress}>
-                <Button
-                  variant="outline"
-                  onPress={() => {
-                    void run(async () => {
-                      await pause();
-                      await ensure();
-                      setSheet('custom');
-                    });
-                  }}
-                >
-                  说出题目
-                </Button>
-              </View> : null}
               <PracticeChooser
+                existing={r?.questions}
+                answeredIds={r?.attempts.map(a => a.questionId)}
+                onBack={() => setSheet('report')}
+                onCustom={!active ? () => { void run(async () => { await pause(); await ensure(); setSheet('custom'); }); } : undefined}
                 onAdd={async (qs) => {
                   await ensure();
                   await runtime.add(qs);
-                  setSheet(undefined);
+                  setSheet('report');
                 }}
               />
             </>
@@ -727,7 +656,7 @@ function OwnedPracticeScreen({
   );
 }
 const s = StyleSheet.create({
-  page: { flex: 1, minHeight: 480 },
+  page: { flex: 1, minHeight: 0 },
   headerActions: { flexDirection:'row', alignItems:'center', marginLeft:'auto' },
   header: {
     flexWrap: 'wrap',
@@ -743,19 +672,21 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   summary: { gap: spacing[6], paddingVertical: spacing[5], width: '100%', maxWidth: 800, alignSelf: 'center' },
+  reportFooter: { paddingTop: spacing[3], paddingBottom: spacing[6] },
   finishUtterance: { alignSelf: 'center', minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radii.full, paddingHorizontal: spacing[4] },
   chat: { gap: spacing[5], paddingVertical: spacing[6] },
   empty: { gap: spacing[4], paddingVertical: spacing[8], alignItems: 'center' },
-  status: {
-    alignItems: 'center',
-    gap: spacing[2],
-    minHeight: 132,
-    paddingTop: spacing[5],
-    justifyContent: 'center',
-  },
-  waveButton: { width: 64, height: 64, borderRadius: radii.lg, backgroundColor: colors.muted, alignItems: 'center', justifyContent: 'center' },
-  wave: { height: 36, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  bar: { width: 4, borderRadius: radii.full, backgroundColor: colors.primary },
+  status: { alignItems: 'center', paddingTop: spacing[3], paddingBottom: spacing[4], minHeight: 58 },
+  statusPill: { minHeight: 34, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[4], paddingVertical: spacing[2], borderRadius: radii.full, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.card },
+  dot: { width: 7, height: 7, borderRadius: radii.full, backgroundColor: colors.mutedForeground },
+  wave: { height: 20, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  bar: { width: 2, borderRadius: radii.full, backgroundColor: colors.primary },
+  captionBadge: { position: 'absolute', right: 1, bottom: 1 },
+  hero: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing[4], paddingBottom: spacing[8] },
+  heroIcon: { width: 64, height: 64, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted },
+  idleControls: { flexDirection: 'row', gap: spacing[3], paddingTop: spacing[4], paddingBottom: spacing[8] },
+  controlGroup: { alignItems: 'center', gap: spacing[2] },
+  endControl: { backgroundColor: colors.destructive, borderColor: colors.destructive },
   progress: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -766,13 +697,14 @@ const s = StyleSheet.create({
   controls: {
     flexDirection: 'row',
     justifyContent: 'space-evenly',
-    paddingVertical: spacing[4],
+    paddingTop: spacing[4], paddingBottom: spacing[8],
   },
   control: {
-    width: 72,
-    height: 72,
+    width: 60,
+    height: 60,
     borderRadius: radii.full,
-    backgroundColor: colors.muted,
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, ...shadows.floating,
     alignItems: 'center',
     justifyContent: 'center',
   },
