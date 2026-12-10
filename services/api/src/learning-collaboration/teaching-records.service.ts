@@ -14,7 +14,7 @@ import {computeTeachingAlerts,teachingAlertRulesSchema} from './teaching-alerts'
 const text = z.string().trim().max(20000);
 export const dossierSchema = z.object({ historicalLessonsPending:z.boolean().optional(),nameInitials:z.string().trim().regex(/^[A-Za-z]+$/).max(40).optional(), alertsPausedUntil:optionalTeachingDate.optional(), supervisorName:z.string().trim().max(80).default(''), course: z.string().trim().max(160), enrolledAt: z.string().regex(/^$|^\d{4}-\d{2}-\d{2}$/), historicalLessons: z.number().int().min(0).max(10000), graduated: z.boolean(),
   examinations: z.array(z.object({ id: z.string().uuid(), time: z.string().max(40), status: z.enum(['备考中','已报名','已考待结果','已出结果']), result: text, note: text }).strict()).max(100) }).strict();
-export const reviewSchema = z.object({ decision: z.enum(['approved','rejected']), reason: z.string().trim().max(2000).default(''), teacherId: z.string().uuid().optional(), name: z.string().trim().min(1).max(40).optional(), phone: z.string().regex(/^\+?[0-9 -]{7,20}$/).optional(), dossier: dossierSchema.optional() }).strict();
+export const reviewSchema = z.object({ decision: z.enum(['approved','rejected']), reason: z.string().trim().min(1).max(2000), teacherId: z.string().uuid().optional(), name: z.string().trim().min(1).max(40).optional(), phone: z.string().regex(/^\+?[0-9 -]{7,20}$/).optional(), dossier: dossierSchema.optional() }).strict();
 export const parseTeaching = <T>(schema: z.ZodType<T>, value: unknown): T => { const result = schema.safeParse(value); if (!result.success) throw new BadRequestException('请核对填写内容'); return result.data; };
 type Profile = typeof teachingProfiles.$inferSelect;
 export function dossierView(profile: Profile, completedLessons: number, teacher?: Profile, viewer: 'student'|'teacher'|'admin' = 'admin'): TeachingDossier {
@@ -70,7 +70,7 @@ export class TeachingRecordsService {
     const links = await this.database.db.select().from(teachingLinks);
     const items = await this.database.db.select().from(teachingItems).orderBy(desc(teachingItems.updatedAt));
     const audit = await this.database.db.select().from(opsAuditEvents).where(eq(opsAuditEvents.targetType,'teaching')).orderBy(desc(opsAuditEvents.createdAt)).limit(100);
-    return { profiles: profiles.map(p => ({ userId:p.userId,role:p.role as TeachingAdminProfile['role'],status:p.status as TeachingAdminProfile['status'],name:p.name,phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,inviteCode:'',createdAt:p.createdAt.toISOString(),testing:(p.dossier as {testing?:TeachingAdminProfile['testing']}).testing,
+    return { profiles: profiles.map(p => ({ userId:p.userId,role:p.role as TeachingAdminProfile['role'],status:p.status as TeachingAdminProfile['status'],name:p.name,phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,reviewReply:(p.dossier as {reviewReply?:string}).reviewReply,inviteCode:'',createdAt:p.createdAt.toISOString(),testing:(p.dossier as {testing?:TeachingAdminProfile['testing']}).testing,
       dossier:p.role === 'student' ? dossierView(p,items.filter(i=>i.studentId===p.userId&&countsAsRegularLesson(teachingItemView(i,false))).length,profiles.find(t=>t.userId===links.find(l=>l.studentId===p.userId)?.teacherId)) : undefined })),
       items: items.map(i=>teachingItemView(i,false)), audit: audit.map(a=>({id:String(a.sequence),action:a.action,at:a.createdAt.toISOString(),actor:a.actorStaffId??'测试管理员',target:a.targetId??'',reason:a.reason,before:a.beforeState,after:a.afterState})) };
   }
@@ -92,7 +92,7 @@ export class TeachingRecordsService {
   }
   async review(id:string, input:unknown, actor:string, requestId:string) {
     const v = parseTeaching(reviewSchema,input);
-    if (v.decision === 'rejected' && !v.reason) throw new BadRequestException('请填写未通过原因');
+    if (!v.reason) throw new BadRequestException('请填写给申请人的回复');
     return this.database.db.transaction(async tx => {
       const [p] = await tx.select().from(teachingProfiles).where(eq(teachingProfiles.userId,id)).for('update');
       if (!p) throw new NotFoundException();
@@ -105,7 +105,7 @@ export class TeachingRecordsService {
         if (links.some(l=>l.teacherId!==v.teacherId)) throw new ConflictException('学生已关联其他教师，请先核对历史关系');
         await tx.insert(teachingLinks).values({studentId:id,teacherId:v.teacherId}).onConflictDoNothing();
       }
-      const after = { status:v.decision,rejectionReason:v.decision==='rejected'?v.reason:'',name:v.name??p.name,phone:v.phone??p.phone,dossier:{...p.dossier as object,...v.dossier,studentNumber:teachingStudentNumber(v.dossier?.nameInitials||nameInitials(v.name??p.name),v.dossier?.enrolledAt??'')} };
+      const after = { status:v.decision,rejectionReason:v.decision==='rejected'?v.reason:'',name:v.name??p.name,phone:v.phone??p.phone,dossier:{...p.dossier as object,...v.dossier,reviewReply:v.reason,studentNumber:teachingStudentNumber(v.dossier?.nameInitials||nameInitials(v.name??p.name),v.dossier?.enrolledAt??'')} };
       await tx.update(teachingProfiles).set(after).where(eq(teachingProfiles.userId,id));
       await this.audit.record({action:'teaching.review',actorStaffId:actor,actorRole:'admin',targetType:'teaching',targetId:id,reason:('审核：'+(v.reason||'通过申请')).slice(0,500),requestId,beforeState:p,afterState:after},tx);
       return {saved:true};

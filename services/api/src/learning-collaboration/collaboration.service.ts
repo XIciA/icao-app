@@ -17,7 +17,7 @@ type Tx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0];
 const parse=<T>(schema:z.ZodType<T>,body:unknown):T=>{const r=schema.safeParse(body);if(!r.success)throw new BadRequestException('请核对填写内容');return r.data;};
 const homeworkContent = z.object({title:z.string().trim().min(1).max(200),tasks:z.array(z.string().trim().min(1).max(20000)).min(1).max(30)});
 const templateView = (row:typeof teachingHomeworkTemplates.$inferSelect):TeachingHomeworkTemplate => ({id:row.id,title:row.title,tasks:row.tasks,updatedAt:row.updatedAt.toISOString()});
-const publicProfile=(p:typeof teachingProfiles.$inferSelect):TeachingProfile=>({userId:p.userId,role:p.role as TeachingProfile['role'],name:p.name,status:p.status as TeachingProfile['status'],inviteCode:'',phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason});
+const publicProfile=(p:typeof teachingProfiles.$inferSelect):TeachingProfile=>({userId:p.userId,role:p.role as TeachingProfile['role'],name:p.name,status:p.status as TeachingProfile['status'],inviteCode:'',phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,reviewReply:(p.dossier as {reviewReply?:string}).reviewReply});
 const outputItem=(row:typeof teachingItems.$inferSelect | undefined,viewer:string):TeachingItem=>{
   if(!row)throw new NotFoundException();
   return teachingItemView(row,viewer===row.studentId);
