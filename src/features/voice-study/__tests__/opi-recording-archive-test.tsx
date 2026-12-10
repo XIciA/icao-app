@@ -16,10 +16,11 @@ jest.mock('@/features/learning-collaboration/recording-archive',()=>({queueStude
 jest.mock('@/features/question-bank/hooks/useStudySession.native',()=>({useStudySession:()=>mockSession}));
 jest.mock('../study-bridge',()=>({bindVoiceStudyBridge:(bridge:VoiceStudyBridge)=>{mockBridge=bridge;return ()=>undefined;}}));
 jest.mock('../voice-session',()=>({stopVoiceSession:()=>mockStop(),reportVoiceSessionError:(...args:unknown[])=>mockReport(...args)}));
-jest.mock('../VoiceStudyPanel',()=>({VoiceCallSurface:()=>null}));
+let mockSurfaceProps: Record<string, unknown> | undefined;
+jest.mock('../VoiceStudyPanel',()=>({VoiceCallSurface:(props: Record<string, unknown>)=>{mockSurfaceProps=props;return null;}}));
 const scope={items:[mockItem],record:{topicTitle:'雷击'}} as QuestionBankStudyPackage;
 const asset={id:'recording-one'} as RecordingAsset;
-beforeEach(()=>{jest.clearAllMocks();mockStop.mockResolvedValue(false);mockSession.finish.mockResolvedValue(undefined);mockRecord.mockResolvedValue(true);mockCheckpoint.mockResolvedValue(undefined);});
+beforeEach(()=>{jest.clearAllMocks();mockSurfaceProps=undefined;mockStop.mockResolvedValue(false);mockSession.finish.mockResolvedValue(undefined);mockRecord.mockResolvedValue(true);mockCheckpoint.mockResolvedValue(undefined);});
 it('commits durable student audio before replacing the OPI answer and saving its checkpoint',async()=>{
  let finish!:()=>void;mockQueue.mockImplementation(()=>new Promise<void>(resolve=>{finish=resolve;}));
  await render(<OpiCallSession scope={scope} onSelect={async()=>undefined}/>);
@@ -41,4 +42,9 @@ it('reports an exit checkpoint failure after the call component has unmounted',a
  await act(async()=>{screen.unmount();await Promise.resolve();await Promise.resolve();});
  expect(mockSession.finish).toHaveBeenCalledWith('abort');
  expect(mockReport).toHaveBeenCalledWith(new Error('voice_learning_record_save_failed'));
+});
+
+it('passes the active OPI study recovery destination to VoiceCallSurface',async()=>{
+ await render(<OpiCallSession scope={scope} onSelect={async()=>undefined}/>);
+ expect(mockSurfaceProps?.fallbackDestination).toBe('/question-bank/opi/study/weather/lightning?cardId=one&voice=opi');
 });

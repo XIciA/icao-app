@@ -14,6 +14,18 @@ import { getLearningRecordPage, loadLearningRecordReview, subscribeLearningRecor
 import { toStudyReviewPackage } from '../lib/study-review.native';
 import type { LearningRecord, QuestionBankStudyPackage } from '../types';
 import { CenteredState } from '@/components/states/CenteredState';
+import { useLoginEntry } from '@/features/auth/use-login-entry';
+import { classifyRequestError, formatInlineRequestError, requestErrorActionLabel } from '@/platform/request-error';
+
+function RecordsLoginState({ actionLabel }: { actionLabel?: string }) {
+  const login = useLoginEntry();
+  return <CenteredState kind="login" actionLabel={actionLabel ?? '重新登录'} onAction={() => login('/learning-records')} />;
+}
+
+function RecordsInlineLoginButton() {
+  const login = useLoginEntry();
+  return <Button variant="secondary" onPress={() => login('/learning-records')}>重新登录</Button>;
+}
 
 const StudyHistoryScreen = lazy(() => import('./QuestionBankStudyScreen.native').then((module) => ({ default: module.QuestionBankStudyScreen })));
 const pageSize = 20;
@@ -39,6 +51,7 @@ function LearningRecordsContent() {
   const [openingId, setOpeningId] = useState<string>();
   const [deletingId, setDeletingId] = useState<string>();
   const [error, setError] = useState('');
+  const [errorCause, setErrorCause] = useState<unknown>(undefined);
   useGuideAvailability('records', error || undefined);
   const checkpoint = guide?.checkpoint;
   const teachingRecords = guide?.current === 'records' && guide.step === 'recap-record';
@@ -64,8 +77,8 @@ function LearningRecordsContent() {
       setRecords((current) => offset === 0 ? page.records : [...current, ...page.records.filter((record) => !current.some((item) => item.id === record.id))]);
       loadedCount.current = Math.max(pageSize, offset + page.records.length);
       setHasMore(page.hasMore);
-      if (!failedRecord.current && !failedDelete.current) setError('');
-    } catch { if (mounted.current) setError('学习记录暂时无法读取，请重试。'); }
+      if (!failedRecord.current && !failedDelete.current) { setError(''); setErrorCause(undefined); }
+    } catch (cause) { if (mounted.current) { setErrorCause(cause); setError(formatInlineRequestError(cause, '学习记录暂时无法读取，请重试。') || '学习记录暂时无法读取，请重试。'); } }
     finally {
       loadingRef.current = false;
       if (mounted.current) {
@@ -87,6 +100,7 @@ function LearningRecordsContent() {
     openingRef.current = true;
     setOpeningId(record.id);
     setError('');
+    setErrorCause(undefined);
     failedRecord.current = undefined;
     failedDelete.current = undefined;
     try {
@@ -94,13 +108,13 @@ function LearningRecordsContent() {
       const next = toStudyReviewPackage(saved);
       if (!next) throw new Error('study_review_invalid');
       if (mounted.current) { setReviewPackage(next); guide?.event('recap-record'); }
-    } catch { if (mounted.current) { failedRecord.current = record; setError('这次学习的记录暂时无法打开，请重试。'); } }
+    } catch (cause) { if (mounted.current) { failedRecord.current = record; setErrorCause(cause); setError(formatInlineRequestError(cause, '这次学习的记录暂时无法打开，请重试。') || '这次学习的记录暂时无法打开，请重试。'); } }
     finally { openingRef.current = false; if (mounted.current) setOpeningId(undefined); }
   }
   function remove(record: LearningRecord) {
-    setDeletingId(record.id); setError(''); failedRecord.current = undefined; failedDelete.current = undefined;
-    void deleteLearningHistory(record.id).then(() => loadPage()).catch(() => {
-      if (mounted.current) { failedDelete.current = record; setError('删除失败，请重试。'); }
+    setDeletingId(record.id); setError(''); setErrorCause(undefined); failedRecord.current = undefined; failedDelete.current = undefined;
+    void deleteLearningHistory(record.id).then(() => loadPage()).catch((cause) => {
+      if (mounted.current) { failedDelete.current = record; setErrorCause(cause); setError(formatInlineRequestError(cause, '删除失败，请重试。') || '删除失败，请重试。'); }
     }).finally(() => { if (mounted.current) setDeletingId(undefined); });
   }
   function confirmDelete(record: LearningRecord) {
@@ -118,8 +132,14 @@ function LearningRecordsContent() {
   </NativeScreenBoundary>;
 
   const busy = Boolean(openingId || deletingId);
+  const classifiedError = error ? classifyRequestError(errorCause) : undefined;
   if (!records.length && loading) return <Screen><GlobalLoadingScreen /></Screen>;
-  if (!records.length && error) return <Screen><CenteredState kind="failure" onAction={() => { void loadPage(); }} /></Screen>;
+  if (!records.length && error) {
+    const action = classifiedError?.action ?? 'retry';
+    const actionLabel = requestErrorActionLabel(action);
+    if (action === 'login') return <Screen><RecordsLoginState actionLabel={actionLabel} /></Screen>;
+    return <Screen><CenteredState kind={classifiedError?.kind ?? 'failure'} actionLabel={actionLabel} onAction={action === 'none' ? undefined : () => { void loadPage(); }} /></Screen>;
+  }
   if (!records.length) return <Screen><View style={{ flex: 1 }}><GuideAnchor id="recap-records-empty" /><CenteredState kind="empty" /></View></Screen>;
   return <Screen contentStyle={styles.screen} header={<TopBar title="学习记录" />}>
     <FlatList
@@ -131,7 +151,7 @@ function LearningRecordsContent() {
       keyExtractor={(record) => record.id}
       contentContainerStyle={styles.list}
       onEndReached={() => { if (hasMore && !loading) void loadPage(records.length); }}
-      ListHeaderComponent={error ? <View style={styles.error}><AppText color={colors.destructive}>{error}</AppText><Button variant="secondary" onPress={() => { if (failedRecord.current) void open(failedRecord.current); else if (failedDelete.current) remove(failedDelete.current); else void loadPage(); }}>重试</Button></View> : null}
+      ListHeaderComponent={error ? <View style={styles.error}><AppText color={colors.destructive}>{error}</AppText>{classifiedError?.action === 'login' ? <RecordsInlineLoginButton /> : classifiedError?.action === 'none' ? null : <Button variant="secondary" onPress={() => { if (failedRecord.current) void open(failedRecord.current); else if (failedDelete.current) remove(failedDelete.current); else void loadPage(); }}>重试</Button>}</View> : null}
       ListFooterComponent={loading && records.length ? <AppText variant="caption">正在读取…</AppText> : null}
       renderItem={({ item: record, index }) => <View style={styles.group}>
         {index === 0 || dayKey(records[index - 1].createdAt) !== dayKey(record.createdAt) ? <AppText variant="caption" style={styles.day}>{dayLabel(record.createdAt)}</AppText> : null}

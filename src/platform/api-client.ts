@@ -1,6 +1,6 @@
 import {isTeachingWorkbench} from '@/config/teaching-workbench';
 import directoryClient from '@/config/directory-client.json';
-import type { ApiErrorEnvelope, ApiSuccessEnvelope } from '@icao/contracts';
+import type { ApiSuccessEnvelope } from '@icao/contracts';
 
 let accessTokenProvider: (() => Promise<string | undefined>) | undefined;
 let accessTokenRefresher: (() => Promise<string | undefined>) | undefined;
@@ -162,6 +162,70 @@ export async function invalidateApiSession() {
   if (token) await sessionInvalidatedHandler?.(token);
 }
 
+function isJsonRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function readEnvelopeError(body: unknown): {
+  code?: string;
+  requestId?: string;
+  retryAfterSeconds?: number;
+} | undefined {
+  if (!isJsonRecord(body) || !('error' in body) || !isJsonRecord(body.error)) return undefined;
+  const retryAfter = body.error.retryAfterSeconds;
+  return {
+    code: typeof body.error.code === 'string' && body.error.code ? body.error.code : undefined,
+    requestId: typeof body.requestId === 'string' ? body.requestId : undefined,
+    retryAfterSeconds: typeof retryAfter === 'number' && Number.isFinite(retryAfter) && retryAfter > 0
+      ? retryAfter
+      : undefined,
+  };
+}
+
+export async function parseApiErrorResponse(response: Response, fallbackPrefix = 'api_http'): Promise<ApiClientError> {
+  const body = await response.json().catch(() => undefined) as unknown;
+  const headerRetryAfter = typeof response.headers?.get === 'function'
+    ? Number(response.headers.get('retry-after') ?? '')
+    : Number.NaN;
+  const envelopeError = readEnvelopeError(body);
+  const rawRetryAfter = envelopeError?.retryAfterSeconds !== undefined
+    ? envelopeError.retryAfterSeconds
+    : Number.isFinite(headerRetryAfter) && headerRetryAfter > 0
+      ? headerRetryAfter
+      : undefined;
+  const code = envelopeError?.code ?? `${fallbackPrefix}_${response.status}`;
+  const requestId = envelopeError?.requestId ?? (isJsonRecord(body) && typeof body.requestId === 'string' ? body.requestId : undefined);
+  return rememberApiError(
+    code,
+    response.status,
+    requestId,
+    rawRetryAfter !== undefined ? Math.ceil(rawRetryAfter) : undefined,
+  );
+}
+
+function parseApiSuccessBody<T>(body: unknown, status: number): T {
+  if (!isJsonRecord(body)) {
+    throw rememberApiError(`api_http_${status}`, status);
+  }
+  const envelopeError = readEnvelopeError(body);
+  if (envelopeError) {
+    throw rememberApiError(
+      envelopeError.code ?? `api_http_${status}`,
+      status,
+      envelopeError.requestId,
+      envelopeError.retryAfterSeconds,
+    );
+  }
+  if ('error' in body) {
+    throw rememberApiError(
+      `api_http_${status}`,
+      status,
+      typeof body.requestId === 'string' ? body.requestId : undefined,
+    );
+  }
+  return (body as ApiSuccessEnvelope<T>).data;
+}
+
 export async function apiRequest<T>(path: string, init: RequestInit = {}, timeoutMs?: number) {
   if (
     __DEV__
@@ -186,27 +250,19 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, timeou
     } as T;
   }
   const response = await apiFetch(path, init, timeoutMs);
-  const body = await response.json().catch(() => undefined) as ApiSuccessEnvelope<T> | ApiErrorEnvelope | undefined;
-  if (!body) throw rememberApiError(`api_http_${response.status}`, response.status);
-  if (!response.ok || 'error' in body) {
-    const code = 'error' in body ? body.error.code : `api_http_${response.status}`;
-    const retryAfter = 'error' in body ? body.error.retryAfterSeconds : undefined;
-    throw rememberApiError(code, response.status, body.requestId,
-      typeof retryAfter === 'number' && Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
+  if (!response.ok) {
+    throw await parseApiErrorResponse(response);
   }
-  return body.data;
+  const body = await response.json().catch(() => undefined) as unknown;
+  return parseApiSuccessBody<T>(body, response.status);
 }
 
 export async function apiRequestWithAccessToken<T>(path: string, accessToken: string, init: RequestInit = {}) {
   if (!accessToken) throw new Error('auth_request_not_completed');
   const response = await fetchOnce(path, init, accessToken);
-  const body = await response.json().catch(() => undefined) as ApiSuccessEnvelope<T> | ApiErrorEnvelope | undefined;
-  if (!body) throw rememberApiError(`api_http_${response.status}`, response.status);
-  if (!response.ok || 'error' in body) {
-    const code = 'error' in body ? body.error.code : `api_http_${response.status}`;
-    const retryAfter = 'error' in body ? body.error.retryAfterSeconds : undefined;
-    throw rememberApiError(code, response.status, body.requestId,
-      typeof retryAfter === 'number' && Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
+  if (!response.ok) {
+    throw await parseApiErrorResponse(response);
   }
-  return body.data;
+  const body = await response.json().catch(() => undefined) as unknown;
+  return parseApiSuccessBody<T>(body, response.status);
 }

@@ -22,6 +22,7 @@ export function WebEntitlementProvider({ children }: PropsWithChildren) {
   const busy = useRef<Owner | undefined>(undefined);
   const [change, setChange] = useState<CommerceEntitlementChange>();
   const [phase, setPhase] = useState<CommerceRuntimePhase>('unavailable');
+  const [errorCause, setErrorCause] = useState<unknown>(undefined);
   const [message, setMessage] = useState<string>();
   const valid = useCallback((owner: Owner) => ownerRef.current === owner && currentAccount.current === owner.id, []);
   const refresh = useCallback(async () => {
@@ -29,6 +30,7 @@ export function WebEntitlementProvider({ children }: PropsWithChildren) {
     const accessToken = token.current;
     if (!owner?.ready || !accessToken || busy.current === owner || !valid(owner)) return;
     busy.current = owner;
+    setErrorCause(undefined);
     setPhase('reconciling');
     try {
       // The shared client refreshes expired sessions; owner validation below
@@ -37,14 +39,14 @@ export function WebEntitlementProvider({ children }: PropsWithChildren) {
       if (!valid(owner)) return;
       setChange(publishCommerceEntitlementChange({ accountId: owner.id, generation: owner.generation,
         environment: 'production', snapshot: response.production, reason: 'manual-refresh' }));
-      setMessage(undefined); setPhase('ready');
-    } catch {
-      if (valid(owner)) { setPhase('error'); setMessage('暂时无法同步会员权益，请检查网络后重新同步。'); }
+      setErrorCause(undefined); setMessage(undefined); setPhase('ready');
+    } catch (error) {
+      if (valid(owner)) { setErrorCause(error); setPhase('error'); setMessage('暂时无法同步会员权益，请检查网络后重新同步。'); }
     } finally { if (busy.current === owner) busy.current = undefined; }
   }, [valid]);
 
   useEffect(() => {
-    setChange(undefined); setMessage(undefined); setPhase(accountId ? 'loading' : 'unavailable');
+    setChange(undefined); setErrorCause(undefined); setMessage(undefined); setPhase(accountId ? 'loading' : 'unavailable');
     if (!accountId) { ownerRef.current = undefined; deactivateNativeCommerceEnvironment(); clearCommerceEntitlementGeneration();
       void activateQuestionBankContentAccount(undefined).catch(() => undefined); return; }
     const initial = beginCommerceEntitlementGeneration(accountId, 'production');
@@ -52,7 +54,7 @@ export function WebEntitlementProvider({ children }: PropsWithChildren) {
     ownerRef.current = owner; setChange(initial);
     void Promise.all([activateQuestionBankContentAccount(accountId), activateNativeCommerceEnvironment(accountId, 'production')])
       .then(() => { if (valid(owner)) { owner.ready = true; return refresh(); } })
-      .catch(() => { if (valid(owner)) { setPhase('error'); setMessage('会员状态准备失败，请刷新页面重试。'); } });
+      .catch((error) => { if (valid(owner)) { setErrorCause(error); setPhase('error'); setMessage('会员状态准备失败，请刷新页面重试。'); } });
     const foreground = AppState.addEventListener('change', (state) => { if (state === 'active') void refresh(); });
     const interval = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState === 'visible') void refresh(); }, 60_000);
     const online = () => { void refresh(); };
@@ -76,10 +78,10 @@ export function WebEntitlementProvider({ children }: PropsWithChildren) {
     });
   }, [change, refresh, valid]);
   const current = change?.accountId === accountId ? change : undefined;
-  const value = useMemo<CommerceRuntimeValue>(() => ({ supported: false, offerings: [], phase, message,
+  const value = useMemo<CommerceRuntimeValue>(() => ({ supported: false, offerings: [], phase, errorCause, message,
     entitlement: current?.snapshot, entitlementEnvironment: 'production', entitlementChange: current, refresh,
     async purchase() { return { ok: false, message: '请在 APP 中购买，当前账号的权益会同步到网页。' }; },
     async restorePurchases() { return { ok: false, message: '请在购买时使用的 APP 中恢复购买，再返回网页同步。' }; },
-  }), [current, message, phase, refresh]);
+  }), [current, errorCause, message, phase, refresh]);
   return <CommerceRuntimeContext.Provider value={value}>{children}</CommerceRuntimeContext.Provider>;
 }

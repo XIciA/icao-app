@@ -7,13 +7,13 @@ import type { ApiSuccessEnvelope } from '@icao/contracts';
 
 import textContent from '../../../content/app-content/text.json';
 import hotspotContent from '../../../content/question-banks/opi-hotspots.json';
-import { getApiBaseUrl, withApiRequestTimeout } from '@/platform/api-client';
+import { getApiBaseUrl, parseApiErrorResponse, withApiRequestTimeout } from '@/platform/api-client';
 import Storage from '@/platform/storage';
 
 const builtin = { ...textContent, hotspots: hotspotContent };
 if (!isAppContentSnapshot(builtin)) throw new Error('invalid_builtin_app_content');
 export const builtinAppContent: AppContentSnapshot = builtin;
-export type AppContentResult = { data: AppContentRelease; source: 'remote' | 'cache' | 'builtin'; warning?: 'remote_unavailable' };
+export type AppContentResult = { data: AppContentRelease; source: 'remote' | 'cache' | 'builtin'; warning?: 'remote_unavailable'; warningError?: unknown };
 const cacheKey = (base: string) => `icao.app-content.v2.${encodeURIComponent(base)}`;
 const pending = new Map<string, Promise<AppContentResult>>();
 
@@ -31,6 +31,7 @@ async function readCache(base: string) {
 }
 async function load(base: string): Promise<AppContentResult> {
   const cached = await readCache(base);
+  let warningError: unknown;
   if (base) {
     try {
       // Public legal access deliberately omits the session token and cannot trigger a login loop.
@@ -38,16 +39,19 @@ async function load(base: string): Promise<AppContentResult> {
         signal, headers: { accept: 'application/json', ...(cached ? { 'if-none-match': `"${cached.checksum}"` } : {}) },
       }), undefined, 8000);
       if (response.status === 304 && cached) return { data: cached, source: 'cache' };
-      if (!response.ok) throw new Error('app_content_unavailable');
+      if (!response.ok) throw await parseApiErrorResponse(response, 'app_content_http');
       const body = await response.json() as ApiSuccessEnvelope<unknown>;
       const data = await validRelease(body.data);
       if (!data) throw new Error('invalid_app_content');
       await Storage.setItem(cacheKey(base), JSON.stringify(data)).catch(() => undefined);
       return { data, source: 'remote' };
-    } catch { /* Last complete compatible content stays usable, including before login. */ }
+    } catch (error) {
+      /* Last complete compatible content stays usable, including before login. */
+      warningError = error;
+    }
   }
-  if (cached) return { data: cached, source: 'cache', warning: 'remote_unavailable' };
-  return { data: { version: builtinAppContent.version, checksum: await checksum(builtinAppContent), payload: builtinAppContent }, source: 'builtin', warning: 'remote_unavailable' };
+  if (cached) return { data: cached, source: 'cache', warning: 'remote_unavailable', ...(warningError !== undefined ? { warningError } : {}) };
+  return { data: { version: builtinAppContent.version, checksum: await checksum(builtinAppContent), payload: builtinAppContent }, source: 'builtin', warning: 'remote_unavailable', ...(warningError !== undefined ? { warningError } : {}) };
 }
 
 /** Call on normal entry. Do not subscribe a running study session to content changes. */

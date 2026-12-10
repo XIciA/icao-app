@@ -1,0 +1,61 @@
+{
+  "scope": "local-real-postgresql-wallet-and-renewal",
+  "at": "2026-12-10T17:44:00.594Z",
+  "sourceSha": "228673f29e44c6e51ab51a0b939387315aaa833a",
+  "probeSha256": "48be22008f3886d8611a09ce77fe3678d96159e40a7acebdd97560df99f63d72",
+  "syntheticAccounts": 100,
+  "maxDatabaseConnections": 5,
+  "databaseDurability": {
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "full_page_writes": "on"
+  },
+  "migrationFiles": 67,
+  "sustainedSeconds": 35,
+  "phaseMs": 40402,
+  "pointsPerMinute": 20,
+  "committedDebits": 1200,
+  "renewalChecks": 100,
+  "minRenewalsPerAccount": 1,
+  "debitLatencyMs": {
+    "p50": 41.55,
+    "p95": 149.36,
+    "p99": 275.08,
+    "max": 300
+  },
+  "renewalLatencyMs": {
+    "p50": 60.98,
+    "p95": 66.52,
+    "p99": 66.81,
+    "max": 67
+  },
+  "failures": {},
+  "statements": 51100,
+  "nodeCpuMs": 5439,
+  "nodePeakRssMiB": 330,
+  "eventLoopP99Ms": 11.6,
+  "hostLogicalCpus": 10,
+  "checks": {
+    "perAccountLedgerMatches": true,
+    "stoppedMetersMakeNoFurtherDebits": true,
+    "duplicateOperationDebitsOnce": true,
+    "cancelledTransactionRollsBack": true,
+    "disconnectedDuringLockWaitDoesNotDebit": true,
+    "insufficientBalanceStops": true,
+    "revokedSessionRejected": true,
+    "revokedConsentRejected": true
+  },
+  "realProvider": false,
+  "realAudioTransport": false,
+  "realJwtVerifier": false,
+  "realStorage": false,
+  "realWallet": true,
+  "externalPaidCalls": 0,
+  "extraCostCny": 0,
+  "limits": [
+    "Local hardware, not ECS capacity",
+    "35 seconds at 20 points/minute; not 120 points/minute or 20-minute endurance",
+    "JWT verification, audio transport, Storage and review inference are outside this probe",
+    "No 100-user real-provider or physical-device verification"
+  ]
+}

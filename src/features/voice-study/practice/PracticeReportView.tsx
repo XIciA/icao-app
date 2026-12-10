@@ -13,53 +13,70 @@ function Attempt({
   attempt,
   index,
   analyzing,
+  readOnly = false,
+  disableAudioPlayback = false,
   onAnalyze,
 }: {
   attempt: PracticeAttempt;
   index: number;
   analyzing: boolean;
-  onAnalyze: () => void;
+  readOnly?: boolean;
+  disableAudioPlayback?: boolean;
+  onAnalyze?: () => void;
 }) {
   const a = attempt.analysis;
   return <View style={s.attempt}>
     <AppText variant="cardTitle">我的回答</AppText>
     <AppText variant="caption" color={colors.mutedForeground}>第 {index + 1} 次回答 · {new Date(attempt.createdAt).toLocaleString()}</AppText>
-    <MediaAttachment id={attempt.mediaId} compact />
+    {disableAudioPlayback ? (
+      <AppText variant="caption" color={colors.mutedForeground}>通话进行中，结束通话后可回放历史录音。</AppText>
+    ) : (
+      <MediaAttachment id={attempt.mediaId} compact />
+    )}
     <AppText color={colors.foreground}>{attempt.transcript || '转写暂不可用，原始录音已保留。'}</AppText>
     {a ? <>
       <AppText variant="cardTitle" style={{ marginTop: spacing[3] }}>本题点评</AppText>
       {a.dimensions ? <PracticeDimensions dimensions={a.dimensions} /> : <View style={{gap:spacing[3]}}>
         <AppText color={colors.mutedForeground}>以下为旧版文字点评，可更新为六项文字初评。</AppText>
         <AppText>{a.content}</AppText><AppText>{a.language}</AppText><AppText>{a.organization}</AppText>
-        <Button variant="outline" size="sm" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在分析回答' : '生成六项点评'}</Button>
+        {!readOnly ? <Button variant="outline" size="sm" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在分析回答' : '生成六项点评'}</Button> : null}
       </View>}
-      {a.version !== 4 ? <Button style={{alignSelf:"flex-start"}} size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>{analyzing ? "正在更新点评" : "更新为文字初评"}</Button> : null}
+      {!readOnly && a.version !== 4 ? <Button style={{alignSelf:"flex-start"}} size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>{analyzing ? "正在更新点评" : "更新为文字初评"}</Button> : null}
       <View style={s.improvement}>
         <AppText variant="cardTitle">表达提升</AppText>
         {a.polished ? <AppText color={colors.foreground}>{a.polished}</AppText> : null}
         {a.improvementNote ? <AppText color={colors.mutedForeground}>{a.improvementNote}</AppText> : null}
       </View>
-    </> : <Button size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>
+    </> : !readOnly ? <Button size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>
       {analyzing ? '正在分析回答' : '生成本次点评'}
-    </Button>}
+    </Button> : null}
   </View>;
 }
-function Answers({ attempts, locked, analyzing, onAnalyze }: {
-  attempts: PracticeAttempt[]; locked: boolean; analyzing: string[]; onAnalyze: (id: string) => void;
+function Answers({ attempts, locked, analyzing, readOnly = false, disableAudioPlayback = false, onAnalyze }: {
+  attempts: PracticeAttempt[]; locked: boolean; analyzing: string[]; readOnly?: boolean; disableAudioPlayback?: boolean; onAnalyze?: (id: string) => void;
 }) {
   const [selected, setSelected] = useState<string>();
   const attempt = attempts.find(a=>a.id===selected) ?? attempts.at(-1);
   if (!attempt) return null;
   return <View style={{gap:spacing[3]}}>
     {attempts.length > 1 ? <View style={s.row}>{attempts.map((a,i)=><Button key={a.id} size="sm" variant={a.id===attempt.id?'secondary':'outline'} onPress={()=>setSelected(a.id)}>第 {i+1} 次</Button>)}</View> : null}
-    {locked ? <View style={s.attempt}><MediaAttachment id={attempt.mediaId} compact /><AppText>{attempt.transcript}</AppText></View> :
-      <Attempt attempt={attempt} index={attempts.indexOf(attempt)} analyzing={analyzing.includes(attempt.id)} onAnalyze={()=>onAnalyze(attempt.id)} />}
+    {locked ? <View style={s.attempt}>
+      {disableAudioPlayback ? (
+        <AppText variant="caption" color={colors.mutedForeground}>通话进行中，结束通话后可回放历史录音。</AppText>
+      ) : (
+        <MediaAttachment id={attempt.mediaId} compact />
+      )}
+      <AppText>{attempt.transcript}</AppText>
+    </View> :
+      <Attempt attempt={attempt} index={attempts.indexOf(attempt)} analyzing={analyzing.includes(attempt.id)} readOnly={readOnly} disableAudioPlayback={disableAudioPlayback} onAnalyze={()=>onAnalyze?.(attempt.id)} />}
   </View>;
 }
 
 export function PracticeReportView({
   report,
   analyzing,
+  readOnly = false,
+  disableAudioPlayback = false,
   onAnalyze,
   onChoose,
   onRemove,
@@ -67,10 +84,12 @@ export function PracticeReportView({
 }: {
   report: PracticeReport;
   analyzing: string[];
-  onAnalyze: (id: string) => void;
-  onChoose: (id: string) => void;
-  onRemove: (id: string) => void;
-  onRetry: (id: string) => void;
+  readOnly?: boolean;
+  disableAudioPlayback?: boolean;
+  onAnalyze?: (id: string) => void;
+  onChoose?: (id: string) => void;
+  onRemove?: (id: string) => void;
+  onRetry?: (id: string) => void;
 }) {
   const [filter, setFilter] = useState<'all' | 'pending'>('all'),
     [open, setOpen] = useState<string>();
@@ -144,12 +163,12 @@ export function PracticeReportView({
                   </View>
                   <ChevronDown size={16} color={colors.mutedForeground} />
                 </Pressable>
-                {!exam && !report.endedAt ? (
+                {!readOnly && !exam && !report.endedAt ? (
                   <Button
                     size="sm"
                     variant="outline"
                     accessibilityLabel={`移除题目 ${q.text}`}
-                    onPress={() => onRemove(q.id)}
+                    onPress={() => onRemove?.(q.id)}
                   >
                     <Trash2 size={16} color={colors.mutedForeground} />
                   </Button>
@@ -157,7 +176,7 @@ export function PracticeReportView({
               </View>
               {open === q.id && !hidden ? (
                 <View style={{ gap: spacing[3] }}>
-                  <Answers attempts={attempts} locked={locked} analyzing={analyzing} onAnalyze={onAnalyze} />
+                  <Answers attempts={attempts} locked={locked} analyzing={analyzing} readOnly={readOnly} disableAudioPlayback={disableAudioPlayback} onAnalyze={onAnalyze} />
                   {!attempts.length ? (
                     <AppText variant="caption">
                       {q.kind === 'discussion'
@@ -165,13 +184,13 @@ export function PracticeReportView({
                         : '尚未回答'}
                     </AppText>
                   ) : null}
-                  {!exam && q.kind === 'practice' ? (
+                  {!readOnly && !exam && q.kind === 'practice' ? (
                     <View style={s.row}>
                       {!report.endedAt ? (
                         <Button
                           variant="outline"
                           size="sm"
-                          onPress={() => onChoose(q.id)}
+                          onPress={() => onChoose?.(q.id)}
                         >
                           练习这道题
                         </Button>
@@ -179,7 +198,7 @@ export function PracticeReportView({
                       <Button
                         variant="outline"
                         size="sm"
-                        onPress={() => onRetry(q.id)}
+                        onPress={() => onRetry?.(q.id)}
                       >
                         {attempts.length ? '再答一次' : '录音作答'}
                       </Button>

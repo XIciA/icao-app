@@ -282,6 +282,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     subscribeCommerceEntitlementChanges, getCommerceEntitlementSnapshot, getCommerceEntitlementSnapshot,
   );
   const [error, setError] = useState<CommerceRuntimeError>();
+  const [errorCause, setErrorCause] = useState<unknown>(undefined);
   const [message, setMessage] = useState<string>();
   const controllerRef = useRef<Controller | undefined>(undefined);
   const generationRef = useRef(0);
@@ -423,6 +424,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     void activateQuestionBankContentAccount(accountId).catch(() => undefined);
     setOfferings([]);
     setError(undefined);
+    setErrorCause(undefined);
     setMessage(undefined);
     setPhase(accountId && Platform.OS === 'ios' ? 'loading' : 'unavailable');
     if (Platform.OS !== 'ios' || !accountId) {
@@ -541,6 +543,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
       });
       if (!startupOperation) throw new Error('commerce_runtime_startup_operation_busy');
       startupStarted = true;
+      setErrorCause(undefined);
       setPhase('loading');
       try {
         const [rememberedEnvironment, restoredUncertainResult] = await Promise.all([
@@ -599,6 +602,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         }
         setMessage(report.value.deferred > 0 ? '有购买正在后台核对，权益到账后会自动更新。' : undefined);
         setError(undefined);
+        setErrorCause(undefined);
         setPhase('ready');
       } catch (caught: unknown) {
         if (generation !== generationRef.current) return;
@@ -608,6 +612,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
             '上一笔购买仍在核对，请勿重复下单。',
           );
           setError(nextError);
+          setErrorCause(undefined);
           setMessage(nextError.userMessage);
           setPhase('pending');
         } else {
@@ -628,6 +633,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
             { retryable: !invalidCatalog, chargeStatus: 'not-applicable' },
           );
           setError(nextError);
+          setErrorCause(caught);
           setMessage(nextError.userMessage);
           setPhase('error');
         }
@@ -649,6 +655,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
       if (!operation) return;
       setPhase('reconciling');
       setError(undefined);
+      setErrorCause(undefined);
       void (async () => {
         // StoreKit's storefront can change while the app is in the background.
         // A previously loaded catalog is not evidence that its localized prices are current.
@@ -681,6 +688,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         uncertainPurchaseRef.current = undefined;
         setMessage('购买已完成核对，会员权益已更新。');
         setError(undefined);
+        setErrorCause(undefined);
         setPhase('ready');
       })().catch((caught: unknown) => {
         if (generation !== generationRef.current || controllerRef.current !== controller) return;
@@ -692,6 +700,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
           { retryable: true, chargeStatus: 'not-applicable' },
         );
         setError(nextError);
+        setErrorCause(uncertainPurchaseRef.current ? undefined : caught);
         setMessage(nextError.userMessage);
         setPhase(uncertainPurchaseRef.current ? 'pending' : 'error');
       }).finally(() => operation.finish());
@@ -736,6 +745,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         uncertainPurchaseRef.current = undefined;
         setMessage('购买已完成核对，会员权益已更新。');
         setError(undefined);
+        setErrorCause(undefined);
         setPhase('ready');
       }).catch(() => undefined).finally(() => operation.finish());
     }, 5_000);
@@ -762,6 +772,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     const generation = generationRef.current;
     setPhase('reconciling');
     setError(undefined);
+    setErrorCause(undefined);
     setMessage(undefined);
     try {
       await reloadCatalog(controller, generation, operation);
@@ -799,6 +810,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
       uncertainPurchaseRef.current = undefined;
       setMessage(report.value.deferred > 0 ? '仍有购买等待网络核对，请稍后再试。' : '会员与点数状态已更新。');
       setError(undefined);
+      setErrorCause(undefined);
       setPhase('ready');
     } catch (caught: unknown) {
       if (generation !== generationRef.current || controllerRef.current !== controller) return;
@@ -808,6 +820,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
           '暂时无法完成购买核对，请勿重复下单。',
         );
         setError(nextError);
+        setErrorCause(undefined);
         setMessage(nextError.userMessage);
         setPhase('pending');
       } else {
@@ -819,6 +832,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
           { retryable: true, chargeStatus: 'not-applicable' },
         );
         setError(nextError);
+        setErrorCause(caught);
         setMessage(nextError.userMessage);
         setPhase('error');
       }
@@ -876,6 +890,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     let confirmationHandler: ((transaction: CommerceTransaction) => void) | undefined;
     setPhase('purchasing');
     setError(undefined);
+    setErrorCause(undefined);
     setMessage(undefined);
     try {
       // Compare a fresh StoreKit quote with the one the user selected before any
@@ -1041,6 +1056,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
       };
       setMessage(result.message);
       setError(undefined);
+      setErrorCause(undefined);
       setPhase('ready');
       return result;
     } catch (caught: unknown) {
@@ -1059,6 +1075,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         );
         const result = { ok: false, message: nextError.userMessage, error: nextError };
         setError(nextError);
+        setErrorCause(caught);
         setMessage(result.message);
         setPhase('error');
         return result;
@@ -1112,6 +1129,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     const generation = generationRef.current;
     setPhase('restoring');
     setError(undefined);
+    setErrorCause(undefined);
     setMessage(undefined);
     try {
       let report: Awaited<ReturnType<NativeCommerceTransactionCoordinator['restorePurchasesFromUserAction']>>;
@@ -1197,6 +1215,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
       );
       const result = { ok: false, message: nextError.userMessage, error: nextError };
       setError(nextError);
+      setErrorCause(uncertainStorageBlockedRef.current || uncertainPurchaseRef.current ? undefined : caught);
       setMessage(result.message);
       setPhase(uncertainStorageBlockedRef.current || uncertainPurchaseRef.current ? 'pending' : 'error');
       return result;
@@ -1218,11 +1237,12 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     entitlementEnvironment: activeEntitlementChange?.environment,
     entitlementChange: activeEntitlementChange,
     error,
+    errorCause,
     message,
     purchase,
     refresh,
     restorePurchases,
-  }), [accountId, activeEntitlementChange, error, message, offerings, phase, purchase, refresh, restorePurchases]);
+  }), [accountId, activeEntitlementChange, error, errorCause, message, offerings, phase, purchase, refresh, restorePurchases]);
 
   return <CommerceRuntimeContext.Provider value={value}>{children}</CommerceRuntimeContext.Provider>;
 }

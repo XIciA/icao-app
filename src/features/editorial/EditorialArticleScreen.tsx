@@ -5,10 +5,23 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 import { TopBar } from '@/components/navigation/TopBar';
 import { CenteredState } from '@/components/states/CenteredState';
+import { useLoginEntry } from '@/features/auth/use-login-entry';
+import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { AppText, Screen, Tag } from '@/components/ui';
 import { colors, fonts, radii, spacing } from '@/theme';
 import { useEditorialArticle } from './use-editorial';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+
+function ArticleLoginState({ action, actionLabel, kind, slug }: { action: 'login' | 'membership'; actionLabel?: string; kind: 'login' | 'membership'; slug: string }) {
+  const login = useLoginEntry();
+  return (
+    <CenteredState
+      kind={kind}
+      actionLabel={actionLabel}
+      onAction={() => login(action === 'membership' ? '/account/membership' : `/content/resources/${encodeURIComponent(slug)}`)}
+    />
+  );
+}
 
 export function EditorialArticleScreen({ slug }: { slug: string }) {
   const state = useEditorialArticle(slug);
@@ -19,7 +32,22 @@ export function EditorialArticleScreen({ slug }: { slug: string }) {
   };
   if (state.status === 'loading') return <Screen ><GlobalLoadingScreen /></Screen>;
   if (state.status === 'empty') return <Screen ><CenteredState   kind="unavailable" /></Screen>;
-  if (state.status === 'error') return <Screen ><CenteredState actionLabel="重试"  onAction={state.retry} kind="failure"  /></Screen>;
+  if (state.status === 'error') {
+    const classified = classifyRequestError('error' in state ? state.error : undefined);
+    const actionLabel = requestErrorActionLabel(classified.action);
+    if (classified.action === 'login' || classified.action === 'membership') {
+      return <Screen><ArticleLoginState action={classified.action} actionLabel={actionLabel} kind={classified.action} slug={slug} /></Screen>;
+    }
+    return (
+      <Screen>
+        <CenteredState
+          kind={classified.kind}
+          actionLabel={actionLabel}
+          onAction={classified.action === 'none' ? undefined : state.retry}
+        />
+      </Screen>
+    );
+  }
   const article = state.value;
   return (
     <Screen scroll contentStyle={styles.screen} header={<TopBar title="资源文章" />}>

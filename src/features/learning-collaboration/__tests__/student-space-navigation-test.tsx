@@ -5,6 +5,7 @@ import { TeachingStudentSpace } from '../TeachingStudentSpace';
 import { collaborationRequest } from '../client';
 
 jest.mock('../client', () => ({ collaborationRequest: jest.fn() }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.fn() }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/features/question-bank/data/repository.native', () => ({ getEmbeddedQuestionBanks: () => [] }));
 jest.mock('@/features/question-bank/platform/remote-resource-service.native', () => ({ clientVisibleSignedResourceUrl: (url: string) => url }));

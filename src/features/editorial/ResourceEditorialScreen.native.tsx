@@ -5,10 +5,23 @@ import { ArrowRight, CalendarDays, FileText, WifiOff } from '@/components/ui/ico
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
 import { CenteredState } from '@/components/states/CenteredState';
+import { useLoginEntry } from '@/features/auth/use-login-entry';
+import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { AppText, Card, Screen, Tag } from '@/components/ui';
 import { colors, radii, spacing } from '@/theme';
 import { useResourceEditorial } from './use-editorial';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+
+function EditorialLoginState({ action, actionLabel, kind }: { action: 'login' | 'membership'; actionLabel?: string; kind: 'login' | 'membership' }) {
+  const login = useLoginEntry();
+  return (
+    <CenteredState
+      kind={kind}
+      actionLabel={actionLabel}
+      onAction={() => login(action === 'membership' ? '/account/membership' : '/content/resources')}
+    />
+  );
+}
 
 export function ResourceEditorialScreen() {
   const router = useRouter();
@@ -16,7 +29,22 @@ export function ResourceEditorialScreen() {
   const state = useResourceEditorial();
   useGuideAvailability('resources', state.status === 'error' ? '资源加载失败，可在页面重新加载，也可以跳过教学。' : state.status === 'empty' ? '暂时没有资源文章，可跳过教学，稍后再来。' : undefined);
   if (state.status === 'loading') return <Screen><GlobalLoadingScreen /></Screen>;
-  if (state.status === 'error') return <Screen><CenteredState kind="failure" actionLabel="重试" onAction={state.retry} /></Screen>;
+  if (state.status === 'error') {
+    const classified = classifyRequestError('error' in state ? state.error : undefined);
+    const actionLabel = requestErrorActionLabel(classified.action);
+    if (classified.action === 'login' || classified.action === 'membership') {
+      return <Screen><EditorialLoginState action={classified.action} actionLabel={actionLabel} kind={classified.action} /></Screen>;
+    }
+    return (
+      <Screen>
+        <CenteredState
+          kind={classified.kind}
+          actionLabel={actionLabel}
+          onAction={classified.action === 'none' ? undefined : state.retry}
+        />
+      </Screen>
+    );
+  }
   if (state.status === 'empty') return <Screen><CenteredState kind="empty" /></Screen>;
   return (
     <Screen scroll contentStyle={styles.screen} header={<TopBar title="资源分享" />}>

@@ -7,6 +7,7 @@ jest.mock('../use-editorial', () => ({ useEditorialArticle: () => ({ status: 're
   sourceLinks: [{ title: '来源', publisher: '发布方', url: 'https://example.com/article' }],
 } }) }));
 jest.mock('@/components/navigation/TopBar', () => ({ TopBar: () => null }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.fn() }));
 jest.mock('@/components/ui', () => {
   const { Text, View } = jest.requireActual('react-native');
   return { AppText: Text, Tag: Text, Screen: View };

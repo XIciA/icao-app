@@ -11,7 +11,7 @@ jest.mock('@/config/data-environment', () => ({ get DATA_ENVIRONMENT() { return 
 jest.mock('@/platform/api-client', () => ({ apiRequest: (...args: unknown[]) => mockPolicyRequest(...args) }));
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'opening-question' }));
-const mockRouter={back:jest.fn(),canGoBack:jest.fn(()=>false),replace:jest.fn()};
+const mockRouter={back:jest.fn(),canGoBack:jest.fn(()=>false),push:jest.fn(),replace:jest.fn()};
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => mockRouter }));
 const mockOwner = { status: 'active', accountId: 'account', generation: 1, environment: 'production' };
 jest.mock('@/features/native-commercial-testflight/commerce-environment.native', () => ({
@@ -28,7 +28,7 @@ jest.mock('../practice/PracticeChooser', () => ({ PracticeChooser: ({ onAdd }: {
   const { Button } = jest.requireActual('@/components/ui');
   return <Button onPress={() => { void onAdd([{ id: 'selected', text: 'Selected question?', kind: 'practice', category: 'OPI' }]); }}>加入题目</Button>;
 } }));
-const mockVoice = { status: 'idle', muted: false, mode: 'practice', message: '', transcript: '', recording: false, messages: [] as {id:string;role:'teacher'|'you';text:string}[], level: 0, phase: 'listening' };
+const mockVoice = { status: 'idle', muted: false, mode: 'practice', message: '', transcript: '', recording: false, messages: [] as {id:string;role:'teacher'|'you';text:string}[], level: 0, phase: 'listening', errorCause: undefined as unknown };
 jest.mock('../voice-session', () => ({
   subscribeVoiceSession: () => () => {}, voiceSnapshot: () => mockVoice,
   clearVoiceConversation: jest.fn(), prepareVoiceSessionAudio: jest.fn(async () => undefined),
@@ -36,10 +36,10 @@ jest.mock('../voice-session', () => ({
   toggleVoiceMute: jest.fn(), interruptVoiceResponse: jest.fn(), completeVoiceUtterance: jest.fn(),
 }));
 jest.mock('@/features/ai/ai-client.native', () => ({ hasAiConsent: jest.fn(), acceptAiConsent: jest.fn(async () => undefined) }));
-jest.mock('../practice/client', () => ({ listPracticeReports: jest.fn(async () => []), createPracticeReport: jest.fn(), savePracticeReport: jest.fn() }));
+jest.mock('../practice/client', () => ({ listPracticeReports: jest.fn(async () => []), getPracticeReport: jest.fn(), deletePracticeReport: jest.fn(), createPracticeReport: jest.fn(), savePracticeReport: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context/jest/mock').default, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 beforeEach(() => {
-  jest.clearAllMocks(); mockVoice.status = 'idle'; mockVoice.messages = []; mockDataEnvironment = 'testing';
+  jest.clearAllMocks(); mockVoice.status = 'idle'; mockVoice.message = ''; mockVoice.messages = []; mockVoice.errorCause = undefined; mockDataEnvironment = 'testing';
   mockPolicyRequest.mockResolvedValue({ metered: true, pointsPerMinute: 30, version: 'voice-points-v1', ruleVersion: 'current' });
   jest.mocked(hasAiConsent).mockResolvedValue(true);
   jest.mocked(api.createPracticeReport).mockImplementation(async (level, mode, questions = []) => ({
@@ -221,6 +221,45 @@ it('does not start a formal paid call when its rate cannot be loaded', async () 
   expect(startVoiceSession).not.toHaveBeenCalled();
 });
 
+it('classifies formal billing quote errors by request category', async () => {
+  mockDataEnvironment = 'production';
+  mockPolicyRequest
+    .mockRejectedValueOnce(Object.assign(new Error('unauthorized'), { status: 401, code: 'unauthorized' }))
+    .mockRejectedValueOnce(Object.assign(new Error('voice_preview_not_enabled'), { status: 403, code: 'voice_preview_not_enabled' }))
+    .mockRejectedValueOnce(Object.assign(new Error('rate_limited'), { status: 429 }))
+    .mockRejectedValueOnce(Object.assign(new Error('internal_error'), { status: 500 }))
+    .mockRejectedValueOnce(new TypeError('Network request failed'));
+
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  await waitFor(() => expect(screen.getByText('登录状态已失效，请重新登录后再开启对练。')).toBeTruthy());
+  await screen.unmount();
+
+  const s2 = await render(<PracticeScreen />);
+  await waitFor(() => expect(s2.getByLabelText('开始练习').props.accessibilityState?.disabled).not.toBe(true));
+  await fireEvent.press(s2.getByLabelText('开始练习'));
+  await waitFor(() => expect(s2.getByText('当前账号暂无法开启实时对练。')).toBeTruthy());
+  await s2.unmount();
+
+  const s3 = await render(<PracticeScreen />);
+  await waitFor(() => expect(s3.getByLabelText('开始练习').props.accessibilityState?.disabled).not.toBe(true));
+  await fireEvent.press(s3.getByLabelText('开始练习'));
+  await waitFor(() => expect(s3.getByText('请求过于频繁，请稍后重试。')).toBeTruthy());
+  await s3.unmount();
+
+  const s4 = await render(<PracticeScreen />);
+  await waitFor(() => expect(s4.getByLabelText('开始练习').props.accessibilityState?.disabled).not.toBe(true));
+  await fireEvent.press(s4.getByLabelText('开始练习'));
+  await waitFor(() => expect(s4.getByText('对练服务暂时繁忙，请稍后重试。')).toBeTruthy());
+  await s4.unmount();
+
+  const s5 = await render(<PracticeScreen />);
+  await waitFor(() => expect(s5.getByLabelText('开始练习').props.accessibilityState?.disabled).not.toBe(true));
+  await fireEvent.press(s5.getByLabelText('开始练习'));
+  await waitFor(() => expect(s5.getByText('网络异常，暂时无法读取对练费率，请检查网络后重试。')).toBeTruthy());
+  await s5.unmount();
+});
+
 it('cycles all / mine / off captions without changing the recording session', async () => {
   const screen = await ready();
   mockVoice.status = 'connected';
@@ -228,7 +267,7 @@ it('cycles all / mine / off captions without changing the recording session', as
   await screen.rerender(<PracticeScreen />);
   const stops = jest.mocked(stopVoiceSession).mock.calls.length;
   expect(screen.getByText('A real examiner question')).toBeTruthy();
-  expect(screen.queryByLabelText('历史报告')).toBeNull();
+  expect(screen.getByLabelText('历史报告')).toBeTruthy();
   expect(screen.queryByLabelText('开始模考')).toBeNull();
   await fireEvent.press(screen.getByLabelText('字幕：全部（考官与我），点按切换'));
   expect(screen.queryByText('A real examiner question')).toBeNull();
@@ -265,4 +304,89 @@ it('opens exam pictures by default and lets the student hide and show them', asy
   expect(screen.getByLabelText('显示题目图片').props.accessibilityState.selected).toBe(false);
   await fireEvent.press(screen.getByLabelText('显示题目图片'));
   expect(screen.getByLabelText('隐藏题目图片').props.accessibilityState.selected).toBe(true);
+});
+
+it('shows actionable login, membership, and manual retry CTAs for formal billing policy errors without flagging ordinary 403 as membership', async () => {
+  mockDataEnvironment = 'production';
+  mockPolicyRequest
+    .mockRejectedValueOnce(Object.assign(new Error('unauthorized'), { status: 401, code: 'unauthorized' }))
+    .mockRejectedValueOnce(Object.assign(new Error('voice_membership_required'), { status: 403, code: 'voice_membership_required' }))
+    .mockRejectedValueOnce(Object.assign(new Error('forbidden'), { status: 403, code: 'forbidden' }))
+    .mockRejectedValueOnce(Object.assign(new Error('service_unavailable'), { status: 503, code: 'service_unavailable' }))
+    .mockResolvedValueOnce({ metered: true, pointsPerMinute: 30, version: 'voice-points-v1', ruleVersion: 'current' });
+
+  const s1 = await ready();
+  await fireEvent.press(s1.getByLabelText('开始练习'));
+  await waitFor(() => expect(s1.getByText('重新登录')).toBeTruthy());
+  await fireEvent.press(s1.getByText('重新登录'));
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: '/auth/[slug]',
+    params: { slug: 'login', next: '/content/voice-study', intent: 'feature' },
+  });
+  await s1.unmount();
+
+  const s2 = await ready();
+  await fireEvent.press(s2.getByLabelText('开始练习'));
+  await waitFor(() => expect(s2.getByText('查看会员')).toBeTruthy());
+  await fireEvent.press(s2.getByText('查看会员'));
+  expect(mockRouter.push).toHaveBeenCalledWith('/account/membership?next=%2Fcontent%2Fvoice-study');
+  await s2.unmount();
+
+  const s3 = await ready();
+  await fireEvent.press(s3.getByLabelText('开始练习'));
+  await waitFor(() => expect(s3.getByText('当前账号暂无法开启实时对练。')).toBeTruthy());
+  expect(s3.queryByText('查看会员')).toBeNull();
+  expect(s3.queryByText('重新登录')).toBeNull();
+  expect(s3.queryByText('重试')).toBeNull();
+  await s3.unmount();
+
+  const s4 = await ready();
+  await fireEvent.press(s4.getByLabelText('开始练习'));
+  await waitFor(() => expect(s4.getByText('重试')).toBeTruthy());
+  const policyCallsBefore = mockPolicyRequest.mock.calls.length;
+  await fireEvent.press(s4.getByText('重试'));
+  await waitFor(() => expect(mockPolicyRequest).toHaveBeenCalledTimes(policyCallsBefore + 1));
+  await waitFor(() => expect(s4.getByText(/实时对练 30 点／分钟/)).toBeTruthy());
+  await s4.unmount();
+});
+
+it('exposes login, membership, and manual retry CTAs when voice session preserves typed errors (and no CTA for ordinary 403)', async () => {
+  mockVoice.status = 'error';
+  mockVoice.message = '登录状态已失效，请重新登录后再试。';
+  mockVoice.errorCause = Object.assign(new Error('unauthorized'), { status: 401, code: 'unauthorized' });
+  const s1 = await ready();
+  expect(s1.getByText('重新登录')).toBeTruthy();
+  await fireEvent.press(s1.getByText('重新登录'));
+  expect(mockRouter.push).toHaveBeenCalledWith({
+    pathname: '/auth/[slug]',
+    params: { slug: 'login', next: '/content/voice-study', intent: 'feature' },
+  });
+  await s1.unmount();
+
+  mockVoice.status = 'error';
+  mockVoice.message = '实时对练仅限有效会员，请先开通或续费会员。';
+  mockVoice.errorCause = Object.assign(new Error('voice_membership_required'), { status: 403, code: 'voice_membership_required' });
+  const s2 = await ready();
+  expect(s2.getByText('查看会员')).toBeTruthy();
+  await fireEvent.press(s2.getByText('查看会员'));
+  expect(mockRouter.push).toHaveBeenCalledWith('/account/membership?next=%2Fcontent%2Fvoice-study');
+  await s2.unmount();
+
+  mockVoice.status = 'error';
+  mockVoice.message = '当前账号暂无法使用语音对练，请确认权限。';
+  mockVoice.errorCause = Object.assign(new Error('forbidden'), { status: 403, code: 'forbidden' });
+  const s3 = await ready();
+  expect(s3.queryByText('查看会员')).toBeNull();
+  expect(s3.queryByText('重新登录')).toBeNull();
+  expect(s3.queryByText('重试')).toBeNull();
+  await s3.unmount();
+
+  mockVoice.status = 'error';
+  mockVoice.message = '语音服务暂时繁忙，请稍后重试。';
+  mockVoice.errorCause = Object.assign(new Error('service_unavailable'), { status: 503, code: 'service_unavailable' });
+  const s4 = await ready();
+  expect(startVoiceSession).not.toHaveBeenCalled();
+  await fireEvent.press(s4.getByText('重试'));
+  await waitFor(() => expect(startVoiceSession).toHaveBeenCalledTimes(1));
+  await s4.unmount();
 });

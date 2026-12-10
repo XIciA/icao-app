@@ -1,5 +1,5 @@
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { normalizeHotspotCenter, hotspotCenters, hotspotSources, selectHotspotSource, hotspotReportedPrompts, hotspotQuestionOrigins } from '@icao/contracts/app-content';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -10,7 +10,18 @@ import { AppText, Button, Card, Screen, Tag } from '@/components/ui';
 import { colors, fonts, radii, spacing } from '@/theme';
 import { HotspotAccessNotice, HotspotBriefCard } from './HotspotAccessView.native';
 import { useHotspotOverview } from './use-hotspot-overview.native';
+import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { useMemberAction } from '@/features/auth/use-member-action';
+
+function HotspotDetailLoginNotice({
+  briefId,
+  selection,
+  ...props
+}: Omit<ComponentProps<typeof HotspotAccessNotice>, 'onLogin'> & { briefId: string; selection: string }) {
+  const login = useLoginEntry();
+  const target = `/content/hotspot/${encodeURIComponent(briefId)}${selection !== 'all' ? `?center=${encodeURIComponent(selection)}` : ''}`;
+  return <HotspotAccessNotice {...props} onLogin={() => login(target)} />;
+}
 
 export function HotspotDetailScreen({ briefId }: { briefId: string }) {
   return <NativeScreenBoundary title="OPI 热点" fallbackHref="/content/hotspot" resetKey={briefId}><HotspotDetailContent briefId={briefId} /></NativeScreenBoundary>;
@@ -26,9 +37,21 @@ function HotspotDetailContent({ briefId }: { briefId: string }) {
   const goBack = () => { if (router.canGoBack()) router.back(); else router.replace('/content/hotspot'); };
   if (state.status === 'loading') return <Screen contentStyle={styles.screen} ><GlobalLoadingScreen /></Screen>;
 
-  if (state.status !== 'ready') return <Screen><HotspotAccessNotice
-    onReturn={goBack} onRetry={retry} result={state}
-    onMembership={() => router.push({ pathname: '/account/[slug]', params: { slug: 'membership', from: 'learning' } })} /></Screen>;
+  if (state.status !== 'ready') {
+    const noticeProps = {
+      onReturn: goBack,
+      onRetry: retry,
+      result: state,
+      onMembership: () => router.push({ pathname: '/account/[slug]', params: { slug: 'membership', from: 'learning' } }),
+    };
+    return (
+      <Screen>
+        {state.status === 'login-required'
+          ? <HotspotDetailLoginNotice briefId={briefId} selection={selection} {...noticeProps} />
+          : <HotspotAccessNotice {...noticeProps} />}
+      </Screen>
+    );
+  }
   const selectedBrief=state.brief?selectHotspotSource(state.brief,selection):undefined;
   const selectedIds=new Set(selectedBrief?.topics.flatMap(t=>t.cardIds));
   const topics=state.status==='ready'?state.topics.map(t=>({...t,cards:t.cards.filter(c=>selectedIds.has(c.id))})).filter(t=>t.cards.length):[];

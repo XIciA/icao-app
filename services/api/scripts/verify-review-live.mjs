@@ -175,7 +175,8 @@ try {
   assert(preservesAviationTerms(polish.data.polishedText), 'polished_aviation_terms_changed');
 
   const usage = await database`
-    select attempt_count, capability, failure_code, prompt_version, request_id, status, upstream_status
+    select attempt_count, capability, failure_code, prompt_version, request_id, status, upstream_status,
+      input_tokens, output_tokens, model
     from ai_usage_logs
     where user_id = ${accountId} and request_id in (${grammar.requestId}, ${polish.requestId})
     order by created_at asc
@@ -199,6 +200,13 @@ try {
     promptVersion: usage[0].prompt_version,
     status: 'ok',
     usageObserved: true,
+    paidUsage: usage.map((row) => ({
+      capability: row.capability,
+      model: row.model,
+      attempts: row.attempt_count,
+      inputTokens: row.input_tokens,
+      outputTokens: row.output_tokens,
+    })),
   };
 } catch (error) {
   verification = { error };

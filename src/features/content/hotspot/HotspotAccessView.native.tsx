@@ -32,51 +32,96 @@ export function HotspotBriefCard({ brief }: { brief: OpiHotspotBrief }) {
 
 export function HotspotAccessNotice({
   result,
+  onLogin,
   onMembership,
   onRetry,
   onReturn,
 }: {
   result: UnavailableResult;
+  onLogin?: () => void;
   onMembership: () => void;
   onRetry: () => void;
   onReturn?: () => void;
 }) {
+  if (result.status === 'login-required') {
+    return (
+      <CenteredState
+        onReturn={onReturn}
+        actionLabel="重新登录"
+        onAction={onLogin ?? onRetry}
+        kind="login"
+      />
+    );
+  }
   if (result.status === 'membership-required') {
     return (
-      <CenteredState onReturn={onReturn}
+      <CenteredState
+        onReturn={onReturn}
         actionLabel="查看会员"
         onAction={onMembership}
         kind="membership"
       />
     );
   }
+  if (result.status === 'permission-denied') {
+    return (
+      <CenteredState
+        onReturn={onReturn}
+        kind="permission"
+      />
+    );
+  }
   if (result.status === 'offline-authorization-expired') {
     return (
-      <CenteredState onReturn={onReturn}
+      <CenteredState
+        onReturn={onReturn}
         actionLabel="重新验证"
         onAction={onRetry}
         kind="verification"
       />
     );
   }
-  if (result.status === 'network-error') {
+  if (result.status === 'rate-limited') {
     return (
-      <CenteredState onReturn={onReturn}
+      <CenteredState
+        onReturn={onReturn}
         actionLabel="重试"
         onAction={onRetry}
-        kind="failure"
+        kind="rate-limit"
+      />
+    );
+  }
+  if (result.status === 'network-error') {
+    return (
+      <CenteredState
+        onReturn={onReturn}
+        actionLabel="重试"
+        onAction={onRetry}
+        kind="network"
+      />
+    );
+  }
+  if (result.status === 'service-error') {
+    return (
+      <CenteredState
+        onReturn={onReturn}
+        actionLabel="重试"
+        onAction={onRetry}
+        kind="service"
       />
     );
   }
   if (result.status === 'not-found') {
     return (
-      <CenteredState onReturn={onReturn}
+      <CenteredState
+        onReturn={onReturn}
         kind="unavailable"
       />
     );
   }
   return (
-    <CenteredState onReturn={onReturn}
+    <CenteredState
+      onReturn={onReturn}
       actionLabel="重新检查"
       onAction={onRetry}
       kind="failure"

@@ -22,6 +22,7 @@ import { RequireAuthGuard } from '../auth/require-auth.guard';
 import { VoicePracticeService } from './practice.service';
 import { practiceReportSchema } from './practice.schemas';
 import { ContentAccessService } from '../content-access/content-access.service';
+import { CollaborationMediaService } from '../learning-collaboration/media.service';
 const uuid = (id: string) => {
   if (!z.string().uuid().safeParse(id).success) throw new BadRequestException();
   return id;
@@ -32,6 +33,7 @@ export class VoicePracticeController {
   constructor(
     private readonly service: VoicePracticeService,
     private readonly access: ContentAccessService,
+    private readonly media: CollaborationMediaService,
   ) {}
   private async result(r: AuthenticatedRequest, p: Promise<unknown>) {
     return { requestId: r.id, data: await p };
@@ -150,6 +152,7 @@ export class VoicePracticeController {
   ) {
     uuid(id);
     if (!r.isMultipart()) throw new BadRequestException();
+    return this.media.withUploadSlot(async () => {
     let bytes: Buffer | undefined,
       mime = '',
       payload: unknown;
@@ -190,5 +193,6 @@ export class VoicePracticeController {
       r,
       this.service.upload(r.user!.id, id, parsed.data, bytes, mime),
     );
+    });
   }
 }

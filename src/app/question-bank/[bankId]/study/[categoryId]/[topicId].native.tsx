@@ -2,6 +2,7 @@ import { VoiceStudyHomeScreen } from '@/features/voice-study/VoiceStudyHomeScree
 import { directoryTopicWasReorganized } from '@/features/question-bank/data/directory-storage-identity';
 import type { ReactNode } from 'react';
 import { contentFailure } from '@/features/question-bank/lib/content-failure';
+import { requestErrorActionLabel } from '@/platform/request-error';
 import { useCallback, useEffect, useRef } from 'react';
 import { peekStudyLogin, peekStudyLoginPackage } from '@/features/question-bank/recording/login-continuation.native';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -142,11 +143,32 @@ function NativeQuestionBankStudyRouteBody() {
       />
     );
   }
-  const failure = contentFailure(topicState.error ?? bankState.error ?? (targetCardMissing && topic?.offlineContent ? { code: topic.offlineContent === 'outdated' ? 'offline_content_outdated' : 'offline_content_incomplete' } : undefined));
+  const warningError = bankState.status === 'ready' && (!category || !topic || targetCardMissing)
+    ? bankState.warningError
+    : undefined;
+  const offlineTargetError = targetCardMissing && topic?.offlineContent
+    ? { code: topic.offlineContent === 'outdated' ? 'offline_content_outdated' : 'offline_content_incomplete' }
+    : undefined;
+  const failure = contentFailure(topicState.error ?? bankState.error ?? warningError ?? offlineTargetError);
   if (failure) {
-    return stateScreen(<CenteredState onReturn={returnToSource} kind={failure.kind}
-      actionLabel={failure.action === 'none' ? undefined : failure.action === 'login' ? '重新登录' : failure.action === 'membership' ? '查看会员' : failure.action === 'retry' ? '重试' : '前往下载管理'}
-      onAction={failure.action === 'none' ? undefined : failure.action === 'login' ? () => login(`/question-bank/${bankId}/study/${categoryId}/${topicId}${cardId ? `?cardId=${encodeURIComponent(cardId)}` : ''}${bankId === 'opi' && voice === 'opi' ? `${cardId ? '&' : '?'}voice=opi` : ''}`, '重新登录后继续学习') : failure.action === 'membership' ? openMembership : failure.action === 'retry' ? () => { bankState.retry(); topicState.retry(); } : () => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: bankId } })} />);
+    return stateScreen(
+      <CenteredState
+        onReturn={returnToSource}
+        kind={failure.kind}
+        actionLabel={requestErrorActionLabel(failure.action)}
+        onAction={
+          failure.action === 'none'
+            ? undefined
+            : failure.action === 'login'
+              ? () => login(`/question-bank/${bankId}/study/${categoryId}/${topicId}${cardId ? `?cardId=${encodeURIComponent(cardId)}` : ''}${bankId === 'opi' && voice === 'opi' ? `${cardId ? '&' : '?'}voice=opi` : ''}`, '重新登录后继续学习')
+              : failure.action === 'membership'
+                ? openMembership
+                : failure.action === 'retry'
+                  ? () => { bankState.retry(); topicState.retry(); }
+                  : () => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: bankId } })
+        }
+      />,
+    );
   }
   if (bankState.status === 'error' || topicState.status === 'error' || !category || !topic || targetCardMissing) {
     return stateScreen(

@@ -17,6 +17,7 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   };
 });
 jest.mock('@/features/sync/learning-sync.native', () => ({ deleteLearningHistory: jest.fn() }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.fn() }));
 jest.mock('../components/QuestionBankStudyScreen.native', () => {
   const { Pressable, Text, View } = jest.requireActual('react-native');
   return { QuestionBankStudyScreen: ({ onReturn, studyPackage }: { onReturn: () => void; studyPackage: QuestionBankStudyPackage }) => <View><Text>{`attempt:${studyPackage.studyReviewRecord?.id}`}</Text><Pressable accessibilityLabel="返回列表" onPress={onReturn} /></View> };

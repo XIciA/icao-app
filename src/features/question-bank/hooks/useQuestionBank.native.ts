@@ -13,7 +13,7 @@ import type { QuestionBankDataset, QuestionBankId } from '../types';
 
 type State =
   | { status: 'loading'; data?: undefined; error?: undefined }
-  | { status: 'ready'; data: QuestionBankDataset; source: QuestionBankSource; warning?: string; error?: undefined }
+  | { status: 'ready'; data: QuestionBankDataset; source: QuestionBankSource; warning?: string; warningError?: unknown; error?: undefined }
   | { status: 'error'; data?: undefined; error: Error };
 
 export function useQuestionBank(bankId: QuestionBankId | undefined, preserveSession = false) {
@@ -44,7 +44,7 @@ export function useQuestionBank(bankId: QuestionBankId | undefined, preserveSess
     void loadQuestionBank(bankId)
       .then((result) => {
         if (!active) return;
-        setState(result ? { status: 'ready', data: result.dataset, source: result.source, warning: result.warning } : { status: 'error', error: new Error('question_bank_not_found') });
+        setState(result ? { status: 'ready', data: result.dataset, source: result.source, warning: result.warning, warningError: result.warningError } : { status: 'error', error: new Error('question_bank_not_found') });
       })
       .catch((error: unknown) => {
         if (active) setState({ status: 'error', error: error instanceof Error ? error : new Error('question_bank_load_failed') });

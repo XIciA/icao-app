@@ -80,6 +80,9 @@ const evidence = {
   apiOrigin: new URL(apiBase).origin,
   apiVersion: String(version),
   verifiedAt: new Date().toISOString(),
+  // Preserve aggregate counters before disposable fixture logs are cleaned up.
+  // No account, request identifiers, prompts or audio are included.
+  paidUsage: { asr: asr.paidUsage, review: review.paidUsage },
   checks: {
     transcribe: asr.status === 'ok',
     grammar: review.grammar === true,

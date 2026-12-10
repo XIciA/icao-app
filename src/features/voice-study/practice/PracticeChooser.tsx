@@ -4,8 +4,10 @@ import type { PracticeQuestion } from '@icao/contracts/voice-practice';
 import type { QuestionBankDataset } from '@/features/question-bank/types';
 import type { OpiHotspotBrief } from '@/features/content/hotspot/types';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
+import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { AppText, Button } from '@/components/ui';
 import { ArrowLeft, ChevronRight, Check } from '@/components/ui/icons';
+import { classifyRequestError, formatInlineRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { colors, radii, spacing } from '@/theme';
 import { practiceDirectory, practiceHotspots, practiceTopic } from './catalog';
 
@@ -18,6 +20,7 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
   onCustom?: () => void;
 }) {
   const { height } = useAppViewportDimensions();
+  const router = useAppRouter();
   const scroll = useRef<ScrollView>(null);
   const [directory, setDirectory] = useState<QuestionBankDataset>();
   const [hotspots, setHotspots] = useState<OpiHotspotBrief[]>([]);
@@ -25,14 +28,26 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
   const [selected, setSelected] = useState<Record<string, PracticeQuestion>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [errorCause, setErrorCause] = useState<unknown>();
+  const [errorSource, setErrorSource] = useState<'load' | 'add'>();
   const alive = useRef(true);
   const retry = useRef<() => Promise<void>>(async () => undefined);
+  function navigate(target: Parameters<typeof router.replace>[0]) {
+    if (typeof router.push === 'function') router.push(target);
+    else router.replace?.(target);
+  }
   async function load(work: () => Promise<void>) {
     if (busy) return;
     retry.current = work;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setErrorCause(undefined); setErrorSource(undefined);
     try { await work(); }
-    catch { if (alive.current) setError('题目暂时无法加载，请重试'); }
+    catch (err) {
+      if (alive.current) {
+        setErrorCause(err);
+        setErrorSource('load');
+        setError(formatInlineRequestError(err, '题目暂时无法加载，请重试'));
+      }
+    }
     finally { if (alive.current) setBusy(false); }
   }
   useEffect(() => {
@@ -58,6 +73,31 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
     else if (path.mode) setPath({});
     else onBack?.();
     setError('');
+    setErrorCause(undefined);
+    setErrorSource(undefined);
+  }
+  const errorInfo = errorCause ? classifyRequestError(errorCause) : undefined;
+  const errorActionLabel = errorInfo
+    ? errorInfo.action === 'retry'
+      ? errorSource === 'load'
+        ? '重试加载'
+        : undefined
+      : requestErrorActionLabel(errorInfo.action)
+    : errorSource === 'load'
+      ? '重试加载'
+      : undefined;
+  function handleErrorAction() {
+    if (errorInfo?.action === 'login') {
+      navigate({ pathname: '/auth/[slug]', params: { slug: 'login', next: '/content/voice-study', intent: 'feature' } });
+      return;
+    }
+    if (errorInfo?.action === 'membership') {
+      navigate('/account/membership?next=%2Fcontent%2Fvoice-study' as never);
+      return;
+    }
+    if (errorSource === 'load') {
+      void load(retry.current);
+    }
   }
   function row(key: string, label: string, detail: string, action: () => void) {
     return <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${label}，${detail}`} disabled={busy} onPress={action} style={s.row}>
@@ -84,7 +124,14 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
     </View>
     <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: spacing[3] }}>
     {busy ? <ActivityIndicator accessibilityLabel="正在加载题目" color={colors.primary} /> : null}
-    {error ? <View style={s.error}><AppText accessibilityRole="alert" color={colors.destructive}>{error}</AppText><Button variant="outline" size="sm" onPress={() => void load(retry.current)}>重试加载</Button></View> : null}
+    {error ? (
+      <View style={s.error}>
+        <AppText accessibilityRole="alert" color={colors.destructive}>{error}</AppText>
+        {errorActionLabel ? (
+          <Button variant="outline" size="sm" onPress={handleErrorAction}>{errorActionLabel}</Button>
+        ) : null}
+      </View>
+    ) : null}
     {path.questions ? <>
       <View style={s.header}>
         <AppText variant="caption" color={colors.mutedForeground} style={s.grow}>共 {path.questions.length} 题{path.questions.length > available.length ? ` · ${path.questions.length - available.length} 题已在本轮` : ''}</AppText>
@@ -125,9 +172,15 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
     <View style={s.footer}>
       <AppText variant="caption" color={colors.mutedForeground}>已选 {picked.length} 题</AppText>
       <Button disabled={busy || !picked.length} onPress={async () => {
-        setBusy(true); setError('');
+        setBusy(true); setError(''); setErrorCause(undefined); setErrorSource(undefined);
         try { await onAdd(picked); if (alive.current) setSelected({}); }
-        catch { if (alive.current) setError('添加失败，选择已保留，请重试'); }
+        catch (err) {
+          if (alive.current) {
+            setErrorCause(err);
+            setErrorSource('add');
+            setError(formatInlineRequestError(err, '添加失败，选择已保留，请重试'));
+          }
+        }
         finally { if (alive.current) setBusy(false); }
       }}>加入本轮</Button>
     </View>

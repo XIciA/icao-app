@@ -261,6 +261,7 @@ try {
     temporaryAudioRemoved: true,
     publicContract: ['aiPoints', 'rawTranscript', 'transcript'],
     requestObserved: true,
+    paidUsage: { model: expectedModel, attempts: usage[0].attempt_count },
   };
 } catch (error) {
   verification = { error };

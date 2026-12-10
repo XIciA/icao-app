@@ -1,6 +1,8 @@
+import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { GuestLearningBoundary } from '@/features/auth/GuestLearningBoundary.native';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { contentFailure } from '@/features/question-bank/lib/content-failure';
+import { requestErrorActionLabel } from '@/platform/request-error';
 import { useLocalSearchParams } from 'expo-router';
 import { CenteredState } from '@/components/states/CenteredState';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
@@ -14,16 +16,28 @@ export default function QuestionBankCatalogRoute() { return <GuestLearningBounda
 function QuestionBankCatalogRouteBody() {
   const { bankId } = useLocalSearchParams<{ bankId: QuestionBankId }>();
   const state = useQuestionBank(bankId);
+  const router = useRouter();
   const login = useLoginEntry();
 
   if (state.status === 'loading') return <GlobalLoadingScreen />;
   if (state.status === 'error') {
     const failure = contentFailure(state.error);
+    const action = failure?.action ?? 'retry';
     return (
       <Screen>
         <CenteredState
-          actionLabel={failure?.action === 'login' ? '重新登录' : failure?.action === 'membership' ? '查看会员' : '重试'}
-          onAction={failure?.action === 'login' ? () => login(`/question-bank/${bankId}`, '重新登录后继续') : failure?.action === 'membership' ? () => login('/account/membership') : failure?.action === 'none' ? undefined : state.retry}
+          actionLabel={requestErrorActionLabel(action)}
+          onAction={
+            action === 'login'
+              ? () => login(`/question-bank/${bankId}`, '重新登录后继续')
+              : action === 'membership'
+                ? () => login('/account/membership')
+                : action === 'download'
+                  ? () => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: bankId } })
+                  : action === 'none'
+                    ? undefined
+                    : state.retry
+          }
           kind={failure?.kind ?? 'failure'}
         />
       </Screen>

@@ -13,9 +13,16 @@ import { QuestionBankStudyScreen } from '@/features/question-bank/components/Que
 import { clientVisibleSignedResourceUrl } from '@/features/question-bank/platform/remote-resource-service.native';
 import type { QuestionBankCategory, QuestionBankDataset, QuestionBankStudyPackage, QuestionBankTopic } from '@/features/question-bank/types';
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
+import { useLoginEntry } from '@/features/auth/use-login-entry';
+import { classifyRequestError, formatInlineRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { collaborationRequest } from './client';
 import { TeachingEmptyState } from './TeachingEmptyState';
 import { sharedCatalogDatasets, sharedCatalogProgress, sharedStudyPackage } from './shared-study-adapter';
+
+function StudentSpaceLoginState({ title, actionLabel, studentId }: { title: string; actionLabel?: string; studentId: string }) {
+  const login = useLoginEntry();
+  return <TeachingEmptyState title={title} icon={RefreshCw} actionLabel={actionLabel ?? '重新登录'} onAction={() => login(`/teaching?view=space&studentId=${encodeURIComponent(studentId)}`)} />;
+}
 
 type SpacePage = { questions: CollaborationQuestion[]; total: number; nextOffset: number | null; syncedAt: string };
 type StudentSpaceProps = { dashboard: TeachingDashboard; studentId: string; onBack: () => void; onRefresh: () => Promise<void> };
@@ -27,25 +34,26 @@ function StudentSpace({ dashboard, studentId, onBack, onRefresh }: StudentSpaceP
   const [bankId, setBankId] = useState<string>();
   const [selectedTopic, setSelectedTopic] = useState<{ category: QuestionBankCategory; topic: QuestionBankTopic }>();
   const [studyPackage, setStudyPackage] = useState<QuestionBankStudyPackage>();
-  const [catalogBusy, setCatalogBusy] = useState(false); const [catalogFailed, setCatalogFailed] = useState(false);
-  const [topicBusy, setTopicBusy] = useState(false); const [topicFailed, setTopicFailed] = useState(false);
+  const [catalogBusy, setCatalogBusy] = useState(false); const [catalogError, setCatalogError] = useState<unknown>(undefined);
+  const [topicBusy, setTopicBusy] = useState(false); const [topicError, setTopicError] = useState<unknown>(undefined);
   const [retry, setRetry] = useState(0);
   const busy = catalogBusy || Boolean(selectedTopic && topicBusy);
-  const failed = catalogFailed || Boolean(selectedTopic && topicFailed);
+  const failureError = (selectedTopic ? topicError : undefined) ?? catalogError;
+  const failed = failureError !== undefined;
   const relation = dashboard.relations.find(row => row.studentId === studentId);
   const datasets = useMemo(() => catalog ? sharedCatalogDatasets(catalog, getEmbeddedQuestionBanks()) : [], [catalog]);
   const dataset = datasets.find(bank => bank.id === bankId);
   const progress = useMemo(() => dataset ? sharedCatalogProgress(dataset, catalog?.banks.find(bank => bank.dataset.id === bankId)?.progress ?? {}) : {}, [dataset, catalog, bankId]);
   useEffect(() => {
     if (!relation?.sharedAt) return;
-    let active = true; setCatalogBusy(true); setCatalogFailed(false);
+    let active = true; setCatalogBusy(true); setCatalogError(undefined);
     void collaborationRequest<CollaborationStudyCatalog<QuestionBankDataset>>(`/space/${encodeURIComponent(studentId)}/catalog`)
-      .then(result => { if (active) setCatalog(result); }).catch(() => { if (active) setCatalogFailed(true); }).finally(() => { if (active) setCatalogBusy(false); });
+      .then(result => { if (active) setCatalog(result); }).catch((error) => { if (active) setCatalogError(error ?? new Error('student_space_catalog_failed')); }).finally(() => { if (active) setCatalogBusy(false); });
     return () => { active = false; };
   }, [studentId, relation?.sharedAt, retry]);
   useEffect(() => {
     if (!dataset || !selectedTopic || !catalog) return;
-    let active = true; setTopicBusy(true); setTopicFailed(false); setStudyPackage(undefined);
+    let active = true; setTopicBusy(true); setTopicError(undefined); setStudyPackage(undefined);
     async function loadTopic() {
       const questions: CollaborationQuestion[] = []; let offset: number | null = 0;
       while (offset !== null && active) {
@@ -88,16 +96,33 @@ function StudentSpace({ dashboard, studentId, onBack, onRefresh }: StudentSpaceP
       };
       if (active) setStudyPackage(next);
     }
-    void loadTopic().catch(() => { if (active) setTopicFailed(true); }).finally(() => { if (active) setTopicBusy(false); });
+    void loadTopic().catch((error) => { if (active) setTopicError(error ?? new Error('student_space_topic_failed')); }).finally(() => { if (active) setTopicBusy(false); });
     return () => { active = false; };
   }, [dataset, selectedTopic, catalog, studentId, retry]);
-  const selectBank = useCallback((id: string) => { setBankId(id); setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicFailed(false); }, []);
+  const selectBank = useCallback((id: string) => { setBankId(id); setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicError(undefined); }, []);
   const returnToBanks = useCallback(() => setBankId(undefined), []);
   const openTopic = useCallback((category: QuestionBankCategory, topic: QuestionBankTopic) => setSelectedTopic({ category, topic }), []);
   const sharedSource = useMemo(() => ({ datasets, progress, onBack: returnToBanks, onSelectBank: selectBank, onOpenTopic: openTopic }), [datasets, progress, returnToBanks, selectBank, openTopic]);
-  const back = () => { if (selectedTopic) { setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicFailed(false); } else if (bankId) setBankId(undefined); else onBack(); };
-  if (!relation?.sharedAt) return <Screen header={<TopBar title="学生学习空间" onBack={onBack} />}><TeachingEmptyState title="学生尚未共享学习" icon={BookOpen} actionLabel="刷新" onAction={() => { void onRefresh().catch(error => Alert.alert('未能刷新', error instanceof Error ? error.message : '请稍后重试')); }} /></Screen>;
-  if (busy || failed) return <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />} contentStyle={styles.state}>{busy ? <ActivityIndicator color={colors.primary} /> : <TeachingEmptyState title="暂时无法加载" icon={RefreshCw} actionLabel="重试" onAction={() => setRetry(n => n + 1)} />}</Screen>;
+  const back = () => { if (selectedTopic) { setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicError(undefined); } else if (bankId) setBankId(undefined); else onBack(); };
+  if (!relation?.sharedAt) return <Screen header={<TopBar title="学生学习空间" onBack={onBack} />}><TeachingEmptyState title="学生尚未共享学习" icon={BookOpen} actionLabel="刷新" onAction={() => { void onRefresh().catch(error => Alert.alert('未能刷新', formatInlineRequestError(error, '请稍后重试') || '请稍后重试')); }} /></Screen>;
+  if (busy || failed) {
+    if (busy) return <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />} contentStyle={styles.state}><ActivityIndicator color={colors.primary} /></Screen>;
+    const classified = classifyRequestError(failureError);
+    const title = classified.category === 'unknown' ? '暂时无法加载' : classified.title;
+    const actionLabel = requestErrorActionLabel(classified.action, '重试');
+    return (
+      <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />} contentStyle={styles.state}>
+        {classified.action === 'login'
+          ? <StudentSpaceLoginState title={title} actionLabel={actionLabel} studentId={studentId} />
+          : <TeachingEmptyState
+            title={title}
+            icon={RefreshCw}
+            actionLabel={classified.action === 'none' ? undefined : actionLabel}
+            onAction={classified.action === 'none' ? undefined : () => setRetry(n => n + 1)}
+          />}
+      </Screen>
+    );
+  }
   if (studyPackage) return studyPackage.items.length ? <QuestionBankStudyScreen key={studyPackage.id} studyPackage={studyPackage} onReturn={back} returnLabel="返回学生题库" /> : <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />}><TeachingEmptyState title="暂无共享题目" icon={BookOpen} /></Screen>;
   if (dataset) return <QuestionBankCatalog dataset={dataset} sharedSource={sharedSource} />;
   if (!catalog) return <View style={styles.state}><ActivityIndicator color={colors.primary} /></View>;

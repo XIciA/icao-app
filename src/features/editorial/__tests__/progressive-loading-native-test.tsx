@@ -13,6 +13,22 @@ function deferred<T>() {
 }
 beforeEach(() => jest.resetAllMocks());
 
+it.each([
+  { code: 'invalid_access_token', status: 401 },
+  { code: 'membership_required', status: 403 },
+  { code: 'sandbox_environment_not_authorized', status: 403 },
+  { code: 'internal_error', status: 503 },
+])('preserves $code in the native list and detail hooks used by EdgeOne', async error => {
+  list.mockRejectedValue(error);
+  detail.mockRejectedValue(error);
+  const listHook = await renderHook(() => useResourceEditorial());
+  const detailHook = await renderHook(() => useEditorialArticle('fixture'));
+  await waitFor(() => expect(listHook.result.current).toMatchObject({ status: 'error', error }));
+  await waitFor(() => expect(detailHook.result.current).toMatchObject({ status: 'error', error }));
+  await listHook.unmount();
+  await detailHook.unmount();
+});
+
 it('shows article summaries before covers, updates each cover, and bounds requests', async () => {
   const pending = Array.from({ length: 6 }, () => deferred<string>());
   const items = pending.map((_, index) => ({ slug: String(index), title: `Article ${index}` }));

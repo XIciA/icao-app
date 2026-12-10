@@ -1,0 +1,33 @@
+{
+  "scope": "local-synthetic-transport",
+  "clients": 100,
+  "seconds": 65,
+  "sent": 321900,
+  "received": 321900,
+  "prematurelyClosed": 0,
+  "capacityGuard": true,
+  "rttP50Ms": 11.16,
+  "rttP95Ms": 15.52,
+  "rttP99Ms": 21.18,
+  "connectP95Ms": 125.12,
+  "eventLoopP99Ms": 14.17,
+  "peakRssMiB": 113,
+  "chargedIntervals": 2423,
+  "cpuMs": 43556,
+  "elapsedMs": 78039,
+  "host": "server",
+  "verifiedAt": "2026-12-10T17:38:40.080418+00:00",
+  "sourceFilesSha256": {
+    "services/api/scripts/voice-capacity-probe.ts": "9254a94fd2f02371c55fc67ab18d445f701766ddbb17a12e92d38087ad168f96",
+    "services/api/src/voice-study/voice-study.service.ts": "76b460a6c406cf019d779e900ab73e7a42424b1f757d639fb517809d7f1ab927"
+  },
+  "provider": "localhost synthetic, no paid API",
+  "wallet": "synthetic callback, not PostgreSQL",
+  "container": {
+    "network": "none",
+    "cpus": 1,
+    "memoryMiB": 768,
+    "baseImage": "sha256:bee8758ac211b17fd35f009b76e834ace89719f83a1be16e963bb672fcb0a932",
+    "removedAfterRun": true
+  }
+}

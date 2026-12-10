@@ -53,6 +53,7 @@ export class CollaborationController {
   @Post('media')
   async upload(@Req() r:AuthenticatedRequest&{isMultipart():boolean;parts(options:object):AsyncIterableIterator<Multipart>}){
     if(!r.isMultipart())throw new BadRequestException();
+    return this.media.withUploadSlot(async () => {
     let bytes:Buffer|undefined,mime='',payload:unknown;
     for await (const p of r.parts({limits:{files:1,fileSize:32*1024*1024,fields:1,fieldSize:4096,parts:2}})){
       if(p.type==='file'){if(p.fieldname!=='audio')throw new BadRequestException();bytes=await p.toBuffer();mime=p.mimetype;}
@@ -62,5 +63,6 @@ export class CollaborationController {
     const parsed=z.object({id:z.string().uuid(),name:z.string().min(1).max(200),durationMillis:z.number().int().nonnegative(),dataGeneration:z.number().int().nonnegative(),bankId:bankSchema.optional(),cardId:z.string().max(240).optional()}).strict().safeParse(payload);
     if(!bytes||!parsed.success)throw new BadRequestException('录音资料不完整');
     return this.result(r,this.media.upload(r.user!.id,parsed.data,bytes,mime));
+    });
   }
 }

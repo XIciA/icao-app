@@ -1,4 +1,4 @@
-import { BookX, Download, FileText, RefreshCw, Shield, UserRound, WifiOff } from '@/components/ui/icons';
+import { BookX, Clock3, Download, FileText, RefreshCw, Shield, UserRound, WifiOff } from '@/components/ui/icons';
 import { StyleSheet, View } from 'react-native';
 import { colors, radii, spacing } from '@/theme';
 import { AppText, Button } from '../ui';
@@ -15,6 +15,7 @@ const states = {
   'account-deletion': { title: '账号正在注销', icon: UserRound },
   account: { title: '暂时无法确认账号状态', icon: RefreshCw },
   login: { title: '请重新登录后继续', icon: UserRound },
+  'rate-limit': { title: '请求过于频繁，请稍后重试', icon: Clock3 },
   network: { title: '暂时无法连接网络', icon: WifiOff },
   service: { title: '服务暂时繁忙', icon: RefreshCw },
   permission: { title: '当前账号无法访问这部分内容', icon: Shield },
@@ -42,6 +43,7 @@ export function CenteredState({ kind, actionLabel, onAction, secondaryLabel, onS
   return <View style={styles.root} testID="intermediate-prompt">
     <View style={styles.hero}><Icon color={colors.primary} size={32} /></View>
     <AppText style={styles.title} variant="sectionTitle">{title}</AppText>
+    {kind === 'failure' ? <AppText variant="caption" color={colors.mutedForeground} style={{ marginTop: spacing[3], textAlign: 'center' }}>若重试后仍有问题，可在「我的 → 意见反馈」提交反馈。</AppText> : null}
     <View style={styles.actions}>
       {primary ? <Button accessibilityLabel={onAction ? actionLabel ?? '重试' : '返回'} disabled={busy} onPress={primary}>{onAction ? actionLabel ?? '重试' : '返回'}</Button> : null}
       {secondary ? <Button accessibilityLabel={secondaryLabel ?? '返回'} disabled={busy} onPress={secondary} style={styles.secondary} variant="outline">{secondaryLabel ?? '返回'}</Button> : null}

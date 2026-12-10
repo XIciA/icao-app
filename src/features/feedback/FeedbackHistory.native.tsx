@@ -10,9 +10,21 @@ import { AlertCircle, Check, ChevronRight, Clock3, MessageCircle, Plus, RefreshC
 import { TopBar } from '@/components/navigation/TopBar';
 import { colors, motion, radii, spacing } from '@/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useLoginEntry } from '@/features/auth/use-login-entry';
+import { classifyRequestError, formatInlineRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { getMyFeedback, listMyFeedback, markFeedbackRead } from './feedback-history-client.native';
 import { CenteredState } from '@/components/states/CenteredState';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+
+function FeedbackLoginState({ actionLabel, destination, onReturn }: { actionLabel?: string; destination: string; onReturn: () => void }) {
+  const login = useLoginEntry();
+  return <CenteredState kind="login" actionLabel={actionLabel ?? '重新登录'} onAction={() => login(destination)} onReturn={onReturn} />;
+}
+
+function FeedbackInlineLoginButton({ destination }: { destination: string }) {
+  const login = useLoginEntry();
+  return <Button variant="outline" onPress={() => login(destination)}>重新登录</Button>;
+}
 
 const category: Record<string,string> = feedbackCategories;
 const status: Record<string,string> = { received: '待处理', processing: '处理中', resolved: '已处理' };
@@ -65,11 +77,12 @@ function History({account}:{account?:string}) {
   const [detail,setDetail] = useState<MyFeedbackDetail>();
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
+  const [errorCause,setErrorCause] = useState<unknown>(undefined);
   const [attempt,setAttempt] = useState(0);
   const [page,setPage] = useState<string>();
   useFocusEffect(useCallback(() => {
     const controller = new AbortController();
-    setError(''); setBusy(true); setDetail(undefined);
+    setError(''); setErrorCause(undefined); setBusy(true); setDetail(undefined);
     if (!account) { setBusy(false); return () => controller.abort(); }
     void (async () => {
       if (selected) {
@@ -82,7 +95,12 @@ function History({account}:{account?:string}) {
         const value = await listMyFeedback(page,controller.signal,kind);
         if (!controller.signal.aborted) { setItems(old => page ? [...old, ...value.items.filter(row => !old.some(item => item.ticketNumber === row.ticketNumber))] : value.items); setCursor(value.nextCursor); }
       }
-    })().catch(() => { if(!controller.signal.aborted)setError('反馈记录读取失败，请重试。'); })
+    })().catch((cause) => {
+      if (!controller.signal.aborted) {
+        setErrorCause(cause);
+        setError(formatInlineRequestError(cause, '反馈记录读取失败，请重试。') || '反馈记录读取失败，请重试。');
+      }
+    })
       .finally(() => { if(!controller.signal.aborted)setBusy(false); });
     return () => controller.abort();
   // Manual retry recreates the focused request.
@@ -90,15 +108,22 @@ function History({account}:{account?:string}) {
   },[account,selected,page,attempt,kind]));
   const back = () => { if (router.canGoBack()) router.back(); else router.replace(selected ? '/info/feedback' : '/(tabs)/profile'); };
   const hasContent = selected ? !!detail : items.length > 0;
+  const destination = selected ? `/info/feedback?ticket=${encodeURIComponent(selected)}` : '/info/feedback';
+  const classifiedError = error ? classifyRequestError(errorCause) : undefined;
   if (!hasContent && busy) return <Screen><GlobalLoadingScreen /></Screen>;
-  if (!hasContent && error) return <Screen><CenteredState kind="failure" onAction={() => setAttempt(v => v + 1)} onReturn={back} /></Screen>;
+  if (!hasContent && error) {
+    const action = classifiedError?.action ?? 'retry';
+    const actionLabel = requestErrorActionLabel(action);
+    if (action === 'login') return <Screen><FeedbackLoginState actionLabel={actionLabel} destination={destination} onReturn={back} /></Screen>;
+    return <Screen><CenteredState kind={classifiedError?.kind ?? 'failure'} actionLabel={actionLabel} onAction={action === 'none' ? undefined : () => setAttempt(v => v + 1)} onReturn={back} /></Screen>;
+  }
   if (!selected && !hasContent) return <Screen><CenteredState kind="empty" onReturn={back} actionLabel="提交反馈" onAction={() => router.push({pathname:'/info/[slug]',params:{slug:'feedback',compose:'1',source:kind === 'opinion' ? 'profile' : kind}})} /></Screen>;
   return <Screen contentStyle={styles.screen} header={<TopBar title={selected?'反馈详情':feedbackTitle(kind)} onBack={back}/>}>
     <ScrollView style={styles.body} contentContainerStyle={[styles.content, { paddingBottom: spacing[4] + (selected ? insets.bottom : 0) }]} showsVerticalScrollIndicator={false}>
       {error ? <Card style={styles.error}>
         <AlertCircle size={24} color={colors.destructive} />
         <AppText color={colors.destructive}>{error}</AppText>
-        <Button variant="outline" onPress={() => setAttempt(v=>v+1)}>重试</Button>
+        {classifiedError?.action === 'login' ? <FeedbackInlineLoginButton destination={destination} /> : classifiedError?.action === 'none' ? null : <Button variant="outline" onPress={() => setAttempt(v=>v+1)}>重试</Button>}
       </Card> : null}
       {busy && <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel="正在读取反馈">
         <ActivityIndicator color={colors.primary} /><AppText>正在读取…</AppText>

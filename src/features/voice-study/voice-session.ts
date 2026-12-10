@@ -6,6 +6,7 @@ import { VoiceTurnEnd } from './voice-turn-end';
 import { VoiceActionQueue } from './voice-action-queue';
 import { AppState } from 'react-native';
 import { apiRequest, getApiBaseUrl } from '@/platform/api-client';
+import { classifyRequestError } from '@/platform/request-error';
 import type { AudioLease } from '@/platform/audio';
 import type { VoiceAudio } from '@/platform/voice-audio/types';
 import { decodePcm, encodePcm } from '@/platform/voice-audio/pcm';
@@ -23,9 +24,9 @@ function newVoiceAudio() {
   return (require('@/platform/voice-audio/voice-audio') as typeof import('@/platform/voice-audio/voice-audio')).createVoiceAudio();
 }
 
-type State = { status: 'idle' | 'connecting' | 'connected' | 'error'; muted: boolean; mode: 'free' | 'opi' | 'practice'; message: string; transcript: string; recording: boolean; messages: VoiceMessage[]; level: number; phase: 'listening' | 'thinking' | 'speaking' };
+type State = { status: 'idle' | 'connecting' | 'connected' | 'error'; muted: boolean; mode: 'free' | 'opi' | 'practice'; message: string; transcript: string; recording: boolean; messages: VoiceMessage[]; level: number; phase: 'listening' | 'thinking' | 'speaking'; errorCause?: unknown };
 const listeners = new Set<() => void>();
-let state: State = { status: 'idle', muted: false, mode: 'free', message: '', transcript: '', recording: false, messages: [], level: 0, phase: 'listening' };
+let state: State = { status: 'idle', muted: false, mode: 'free', message: '', transcript: '', recording: false, messages: [], level: 0, phase: 'listening', errorCause: undefined };
 const update = (patch: Partial<State>) => { state = { ...state, ...patch }; for (const listener of listeners) listener(); };
 export const subscribeVoiceSession = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const voiceSnapshot = () => state;
@@ -133,7 +134,40 @@ onVoiceBridgeChange(bridge => {
   if (latestContext !== bridge.key) { opiPrevious = undefined; if(state.mode !== 'practice') { send({ type: 'response.cancel' }); void audio?.clearOutput(); } latestContext = bridge.key; }
   send({ type: 'study.context', context: voiceStudyContext(bridge.context) });
 });
-function fail(error: unknown) { const code = error instanceof Error ? error.message : ''; update({ message: voiceError(code), status: 'error' }); }
+const DEFAULT_VOICE_ERROR = '语音连接暂时中断，已保存的学习内容不受影响。请重试。';
+function fail(error: unknown) {
+  const code = error instanceof Error ? error.message : '';
+  const mapped = voiceError(code);
+  if (mapped !== DEFAULT_VOICE_ERROR) {
+    update({ message: mapped, status: 'error', errorCause: error });
+    return;
+  }
+  const classified = classifyRequestError(error);
+  let message = mapped;
+  switch (classified.category) {
+    case 'auth-expired':
+      message = '登录状态已失效，请重新登录后再试。';
+      break;
+    case 'membership-required':
+      message = voiceError('voice_membership_required');
+      break;
+    case 'permission-denied':
+      message = '当前账号暂无法使用语音对练，请确认权限。';
+      break;
+    case 'rate-limited':
+      message = '当前请求过于频繁，请稍后重试。';
+      break;
+    case 'service':
+      message = '语音服务暂时繁忙，请稍后重试。';
+      break;
+    case 'network':
+      message = '网络异常或连接超时，已保存的学习内容不受影响，请重试。';
+      break;
+    default:
+      break;
+  }
+  update({ message, status: 'error', errorCause: error });
+}
 export function reportVoiceSessionError(error: Error) { fail(error); }
 export function voiceError(code: string) {
   if (code === 'voice_service_busy') return '当前对练人数较多，请稍后重试。';
@@ -152,7 +186,7 @@ export function voiceError(code: string) {
   if (/microphone|NotAllowed/.test(code)) return '请允许麦克风权限后重试。';
   if (code === 'voice_learning_record_save_failed') return '学习记录尚未保存，请返回重试。';
   if (code === 'voice_answer_save_failed') return '回答暂未保存，请重试保存后再切题。';
-  return '语音连接暂时中断，已保存的学习内容不受影响。请重试。';
+  return DEFAULT_VOICE_ERROR;
 }
 function beginAnswer(includePreRoll = false) {
   if (answerBytes >= 12_800) throw new Error('voice_answer_save_failed');
@@ -197,7 +231,7 @@ export async function stopVoiceSession(): Promise<boolean> {
   catch (error) { if (epoch === stoppingEpoch) fail(error); return false; }
   if (epoch !== stoppingEpoch) return !cleanupFailed;
   if (cleanupFailed) { fail(new Error('voice_audio_cleanup_failed')); return false; }
-  update({ status: 'idle', muted: false, recording: false, phase: 'listening', ...(LIVE_MESSAGES.has(state.message) ? { message: '' } : {}) }); return true;
+  update({ status: 'idle', muted: false, recording: false, phase: 'listening', errorCause: undefined, ...(LIVE_MESSAGES.has(state.message) ? { message: '' } : {}) }); return true;
 }
 export async function deactivateVoiceStudySession(sessionId: string) {
   const unbound = deactivateVoiceStudyBridge(sessionId);
@@ -243,7 +277,7 @@ export async function startVoiceSession(mode: State['mode'], billing?: VoiceBill
   const prepared = preparedAudio; preparedAudio = undefined;
   const stopping = stopVoiceSession(); const intent = startIntent;
   if (!await stopping || intent !== startIntent) { await prepared?.stop(); return; } if (answerBytes >= 12_800) { fail(new Error('voice_answer_save_failed')); return; } const generation = ++epoch; const owner = getNativeCommerceEnvironmentState();
-  update({ status: 'connecting', mode, message: '正在连接', transcript: '', messages: [], level: 0, phase: 'listening' });
+  update({ status: 'connecting', mode, message: '正在连接', transcript: '', messages: [], level: 0, phase: 'listening', errorCause: undefined });
   seenCalls.clear(); boundStudySession = getVoiceStudyBridge()?.sessionId; turnContext = getVoiceStudyBridge()?.key; latestContext = turnContext; preRoll = []; preRollBytes = 0; resetTurnCapture(); packet = new Uint8Array(0); audio = prepared ?? newVoiceAudio();
   const sessionAudio = audio;
   const endpoint = new VoiceTurnEnd(); turnEnd = endpoint;
@@ -311,7 +345,7 @@ export async function startVoiceSession(mode: State['mode'], billing?: VoiceBill
           const combined = new Uint8Array(packet.length + bytes.length); combined.set(packet); combined.set(bytes, packet.length);
           let offset = 0; while (combined.length - offset >= 640) { if (connection.bufferedAmount > 128_000) { void stopAfterError(new Error('voice_backpressure')); return; } send({ type: 'input_audio_buffer.append', audio: encodePcm(combined.slice(offset, offset + 640)) }); offset += 640; }
           packet = combined.slice(offset);
-        }, error => { if (generation === epoch) void stopAfterError(error); }).then(() => { if (generation !== epoch) return; update({ status: 'connected', muted: false, ...(teacherAudioPending ? { phase: 'speaking', message: '正在回答' } : { phase: 'listening', message: '正在聆听' }) }); send({ type: 'study.context', context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }); }).catch(error => { if (generation === epoch) void stopAfterError(error); });
+        }, error => { if (generation === epoch) void stopAfterError(error); }).then(() => { if (generation !== epoch) return; update({ status: 'connected', muted: false, errorCause: undefined, ...(teacherAudioPending ? { phase: 'speaking', message: '正在回答' } : { phase: 'listening', message: '正在聆听' }) }); send({ type: 'study.context', context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }); }).catch(error => { if (generation === epoch) void stopAfterError(error); });
       }
       if (payload.type === 'response.output_audio.delta') { teacherAudioPending = true; setPhase({ phase: 'speaking', message: '正在回答' }); const value = payload.delta ?? payload.audio; if (typeof value === 'string') void sessionAudio.play(value).catch(error => { if (generation === epoch) void stopAfterError(error); }); }
       if (payload.type === 'conversation.item.input_audio_transcription.started') {
@@ -396,4 +430,4 @@ subscribeNativeCommerceEnvironment(() => {
  }
  conversationOwner=next;
 });
-export function clearVoiceConversation(){update({messages:[],transcript:'',message:''});}
+export function clearVoiceConversation(){update({messages:[],transcript:'',message:'',errorCause:undefined});}

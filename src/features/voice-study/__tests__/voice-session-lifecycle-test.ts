@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { bindVoiceStudyBridge } from '../study-bridge';
 import { startVoiceSession, stopVoiceSession, voiceSnapshot, voiceError } from '../voice-session';
+import { classifyRequestError } from '@/platform/request-error';
 
 const mockStart = jest.fn();
 const mockPermission = jest.fn(async () => undefined);
@@ -117,4 +118,37 @@ it('shows the exact server opening caption even when direct TTS has no text even
   await flush();
   expect(voiceSnapshot().messages.filter(m=>m.text==='Describe the weather in this picture.')).toHaveLength(1);
   expect(mockAudio.play).not.toHaveBeenCalled();
+});
+
+it('preserves typed session creation error causes (401, confirmed membership, ordinary 403, 503) and clears on stop', async () => {
+  const err401 = Object.assign(new Error('unauthorized'), { status: 401, code: 'unauthorized' });
+  api().mockRejectedValueOnce(err401);
+  await startVoiceSession('practice');
+  await flush();
+  expect(voiceSnapshot()).toMatchObject({ status: 'error', message: '登录状态已失效，请重新登录后再试。', errorCause: err401 });
+  expect(classifyRequestError(voiceSnapshot().errorCause).action).toBe('login');
+
+  const errMembership = Object.assign(new Error('voice_membership_required'), { status: 403, code: 'voice_membership_required' });
+  api().mockRejectedValueOnce(errMembership);
+  await startVoiceSession('practice');
+  await flush();
+  expect(voiceSnapshot()).toMatchObject({ status: 'error', message: '实时对练仅限有效会员，请先开通或续费会员。', errorCause: errMembership });
+  expect(classifyRequestError(voiceSnapshot().errorCause).action).toBe('membership');
+
+  const errForbidden = Object.assign(new Error('forbidden'), { status: 403, code: 'forbidden' });
+  api().mockRejectedValueOnce(errForbidden);
+  await startVoiceSession('practice');
+  await flush();
+  expect(voiceSnapshot()).toMatchObject({ status: 'error', message: '当前账号暂无法使用语音对练，请确认权限。', errorCause: errForbidden });
+  expect(classifyRequestError(voiceSnapshot().errorCause).action).toBe('none');
+
+  const err503 = Object.assign(new Error('service_unavailable'), { status: 503, code: 'service_unavailable' });
+  api().mockRejectedValueOnce(err503);
+  await startVoiceSession('practice');
+  await flush();
+  expect(voiceSnapshot()).toMatchObject({ status: 'error', message: '语音服务暂时繁忙，请稍后重试。', errorCause: err503 });
+  expect(classifyRequestError(voiceSnapshot().errorCause).action).toBe('retry');
+
+  await expect(stopVoiceSession()).resolves.toBe(true);
+  expect(voiceSnapshot().errorCause).toBeUndefined();
 });

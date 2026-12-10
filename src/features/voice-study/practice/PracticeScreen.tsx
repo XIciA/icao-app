@@ -18,6 +18,7 @@ import {
 import { useFocusEffect } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import type {
+  PracticeReport,
   PracticeReportSummary,
 } from '@icao/contracts/voice-practice';
 import { Screen, AppText, BottomSheet, Button } from '@/components/ui';
@@ -36,8 +37,14 @@ import {
   MessagesSquare,
   Clock,
   Check,
+  X,
 } from '@/components/ui/icons';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
+import {
+  classifyRequestError,
+  formatInlineRequestError,
+  requestErrorActionLabel,
+} from '@/platform/request-error';
 import { colors, radii, spacing, shadows } from '@/theme';
 import { hasAiConsent, acceptAiConsent } from '@/features/ai/ai-client.native';
 import {
@@ -63,17 +70,34 @@ import { PracticeRecorder } from './PracticeRecorder';
 import { PracticeReportView } from './PracticeReportView';
 import { PracticeSummary } from './PracticeSummary';
 import { EXAM_DRAW_CANCELLED, examQuestions, practiceScope } from './catalog';
-import { listPracticeReports, deletePracticeReport } from './client';
+import { listPracticeReports, getPracticeReport, deletePracticeReport } from './client';
 type Sheet =
   | 'report'
   | 'add'
   | 'custom'
   | 'retry'
   | 'history'
+  | 'history-detail'
   | 'exam'
   | 'consent'
   | 'delete'
   | undefined;
+function formatPracticeError(error: unknown, fallback = '操作未完成，请重试'): string {
+  const classified = classifyRequestError(error);
+  if (classified.category === 'cancelled') return '';
+  if (classified.category !== 'unknown') {
+    return formatInlineRequestError(error, fallback);
+  }
+  if (
+    error instanceof Error
+    && /^[\u4e00-\u9fffA-Za-z0-9\s，。！？：；、“”‘’（）·／…—]+$/u.test(error.message)
+    && /[\u4e00-\u9fff]/u.test(error.message)
+    && !/[a-z0-9]+_[a-z0-9_]+/iu.test(error.message)
+  ) {
+    return error.message;
+  }
+  return fallback;
+}
 export function PracticeScreen(props: {
   initialCategoryId?: string;
   initialTopicId?: string;
@@ -121,7 +145,16 @@ function OwnedPracticeScreen({
     [picture, setPicture] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
+    [errorCause, setErrorCause] = useState<unknown>(),
     [history, setHistory] = useState<PracticeReportSummary[]>([]),
+    [historyLoading, setHistoryLoading] = useState(false),
+    [historyError, setHistoryError] = useState<unknown>(),
+    [historyDetail, setHistoryDetail] = useState<PracticeReport>(),
+    [historyDetailId, setHistoryDetailId] = useState<string>(),
+    [historyDetailLoading, setHistoryDetailLoading] = useState(false),
+    [historyDetailError, setHistoryDetailError] = useState<unknown>(),
+    [historyDeleteBusy, setHistoryDeleteBusy] = useState(false),
+    [historyDeleteError, setHistoryDeleteError] = useState<unknown>(),
     [retry, setRetry] = useState<string>(),
     [deleteId, setDeleteId] = useState<string>(),
     [seconds, setSeconds] = useState(900),
@@ -133,7 +166,8 @@ function OwnedPracticeScreen({
     expiring = useRef(false),
     chat = useRef<ScrollView>(null),
     following = useRef(true),
-    examDraw = useRef<AbortController | undefined>(undefined);
+    examDraw = useRef<AbortController | undefined>(undefined),
+    historyRequestSeq = useRef(0);
   const active = voice.status === 'connected' || voice.status === 'connecting',
     r = report,
     current = r?.questions.find((q) => q.id === r.currentId && !q.removed),
@@ -143,20 +177,153 @@ function OwnedPracticeScreen({
     done = visible.filter((q) =>
       r?.attempts.some((a) => a.questionId === q.id),
     ).length;
+  function navigate(target: Parameters<typeof router.replace>[0]) {
+    if (typeof router.push === 'function') router.push(target);
+    else router.replace(target);
+  }
+  function goToLogin() {
+    navigate({
+      pathname: '/auth/[slug]',
+      params: { slug: 'login', next: '/content/voice-study', intent: 'feature' },
+    });
+  }
+  function goToMembership() {
+    navigate('/account/membership?next=%2Fcontent%2Fvoice-study' as never);
+  }
+  function renderRequestErrorAction(err: unknown, onRetry?: () => void) {
+    if (!err) return null;
+    const classified = classifyRequestError(err);
+    if (classified.action === 'login') {
+      return (
+        <Button variant="outline" size="sm" onPress={goToLogin}>
+          {requestErrorActionLabel('login')!}
+        </Button>
+      );
+    }
+    if (classified.action === 'membership') {
+      return (
+        <Button variant="outline" size="sm" onPress={goToMembership}>
+          {requestErrorActionLabel('membership')!}
+        </Button>
+      );
+    }
+    if (classified.action === 'retry' && classified.retryable && onRetry) {
+      return (
+        <Button variant="outline" size="sm" onPress={onRetry}>
+          {requestErrorActionLabel('retry')!}
+        </Button>
+      );
+    }
+    return null;
+  }
   async function run(fn: () => Promise<unknown>) {
     if (working.current) return;
     working.current = true;
     setBusy(true);
     setError('');
+    setErrorCause(undefined);
     try {
       await fn();
     } catch (e) {
       // A user-cancelled exam draw is not an error; the sheet is already closed.
-      if (mounted.current && !(e instanceof Error && e.message === EXAM_DRAW_CANCELLED))
-        setError(e instanceof Error ? e.message : '操作未完成，请重试');
+      if (mounted.current && !(e instanceof Error && e.message === EXAM_DRAW_CANCELLED)) {
+        setErrorCause(e);
+        setError(formatPracticeError(e));
+      }
     } finally {
       working.current = false;
       if (mounted.current) setBusy(false);
+    }
+  }
+  async function openHistory() {
+    const seq = ++historyRequestSeq.current;
+    setSheet('history');
+    setHistoryError(undefined);
+    setHistoryDeleteError(undefined);
+    setHistoryLoading(true);
+    try {
+      const items = await listPracticeReports();
+      if (!mounted.current || seq !== historyRequestSeq.current) return;
+      setHistory(items);
+    } catch (e) {
+      if (!mounted.current || seq !== historyRequestSeq.current) return;
+      if (classifyRequestError(e).category !== 'cancelled') setHistoryError(e);
+    } finally {
+      if (mounted.current && seq === historyRequestSeq.current) {
+        setHistoryLoading(false);
+      }
+    }
+  }
+  async function openHistoryDetail(id: string) {
+    const seq = ++historyRequestSeq.current;
+    setSheet('history-detail');
+    setHistoryDetailId(id);
+    setHistoryDetailError(undefined);
+    setHistoryDetail((cur) => (cur?.id === id ? cur : undefined));
+    setHistoryDetailLoading(true);
+    try {
+      const detail = await getPracticeReport(id);
+      if (!mounted.current || seq !== historyRequestSeq.current) return;
+      setHistoryDetail(detail);
+    } catch (e) {
+      if (!mounted.current || seq !== historyRequestSeq.current) return;
+      if (classifyRequestError(e).category !== 'cancelled') setHistoryDetailError(e);
+    } finally {
+      if (mounted.current && seq === historyRequestSeq.current) {
+        setHistoryDetailLoading(false);
+      }
+    }
+  }
+  function backToHistoryList() {
+    historyRequestSeq.current += 1;
+    setHistoryDetailLoading(false);
+    setHistoryDetail(undefined);
+    setHistoryDetailId(undefined);
+    setHistoryDetailError(undefined);
+    setSheet('history');
+  }
+  function closeHistory() {
+    historyRequestSeq.current += 1;
+    setHistoryLoading(false);
+    setHistoryDetailLoading(false);
+    setHistoryDetail(undefined);
+    setHistoryDetailId(undefined);
+    setHistoryDetailError(undefined);
+    setHistoryError(undefined);
+    setHistoryDeleteError(undefined);
+    setDeleteId(undefined);
+    setSheet(undefined);
+  }
+  async function confirmDeleteHistory() {
+    const targetId = deleteId;
+    if (!targetId || historyDeleteBusy) return;
+    const liveReport = runtime.snapshot().report;
+    if (liveReport && !liveReport.endedAt && liveReport.id === targetId) return;
+    const seq = ++historyRequestSeq.current;
+    setHistoryDeleteBusy(true);
+    setHistoryDeleteError(undefined);
+    try {
+      await deletePracticeReport(targetId);
+      if (!mounted.current) return;
+      const currentReport = runtime.snapshot().report;
+      const currentVoice = voiceSnapshot();
+      const voiceActive = currentVoice.status === 'connected' || currentVoice.status === 'connecting';
+      if (currentReport?.endedAt && currentReport.id === targetId && !voiceActive) {
+        runtime.reset();
+      }
+      setHistory((cur) => cur.filter((item) => item.id !== targetId));
+      if (seq !== historyRequestSeq.current) return;
+      setDeleteId(undefined);
+      setSheet('history');
+      setHistoryDeleteBusy(false);
+      const items = await listPracticeReports();
+      if (!mounted.current || seq !== historyRequestSeq.current) return;
+      setHistory(items);
+    } catch (e) {
+      if (!mounted.current || seq !== historyRequestSeq.current) return;
+      setHistoryDeleteError(e);
+    } finally {
+      if (mounted.current) setHistoryDeleteBusy(false);
     }
   }
   async function pause() {
@@ -222,8 +389,8 @@ function OwnedPracticeScreen({
         expiring.current = true;
         void pause()
           .then(() => runtime.finish())
-          .then(() => setSheet(undefined))
-          .catch(() => setError('模考已到时，录音待保存，请重试结束。'))
+          .then(() => setSheet((cur) => (cur === 'history' || cur === 'history-detail' || cur === 'delete' ? cur : undefined)))
+          .catch(() => { setErrorCause(undefined); setError('模考已到时，录音待保存，请重试结束。'); })
           .finally(() => {
             expiring.current = false;
           });
@@ -235,7 +402,7 @@ function OwnedPracticeScreen({
   }, [r?.id, r?.deadline, r?.endedAt, runtime]);
   useEffect(()=>{
     if(!r?.endedAt)return;
-    void stopVoiceSession().then(saved=>{if(saved&&mounted.current)setSheet(undefined);});
+    void stopVoiceSession().then(saved=>{if(saved&&mounted.current)setSheet((cur) => (cur === 'history' || cur === 'history-detail' || cur === 'delete' ? cur : undefined));});
   },[r?.endedAt]);
   async function connect(consentGranted = false) {
     if (consentGranted) {
@@ -348,10 +515,7 @@ function OwnedPracticeScreen({
           </Pressable>
           <AppText variant="sectionTitle" style={{ flex: 1, minWidth:100 }}>{r?.endedAt ? '对练报告' : exam ? '模拟考试' : 'AI 对练'}</AppText>
           <View style={s.headerActions}>
-          {r?.endedAt ? <Pressable accessibilityRole="button" accessibilityLabel="历史报告" style={s.icon}
-            onPress={() => { void run(async () => { setHistory(await listPracticeReports()); setSheet('history'); }); }}>
-            <History size={22} color={colors.mutedForeground} />
-          </Pressable> : <>
+          {!r?.endedAt ? <>
           <Pressable accessibilityRole="button"
             accessibilityLabel={`字幕：${captions === 'all' ? '全部（考官与我）' : captions === 'mine' ? '仅我的' : '关闭'}，点按切换`}
             style={s.icon} onPress={() => setCaptions(v => v === 'all' ? 'mine' : v === 'mine' ? 'off' : 'all')}>
@@ -372,14 +536,27 @@ function OwnedPracticeScreen({
               }
             />
           </Pressable> : null}
-          </>}
+          </> : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="历史报告"
+            style={s.icon}
+            onPress={() => { void openHistory(); }}
+          >
+            <History size={22} color={colors.mutedForeground} />
+          </Pressable>
           </View>
         </View>
         {r?.endedAt ? (
           <View style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={s.summary}>
             <PracticeSummary report={r} analyzing={analyzing} summarizing={summarizing} onSummarize={() => {void runtime.summarize();}} />
-            {error || reportError ? <AppText color={colors.destructive}>{error || reportError}</AppText> : null}
+            {error || reportError ? (
+              <View style={s.errorBox}>
+                <AppText color={colors.destructive}>{error || reportError}</AppText>
+                {error ? renderRequestErrorAction(errorCause) : null}
+              </View>
+            ) : null}
             <AppText variant="sectionTitle">全部记录</AppText>
             {reportView()}
           </ScrollView>
@@ -404,6 +581,13 @@ function OwnedPracticeScreen({
             </AppText>
           </Pressable>
         </View>
+        {(() => {
+          const action = renderRequestErrorAction(
+            error ? errorCause : voice.status === 'error' ? voice.errorCause : undefined,
+            error ? undefined : voice.status === 'error' ? () => { void run(requestStart); } : undefined,
+          );
+          return action ? <View style={s.statusAction}>{action}</View> : null;
+        })()}
         {picture && current?.image ? (
           <SharedMaterial
             bankId="opi"
@@ -484,6 +668,9 @@ function OwnedPracticeScreen({
         scrollable={sheet !== 'add'}
         onClose={() => {
           if (examDraw.current) cancelExamDraw();
+          else if (sheet === 'history' || sheet === 'history-detail' || sheet === 'delete') {
+            if (!historyDeleteBusy) closeHistory();
+          }
           else if (!busy) setSheet(undefined);
         }}
         accessibilityLabel="对练面板"
@@ -551,6 +738,7 @@ function OwnedPracticeScreen({
                 建议保存在你的私人报告中，可跨端回看并删除，不会自动共享给老师。
               </AppText>
               <AppText>{billing.message}</AppText>
+              {renderRequestErrorAction(billing.errorCause, billing.retry)}
               <Button
                 disabled={busy || !billing.ready}
                 onPress={() => {
@@ -585,71 +773,173 @@ function OwnedPracticeScreen({
           ) : null}
           {sheet === 'history' ? (
             <>
-              <AppText variant="sectionTitle">历史报告</AppText>
+              <View style={s.progress}>
+                <AppText variant="sectionTitle">历史报告</AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="关闭历史报告"
+                  style={s.icon}
+                  onPress={closeHistory}
+                >
+                  <X size={22} color={colors.foreground} />
+                </Pressable>
+              </View>
+              {historyLoading && !history.length ? (
+                <View style={s.empty}>
+                  <ActivityIndicator accessibilityLabel="正在读取历史报告" color={colors.primary} />
+                  <AppText variant="caption" color={colors.mutedForeground}>正在读取历史报告</AppText>
+                </View>
+              ) : null}
+              {historyError && classifyRequestError(historyError).category !== 'cancelled' ? (
+                <View style={s.errorBox}>
+                  <AppText accessibilityRole="alert" color={colors.destructive}>
+                    {formatPracticeError(historyError, '历史报告暂时无法加载，请重试')}
+                  </AppText>
+                  {renderRequestErrorAction(historyError, () => { void openHistory(); })}
+                </View>
+              ) : null}
               {history.length ? (
-                history.map((h) => (
-                  <View key={h.id} style={s.history}>
-                    <Button
-                      style={{ flex: 1 }}
-                      variant="outline"
-                      onPress={() => {
-                        void run(async () => {
-                          await pause();
-                          clearVoiceConversation();
-                          await runtime.open(h.id);
-                          setSheet(undefined);
-                        });
-                      }}
-                    >
-                      {h.mode === 'exam' ? '模拟考试' : '口语对练'} ·{' '}
-                      {new Date(h.createdAt).toLocaleDateString()} ·{' '}
-                      {h.answered}/{h.total}
-                      {h.endedAt ? '' : ' · 可恢复'}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onPress={() => {
-                        setDeleteId(h.id);
-                        setSheet('delete');
-                      }}
-                    >
-                      删除
-                    </Button>
-                  </View>
-                ))
-              ) : (
+                history.map((h) => {
+                  const isCurrentActive = Boolean(r && !r.endedAt && h.id === r.id);
+                  return (
+                    <View key={h.id} style={s.history}>
+                      <Button
+                        style={{ flex: 1 }}
+                        variant="outline"
+                        onPress={() => { void openHistoryDetail(h.id); }}
+                      >
+                        {h.mode === 'exam' ? '模拟考试' : '口语对练'} ·{' '}
+                        {new Date(h.createdAt).toLocaleDateString()} ·{' '}
+                        {h.answered}/{h.total}
+                        {isCurrentActive ? ' · 进行中' : h.endedAt ? '' : ' · 未结束'}
+                      </Button>
+                      {isCurrentActive ? (
+                        <AppText variant="caption" color={colors.mutedForeground}>进行中</AppText>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          onPress={() => {
+                            setDeleteId(h.id);
+                            setHistoryDeleteError(undefined);
+                            setSheet('delete');
+                          }}
+                        >
+                          删除
+                        </Button>
+                      )}
+                    </View>
+                  );
+                })
+              ) : !historyLoading && !historyError ? (
                 <View style={s.empty}>
                   <ClipboardList size={28} color={colors.mutedForeground} />
                   <AppText variant="cardTitle">还没有历史报告</AppText>
                 </View>
-              )}
+              ) : null}
+            </>
+          ) : null}
+          {sheet === 'history-detail' ? (
+            <>
+              <View style={s.progress}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="返回历史列表"
+                  style={s.icon}
+                  onPress={backToHistoryList}
+                >
+                  <ArrowLeft size={22} color={colors.foreground} />
+                </Pressable>
+                <AppText variant="sectionTitle" style={{ flex: 1 }}>
+                  {historyDetail?.mode === 'exam' ? '模拟考试报告' : '历史对练报告'}
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="关闭历史报告"
+                  style={s.icon}
+                  onPress={closeHistory}
+                >
+                  <X size={22} color={colors.foreground} />
+                </Pressable>
+              </View>
+              {historyDetailLoading && !historyDetail ? (
+                <View style={s.empty}>
+                  <ActivityIndicator accessibilityLabel="正在读取历史报告详情" color={colors.primary} />
+                  <AppText variant="caption" color={colors.mutedForeground}>正在读取历史报告</AppText>
+                </View>
+              ) : null}
+              {historyDetailError && classifyRequestError(historyDetailError).category !== 'cancelled' ? (
+                <View style={s.errorBox}>
+                  <AppText accessibilityRole="alert" color={colors.destructive}>
+                    {formatPracticeError(historyDetailError, '历史报告暂时无法加载，请重试')}
+                  </AppText>
+                  <View style={s.errorActions}>
+                    {renderRequestErrorAction(
+                      historyDetailError,
+                      historyDetailId ? () => { void openHistoryDetail(historyDetailId); } : undefined,
+                    )}
+                    <Button variant="outline" size="sm" onPress={backToHistoryList}>
+                      返回历史列表
+                    </Button>
+                  </View>
+                </View>
+              ) : null}
+              {historyDetail && !historyDetailError ? (
+                <>
+                  <PracticeSummary
+                    report={historyDetail}
+                    analyzing={[]}
+                    summarizing={false}
+                    readOnly
+                  />
+                  <AppText variant="sectionTitle">全部记录</AppText>
+                  <PracticeReportView
+                    report={historyDetail}
+                    analyzing={[]}
+                    readOnly
+                    disableAudioPlayback={active}
+                  />
+                </>
+              ) : null}
             </>
           ) : null}
           {sheet === 'delete' ? (
             <>
               <AppText variant="sectionTitle">删除这份报告？</AppText>
               <AppText>这份报告的全部录音、转写和建议将被删除。</AppText>
+              {historyDeleteError && classifyRequestError(historyDeleteError).category !== 'cancelled' ? (
+                <View style={s.errorBox}>
+                  <AppText accessibilityRole="alert" color={colors.destructive}>
+                    {formatPracticeError(historyDeleteError, '删除失败，请重试')}
+                  </AppText>
+                  {renderRequestErrorAction(historyDeleteError)}
+                </View>
+              ) : null}
               <Button
                 variant="destructive"
-                disabled={busy}
-                onPress={() => {
-                  void run(async () => {
-                    await pause();
-                    await deletePracticeReport(deleteId!);
-                    setHistory(await listPracticeReports());
-                    if (r?.id === deleteId)runtime.reset();
-                    setSheet('history');
-                  });
-                }}
+                disabled={historyDeleteBusy}
+                onPress={() => { void confirmDeleteHistory(); }}
               >
                 删除整份报告
               </Button>
+              <Button
+                variant="outline"
+                disabled={historyDeleteBusy}
+                onPress={() => {
+                  setHistoryDeleteError(undefined);
+                  setSheet('history');
+                }}
+              >
+                返回
+              </Button>
             </>
           ) : null}
-          {error ? (
-            <AppText accessibilityRole="alert" color={colors.destructive}>
-              {error}
-            </AppText>
+          {error && sheet !== 'history' && sheet !== 'history-detail' && sheet !== 'delete' ? (
+            <View style={s.errorBox}>
+              <AppText accessibilityRole="alert" color={colors.destructive}>
+                {error}
+              </AppText>
+              {renderRequestErrorAction(errorCause)}
+            </View>
           ) : null}
         </View>
       </BottomSheet>
@@ -710,4 +1000,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   history: { flexDirection: 'row', gap: spacing[2], alignItems: 'center' },
+  errorBox: { gap: spacing[2], alignItems: 'flex-start' },
+  errorActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], alignItems: 'center' },
+  statusAction: { alignItems: 'center', paddingBottom: spacing[2] },
 });

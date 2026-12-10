@@ -2,7 +2,7 @@ import { validateVocabularyCatalog } from '@icao/contracts';
 import Storage from '@/platform/storage';
 import type { ApiSuccessEnvelope, VocabularyDataset } from '@icao/contracts';
 import type { VocabularyLiveRelease } from '@icao/contracts/vocabulary-live';
-import { apiFetch, getApiBaseUrl } from '@/platform/api-client';
+import { apiFetch, getApiBaseUrl, parseApiErrorResponse } from '@/platform/api-client';
 import { assertVocabularyRelease, currentVocabularyRelease, installVocabularyRelease, liveVocabularyCacheKey, readLiveVocabularyCache, validateLiveVocabularyRelease } from './live-catalog';
 
 export type VocabularyLoadResult={dataset:VocabularyDataset;release?:VocabularyLiveRelease;source:'remote'|'cache';warning?:'vocabulary_remote_unavailable'};
@@ -19,7 +19,7 @@ function refreshVocabulary(base:string,cached?:VocabularyLiveRelease):Promise<Vo
       const response=await apiFetch('/v1/vocabulary?catalog=vocabulary-live-v1',{headers:cached?{'if-none-match':`"${cached.checksum}"`}:undefined});
       assertSource();
       if(response.status===304&&cached)return result(cached,'cache');
-      if(!response.ok)throw new Error(`vocabulary_http_${response.status}`);
+      if(!response.ok)throw await parseApiErrorResponse(response, 'vocabulary_http');
       const body=await response.json() as ApiSuccessEnvelope<VocabularyLiveRelease>;
       const release=await validateLiveVocabularyRelease(body.data);assertSource();
       // Persist the entire verified pair before a policy can migrate user records.
