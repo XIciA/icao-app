@@ -138,7 +138,7 @@ export function PracticeReportView({
                     </AppText>
                     <AppText variant="button">
                       {hidden
-                        ? `第 ${report.questions.indexOf(q) + 1} 题 · 待作答`
+                        ? '待作答'
                         : q.text}
                     </AppText>
                   </View>
