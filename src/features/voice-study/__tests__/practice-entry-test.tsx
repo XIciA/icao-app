@@ -251,3 +251,18 @@ it('does not show a report or discard a draft when stopping cannot save its reco
   expect(screen.queryByText('对练报告')).toBeNull();
   expect(jest.mocked(api.savePracticeReport).mock.calls.every(([r]) => !r.endedAt)).toBe(true);
 });
+
+it('opens exam pictures by default and lets the student hide and show them', async () => {
+  jest.mocked(api.createPracticeReport).mockImplementationOnce(async (level, mode, questions = []) => ({
+    id:'picture-exam',revision:1,title:'模考',level,mode,questions,attempts:[],currentId:questions[0]?.id,createdAt:'',updatedAt:'',
+  }));
+  jest.mocked(examQuestions).mockResolvedValueOnce(examPool.map(q => ({...q, kind:'practice' as const, image:'https://test.invalid/weather.png'})));
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始模考'));
+  await fireEvent.press(screen.getByText('抽题并开始计时'));
+  await waitFor(() => expect(screen.getByLabelText('隐藏题目图片').props.accessibilityState.selected).toBe(true));
+  await fireEvent.press(screen.getByLabelText('隐藏题目图片'));
+  expect(screen.getByLabelText('显示题目图片').props.accessibilityState.selected).toBe(false);
+  await fireEvent.press(screen.getByLabelText('显示题目图片'));
+  expect(screen.getByLabelText('隐藏题目图片').props.accessibilityState.selected).toBe(true);
+});

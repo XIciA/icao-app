@@ -109,3 +109,12 @@ it('maps native engine failures to actionable messages', () => {
   expect(voiceError('voice_engine_restart_failed')).toContain('麦克风音频通道未能启动');
   expect(voiceError('voice_capture_interrupted')).toContain('系统中断');
 });
+
+it('shows the exact server opening caption even when direct TTS has no text events', async () => {
+  mockStart.mockResolvedValue(undefined);
+  await startVoiceSession('practice');
+  server({type:'session.created',opening_text:'Describe the weather in this picture.'});
+  await flush();
+  expect(voiceSnapshot().messages.filter(m=>m.text==='Describe the weather in this picture.')).toHaveLength(1);
+  expect(mockAudio.play).not.toHaveBeenCalled();
+});

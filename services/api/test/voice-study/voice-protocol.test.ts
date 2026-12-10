@@ -104,3 +104,13 @@ it('continuous practice keeps selected questions optional and continues after th
   expect(session.instructions).toContain('不宣布整轮结束');
   expect(voiceSession('practice', '{}', 'voice').session.instructions).toContain('恢复清单调用 resume');
 });
+
+ it('asks once across answer saving, question registration and context updates', () => {
+  for (const context of ['{}', JSON.stringify({flow:'continuous',mode:'free'})]) {
+    const instructions=voiceSession('practice',context,'voice').session.instructions;
+    expect(instructions).toContain('每轮只口头提出一道问题一次');
+    expect(instructions).toContain('只静默调用 add_question 登记');
+    expect(instructions).toContain('本轮已经说过当前题就继续等待');
+    expect(instructions).toContain('只有学生明确要求重听时才重复');
+  }
+});

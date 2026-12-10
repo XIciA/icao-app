@@ -118,7 +118,7 @@ function OwnedPracticeScreen({
     router = useAppRouter();
   const [sheet, setSheet] = useState<Sheet>(),
     [captions, setCaptions] = useState<'all' | 'mine' | 'off'>('all'),
-    [picture, setPicture] = useState(false),
+    [picture, setPicture] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [history, setHistory] = useState<PracticeReportSummary[]>([]),
@@ -208,7 +208,7 @@ function OwnedPracticeScreen({
     }, [runtime]),
   );
   useEffect(() => {
-    setPicture(false);
+    setPicture(true);
   }, [current?.id]);
   useEffect(() => {
     if (!r?.deadline || r.endedAt) return;
@@ -360,7 +360,8 @@ function OwnedPracticeScreen({
           </Pressable>
           {current?.image ? <Pressable
             accessibilityRole="button"
-            accessibilityLabel="显示题目图片"
+            accessibilityLabel={picture ? "隐藏题目图片" : "显示题目图片"}
+            accessibilityState={{ selected: picture }}
             style={s.icon}
             onPress={() => setPicture((v) => !v)}
           >

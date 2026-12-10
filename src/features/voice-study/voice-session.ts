@@ -294,6 +294,9 @@ export async function startVoiceSession(mode: State['mode'], billing?: VoiceBill
       if (generation !== epoch) return;
       let payload: Record<string, unknown>; try { payload = JSON.parse(String(event.data)); } catch { return; }
       if (payload.type === 'session.created') {
+        if (typeof payload.opening_text === 'string' && payload.opening_text.trim()) {
+          update({ messages: updateConversation(state.messages, `opening-${generation}`, 'teacher', payload.opening_text) });
+        }
         void sessionAudio.start(base64 => {
           if (generation !== epoch || state.muted || connection.readyState !== WebSocket.OPEN) return;
           const bytes = decodePcm(base64);
