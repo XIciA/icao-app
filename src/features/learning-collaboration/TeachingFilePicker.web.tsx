@@ -4,7 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import { AppText, Button } from '@/components/ui';
 import { ImagePlus } from '@/components/ui/icons';
 import { colors, spacing } from '@/theme';
-import { uploadTeachingFile } from './recording-archive';
+import { teachingAttachmentErrorMessage, uploadTeachingFile } from './recording-archive';
 import type { TeachingFilePickerProps } from './TeachingFilePicker';
 export function TeachingFilePicker({ disabled, onUploaded, onBusy }: TeachingFilePickerProps) {
   const input = useRef<HTMLInputElement>(null);
@@ -13,7 +13,7 @@ export function TeachingFilePicker({ disabled, onUploaded, onBusy }: TeachingFil
     const file = event.target.files?.[0]; if (!file) return; const element = event.target;
     setBusy(true); onBusy(true); setError('');
     try { if (file.size > 32 * 1024 * 1024) throw new Error('附件不能超过 32 MB'); const media = await uploadTeachingFile(file, randomUUID()); onUploaded(media.id, media.name); }
-    catch (error) { setError(error instanceof Error ? error.message : '附件上传失败'); }
+    catch (error) { setError(teachingAttachmentErrorMessage(error)); }
     finally { element.value = ''; setBusy(false); onBusy(false); }
   }} />{error ? <AppText accessibilityRole="alert" variant="caption" color={colors.destructive}>{error}</AppText> : null}</View>;
 }

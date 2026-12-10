@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { randomUUID } from 'expo-crypto';
 import { AppText, Button } from '@/components/ui';
 import { colors } from '@/theme';
-import { uploadTeachingAttachment } from './recording-archive';
+import { teachingAttachmentErrorMessage, uploadTeachingAttachment } from './recording-archive';
 export type TeachingFilePickerProps = {
   disabled: boolean;
   onBusy: (busy: boolean) => void;
@@ -52,7 +52,7 @@ export function TeachingFilePicker({
       );
       onUploaded(media.id, media.name);
     } catch (e) {
-      setError(e instanceof Error ? e.message : '附件上传失败');
+      setError(teachingAttachmentErrorMessage(e));
     } finally {
       setBusy(false);
       onBusy(false);
