@@ -6,6 +6,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { TeachingHomework, homeworkCompleted } from '../TeachingHomework';
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('../client', () => ({ collaborationRequest: jest.fn() }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.fn() }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true }) }));
 let mockId = 0;
 jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${++mockId}` }));

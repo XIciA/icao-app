@@ -2,13 +2,14 @@ import {isTeachingWorkbench} from '@/config/teaching-workbench';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { accountRequest } from '@/platform/account-request';
+import { formatInlineRequestError } from '@/platform/request-error';
 import Storage from '@/platform/storage';
 import { getNativeCommerceEnvironmentState, subscribeNativeCommerceEnvironment } from '@/features/native-commercial-testflight/commerce-environment.native';
 import { runLearningSync } from '@/features/sync/learning-sync.native';
 
 export function collaborationRequest<T>(path:string,init:Omit<RequestInit,'body'>&{body?:unknown}={}) { return accountRequest<T>(`/v1/learning-collaboration${path}`,init); }
 
-type DashboardState = { owner?: string; generation?: number; dashboard: TeachingDashboard | null; loading: boolean; error?: string };
+type DashboardState = { owner?: string; generation?: number; dashboard: TeachingDashboard | null; loading: boolean; error?: string; errorCause?: unknown };
 let snapshot: DashboardState = { dashboard: null, loading: false };
 const listeners = new Set<() => void>();
 const publish = (next: DashboardState) => { snapshot = next; listeners.forEach(listener => listener()); };
@@ -30,8 +31,15 @@ export async function refreshTeachingDashboard(): Promise<void> {
       if (getNativeCommerceEnvironmentState().generation !== owner.generation) return;
       refreshedAt = Date.now();
       publish({ owner: owner.accountId, generation: owner.generation, dashboard, loading: false });
-    } catch {
-      if (getNativeCommerceEnvironmentState().generation === owner.generation) publish({ ...snapshot, loading: false, error: '暂时无法加载教学信息，请稍后重试。' });
+    } catch (error) {
+      if (getNativeCommerceEnvironmentState().generation === owner.generation) {
+        publish({
+          ...snapshot,
+          loading: false,
+          error: formatInlineRequestError(error, '暂时无法加载教学信息，请稍后重试。') || '暂时无法加载教学信息，请稍后重试。',
+          errorCause: error,
+        });
+      }
     }
   })();
   pending = { key, promise: operation };
@@ -44,7 +52,7 @@ export function useTeachingDashboard() {
   const owner = useSyncExternalStore(subscribeNativeCommerceEnvironment, getNativeCommerceEnvironmentState, getNativeCommerceEnvironmentState);
   useEffect(() => { if (owner.status === 'active' && (snapshot.owner !== owner.accountId || snapshot.generation !== owner.generation || Date.now() - refreshedAt > 30000)) void refreshTeachingDashboard(); }, [owner.accountId, owner.generation, owner.status]);
   useEffect(()=>{if(!isTeachingWorkbench()||owner.status!=='active')return;const timer=setInterval(()=>void refreshTeachingDashboard(),5000);return()=>clearInterval(timer);},[owner.status]);
-  return { dashboard: state.owner === owner.accountId && state.generation === owner.generation && owner.status === 'active' ? state.dashboard : null, loading: state.loading, error: state.error, refresh: refreshTeachingDashboardStrict };
+  return { dashboard: state.owner === owner.accountId && state.generation === owner.generation && owner.status === 'active' ? state.dashboard : null, loading: state.loading, error: state.error, errorCause: state.errorCause, refresh: refreshTeachingDashboardStrict };
 }
 export async function syncStudentLearning(teacherId: string) {
   const owner = getNativeCommerceEnvironmentState();
@@ -60,6 +68,12 @@ export async function syncStudentLearning(teacherId: string) {
   throw new Error('学习记录正在上传，请稍后再次同步');
 }
 
-export async function refreshTeachingDashboardStrict() { await refreshTeachingDashboard(); if (snapshot.error || !snapshot.dashboard) throw new Error('教学信息刷新未完成，请重试'); }
+export async function refreshTeachingDashboardStrict() {
+  await refreshTeachingDashboard();
+  if (snapshot.error || !snapshot.dashboard) {
+    if (snapshot.errorCause !== undefined) throw snapshot.errorCause;
+    throw new Error('教学信息刷新未完成，请重试');
+  }
+}
 
 export function captureCollaborationOwner() { const owner = getNativeCommerceEnvironmentState(); return () => { const current = getNativeCommerceEnvironmentState(); if (!owner.accountId || owner.accountId !== current.accountId || owner.generation !== current.generation || current.status !== 'active') throw new Error('request_aborted'); }; }

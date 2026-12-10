@@ -5,6 +5,7 @@ import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { Screen } from '@/components/ui';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { CenteredState } from '@/components/states/CenteredState';
+import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { useLoginEntry } from './use-login-entry';
 import { useAuth } from './AuthProvider';
 import { destinationWithQuery } from './guest-access';
@@ -43,7 +44,23 @@ export function MemberFeatureGate({ children }: PropsWithChildren) {
   }, [auth.canAccessApp, active, commerce.entitlement, commerce.phase, destination, focused]); // eslint-disable-line react-hooks/exhaustive-deps
   if (auth.canAccessApp && active) return children;
   if (commerce.phase !== 'error') return <GlobalLoadingScreen />;
-  return <Screen >
-    <CenteredState kind="failure"  actionLabel="重试" onAction={() => { void commerce.refresh(); }} />
-  </Screen>;
+  const classified = classifyRequestError(commerce.errorCause);
+  const actionLabel = requestErrorActionLabel(classified.action);
+  return (
+    <Screen>
+      <CenteredState
+        kind={classified.kind}
+        actionLabel={actionLabel}
+        onAction={
+          classified.action === 'login'
+            ? () => login(destination, undefined, { replace: true, returnTo: '/(tabs)/discover' })
+            : classified.action === 'membership'
+              ? () => router.replace(`/account/membership?next=${encodeURIComponent(destination)}` as Href)
+              : classified.action === 'none'
+                ? undefined
+                : () => { void commerce.refresh(); }
+        }
+      />
+    </Screen>
+  );
 }

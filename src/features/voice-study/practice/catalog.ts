@@ -8,6 +8,7 @@ import { contentReleaseOf } from '@/features/question-bank/data/content-version.
 import { captureCollaborationOwner } from '@/features/learning-collaboration/client';
 import { refreshHotspotBriefs } from '@/features/content/hotspot/repository.native';
 import { mockExamTopicCardCount } from '@/features/mock-exam/topic-loader.native';
+import { isConfirmedMembershipError } from '@/platform/request-error';
 export async function practiceDirectory() {
   const result = await loadQuestionBank('opi');
   if (!result) throw new Error('OPI 题库暂不可用');
@@ -109,7 +110,7 @@ export async function examQuestions(random = Math.random, signal?: AbortSignal) 
         try {
           c.questions = await practiceTopic(c.categoryId, c.topicId, dataset);
         } catch (error) {
-          if ((error as { status?: number }).status !== 403) throw error;
+          if (!isConfirmedMembershipError(error)) throw error;
           c.questions = [];
         }
       }),

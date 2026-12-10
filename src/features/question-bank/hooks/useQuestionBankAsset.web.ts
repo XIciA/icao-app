@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 
+import { classifyRequestError, type ClassifiedRequestError } from '@/platform/request-error';
 import { isEdgeOneProductionWeb } from '@/config/web-runtime';
 import { resolveQuestionBankAsset, resolveRemoteQuestionBankAsset } from '../platform/resource-service';
 import { QuestionBankAssetResolverContext, type QuestionBankAssetResolver } from './asset-resolver-context';
@@ -11,6 +12,7 @@ type AssetState = {
   resolving: boolean;
   uri?: string;
   error?: string;
+  failure?: ClassifiedRequestError;
   unavailable?: boolean;
 };
 
@@ -30,15 +32,26 @@ export function useQuestionBankAsset(path?: string, resolver?: QuestionBankAsset
       setState({ ...base, resolving: false, uri: local });
       return () => { active = false; };
     }
-    setState({ ...base, resolving: true, uri: local });
+    setState(previous => ({ ...base, resolving: !(previous.path === path && previous.resolver === sharedResolver && previous.uri), uri: previous.path === path && previous.resolver === sharedResolver ? previous.uri ?? local : local }));
     void (sharedResolver ? sharedResolver(path) : resolveRemoteQuestionBankAsset(path, { forceRefresh: attempt > 0 }))
       .then((remote) => {
+        if (!remote && sharedResolver) throw new Error('shared_resource_unavailable');
         if (active) setState({ ...base, resolving: false, uri: remote ?? local,
           ...(!remote && sharedResolver ? { unavailable: true, error: '共享资源暂时无法加载' } : {}) });
       })
-      .catch(() => {
-        if (active) setState({ ...base, resolving: false, uri: local,
-          ...(sharedResolver ? { unavailable: true, error: '共享资源暂时无法加载' } : {}) });
+      .catch((error: unknown) => {
+        if (!active) return;
+        const classified = classifyRequestError(error);
+        const failure = sharedResolver && classified.action === 'download'
+          ? { ...classified, action: 'retry' as const, retryable: true } : classified;
+        const transient = ['network', 'service', 'rate-limited'].includes(failure.category);
+        setState(previous => {
+          if (!active) return previous;
+          if (failure.category === 'cancelled') return { ...previous, resolving: false };
+          const retained = transient && previous.path === path && previous.resolver === sharedResolver ? previous.uri ?? local : undefined;
+          return { ...base, resolving: false, uri: retained, failure, unavailable: !retained,
+            error: failure.category === 'unknown' ? '资源暂时无法加载' : failure.title };
+        });
       });
     return () => { active = false; };
   }, [attempt, local, path, production, sharedResolver]);
@@ -49,5 +62,5 @@ export function useQuestionBankAsset(path?: string, resolver?: QuestionBankAsset
   const current = state.path === path && state.resolver === sharedResolver ? state : {
     path, resolving: Boolean(path && (production || sharedResolver)), uri: local,
   } as AssetState;
-  return { uri: current.uri, resolving: current.resolving, error: current.error, unavailable: current.unavailable, retry };
+  return { failure: current.failure, uri: current.uri, resolving: current.resolving, error: current.error, unavailable: current.unavailable, retry };
 }

@@ -1,4 +1,5 @@
 jest.mock('@/features/auth/use-member-action', () => ({useMemberAction:()=>mockPush}));
+jest.mock('@/features/auth/use-login-entry', () => ({useLoginEntry:()=>mockLogin}));
 jest.mock('../use-hotspot-overview.native', () => ({useHotspotOverview:()=>({retry:mockRetry,state:mockState})}));
 import { fireEvent,render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,6 +14,7 @@ const mockReplace = jest.fn();
 let mockCanGoBack = true;
 let mockCenter: string | undefined;
 const mockPush = jest.fn();
+const mockLogin = jest.fn();
 const mockRetry = jest.fn();
 const mockUseHotspotAccess = jest.fn();
 let mockState: { status: 'loading' } | HotspotAccessResult;
@@ -25,6 +27,7 @@ jest.mock('lucide-react-native', () => {
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ center: mockCenter }),
+  usePathname: () => '/content/hotspot/test',
   useRouter: () => ({ back: mockBack, canGoBack: () => mockCanGoBack, replace: mockReplace, push: mockPush }),
 }));
 
@@ -115,18 +118,39 @@ describe('OPI hotspot restricted states', () => {
   });
 
   it.each([
+    [{ brief, status: 'login-required' }, '请重新登录后继续'],
     [{ brief, status: 'membership-required' }, '会员内容'],
+    [{ brief, status: 'permission-denied' }, '当前账号无法访问这部分内容'],
     [{ brief, status: 'offline-authorization-expired' }, '需要联网验证'],
-    [{ brief, status: 'network-error' }, '暂时无法加载'],
+    [{ brief, status: 'rate-limited', retryAfterSeconds: 10 }, '请求过于频繁，请稍后重试'],
+    [{ brief, status: 'network-error' }, '暂时无法连接网络'],
+    [{ brief, status: 'service-error' }, '服务暂时繁忙'],
     [{ status: 'not-found' }, '内容不可用'],
     [{ brief, status: 'content-unavailable' }, '暂时无法加载'],
     [{ brief, status: 'ready', topics: [], session: {} }, '涵盖话题与问题（0）'],
-  ] as const)('renders the six-state access view for %s', async (state, expectedText) => {
+  ] as const)('renders the full access view for %s', async (state, expectedText) => {
     mockState = state as HotspotAccessResult;
 
     const screen = await render(withSafeArea(<HotspotDetailScreen briefId={brief.id} />));
 
     expect(screen.getByText(expectedText)).toBeTruthy();
+  });
+
+  it('wires login CTA for login-required and omits retry/membership CTA for permission-denied', async () => {
+    mockState = { brief, status: 'login-required' };
+    const loginScreen = await render(withSafeArea(<HotspotDetailScreen briefId={brief.id} />));
+    await fireEvent.press(loginScreen.getByText('重新登录'));
+    expect(mockLogin).toHaveBeenCalledWith(`/content/hotspot/${encodeURIComponent(brief.id)}`);
+    await loginScreen.unmount();
+
+    mockState = { brief, status: 'permission-denied' };
+    const permScreen = await render(withSafeArea(<HotspotStudyScreen briefId={brief.id} />));
+    expect(permScreen.getByText('当前账号无法访问这部分内容')).toBeTruthy();
+    expect(permScreen.queryByText('查看会员')).toBeNull();
+    expect(permScreen.queryByText('重试')).toBeNull();
+    expect(permScreen.getAllByRole('button')).toHaveLength(1);
+    await permScreen.unmount();
+    jest.clearAllMocks();
   });
 });
 

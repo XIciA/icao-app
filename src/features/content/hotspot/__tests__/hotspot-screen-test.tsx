@@ -15,6 +15,7 @@ jest.mock('../use-hotspot-overview.native', () => ({
   useHotspotOverview: () => ({ state: { ...mockOverview, status: 'ready' }, retry: jest.fn() }),
 }));
 jest.mock('@/features/auth/use-member-action', () => ({ useMemberAction: () => mockPush }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => mockPush }));
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),

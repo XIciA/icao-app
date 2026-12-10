@@ -1,23 +1,27 @@
 import { useVoiceBillingQuote } from './voice-billing';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, usePathname } from 'expo-router';
 import { AppText, BottomSheet, Button } from '@/components/ui';
 import { ArrowLeft, Mic, MicOff, X, ChevronRight } from '@/components/ui/icons';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
+import { destinationWithQuery, safeAppDestination } from '@/features/auth/guest-access';
 import { colors, radii, spacing } from '@/theme';
+import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { useQuestionBank } from '@/features/question-bank/hooks/useQuestionBank.native';
 import { acceptAiConsent, hasAiConsent } from '@/features/ai/ai-client.native';
 import { interruptVoiceResponse, prepareVoiceSessionAudio, startVoiceSession, stopVoiceSession, subscribeVoiceSession, toggleVoiceMute, voiceSnapshot } from './voice-session';
 
-export function VoiceCallSurface({ mode = 'free', compact = false, consentRequestKey, scenarioLabel, onSelectScenario, onEnded, ready = true, onRestart }: { ready?: boolean; onRestart?: () => Promise<void>; scenarioLabel?: string; onSelectScenario?: (categoryId?: string, topicId?: string) => Promise<void>; onEnded?: () => Promise<void>; mode?: 'free' | 'opi'; compact?: boolean; consentRequestKey?: string }) {
+export function VoiceCallSurface({ mode = 'free', compact = false, consentRequestKey, scenarioLabel, onSelectScenario, onEnded, ready = true, onRestart, returnDestination, fallbackDestination }: { ready?: boolean; onRestart?: () => Promise<void>; scenarioLabel?: string; onSelectScenario?: (categoryId?: string, topicId?: string) => Promise<void>; onEnded?: () => Promise<void>; mode?: 'free' | 'opi'; compact?: boolean; consentRequestKey?: string; returnDestination?: string; fallbackDestination?: string }) {
   const state = useSyncExternalStore(subscribeVoiceSession, voiceSnapshot, voiceSnapshot);
-  const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [errorCause, setErrorCause] = useState<unknown>(undefined);
   const billing = useVoiceBillingQuote(confirm);
   const [captions, setCaptions] = useState(true), [scenarios, setScenarios] = useState(false), [categoryId, setCategoryId] = useState<string>();
   const [label, setLabel] = useState(scenarioLabel ?? (mode === 'opi' ? 'OPI 对练' : '自由对话'));
   const bank = useQuestionBank('opi');
   const router = useAppRouter();
+  const pathname = usePathname();
+  const params = useLocalSearchParams();
   const list = useRef<ScrollView>(null), follow = useRef(true);
   const active = state.status === 'connected' || state.status === 'connecting';
   const handledConsentRequest = useRef<string | undefined>(undefined);
@@ -26,10 +30,45 @@ export function VoiceCallSurface({ mode = 'free', compact = false, consentReques
     if (mode !== 'opi' || !consentRequestKey || active || handledConsentRequest.current === consentRequestKey) return;
     handledConsentRequest.current = consentRequestKey; setConfirm(true);
   }, [mode, consentRequestKey, active]);
+  const routeDestination =
+    pathname && pathname !== '/'
+      ? safeAppDestination(destinationWithQuery(pathname, params ?? {}))
+      : undefined;
+  const destination =
+    safeAppDestination(returnDestination) ??
+    routeDestination ??
+    safeAppDestination(fallbackDestination) ??
+    '/content/voice-study';
+  function navigate(target: Parameters<typeof router.replace>[0]) {
+    if (typeof router.push === 'function') router.push(target);
+    else if (typeof router.replace === 'function') router.replace(target);
+  }
+  function goToLogin() {
+    setConfirm(false);
+    navigate({ pathname: '/auth/[slug]', params: { slug: 'login', next: destination, intent: 'feature' } });
+  }
+  function goToMembership() {
+    setConfirm(false);
+    navigate(`/account/membership?next=${encodeURIComponent(destination)}` as never);
+  }
+  function renderRequestErrorAction(cause: unknown, onRetry?: () => void) {
+    if (!cause) return null;
+    const classified = classifyRequestError(cause);
+    if (classified.action === 'login') {
+      return <Button size="sm" variant="outline" onPress={goToLogin}>{requestErrorActionLabel('login')!}</Button>;
+    }
+    if (classified.action === 'membership') {
+      return <Button size="sm" variant="outline" onPress={goToMembership}>{requestErrorActionLabel('membership')!}</Button>;
+    }
+    if (classified.action === 'retry' && classified.retryable && onRetry) {
+      return <Button size="sm" variant="outline" onPress={onRetry}>{requestErrorActionLabel('retry')!}</Button>;
+    }
+    return null;
+  }
   async function connect() {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setErrorCause(undefined);
     try { await prepareVoiceSessionAudio(); if (!await hasAiConsent()) await acceptAiConsent(); setConfirm(false); await startVoiceSession(mode, billing.quote); }
-    catch { setError('暂时无法开启语音，请检查登录状态后重试。'); }
+    catch (err) { setErrorCause(err); setError('暂时无法开启语音，请检查登录状态后重试。'); }
     finally { setBusy(false); }
   }
   async function end() {
@@ -77,6 +116,7 @@ export function VoiceCallSurface({ mode = 'free', compact = false, consentReques
       {active && state.phase === 'speaking' ? <Pressable accessibilityLabel="打断回答" onPress={interruptVoiceResponse} style={styles.icon}><View style={styles.stop} /></Pressable> : <View accessibilityLabel="麦克风音量" style={styles.meter}>{[0.5, 0.8, 1, 0.8, 0.5].map((scale, i) => <View key={i} style={[styles.bar, { height: 6 + (state.muted ? 0 : state.level) * 38 * scale }]} />)}</View>}
       {retryScenario ? <Button size="sm" variant="ghost" disabled={busy} onPress={() => { void applyScenario(); }}>重试切换情景</Button> : null}
       <AppText variant="caption">{error || (!ready ? '正在准备题目' : busy ? '正在连接' : state.muted && active ? '麦克风已关闭' : state.message || '准备开始')}</AppText>
+      {renderRequestErrorAction(error ? errorCause : state.status === 'error' ? state.errorCause : undefined, () => { setConfirm(true); })}
     </View>
     <View style={styles.controls}>
       <Pressable accessibilityLabel={active ? state.muted ? '恢复麦克风' : '静音麦克风' : '开始通话'} disabled={busy || !ready} onPress={() => { if (active) void toggleVoiceMute(); else if (ended && onRestart) void onRestart().catch(() => setError('无法重新开始，请重试。')); else setConfirm(true); }} style={[styles.control, { backgroundColor: colors.card }]}>{state.muted && active ? <MicOff size={30} color={colors.foreground} /> : <Mic size={30} color={colors.primary} />}</Pressable>
@@ -98,6 +138,7 @@ export function VoiceCallSurface({ mode = 'free', compact = false, consentReques
         <AppText>通话期间，麦克风声音及当前练习内容将经服务器发送给豆包实时语音服务，用于理解与回复。你可以随时静音或结束通话。</AppText>
         <AppText>{mode === 'free' ? '自由通话不会写入题目学习记录。' : '题目作答的录音和文字会保存在学习记录中。'}</AppText>
         <AppText>{billing.message}</AppText>
+        {renderRequestErrorAction(billing.errorCause, billing.retry)}
         <Button disabled={busy || !billing.ready} onPress={() => { void connect(); }}>同意并开始</Button>
         <Button disabled={busy} variant="outline" onPress={() => setConfirm(false)}>暂不开启</Button>
       </View>

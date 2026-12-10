@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { useMemo } from 'react';
+import { type ComponentProps, useMemo } from 'react';
 import { selectHotspotSource } from '@icao/contracts/app-content';
 import { buildHotspotStudyPackage } from './build-hotspot-study-package.native';
 import { useLocalSearchParams } from 'expo-router';
@@ -9,10 +9,21 @@ import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { CenteredState } from '@/components/states/CenteredState';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { Screen } from '@/components/ui';
+import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { QuestionBankStudyScreen } from '@/features/question-bank/components/QuestionBankStudyScreen';
 import { spacing } from '@/theme';
 import { HotspotAccessNotice } from './HotspotAccessView.native';
 import { useHotspotAccess } from './use-hotspot-access.native';
+
+function HotspotStudyLoginNotice({
+  briefId,
+  center,
+  ...props
+}: Omit<ComponentProps<typeof HotspotAccessNotice>, 'onLogin'> & { briefId: string; center?: string }) {
+  const login = useLoginEntry();
+  const target = `/content/hotspot/${encodeURIComponent(briefId)}/study${center && center !== 'all' ? `?center=${encodeURIComponent(center)}` : ''}`;
+  return <HotspotAccessNotice {...props} onLogin={() => login(target)} />;
+}
 
 export function HotspotStudyScreen({ briefId }: { briefId: string }) {
   return <NativeScreenBoundary title="OPI 热点" fallbackHref="/content/hotspot" resetKey={briefId}><HotspotStudyContent briefId={briefId} /></NativeScreenBoundary>;
@@ -33,15 +44,18 @@ function HotspotStudyContent({ briefId }: { briefId: string }) {
   if (state.status === 'loading') return <Screen contentStyle={styles.screen} ><GlobalLoadingScreen /></Screen>;
 
   if (state.status !== 'ready') {
+    const noticeProps = {
+      onReturn: goBack,
+      onMembership: () => router.push({ pathname: '/account/[slug]', params: { slug: 'membership', from: 'learning' } }),
+      onRetry: retry,
+      result: state,
+    };
     return (
       <Screen contentStyle={styles.screen}>
         <View style={{ flex: 1 }}>
-          <HotspotAccessNotice
-            onReturn={goBack}
-            onMembership={() => router.push({ pathname: '/account/[slug]', params: { slug: 'membership', from: 'learning' } })}
-            onRetry={retry}
-            result={state}
-          />
+          {state.status === 'login-required'
+            ? <HotspotStudyLoginNotice briefId={briefId} center={center} {...noticeProps} />
+            : <HotspotAccessNotice {...noticeProps} />}
         </View>
       </Screen>
     );

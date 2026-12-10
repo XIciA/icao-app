@@ -1,14 +1,17 @@
+import { classifyRequestError, type ClassifiedRequestError } from '@/platform/request-error';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert, Platform, Text as MockText, View as MockView } from 'react-native';
 import { QuestionBankStudyScreen } from '../components/QuestionBankStudyScreen.native';
-jest.mock('@/features/learning-collaboration/TeachingRecordingControl', () => ({ TeachingRecordingControl: () => null }));
 import { sqliteLearningStore } from '../platform/learning-store.native';
 import data from '../data/question-bank.json';
 import type { QuestionBankDataset, QuestionBankStudyItem, QuestionBankStudyPackage } from '../types';
 import { captureStudyReview } from '../lib/study-review.native';
+jest.mock('@/features/learning-collaboration/TeachingRecordingControl', () => ({ TeachingRecordingControl: () => null }));
 const mockEntitlement: { snapshot: { membership: { active: boolean; expiresAt: string } } } = { snapshot: { membership: { active: false, expiresAt: '2020-01-01T00:00:00Z' } } };
 let mockNote = '';
-const mockRouter = { dismissTo: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true), back: jest.fn() };
+const mockAssetRetry = jest.fn();
+let mockAssetFailure: ClassifiedRequestError | undefined;
+const mockRouter = { push: jest.fn(), dismissTo: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true), back: jest.fn() };
 let mockSystemBack: (() => void) | undefined;
 const mockToggleFavorite = jest.fn();
 const mockAnnotationFlush = jest.fn(async () => true);
@@ -20,7 +23,7 @@ jest.mock('expo-router', () => ({ usePathname: () => '/question-bank/opi', useFo
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context/jest/mock').default, SafeAreaView: MockView, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@react-navigation/native', () => ({ NavigationContext: jest.requireActual('react').createContext(undefined), usePreventRemove: (enabled: boolean, callback: () => void) => { if (enabled) mockSystemBack = callback; } }));
 jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('react-native-reanimated/mock'), useReducedMotion: () => true }));
-jest.mock('../hooks/useQuestionBankAsset', () => ({ QuestionBankAssetResolverContext: jest.requireActual('react').createContext(undefined), useQuestionBankAsset: () => ({ resolving: false, retry: jest.fn() }) }));
+jest.mock('../hooks/useQuestionBankAsset', () => ({ QuestionBankAssetResolverContext: jest.requireActual('react').createContext(undefined), useQuestionBankAsset: () => ({ resolving: false, unavailable: Boolean(mockAssetFailure), failure: mockAssetFailure, error: mockAssetFailure?.title, retry: mockAssetRetry }) }));
 jest.mock('../hooks/useQuestionBankAudioPreload', () => ({ useQuestionBankAudioPreload: jest.fn() }));
 jest.mock('../annotations/use-question-annotations-with-save.native', () => ({ useQuestionAnnotations: () => ({ flushPendingSaves: mockAnnotationFlush, toggleTag: mockToggleTag, entry: mockNote ? { note: mockNote, highlights: [], tagIds: [] } : undefined, highlightDefinitions: jest.requireActual('../annotations/types').DEFAULT_ANNOTATION_HIGHLIGHTS, tagDefinitions: jest.requireActual('../annotations/types').DEFAULT_ANNOTATION_TAGS, store: { entries: {} } }) }));
 jest.mock('../platform/network-service', () => ({ getConnectivity: async () => 'online', subscribeConnectivity: () => () => {} }));
@@ -34,14 +37,14 @@ jest.mock('../components/ImageQuestionCard', () => ({ ImageQuestionCard: ({ imag
 jest.mock('../components/SpeakingPracticePanel', () => ({ SpeakingPracticePanel: () => null }));
 jest.mock('../components/StudyWorkbench.native', () => ({ StudyWorkbench: () => <MockText>AI工作台</MockText> }));
 jest.mock('../platform/learning-store.native', () => ({ migrateLegacyCardState: (state: unknown) => state, sqliteLearningStore: { getTopicStates: jest.fn(async () => ({})), addRecord: jest.fn(async () => undefined), saveCardState: jest.fn(async () => undefined) } }));
-jest.mock('../recording/recording-repository', () => ({ recordingRepository: { cleanupSession: jest.fn(), discard: jest.fn() } }));
+jest.mock('../recording/recording-repository', () => ({ recordingRepository: { cleanupSession: jest.fn(), discard: jest.fn(), retainSessionForLogin: jest.fn(), releaseSessionFromLogin: jest.fn() } }));
 function paper(mixed = true): QuestionBankStudyPackage {
   const dataset = data[0] as QuestionBankDataset; const category = dataset.categories[0]; const topic = category.topics[0];
   const items: QuestionBankStudyItem[] = Array.from({ length: 20 }, (_, index) => ({ id: `item-${index}`, dataset, category, topic, card: { id: `card-${index}`, taskTitle: `题目 ${index + 1}`, audioText: '隐藏题干原文', choices: ['正确选项', '另一个选项'], correctChoiceIndex: 0 } }));
   if (mixed) items.push({ ...items[0], id: 'opi-item', dataset: { ...dataset, id: 'opi', study: { ...dataset.study, interaction: 'speaking' } }, card: { id: 'opi-card', taskTitle: 'OPI', audioText: 'Question' } });
   return { id: 'screen-paper', startedAt: '2026-09-09T00:00:00.000Z', progressMode: 'session-only', items, record: { id: 'screen-record', bankId: 'mock_exam', bankTitle: '模拟考试', categoryTitle: 'ICAO 4 初考', topicTitle: '听力', recordType: 'mock_exam', mockExam: { examType: 'icao4-first', mode: 'custom', moduleIds: mixed ? ['listening', 'opi'] : ['listening'], sectionCounts: [] } } };
 }
-beforeEach(() => { jest.clearAllMocks(); mockRouter.canGoBack.mockReturnValue(true); mockSystemBack = undefined; mockAnnotationFlush.mockResolvedValue(true); mockNote = ''; mockEntitlement.snapshot.membership = { active: false, expiresAt: '2020-01-01T00:00:00Z' }; });
+beforeEach(() => { mockAssetFailure = undefined; jest.clearAllMocks(); mockRouter.canGoBack.mockReturnValue(true); mockSystemBack = undefined; mockAnnotationFlush.mockResolvedValue(true); mockNote = ''; mockEntitlement.snapshot.membership = { active: false, expiresAt: '2020-01-01T00:00:00Z' }; });
 it('preserves the exam on save failure and permits leaving only after explicit confirmation', async () => {
   const onReturn = jest.fn();
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -330,3 +333,33 @@ it('Android failed return keeps the question and a later explicit End still show
 });
 
 jest.mock('@/features/question-bank/static-word-lookup/use-word-lookup', () => ({ useWordLookupUpdates: () => 0 }));
+
+it('retries a busy exam resource in place without clearing the current answer', async () => {
+  mockAssetFailure = classifyRequestError({ status: 503 });
+  const screen = await render(<QuestionBankStudyScreen studyPackage={paper()} onReturn={jest.fn()} />);
+  await waitFor(() => expect(screen.getByText('自动播放题目')).toBeTruthy());
+  await fireEvent.press(screen.getByText('重试'));
+  expect(mockAssetRetry).toHaveBeenCalledTimes(1);
+  expect(mockRouter.push).not.toHaveBeenCalled();
+  expect(screen.getByText('自动播放题目')).toBeTruthy();
+});
+it('saves before opening membership and stays on the exam if saving fails', async () => {
+  mockAssetFailure = classifyRequestError({ status: 403, code: 'membership_required' });
+  const screen = await render(<QuestionBankStudyScreen studyPackage={paper()} onReturn={jest.fn()} />);
+  await waitFor(() => expect(screen.getByText('查看会员')).toBeTruthy());
+  mockAnnotationFlush.mockResolvedValueOnce(false);
+  await fireEvent.press(screen.getByText('查看会员'));
+  await waitFor(() => expect(screen.getByText('本次学习尚未保存成功，内容仍在当前页面，请保存后重试。')).toBeTruthy());
+  expect(mockRouter.push).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText('查看会员'));
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/account/[slug]', params: expect.objectContaining({ slug: 'membership' }) })));
+  expect(sqliteLearningStore.addRecord).toHaveBeenCalled();
+});
+it('opens login with the saved study resume token for an expired resource session', async () => {
+  mockAssetFailure = classifyRequestError({ status: 401 });
+  const screen = await render(<QuestionBankStudyScreen studyPackage={paper()} onReturn={jest.fn()} />);
+  await waitFor(() => expect(screen.getByText('重新登录')).toBeTruthy());
+  await fireEvent.press(screen.getByText('重新登录'));
+  await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/auth/[slug]', params: expect.objectContaining({ slug: 'login', next: expect.stringContaining('loginResume=') }) })));
+  expect(sqliteLearningStore.addRecord).toHaveBeenCalled();
+});

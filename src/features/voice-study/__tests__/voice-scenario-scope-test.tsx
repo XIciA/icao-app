@@ -25,12 +25,20 @@ it('draws ten exam questions by hydrating only drawn topics, never the whole ban
  expect(mockTopic.mock.calls.length).toBeLessThanOrEqual(10);
  for(const call of mockTopic.mock.calls)expect(call[3]).toEqual(release);
 });
-it('skips denied topics, keeps sampling the rest and fails clearly when fewer than ten remain',async()=>{
+it('skips membership-denied topics, keeps sampling the rest and fails clearly when fewer than ten remain',async()=>{
  mockLoad.mockResolvedValue({dataset:memberCatalog(3)});
- mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>{if(id==='t0')throw Object.assign(new Error('denied'),{status:403});return topicCards(id);});
+ mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>{if(id==='t0')throw Object.assign(new Error('denied'),{code:'membership_required',status:403});return topicCards(id);});
  const questions=await examQuestions(()=>0.01);expect(questions).toHaveLength(10);expect(questions.some(q=>q.source?.topicId==='t0')).toBe(false);
- mockTopic.mockClear();mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>{if(id!=='t2')throw Object.assign(new Error('denied'),{status:403});return topicCards(id);});
+ mockTopic.mockClear();mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>{if(id!=='t2')throw Object.assign(new Error('denied'),{code:'membership_required',status:403});return topicCards(id);});
  await expect(examQuestions(()=>0.5)).rejects.toThrow('当前可用 OPI 题目不足十道');expect(mockTopic).toHaveBeenCalledTimes(3);
+});
+it('propagates non-membership 403 permission failures (both coded and bare 403) instead of silently treating them as missing topics',async()=>{
+ mockLoad.mockResolvedValue({dataset:memberCatalog(5)});
+ mockTopic.mockRejectedValue(Object.assign(new Error('sandbox_environment_not_authorized'),{code:'sandbox_environment_not_authorized',status:403}));
+ await expect(examQuestions(()=>0.3)).rejects.toThrow('sandbox_environment_not_authorized');expect(mockTopic.mock.calls.length).toBeLessThanOrEqual(10);
+ mockTopic.mockClear();
+ mockTopic.mockRejectedValue(Object.assign(new Error('forbidden'),{status:403}));
+ await expect(examQuestions(()=>0.3)).rejects.toThrow('forbidden');expect(mockTopic.mock.calls.length).toBeLessThanOrEqual(10);
 });
 it('propagates non-permission failures instead of silently shrinking the exam',async()=>{
  mockLoad.mockResolvedValue({dataset:memberCatalog(5)});

@@ -5,6 +5,7 @@ import { TeachingHomeworkTemplates } from '../TeachingHomeworkTemplates';
 import { TeachingHomework } from '../TeachingHomework';
 const mockRequest = jest.fn(); let mockId = 0;
 jest.mock('../client', () => ({ collaborationRequest: (...args: unknown[]) => mockRequest(...args) }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `template-${++mockId}` }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true }) }));

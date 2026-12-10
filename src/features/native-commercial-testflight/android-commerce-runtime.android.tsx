@@ -34,6 +34,7 @@ export function AndroidCommerceRuntimeProvider({ children }: PropsWithChildren) 
   const [phase, setPhase] = useState<CommerceRuntimePhase>('unavailable');
   const [offerings, setOfferings] = useState<readonly CommerceRuntimeOffering[]>([]);
   const [change, setChange] = useState<CommerceEntitlementChange>();
+  const [errorCause, setErrorCause] = useState<unknown>(undefined);
   const [message, setMessage] = useState<string>();
   const [canCancel, setCanCancel] = useState(false);
   const valid = useCallback((owner: Owner) => ownerRef.current === owner && accountRef.current === owner.id && userRef.current === owner.userId, []);
@@ -60,6 +61,7 @@ export function AndroidCommerceRuntimeProvider({ children }: PropsWithChildren) 
     else if (checkout?.state === 'refunded') { retryKey.current = undefined; setMessage('订单已退款，权益已更新。'); }
     else if (checkout) setMessage('正在核对购买状态，请勿重复付款。');
     else setMessage(undefined);
+    setErrorCause(undefined);
     setPhase(pending.current ? 'pending' : available.current ? 'ready' : 'unavailable');
   }, [publish, valid]);
   const reconcile = useCallback(async (owner: Owner, token: string, reason: CommerceEntitlementChangeReason) => {
@@ -76,7 +78,7 @@ export function AndroidCommerceRuntimeProvider({ children }: PropsWithChildren) 
   const refresh = useCallback(async () => {
     const owner = ownerRef.current;
     if (!owner || !valid(owner) || busy.current) return;
-    busy.current = owner; setPhase('reconciling');
+    busy.current = owner; setErrorCause(undefined); setPhase('reconciling');
     try {
       const token = await freshToken(owner);
       const catalog = await getWechatPayCatalog(token);
@@ -95,20 +97,20 @@ export function AndroidCommerceRuntimeProvider({ children }: PropsWithChildren) 
         || new Set(mapped.map((entry) => entry.productKey)).size !== mapped.length)) throw new Error('invalid_commerce_catalog');
       setOfferings(mapped);
       await reconcile(owner, token, 'manual-refresh');
-      if (valid(owner) && !catalog.available) { setPhase('unavailable'); setMessage('微信支付暂不可用，请稍后重试。'); }
-    } catch { if (valid(owner)) { setPhase(pending.current ? 'pending' : 'error'); setMessage('暂时无法核对购买状态，请稍后重新检查。'); } }
+      if (valid(owner) && !catalog.available) { setErrorCause(undefined); setPhase('unavailable'); setMessage('微信支付暂不可用，请稍后重试。'); }
+    } catch (error) { if (valid(owner)) { setErrorCause(pending.current ? undefined : error); setPhase(pending.current ? 'pending' : 'error'); setMessage('暂时无法核对购买状态，请稍后重新检查。'); } }
     finally { if (busy.current === owner) busy.current = undefined; }
   }, [freshToken, reconcile, valid]);
 
   useEffect(() => {
     uncertain.current = false; pending.current = undefined; retryKey.current = undefined; busy.current = undefined; available.current = false;
-    setOfferings([]); setCanCancel(false); setMessage(undefined); setChange(undefined); setPhase(accountId ? 'loading' : 'unavailable');
+    setOfferings([]); setCanCancel(false); setErrorCause(undefined); setMessage(undefined); setChange(undefined); setPhase(accountId ? 'loading' : 'unavailable');
     void activateQuestionBankContentAccount(accountId).catch(() => undefined);
     if (!accountId || !userId) { ownerRef.current = undefined; deactivateNativeCommerceEnvironment(); clearCommerceEntitlementGeneration(); return; }
     const initial = beginCommerceEntitlementGeneration(accountId, 'production', 'account-change');
     const owner = { id: accountId, userId, generation: initial.generation }; ownerRef.current = owner; setChange(initial);
-    void activateNativeCommerceEnvironment(accountId, 'production').then(() => { if (valid(owner)) return refresh(); }).catch(() => {
-      if (valid(owner)) { setPhase('error'); setMessage('购买服务暂不可用，请稍后重试。'); }
+    void activateNativeCommerceEnvironment(accountId, 'production').then(() => { if (valid(owner)) return refresh(); }).catch((error) => {
+      if (valid(owner)) { setErrorCause(error); setPhase('error'); setMessage('购买服务暂不可用，请稍后重试。'); }
     });
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active' || !valid(owner)) return;
@@ -142,7 +144,7 @@ export function AndroidCommerceRuntimeProvider({ children }: PropsWithChildren) 
       const message = '暂时无法检查微信状态，请稍后重试。';
       setMessage(message); return { ok: false, message };
     }
-    busy.current = owner; setPhase('purchasing'); setMessage(undefined);
+    busy.current = owner; setErrorCause(undefined); setPhase('purchasing'); setMessage(undefined);
     let creationRequested = false;
     try {
       const token = await freshToken(owner);
@@ -181,7 +183,7 @@ export function AndroidCommerceRuntimeProvider({ children }: PropsWithChildren) 
         : verified.state === 'closed' ? '未支付订单已关闭，可重新选择套餐。' : '购买结果正在核对，请勿重复付款。' };
     } catch (error) { if (!valid(owner)) return changed;
       if (error instanceof Error && error.message === 'commerce_account_changed') {
-        setPhase('error'); setMessage(changed.message); return changed;
+        setErrorCause(error); setPhase('error'); setMessage(changed.message); return changed;
       }
       // A rejected request before order creation is not an uncertain payment.
       // Other creation failures can leave a server order (including provider errors),
@@ -189,20 +191,20 @@ export function AndroidCommerceRuntimeProvider({ children }: PropsWithChildren) 
       const rejectedBeforeCreation = error instanceof ApiClientError
         && ['invalid_wechat_checkout', 'wechat_product_unavailable', 'wechat_pay_environment_unsupported'].includes(error.code);
       if (!pending.current && (!creationRequested || rejectedBeforeCreation)) {
-        uncertain.current = false; setCanCancel(false); setPhase('error');
+        uncertain.current = false; setCanCancel(false); setErrorCause(error); setPhase('error');
         if (rejectedBeforeCreation) retryKey.current = undefined;
         const message = '未能创建支付订单，请稍后重试；本次尚未打开微信付款。';
         setMessage(message);
         return { ok: false, message };
       }
-      uncertain.current = true; setPhase('pending'); setCanCancel(Boolean(pending.current)); setMessage('购买状态暂未确认，稍后会自动核对，请勿重复付款。');
+      uncertain.current = true; setErrorCause(undefined); setPhase('pending'); setCanCancel(Boolean(pending.current)); setMessage('购买状态暂未确认，稍后会自动核对，请勿重复付款。');
       return { ok: false, message: '购买状态暂未确认，请稍后重新检查。' };
     } finally { if (busy.current === owner) busy.current = undefined; }
   }, [applyCheckout, freshToken, valid]);
   const cancelPendingPurchase = useCallback(async (): Promise<CommerceActionResult> => {
     const owner = ownerRef.current; const checkout = pending.current;
     if (!owner || !valid(owner) || !checkout || busy.current) return { ok: false, message: '请稍后重试。' };
-    busy.current = owner; setPhase('reconciling');
+    busy.current = owner; setErrorCause(undefined); setPhase('reconciling');
     try {
       const token = await freshToken(owner);
       const result = await cancelWechatCheckout(checkout.id, token);
@@ -213,10 +215,10 @@ export function AndroidCommerceRuntimeProvider({ children }: PropsWithChildren) 
     finally { if (busy.current === owner) busy.current = undefined; }
   }, [applyCheckout, freshToken, valid]);
   const activeChange = change?.accountId === accountId ? change : undefined;
-  const value = useMemo<CommerceRuntimeValue>(() => ({ supported: Boolean(accountId), phase, offerings, message,
+  const value = useMemo<CommerceRuntimeValue>(() => ({ supported: Boolean(accountId), phase, offerings, errorCause, message,
     entitlement: activeChange?.snapshot, entitlementEnvironment: 'production', entitlementChange: activeChange, purchase, refresh,
     canCancelPendingPurchase: canCancel, cancelPendingPurchase,
     restorePurchases: async () => ({ ok: false, message: '请使用重新检查核对会员权益。' }),
-  }), [accountId, activeChange, canCancel, cancelPendingPurchase, message, offerings, phase, purchase, refresh]);
+  }), [accountId, activeChange, canCancel, cancelPendingPurchase, errorCause, message, offerings, phase, purchase, refresh]);
   return <CommerceRuntimeContext.Provider value={value}>{children}</CommerceRuntimeContext.Provider>;
 }

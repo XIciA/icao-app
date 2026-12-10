@@ -54,10 +54,18 @@ export function validateTeachingFile(bytes:Buffer,mime:string){
 @Injectable()
 export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
   private cleanupTimer?:ReturnType<typeof setInterval>;
+  private activeUploads = 0;
   private readonly logger=new Logger(CollaborationMediaService.name);
   private readonly storage; private ready?:Promise<void>;
   constructor(private readonly database:DatabaseService,private readonly collaboration:CollaborationService,@Inject(API_CONFIG) private readonly config:ApiConfig,private readonly resources?:ResourceService){
-    this.storage=createClient(config.supabaseUrl,config.supabaseSecretKey,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+    this.storage=createClient(config.supabaseUrl,config.supabaseSecretKey,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},global:{fetch:(url,init)=>fetch(url,{...init,signal:init?.signal?AbortSignal.any([init.signal,AbortSignal.timeout(10_000)]):AbortSignal.timeout(10_000)})}});
+  }
+  /** Admit before multipart buffering. Both media routes share this owner; never
+   * queue full recordings or occupy all five DB connections with slow storage. */
+  async withUploadSlot<T>(work: () => Promise<T>): Promise<T> {
+    if (this.activeUploads >= 2) throw new ServiceUnavailableException('media_upload_busy');
+    this.activeUploads++;
+    try { return await work(); } finally { this.activeUploads--; }
   }
   onModuleInit(){const run=()=>{void this.cleanupPending().catch(()=>this.logger.warn('collaboration_media_cleanup_retry'));};run();this.cleanupTimer=setInterval(run,60000);this.cleanupTimer.unref();}
   onModuleDestroy(){if(this.cleanupTimer)clearInterval(this.cleanupTimer);}

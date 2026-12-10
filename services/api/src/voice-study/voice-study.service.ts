@@ -11,6 +11,8 @@ type Charge = (sequence: number, open: () => boolean) => Promise<void>;
 type Observe = (usage: VoiceSessionUsage) => Promise<void>;
 type Ticket = { observe?: Observe; charge?: Charge; intervalMs?: number; userId: string; expiresAt: number; mode: 'free' | 'opi' | 'practice'; context: string; reauthorize: () => Promise<void> };
 const MAX_SESSION_MS = 20 * 60_000;
+const HEARTBEAT_INTERVAL_MS = 10_000;
+const CLOSE_GRACE_MS = 5_000;
 @Injectable()
 export class VoiceStudyService {
   private tickets = new Map<string, Ticket>();
@@ -84,6 +86,10 @@ export class VoiceStudyService {
     let starting = false;
     let bytesThisSecond = 0;
     let intervalStart = Date.now();
+    // Protocol ping/pong works with existing browser and native WebSocket clients,
+    // including a muted call. Do not infer connectivity from microphone activity.
+    let expectedPong: Buffer | undefined;
+    client.on('pong', data => { if (expectedPong?.equals(data)) expectedPong = undefined; });
     const timeout = setTimeout(() => end(1000, 'duration_limit'), MAX_SESSION_MS);
     const connectTimeout = setTimeout(() => { if (!ready) end(1011, 'provider_unavailable'); }, 20_000);
     const close = () => {
@@ -96,14 +102,32 @@ export class VoiceStudyService {
           console.warn('voice_usage_observation_failed');
         });
       meter?.stop(); buffered.length = 0; bufferedBytes = 0;
-      clearTimeout(timeout); clearTimeout(connectTimeout); authority.stop();
+      clearTimeout(timeout); clearTimeout(connectTimeout); clearInterval(heartbeat); authority.stop();
       if (this.active.get(ticket.userId)?.socket === client) this.active.delete(ticket.userId);
-      upstream.close();
+      // A half-open peer may never acknowledge a close handshake. Release the
+      // provider connection within a bounded grace period after billing stops.
+      if (upstream.readyState !== WebSocket.CLOSED) {
+        const terminateUpstream = setTimeout(() => upstream.terminate(), CLOSE_GRACE_MS);
+        terminateUpstream.unref();
+        upstream.once('close', () => clearTimeout(terminateUpstream));
+        upstream.close();
+      }
     };
     const end = (code: number, reason: string) => { failed ||= code === 1011; close(); client.close(code, reason); };
     this.active.set(ticket.userId, { socket: client, end });
     client.on('close', close);
     client.on('error', close);
+    const heartbeat = setInterval(() => {
+      if (closed) return;
+      if (expectedPong) {
+        end(1001, 'connection_timeout');
+        client.terminate();
+        return;
+      }
+      expectedPong = randomBytes(8);
+      client.ping(expectedPong, false, error => { if (error && !closed) { end(1001, 'connection_timeout'); client.terminate(); } });
+    }, HEARTBEAT_INTERVAL_MS);
+    heartbeat.unref();
     upstream.on('open', () => upstream.send(JSON.stringify(voiceSession(ticket.mode, ticket.context, process.env.DOUBAO_REALTIME_VOICE ?? 'zh_female_vv_jupiter_bigtts'))));
     upstream.on('message', (data) => {
       if (closed || client.readyState !== WebSocket.OPEN) return;

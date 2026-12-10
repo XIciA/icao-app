@@ -7,9 +7,14 @@ import { reportVoiceSessionError, stopVoiceSession } from './voice-session';
 import { VoiceCallSurface } from './VoiceStudyPanel';
 
 /** A call uses the same study persistence as the question page, never a parallel history store. */
-export function OpiCallSession({ scope, onSelect }: { scope: QuestionBankStudyPackage; onSelect: (categoryId?: string, topicId?: string) => Promise<void> }) {
+export function OpiCallSession({ scope, onSelect, returnDestination }: { scope: QuestionBankStudyPackage; onSelect: (categoryId?: string, topicId?: string) => Promise<void>; returnDestination?: string }) {
   const session = useStudySession({ studyPackage: scope });
   const latest = useRef(session); latest.current = session;
+  const studyTarget = session.item ?? scope.items[0];
+  const fallbackDestination =
+    studyTarget?.dataset?.id && studyTarget?.category?.id && studyTarget?.topic?.id
+      ? `/question-bank/${encodeURIComponent(studyTarget.dataset.id)}/study/${encodeURIComponent(studyTarget.category.id)}/${encodeURIComponent(studyTarget.topic.id)}${studyTarget.card?.id ? `?cardId=${encodeURIComponent(studyTarget.card.id)}&voice=opi` : '?voice=opi'}`
+      : undefined;
   const pendingNavigation = useRef<{ id: string; resolve: () => void } | undefined>(undefined);
   useEffect(() => {
     if (pendingNavigation.current?.id === session.item?.id) { pendingNavigation.current.resolve(); pendingNavigation.current = undefined; }
@@ -44,5 +49,5 @@ export function OpiCallSession({ scope, onSelect }: { scope: QuestionBankStudyPa
     });
   }, [session.hydrated, session.item, session.currentIndex, session.sessionId, session.items.length]);
   useEffect(() => () => { void stopVoiceSession().then(ok => { if (ok) return latest.current.finish('abort'); }).catch(() => reportVoiceSessionError(new Error('voice_learning_record_save_failed'))); }, []);
-  return <VoiceCallSurface ready={session.hydrated && !!session.item} onRestart={() => onSelect(scope.items[0].category.id, scope.items.every(item => item.topic.id === scope.items[0].topic.id) ? scope.items[0].topic.id : undefined)} mode="opi" scenarioLabel={scope.record.topicTitle} onSelectScenario={onSelect} onEnded={async () => { await latest.current.finish('abort'); }} />;
+  return <VoiceCallSurface ready={session.hydrated && !!session.item} onRestart={() => onSelect(scope.items[0].category.id, scope.items.every(item => item.topic.id === scope.items[0].topic.id) ? scope.items[0].topic.id : undefined)} mode="opi" scenarioLabel={scope.record.topicTitle} onSelectScenario={onSelect} onEnded={async () => { await latest.current.finish('abort'); }} returnDestination={returnDestination} fallbackDestination={fallbackDestination} />;
 }

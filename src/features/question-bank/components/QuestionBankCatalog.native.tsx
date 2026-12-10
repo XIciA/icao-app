@@ -1,5 +1,6 @@
 import { subscribeLearningProgress } from '@/features/sync/learning-progress-events';
 import { contentFailure } from '../lib/content-failure';
+import { requestErrorActionLabel } from '@/platform/request-error';
 import { CenteredState } from '@/components/states/CenteredState';
 import { useSentenceBrowseMode } from '../lib/use-sentence-browse-mode';
 import { contentReleaseOf } from '../data/content-version.native';
@@ -71,11 +72,16 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource }: { datase
   const scenarioCounts = useMemo(() => sentenceScenarioCounts(dataset), [dataset]);
   const [scenePackage, setScenePackage] = useState<QuestionBankStudyPackage>();
   const [sceneBusy, setSceneBusy] = useState(false);
-  const [sceneError, setSceneError] = useState<ReturnType<typeof contentFailure>>();
+  const [sceneError, setSceneError] = useState<
+    NonNullable<ReturnType<typeof contentFailure>>
+    | { title: string; description: string; action: 'retry'; kind: 'failure' }
+  >();
   const sceneGeneration = useRef(0);
+  const lastSceneIdRef = useRef<string | undefined>(undefined);
   useEffect(() => { sceneGeneration.current += 1; setScenePackage(undefined); setSceneBusy(false); setSceneError(undefined); return () => { sceneGeneration.current += 1; }; }, [account, dataset]);
   async function openScene(id: string) {
     if (sceneBusy) return;
+    lastSceneIdRef.current = id;
     const generation = ++sceneGeneration.current;
     const accountAtStart = account;
     setSceneBusy(true); setSceneError(undefined);
@@ -176,12 +182,25 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource }: { datase
     return undefined;
   }
 
-  if (sceneError) return <Screen ><CenteredState onReturn={() => setSceneError(undefined)} kind={sceneError.kind} actionLabel={sceneError.action === 'login' ? '重新登录' : sceneError.action === 'membership' ? '查看会员' : sceneError.action === 'download' ? '前往下载管理' : '返回目录'} onAction={() => {
-    const action = sceneError.action; setSceneError(undefined);
-    if (action === 'download') router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: dataset.id } });
-    else if (action === 'login') login(`/question-bank/${dataset.id}`, '重新登录后继续');
-    else if (action === 'membership') login('/account/membership');
-  }} /></Screen>;
+  if (sceneError) {
+    return (
+      <Screen>
+        <CenteredState
+          onReturn={() => setSceneError(undefined)}
+          kind={sceneError.kind}
+          actionLabel={requestErrorActionLabel(sceneError.action)}
+          onAction={sceneError.action === 'none' ? undefined : () => {
+            const action = sceneError.action;
+            setSceneError(undefined);
+            if (action === 'download') router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: dataset.id } });
+            else if (action === 'login') login(`/question-bank/${dataset.id}`, '重新登录后继续');
+            else if (action === 'membership') login('/account/membership');
+            else if (action === 'retry' && lastSceneIdRef.current) void openScene(lastSceneIdRef.current);
+          }}
+        />
+      </Screen>
+    );
+  }
   if (scenePackage) return <Suspense fallback={<GlobalLoadingScreen />}><ScenarioStudyScreen studyPackage={scenePackage} onReturn={() => setScenePackage(undefined)} returnLabel="返回场景目录" returnHref="/question-bank/sentences900" /></Suspense>;
   if (exporting) return <SentenceExportScreen dataset={dataset} initialBrowseMode={sceneMode ? 'scene' : 'level'} onBack={() => { if (guide?.current === 'export') guide.pause(); setExporting(false); }} />;
   return (

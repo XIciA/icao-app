@@ -91,6 +91,7 @@ export type CommerceRuntimeValue = Readonly<{
   /** Monotonic runtime event for downstream content/cache invalidation. */
   entitlementChange?: CommerceEntitlementChange;
   error?: CommerceRuntimeError;
+  errorCause?: unknown;
   message?: string;
   purchase(productKey: CommerceRuntimeOffering['productKey']): Promise<CommerceActionResult>;
   refresh(): Promise<void>;
