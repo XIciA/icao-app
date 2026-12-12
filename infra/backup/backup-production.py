@@ -251,7 +251,7 @@ def backup():
         dump = database / dump_name
         for dbname, path in [('postgres', dump), ('_supabase', database / '_supabase.dump')]:
             with path.open('wb') as f:
-                run(['docker', 'exec', 'supabase-db', 'pg_dump', '-U', 'supabase_admin', '-d', dbname, '-Fc'], stdout=f)
+                run(['docker', 'exec', 'supabase-db', 'pg_dump', '-U', 'supabase_admin', '-d', dbname, '-Fc', '-Z1'], stdout=f)
             if not path.stat().st_size:
                 raise RuntimeError('Empty database archive')
             with path.open('rb') as f:
