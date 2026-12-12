@@ -7,48 +7,19 @@ import { join } from 'node:path';
 import test, { before, after } from 'node:test';
 
 const source = readFileSync(new URL('../scripts/rehearse-production-migrations.sh', import.meta.url), 'utf8');
+const helperSql = readFileSync(new URL('../infra/backup/migration-row-fingerprint.sql', import.meta.url), 'utf8');
 const extractSql = name => {
   const start = `cat > "$${name}" <<'SQL'\n`;
   const body = source.split(start)[1]?.split('\nSQL')[0];
   assert.ok(body, `missing_actual_rehearsal_sql:${name}`);
-  return body;
+  if (name !== 'fingerprint_before_sql') return body;
+  const append = source.split(`cat >> "$${name}" <<'SQL'\n`)[1]?.split('\nSQL')[0];
+  assert.ok(append, 'missing_actual_capture_append');
+  assert.ok(source.includes('cat "$work_dir/infra/backup/migration-row-fingerprint.sql" >> "$fingerprint_before_sql"'));
+  return `${body}\n${helperSql}\n${append}`;
 };
-const helperSql = readFileSync(new URL('../infra/backup/migration-row-fingerprint.sql', import.meta.url), 'utf8');
-// Reuse the actual timestamp, scrub, day-pass and table-preservation contracts.
-// Only the fingerprint capture is adapted to exercise the independently loaded
-// helper before the release wrapper is integrated with it.
-const beforeSql = extractSql('fingerprint_before_sql').replace(
-  /DO \$capture\$[\s\S]*?\$capture\$;/u, `${helperSql}\n${captureSql(true)}`,
-);
-const afterSql = extractSql('fingerprint_after_sql').replace(
-  /DO \$capture\$[\s\S]*?\$capture\$;/u, captureSql(false),
-);
-function captureSql(beforeImage) {
-  return `DO $capture$
-  DECLARE item record; columns_to_preserve text[]; captured_count bigint; captured_digest text;
-    row_expression text; row_filter text;
-  BEGIN
-    FOR item IN ${beforeImage ? `SELECT table_schema AS schema_name, table_name FROM information_schema.tables
-      WHERE table_type='BASE TABLE' AND table_schema IN ('public','auth','storage') ORDER BY table_schema,table_name`
-      : 'SELECT schema_name,table_name,allowed_columns FROM icao_rehearsal.table_fingerprints_before ORDER BY schema_name,table_name'} LOOP
-      ${beforeImage ? `SELECT array_agg(column_name ORDER BY ordinal_position) INTO columns_to_preserve
-        FROM information_schema.columns WHERE table_schema=item.schema_name AND table_name=item.table_name;`
-        : `IF to_regclass(format('%I.%I',item.schema_name,item.table_name)) IS NULL THEN CONTINUE;END IF;
-          columns_to_preserve:=item.allowed_columns;`}
-      row_expression:=icao_rehearsal.row_text_expression(item.schema_name,item.table_name,columns_to_preserve,${beforeImage});
-      row_filter:='';
-      ${beforeImage ? '' : `IF item.schema_name='public' AND item.table_name='commerce_products'
-        AND (SELECT apply_0050 FROM icao_rehearsal.preservation_context) THEN
-        row_filter:=' WHERE NOT (t.product_key = ''membership_1d_v1'')';END IF;`}
-      EXECUTE format('SELECT count(*),md5(coalesce(string_agg(row_hash, %L ORDER BY row_hash), %L))
-        FROM (SELECT md5(%s) AS row_hash FROM %I.%I t%s) rows',
-        '', '', row_expression,item.schema_name,item.table_name,row_filter) INTO captured_count,captured_digest;
-      INSERT INTO icao_rehearsal.table_fingerprints_${beforeImage ? 'before' : 'after'}
-        (schema_name,table_name,${beforeImage ? 'allowed_columns,' : ''}row_count,content_digest)
-        VALUES(item.schema_name,item.table_name,${beforeImage ? 'columns_to_preserve,' : ''}captured_count,captured_digest);
-    END LOOP;
-  END $capture$;`;
-}
+const beforeSql = extractSql('fingerprint_before_sql');
+const afterSql = extractSql('fingerprint_after_sql');
 const migration42 = readFileSync(new URL('../services/api/drizzle/0042_weekly_ai_allowance.sql', import.meta.url), 'utf8');
 const migration45 = readFileSync(new URL('../services/api/drizzle/0045_ai_operation_privacy.sql', import.meta.url), 'utf8');
 const migration50 = readFileSync(new URL('../services/api/drizzle/0050_wechat_day_pass.sql', import.meta.url), 'utf8');
@@ -135,10 +106,11 @@ DO $verify$ BEGIN
   ) THEN RAISE EXCEPTION 'preserved_row_fingerprints_mismatch'; END IF;
 END $verify$;
 `;
-function scenario({ apply42 = true, apply45 = true, apply50 = false, preApplied50 = false, mutation = '', migrationOverride } = {}) {
+function scenario({ apply42 = true, apply45 = true, apply50 = false, preApplied50 = false, setup = '', mutation = '', migrationOverride } = {}) {
   const preApplied = `${apply42 ? '' : migration42}\n${apply45 ? '' : migration45}\n${preApplied50 ? migration50 : ''}`;
   const pending = migrationOverride ?? `${apply42 ? migration42 : ''}\n${apply45 ? migration45 : ''}\n${apply50 ? migration50 : ''}`;
   return psql(`${fixture}
+    ${setup}
     BEGIN; ${preApplied} COMMIT;
     ${beforeSql}
     UPDATE icao_rehearsal.preservation_context SET migration_started_at=clock_timestamp();
@@ -204,6 +176,17 @@ test('changing an unrelated field fails', () => fails(scenario({ mutation: "UPDA
 test('the scrub exception does not hide other changes to the target reservation', () => fails(scenario({ mutation: "UPDATE ai_point_reservations SET reserved_points=1 WHERE account_id='00000000-0000-4000-8000-000000000001';" })));
 test('deleting an existing row fails', () => fails(scenario({ mutation: "DELETE FROM commerce_products WHERE duration_days=15;" })));
 test('deleting an existing table fails', () => fails(scenario({ mutation: 'DROP TABLE commerce_orders;' })));
+test('actual capture preserves zero-column tables and their duplicate rows', () => {
+  const setup = 'CREATE TABLE zero_columns (); INSERT INTO zero_columns DEFAULT VALUES; INSERT INTO zero_columns DEFAULT VALUES; CREATE TABLE empty_zero_columns ();';
+  passes(scenario({ setup }));
+  fails(scenario({ setup, mutation: 'INSERT INTO zero_columns DEFAULT VALUES;' }));
+  fails(scenario({ setup, mutation: 'DELETE FROM zero_columns;' }));
+});
+test('deleting an original column from an empty table is detected', () => {
+  const setup = 'CREATE TABLE empty_columns (id integer, note text);';
+  passes(scenario({ setup, mutation: 'ALTER TABLE empty_columns ADD COLUMN allowed_new_column integer;' }));
+  fails(scenario({ setup, mutation: 'ALTER TABLE empty_columns DROP COLUMN note;' }), /original_column_missing/u);
+});
 test('catalog time outside the exact migration transaction fails', () => fails(scenario({ mutation: "UPDATE commerce_products SET updated_at='2000-01-01' WHERE duration_days=7;" }), /catalog_timestamp_mismatch/u));
 test('failing to scrub a target AI answer fails', () => fails(scenario({ mutation: "UPDATE ai_point_reservations SET result_payload='{}' WHERE account_id='00000000-0000-4000-8000-000000000001';" }), /ai_scrub_scope_mismatch/u));
 test('marking a non-target AI answer as deleted fails', () => fails(scenario({ mutation: "UPDATE ai_point_reservations SET result_deleted_at=now() WHERE account_id='00000000-0000-4000-8000-000000000002';" }), /ai_scrub_scope_mismatch/u));

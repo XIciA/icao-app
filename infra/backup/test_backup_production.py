@@ -72,7 +72,7 @@ class BackupLifecycleTests(unittest.TestCase):
 
 
 class BackupCapacityTests(unittest.TestCase):
-    def run_backup(self, free_gib, maintenance=None, restart_before_publish=False, commands=None):
+    def run_backup(self, free_gib, maintenance=None, restart_before_publish=False, commands=None, restore_failure=None):
         root = Path(self.folder.name).resolve()
         old = root / 'snapshot-20261201T000000Z-1'; old.mkdir()
         (old / 'data').write_text('only verified backup')
@@ -112,7 +112,12 @@ class BackupCapacityTests(unittest.TestCase):
                 kwargs['stdout'].write(b'fake archive')
             if any(str(arg).endswith('restore-isolated.sh') for arg in args):
                 self.assertFalse(any(root.glob('.partial-*/storage.tar')))
-                events.append('restore-postgres-completed-and-dropped')
+                self.assertNotIn('POSTGRES_PASSWORD', kwargs['env'])
+                self.assertEqual(kwargs['env']['ICAO_RESTORE_DATABASE_BYTES'], str(10 * 1024**3))
+                scope = kwargs['env']['RESTORE_SCOPE']
+                if scope == restore_failure:
+                    raise RuntimeError('isolated restore failed: ' + scope)
+                events.append('restore-' + scope + '-completed-and-dropped')
             if 'createdb' in args:
                 database_exists = True
                 events.append('create-internal')
@@ -121,7 +126,7 @@ class BackupCapacityTests(unittest.TestCase):
                 events.append('drop-internal')
             if args[0] == 'tar' and '-cf' in args:
                 self.assertFalse(database_exists)
-                self.assertIn('drop-internal', events)
+                self.assertIn('restore-internal-completed-and-dropped', events)
                 archive = Path(args[args.index('-cf') + 1])
                 archive.write_bytes(b'fake tar')
                 events.append(archive.name)
@@ -156,8 +161,8 @@ class BackupCapacityTests(unittest.TestCase):
 
     def test_restore_is_dropped_before_archiving_and_every_phase_rechecks_free_space(self):
         events, checks = self.run_backup([18, 16, 14, 6])
-        self.assertEqual(events, ['restore-postgres-completed-and-dropped', 'create-internal',
-                                  'drop-internal', 'configuration-and-files.tar', 'storage.tar'])
+        self.assertEqual(events, ['restore-main-completed-and-dropped', 'restore-internal-completed-and-dropped',
+                                  'configuration-and-files.tar', 'storage.tar'])
         self.assertEqual(checks, 4)
 
     def test_both_complete_database_dumps_use_fast_gzip_and_keep_archive_validation(self):
@@ -175,6 +180,20 @@ class BackupCapacityTests(unittest.TestCase):
         self.assertTrue(manifest['restore_verified'])
         for path in (latest / 'database').glob('*.dump'):
             self.assertEqual(Path(str(path) + '.sha256').read_text(), f'{backup.digest(path)}  {path.name}\n')
+
+    def test_main_restore_failure_preserves_the_previous_complete_recovery_set(self):
+        commands = []
+        with self.assertRaisesRegex(RuntimeError, 'isolated restore failed: main'):
+            self.run_backup([18, 16], commands=commands, restore_failure='main')
+        self.assertFalse(any(args[0] == 'tar' for args in commands))
+
+    def test_internal_restore_failure_also_prevents_publication_and_preserves_old_data(self):
+        commands = []
+        with self.assertRaisesRegex(RuntimeError, 'isolated restore failed: internal'):
+            self.run_backup([18, 16], commands=commands, restore_failure='internal')
+        self.assertEqual(sum(any(str(arg).endswith('restore-isolated.sh') for arg in args) for args in commands), 2)
+        self.assertFalse(any('createdb' in args or 'dropdb' in args for args in commands))
+        self.assertFalse(any(args[0] == 'tar' for args in commands))
 
     def test_completed_dumps_cannot_bypass_restore_capacity_or_replace_previous_backup(self):
         commands = []
@@ -206,7 +225,7 @@ class BackupCapacityTests(unittest.TestCase):
     def test_planned_api_drain_runs_all_verifications_before_publishing(self):
         events, checks = self.run_backup([18, 16, 14, 6], maintenance=maintenance_fixture())
         self.assertEqual(checks, 4)
-        self.assertIn('restore-postgres-completed-and-dropped', events)
+        self.assertIn('restore-main-completed-and-dropped', events)
         manifest = backup.json.loads((Path(self.folder.name) / 'latest' / 'manifest.json').read_text())
         self.assertEqual(manifest['maintenance_plan']['containers'][0]['name'], '/icao-api')
 

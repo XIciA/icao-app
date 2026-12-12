@@ -1,4 +1,5 @@
 import './migration-preservation-tests.mjs';
+import './migration-row-fingerprint-tests.mjs';
 import './production-migration-recovery-tests.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -17,6 +18,13 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+
+test('a real global-role restore preserves bootstrap grantor semantics without bypassing ACLs', () => {
+  const result = spawnSync('python3', [new URL('../infra/backup/bootstrap-role-regression.py', import.meta.url).pathname],
+    { encoding: 'utf8', timeout: 60_000 });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 
 import {
   assertProductionMigrationConfirmation,

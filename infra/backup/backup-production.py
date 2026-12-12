@@ -262,20 +262,20 @@ def backup():
         require_space('restore', db_bytes)
         print('backup: isolated restore verification', file=sys.stderr, flush=True)
         env = os.environ.copy()
-        env['POSTGRES_PASSWORD'] = output(['docker', 'exec', 'supabase-db', 'printenv', 'POSTGRES_PASSWORD'])
+        env.pop('POSTGRES_PASSWORD', None)
+        env.pop('PGPASSWORD', None)
+        env['ICAO_RESTORE_DATABASE_BYTES'] = str(db_bytes)
         env['EXPECT_USER_DATA'] = '1'
+        env['RESTORE_SCOPE'] = 'main'
         with (stage / 'restore-verification.log').open('w') as log:
             run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(dump)], stdout=log, env=env)
-        del env['POSTGRES_PASSWORD']
-        internal_name = 'icao_restore_internal_' + str(os.getpid())
-        run(['docker', 'exec', 'supabase-db', 'createdb', '-U', 'supabase_admin', internal_name])
-        try:
-            with (database / '_supabase.dump').open('rb') as source:
-                run(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '-U', 'supabase_admin',
-                     '--exit-on-error', '-d', internal_name], stdin=source, stdout=subprocess.DEVNULL)
-            atomic_json(stage / 'internal-database-verification.json', {'isolated_restore_verified': True})
-        finally:
-            run(['docker', 'exec', 'supabase-db', 'dropdb', '-U', 'supabase_admin', '--if-exists', '--force', internal_name])
+        env['EXPECT_USER_DATA'] = '0'
+        env['RESTORE_SCOPE'] = 'internal'
+        with (stage / 'internal-restore-verification.log').open('w') as log:
+            run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(database / '_supabase.dump')], stdout=log, env=env)
+        atomic_json(stage / 'internal-database-verification.json', {
+            'isolated_restore_verified': True, 'independent_postmaster': True,
+        })
         require_space('archive', storage_bytes + 2 * 1024**3)
         atomic_json(stage / 'containers.private.json', production)
         includes = {'opt/icao/runtime', 'opt/icao/content-releases'}

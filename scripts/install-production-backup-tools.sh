@@ -126,7 +126,7 @@ fi
 validate_release() {
   candidate=$1
   for file in \
-    backup-postgres.sh backup-production.py verify-storage-archive.py RESTORE.md restore-isolated.sh replicate-postgres.sh replicate-storage.sh \
+    backup-postgres.sh backup-production.py isolated-postgres.py verify-storage-archive.py RESTORE.md restore-isolated.sh replicate-postgres.sh replicate-storage.sh \
     icao-postgres-backup.service icao-postgres-backup.timer \
     icao-postgres-replica.service icao-postgres-replica.timer \
     icao-storage-replica.service icao-storage-replica.timer; do
@@ -181,11 +181,7 @@ else
   )
 
   if [ "$verify_restore" = 1 ]; then
-    POSTGRES_PASSWORD=$(docker exec supabase-db printenv POSTGRES_PASSWORD)
-    test -n "$POSTGRES_PASSWORD"
-    export POSTGRES_PASSWORD
     EXPECT_USER_DATA=$expect_user_data /bin/sh "$partial_dir/restore-isolated.sh" "$latest"
-    unset POSTGRES_PASSWORD
   fi
 
   {

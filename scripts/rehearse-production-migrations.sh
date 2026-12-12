@@ -69,7 +69,7 @@ trap 'exit 1' HUP INT TERM
     package.json pnpm-lock.yaml pnpm-workspace.yaml patches \
     modules/icao-distribution-environment modules/icao-wechat-auth \
     packages/contracts services/api tools/release-environment.mjs config/release/environments.json \
-    content/vocabulary content/word-lookup/dataset.json content/app-content/text.json content/question-banks/opi-hotspots.json infra/api \
+    content/vocabulary content/word-lookup/dataset.json content/app-content/text.json content/question-banks/opi-hotspots.json infra/api infra/backup/isolated-postgres.py infra/backup/migration-row-fingerprint.sql \
     | gzip -n > "$ARCHIVE"
 )
 node "$SOURCE_ROOT/tools/check-mainline-release.mjs" --root "$SOURCE_ROOT"
@@ -107,7 +107,9 @@ image=icao-api:migration-rehearsal-$source_id
 runtime_env=/opt/icao/runtime/api/.env
 database_env=/run/icao-migration-rehearsal-$source_id-$upload_token.env
 database_created=0
-postgres_password_loaded=0
+isolation_state=
+isolation_helper=$work_dir/infra/backup/isolated-postgres.py
+isolation_evidence=$evidence_dir/isolation-$source_id-$upload_token.json
 evidence_partial=
 cleanup_verified=0
 stage=prepare
@@ -139,58 +141,11 @@ if ! flock -n 9; then
   exit 1
 fi
 
-load_postgres_password() {
-  if [ "$postgres_password_loaded" = 0 ]; then
-    POSTGRES_PASSWORD=$(docker exec supabase-db printenv POSTGRES_PASSWORD)
-    test -n "$POSTGRES_PASSWORD"
-    PGPASSWORD=$POSTGRES_PASSWORD
-    export POSTGRES_PASSWORD PGPASSWORD
-    postgres_password_loaded=1
-  fi
-}
-
 drop_created_database() {
-  load_postgres_password
-  if ! existing=$(docker run --rm --network supabase_default \
-    -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
-    supabase/postgres:17.6.1.136 \
-    sh -ec 'printf "%s\n" "select count(*) from pg_database where datname = :'\''db_name'\''" | psql -X -qAt -v ON_ERROR_STOP=1 -v db_name="$RESTORE_DB_NAME" -h db -U postgres -d postgres'); then
-    echo "could not inspect isolated rehearsal database before cleanup: $database_name" >&2
-    return 1
-  fi
-  case "$existing" in
-    0) database_created=0; return 0 ;;
-    1) ;;
-    *) echo "isolated rehearsal database lookup returned an invalid count for: $database_name" >&2; return 1 ;;
-  esac
-  database_drop_attempt=1
-  database_dropped=0
-  while [ "$database_drop_attempt" -le 3 ]; do
-    if docker run --rm --network supabase_default \
-      -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
-      supabase/postgres:17.6.1.136 \
-      sh -ec 'dropdb -h db -U postgres --maintenance-db=postgres --if-exists --force "$RESTORE_DB_NAME"'; then
-      database_dropped=1
-      break
-    fi
-    echo "isolated rehearsal database cleanup attempt $database_drop_attempt failed for: $database_name" >&2
-    database_drop_attempt=$((database_drop_attempt + 1))
-    if [ "$database_drop_attempt" -le 3 ]; then sleep 1; fi
-  done
-  if [ "$database_dropped" != 1 ]; then
-    echo "could not remove isolated rehearsal database after 3 attempts: $database_name" >&2
-    return 1
-  fi
-  if ! remaining=$(docker run --rm --network supabase_default \
-    -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
-    supabase/postgres:17.6.1.136 \
-    sh -ec 'printf "%s\n" "select count(*) from pg_database where datname = :'\''db_name'\''" | psql -X -qAt -v ON_ERROR_STOP=1 -v db_name="$RESTORE_DB_NAME" -h db -U postgres -d postgres'); then
-    echo "could not verify isolated rehearsal database cleanup: $database_name" >&2
-    return 1
-  fi
-  if [ "$remaining" != 0 ]; then
-    echo "isolated rehearsal database still exists after cleanup: $database_name" >&2
-    return 1
+  if [ -n "$isolation_state" ]; then
+    python3 "$isolation_helper" stop "$isolation_state" > "$isolation_evidence" || return 1
+    test -s "$isolation_evidence" || return 1
+    isolation_state=
   fi
   database_created=0
 }
@@ -259,7 +214,6 @@ cleanup_on_exit() {
     echo 'migration rehearsal file or image cleanup failed' >&2
     cleanup_failed=1
   fi
-  if [ "$postgres_password_loaded" = 1 ]; then unset POSTGRES_PASSWORD PGPASSWORD; fi
   if [ "$cleanup_failed" -ne 0 ]; then
     echo 'migration rehearsal cleanup failed; success evidence was not emitted' >&2
     exit 1
@@ -269,32 +223,9 @@ cleanup_on_exit() {
 trap cleanup_on_exit EXIT
 trap 'exit 1' HUP INT TERM
 
-# A previous SIGKILL cannot run traps. With the exclusive lock held there is no
-# legitimate concurrent rehearsal, so every database with this private prefix
-# is an orphan owned by this workflow and can be removed before proceeding.
-load_postgres_password
-orphan_databases=$(docker run --rm --network supabase_default \
-  -e PGPASSWORD supabase/postgres:17.6.1.136 \
-  sh -ec "psql -X -qAt -v ON_ERROR_STOP=1 -h db -U supabase_admin -d postgres -c \"select datname from pg_database where datname ~ '^icao_rehearsal_[0-9A-Fa-f_]+$' order by datname\"")
-for orphan_database in $orphan_databases; do
-  case "$orphan_database" in
-    icao_rehearsal_*)
-      orphan_suffix=${orphan_database#icao_rehearsal_}
-      case "$orphan_suffix" in
-        ''|*[!A-Fa-f0-9_]*) echo 'unsafe orphan rehearsal database name' >&2; exit 1 ;;
-      esac
-      ;;
-    *) echo 'unsafe orphan rehearsal database prefix' >&2; exit 1 ;;
-  esac
-  docker run --rm --network supabase_default \
-    -e PGPASSWORD -e RESTORE_DB_NAME="$orphan_database" \
-    supabase/postgres:17.6.1.136 \
-    sh -ec 'dropdb -h db -U supabase_admin --if-exists --force "$RESTORE_DB_NAME"'
-done
-remaining_orphans=$(docker run --rm --network supabase_default \
-  -e PGPASSWORD supabase/postgres:17.6.1.136 \
-  sh -ec "psql -X -qAt -v ON_ERROR_STOP=1 -h db -U supabase_admin -d postgres -c \"select count(*) from pg_database where datname ~ '^icao_rehearsal_[0-9A-Fa-f_]+$'\"")
-test "$remaining_orphans" = 0
+# Shared production databases are never treated as disposable by prefix. Legacy
+# remnants require explicit identity-bound recovery; the helper supervises each
+# new independent cluster and records exact cleanup ownership.
 find "$root/uploads" -maxdepth 1 -type f -name 'source-*.tar.gz*' -mtime +1 -delete
 find "$root" -maxdepth 1 -type d -name '.work-*' -mtime +1 -exec rm -rf -- {} +
 find /run -maxdepth 1 -type f -name 'icao-migration-rehearsal-*.env' -mmin +60 -delete
@@ -322,6 +253,7 @@ test "$actual_checksum_line" = "$expected_checksum_line"
 
 stage=production_backup
 test -x /opt/icao/runtime/backup-tools/current/backup-postgres.sh
+test -f /opt/icao/runtime/backup-tools/current/isolated-postgres.py
 backup_started_epoch=$(date +%s)
 unset ICAO_BACKUP_MAINTENANCE_PLAN ICAO_BACKUP_SCHEDULED
 backup=$(/bin/sh /opt/icao/runtime/backup-tools/current/backup-postgres.sh)
@@ -365,11 +297,9 @@ docker build \
 # The fresh backup and candidate image already occupy disk. Only one isolated
 # database is created; keep 8 GiB for migration work and live-service headroom.
 stage=restore_capacity
-load_postgres_password
 backup_bytes=$(stat -c %s "$backup")
-database_bytes=$(docker run --rm --network supabase_default \
-  -e PGPASSWORD supabase/postgres:17.6.1.136 \
-  sh -ec "psql -X -qAt -v ON_ERROR_STOP=1 -h db -U supabase_admin -d postgres -c 'select pg_database_size(current_database())'")
+database_bytes=$(docker exec supabase-db psql -X -qAt -v ON_ERROR_STOP=1 \
+  -U supabase_admin -d postgres -c 'select pg_database_size(current_database())')
 available_bytes=$(df -PB1 /opt/icao | awk 'NR == 2 { print $4 }')
 required_bytes=$((database_bytes + 8 * 1024 * 1024 * 1024))
 test "$available_bytes" -ge "$required_bytes"
@@ -377,67 +307,59 @@ test "$available_bytes" -ge "$required_bytes"
 # END migration-rehearsal-capacity
 
 stage=create_isolated_database
-docker run --rm --network supabase_default \
-  -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
-  supabase/postgres:17.6.1.136 \
-  sh -ec 'createdb -h db -U supabase_admin --maintenance-db=postgres --owner=postgres "$RESTORE_DB_NAME"'
+roles_file=$(dirname "$backup")/roles.sql
+test -f "$roles_file" && test ! -L "$roles_file"
+isolation_state=$(python3 "$isolation_helper" start --roles "$roles_file" \
+  --database "$database_name" --owner-pid "$$" --data-bytes "$database_bytes")
 database_created=1
 
-# Keep the complete archive restore bounded to two workers on this shared host.
+isolated_pg() {
+  python3 "$isolation_helper" pg "$isolation_state" "$@"
+}
+isolated_api() {
+  python3 "$isolation_helper" client "$isolation_state" "$image" \
+    --env-file "$database_env" "$@"
+}
+
+# The full restore targets a separate, capped postmaster, never supabase-db.
 stage=restore_backup
-docker run --rm --network supabase_default \
-  -v "$backup:/backup.dump:ro" -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
-  supabase/postgres:17.6.1.136 \
-  sh -ec 'pg_restore -h db -U supabase_admin -d "$RESTORE_DB_NAME" --jobs=2 --exit-on-error /backup.dump'
+python3 "$isolation_helper" restore "$isolation_state" "$backup"
 
 stage=restored_database_contract
-database_contract=$(docker run --rm --network supabase_default \
-  -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
-  supabase/postgres:17.6.1.136 \
-  sh -ec 'printf "%s\n" "select pg_get_userbyid(datdba), has_database_privilege('\''postgres'\'', datname, '\''CONNECT'\''), has_database_privilege('\''postgres'\'', datname, '\''CREATE'\''), has_database_privilege('\''postgres'\'', datname, '\''TEMPORARY'\''), (select pg_get_userbyid(nspowner) from pg_namespace where nspname = '\''drizzle'\'') from pg_database where datname = :'\''db_name'\''" | psql -X -qAt -v ON_ERROR_STOP=1 -v db_name="$RESTORE_DB_NAME" -h db -U postgres -d "$RESTORE_DB_NAME"')
+database_contract=$(isolated_pg psql -X -qAt -v ON_ERROR_STOP=1 \
+  -U postgres -d "$database_name" -c "select pg_get_userbyid(datdba), has_database_privilege('postgres', datname, 'CONNECT'), has_database_privilege('postgres', datname, 'CREATE'), has_database_privilege('postgres', datname, 'TEMPORARY'), (select pg_get_userbyid(nspowner) from pg_namespace where nspname = 'drizzle') from pg_database where datname = current_database()")
 test "$database_contract" = 'postgres|t|t|t|postgres'
 
 stage=restored_database_disk_space
 available_after_restore=$(df -PB1 /opt/icao | awk 'NR == 2 { print $4 }')
 test "$available_after_restore" -ge $((5 * 1024 * 1024 * 1024))
 
-docker run --rm --network supabase_default --env-file "$runtime_env" \
-  -e RESTORE_DB_NAME="$database_name" "$image" \
-  node -e '
-    const url = new URL(process.env.DATABASE_URL);
-    url.pathname = `/${process.env.RESTORE_DB_NAME}`;
-    process.stdout.write(`DATABASE_URL=${url.toString()}\n`);
-  ' > "$database_env"
+# The original migrate.mjs hostname=db guard stays intact. The helper mounts an
+# exact read-only hosts file mapping db only to the private loopback namespace.
+printf 'DATABASE_URL=postgresql://postgres@db:5432/%s\n' "$database_name" > "$database_env"
 chmod 600 "$database_env"
 
 query_scalar() {
   sql=$1
-  docker run --rm --network supabase_default \
-    -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" -e REHEARSAL_SQL="$sql" \
-    supabase/postgres:17.6.1.136 \
-    sh -ec 'psql -X -qAt -v ON_ERROR_STOP=1 -h db -U supabase_admin -d "$RESTORE_DB_NAME" -c "$REHEARSAL_SQL"'
+  isolated_pg psql -X -qAt -v ON_ERROR_STOP=1 -U supabase_admin -d "$database_name" -c "$sql"
 }
 
 run_sql_file() {
   sql_file=$1
-  docker run --rm --network supabase_default \
-    -v "$sql_file:/rehearsal.sql:ro" -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
-    -e APPLY_0042="$apply_0042" -e APPLY_0045="$apply_0045" -e APPLY_0050="$apply_0050" \
-    supabase/postgres:17.6.1.136 \
-    sh -ec 'psql -X -q -v ON_ERROR_STOP=1 -h db -U supabase_admin -d "$RESTORE_DB_NAME" -v apply_0042="$APPLY_0042" -v apply_0045="$APPLY_0045" -v apply_0050="$APPLY_0050" -f /rehearsal.sql'
+  isolated_pg psql -X -q -v ON_ERROR_STOP=1 -U supabase_admin -d "$database_name" \
+    -v apply_0042="$apply_0042" -v apply_0045="$apply_0045" -v apply_0050="$apply_0050" < "$sql_file"
 }
 
 stage=pre_plan
 pre_plan=$work_dir/pre-plan.json
-docker run --rm --network supabase_default --env-file "$database_env" "$image" \
-  node services/api/scripts/migration-plan.mjs --json > "$pre_plan"
-pre_summary=$(docker run --rm -v "$pre_plan:/evidence.json:ro" "$image" node -e '
+isolated_api -- node services/api/scripts/migration-plan.mjs --json > "$pre_plan"
+pre_summary=$(isolated_api -v "$pre_plan:/evidence.json:ro" -- node -e '
   const p = require("/evidence.json");
   if (!p.safe || p.driftCount !== 0 || p.pendingCount < 1) { console.error("migration_rehearsal_pre_plan_mismatch"); process.exit(1); }
   process.stdout.write(`${p.appliedCount}:${p.pendingCount}:${p.driftCount}`);
 ')
 
-preservation_flags=$(docker run --rm -v "$pre_plan:/evidence.json:ro" "$image" node -e '
+preservation_flags=$(isolated_api -v "$pre_plan:/evidence.json:ro" -- node -e '
   const p = require("/evidence.json");
   const pending = tag => p.migrations.some(m => m.tag === tag && m.status === "pending");
   process.stdout.write(`${pending("0042_weekly_ai_allowance")}:${pending("0045_ai_operation_privacy")}:${pending("0050_wechat_day_pass")}`);
@@ -490,58 +412,14 @@ CREATE TABLE icao_rehearsal.table_fingerprints_before (
   content_digest text NOT NULL,
   PRIMARY KEY (schema_name, table_name)
 );
-CREATE FUNCTION icao_rehearsal.project_row(row_json jsonb, allowed_columns text[])
-RETURNS jsonb
-LANGUAGE sql
-IMMUTABLE
-STRICT
-AS $function$
-  SELECT COALESCE(
-    jsonb_object_agg(entry.key, entry.value ORDER BY entry.key),
-    '{}'::jsonb
-  )
-  FROM jsonb_each(row_json) AS entry
-  WHERE entry.key = ANY (allowed_columns)
-$function$;
--- Preserve every original field. Only the BEFORE image receives the approved
--- deterministic value changes; the AFTER image must contain the actual values.
-CREATE FUNCTION icao_rehearsal.preservation_row(
-  schema_name text, table_name text, row_json jsonb, before_image boolean
-) RETURNS jsonb LANGUAGE plpgsql STABLE STRICT AS $function$
-DECLARE
-  change_catalog boolean;
-BEGIN
-  SELECT apply_0042 INTO change_catalog FROM icao_rehearsal.preservation_context;
-  IF schema_name = 'public' AND change_catalog
-      AND table_name IN ('commerce_products', 'commerce_channel_products') THEN
-    IF before_image THEN
-      IF table_name = 'commerce_products' THEN
-        row_json := row_json || jsonb_build_object(
-          'active', (row_json->>'duration_days')::integer IN (7,31,93),
-          'base_price_cny_fen', CASE (row_json->>'duration_days')::integer
-            WHEN 31 THEN 15800 WHEN 93 THEN 35800
-            ELSE (row_json->>'base_price_cny_fen')::integer END);
-      ELSE
-        row_json := row_json || jsonb_build_object('active', row_json->>'product_key'
-          IN ('membership_7d_v1','membership_31d_v1','membership_93d_v1'));
-      END IF;
-    END IF;
-    -- Actual timestamps are separately required to equal the migration's seed
-    -- timestamp inside the database-clock migration window; never ignore them.
-    row_json := jsonb_set(row_json, '{updated_at}', '"approved_0042_transaction"');
-  END IF;
-  IF before_image AND schema_name = 'public' AND table_name = 'ai_point_reservations'
-      AND EXISTS (SELECT 1 FROM icao_rehearsal.approved_ai_scrubs
-        WHERE reservation_id = (row_json->>'id')::uuid) THEN
-    row_json := jsonb_set(row_json, '{result_payload}', 'null'::jsonb);
-  END IF;
-  RETURN row_json;
-END
-$function$;
+SQL
+cat "$work_dir/infra/backup/migration-row-fingerprint.sql" >> "$fingerprint_before_sql"
+cat >> "$fingerprint_before_sql" <<'SQL'
 DO $capture$
 DECLARE
   item record;
   columns_to_preserve text[];
+  row_expression text;
   captured_count bigint;
   captured_digest text;
 BEGIN
@@ -552,21 +430,21 @@ BEGIN
       AND table_schema IN ('public', 'auth', 'storage')
     ORDER BY table_schema, table_name
   LOOP
-    SELECT array_agg(column_name ORDER BY ordinal_position)
+    SELECT COALESCE(array_agg(column_name ORDER BY ordinal_position), ARRAY[]::text[])
     INTO columns_to_preserve
     FROM information_schema.columns
     WHERE table_schema = item.schema_name AND table_name = item.table_name;
 
+    row_expression := icao_rehearsal.row_text_expression(item.schema_name, item.table_name, columns_to_preserve, true);
     EXECUTE format(
       'SELECT count(*), md5(COALESCE(string_agg(row_hash, %L ORDER BY row_hash), %L))
        FROM (
-         SELECT md5(icao_rehearsal.project_row(icao_rehearsal.preservation_row($2, $3, to_jsonb(t), true), $1)::text) AS row_hash
+         SELECT md5(%s) AS row_hash
          FROM %I.%I AS t
        ) AS fingerprint_rows',
-      '', '', item.schema_name, item.table_name
+      '', '', row_expression, item.schema_name, item.table_name
     )
-    INTO captured_count, captured_digest
-    USING columns_to_preserve, item.schema_name, item.table_name;
+    INTO captured_count, captured_digest;
 
     INSERT INTO icao_rehearsal.table_fingerprints_before (
       schema_name, table_name, allowed_columns, row_count, content_digest
@@ -599,20 +477,18 @@ test "$before_migrations" -gt 0
 stage=apply_isolated_migrations
 query_scalar 'update icao_rehearsal.preservation_context set migration_started_at = clock_timestamp()' >/dev/null
 
-docker run --rm --network supabase_default --env-file "$database_env" \
+isolated_api \
   -e ICAO_PRODUCTION_MIGRATION_SOURCE_SHA="$source_sha" \
   -e ICAO_MIGRATION_REHEARSAL_DATABASE_NAME="$database_name" \
   -e ICAO_MIGRATION_REHEARSAL_AUTHORIZATION="rehearse:$source_sha:$database_name" \
-  "$image" node services/api/scripts/migrate.mjs --isolated-rehearsal
+  -- node services/api/scripts/migrate.mjs --isolated-rehearsal
 query_scalar 'update icao_rehearsal.preservation_context set migration_finished_at = clock_timestamp()' >/dev/null
 stage=post_plan
-docker run --rm --network supabase_default --env-file "$database_env" "$image" \
-  node services/api/scripts/migration-plan.mjs --require-current
+isolated_api -- node services/api/scripts/migration-plan.mjs --require-current
 
 post_plan=$work_dir/post-plan.json
-docker run --rm --network supabase_default --env-file "$database_env" "$image" \
-  node services/api/scripts/migration-plan.mjs --json --require-current > "$post_plan"
-post_summary=$(docker run --rm -v "$post_plan:/evidence.json:ro" "$image" node -e '
+isolated_api -- node services/api/scripts/migration-plan.mjs --json --require-current > "$post_plan"
+post_summary=$(isolated_api -v "$post_plan:/evidence.json:ro" -- node -e '
   const p = require("/evidence.json");
   if (!p.current || !p.safe || p.pendingCount !== 0 || p.driftCount !== 0) { console.error("migration_rehearsal_post_plan_mismatch"); process.exit(1); }
   process.stdout.write(`${p.appliedCount}:${p.pendingCount}:${p.driftCount}`);
@@ -621,10 +497,9 @@ post_summary=$(docker run --rm -v "$post_plan:/evidence.json:ro" "$image" node -
 stage=schema_contract
 # BEGIN migration-rehearsal-schema-contract-verification
 schema_contract=$work_dir/schema-contract.json
-docker run --rm --network supabase_default --env-file "$database_env" \
-  -e ICAO_PRODUCTION_DATABASE_NAME="$database_name" "$image" \
-  node services/api/scripts/verify-production-schema-contract.mjs > "$schema_contract"
-docker run --rm -v "$schema_contract:/evidence.json:ro" "$image" node -e '
+isolated_api \
+  -e ICAO_PRODUCTION_DATABASE_NAME="$database_name" -- node services/api/scripts/verify-production-schema-contract.mjs > "$schema_contract"
+isolated_api -v "$schema_contract:/evidence.json:ro" -- node -e '
   const p = require("/evidence.json");
   if (p.status !== "verified" || p.readOnly !== true
       || p.requiredTables !== p.expectedPublicTables
@@ -710,6 +585,8 @@ CREATE TABLE icao_rehearsal.table_fingerprints_after (
 DO $capture$
 DECLARE
   item record;
+  row_expression text;
+  row_filter text;
   captured_count bigint;
   captured_digest text;
 BEGIN
@@ -722,19 +599,33 @@ BEGIN
       CONTINUE;
     END IF;
 
+    IF EXISTS (
+      SELECT 1 FROM unnest(item.allowed_columns) AS original(column_name)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM information_schema.columns current_column
+        WHERE current_column.table_schema = item.schema_name
+          AND current_column.table_name = item.table_name
+          AND current_column.column_name = original.column_name
+      )
+    ) THEN
+      RAISE EXCEPTION 'migration_rehearsal_original_column_missing';
+    END IF;
+
+    row_expression := icao_rehearsal.row_text_expression(item.schema_name, item.table_name, item.allowed_columns, false);
+    row_filter := '';
+    IF item.schema_name = 'public' AND item.table_name = 'commerce_products'
+        AND (SELECT apply_0050 FROM icao_rehearsal.preservation_context) THEN
+      row_filter := ' WHERE NOT (t.product_key = ''membership_1d_v1'')';
+    END IF;
     EXECUTE format(
       'SELECT count(*), md5(COALESCE(string_agg(row_hash, %L ORDER BY row_hash), %L))
        FROM (
-         SELECT md5(icao_rehearsal.project_row(icao_rehearsal.preservation_row($2, $3, to_jsonb(t), false), $1)::text) AS row_hash
-         FROM %I.%I AS t
-         WHERE NOT ($2 = ''public'' AND $3 = ''commerce_products''
-           AND (SELECT apply_0050 FROM icao_rehearsal.preservation_context)
-           AND to_jsonb(t)->>''product_key'' = ''membership_1d_v1'')
+         SELECT md5(%s) AS row_hash
+         FROM %I.%I AS t%s
        ) AS fingerprint_rows',
-      '', '', item.schema_name, item.table_name
+      '', '', row_expression, item.schema_name, item.table_name, row_filter
     )
-    INTO captured_count, captured_digest
-    USING item.allowed_columns, item.schema_name, item.table_name;
+    INTO captured_count, captured_digest;
 
     INSERT INTO icao_rehearsal.table_fingerprints_after (
       schema_name, table_name, row_count, content_digest
@@ -814,7 +705,6 @@ drop_created_database
 test "$database_created" = 0
 cleanup_files
 cleanup_verified=1
-if [ "$postgres_password_loaded" = 1 ]; then unset POSTGRES_PASSWORD PGPASSWORD; fi
 
 evidence=$evidence_dir/rehearsal-$source_id-$(date -u +%Y%m%dT%H%M%SZ).txt
 evidence_partial=$evidence.partial.$$
@@ -845,6 +735,8 @@ test "$cleanup_verified" = 1
   printf 'schema_contract_sha256=%s\n' "$schema_contract_sha"
   printf 'isolated_database_contract=%s\n' "$database_contract"
   printf 'isolated_database_removed=1\n'
+  printf 'isolated_postmaster=1\n'
+  printf 'isolation_evidence_sha256=%s\n' "$(sha256sum "$isolation_evidence" | awk '{print $1}')"
   printf 'cleanup_verified=%s\n' "$cleanup_verified"
   printf 'capacity_required_bytes=%s\n' "$required_bytes"
   printf 'completed_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
