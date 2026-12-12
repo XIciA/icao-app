@@ -19,7 +19,14 @@ cleanup() {
   result=$?
   trap - EXIT HUP INT TERM
   if [ -n "$state" ]; then
-    if ! python3 "$helper" stop "$state" > "$backup.isolation.json"; then result=1; fi
+    # Existing published backups are immutable. Keep standalone verification
+    # evidence in this run's private directory; new backup candidates opt in
+    # to copying it into their partial generation before manifest creation.
+    evidence_file=${state%/*}/restore-evidence.json
+    if ! python3 "$helper" stop "$state" > "$evidence_file"; then result=1; fi
+    if [ -n "${ICAO_RESTORE_EVIDENCE_FILE:-}" ] && [ "$ICAO_RESTORE_EVIDENCE_FILE" != "$evidence_file" ]; then
+      if ! cp "$evidence_file" "$ICAO_RESTORE_EVIDENCE_FILE"; then result=1; fi
+    fi
   fi
   if [ "$result" = 0 ] && [ "$verified" = 1 ]; then
     printf 'isolated_restore_ok scope=%s independent_postmaster=1\n' "${RESTORE_SCOPE:-main}"

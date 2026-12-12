@@ -267,10 +267,12 @@ def backup():
         env['ICAO_RESTORE_DATABASE_BYTES'] = str(db_bytes)
         env['EXPECT_USER_DATA'] = '1'
         env['RESTORE_SCOPE'] = 'main'
+        env['ICAO_RESTORE_EVIDENCE_FILE'] = str(stage / 'main-restore-isolation.json')
         with (stage / 'restore-verification.log').open('w') as log:
             run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(dump)], stdout=log, env=env)
         env['EXPECT_USER_DATA'] = '0'
         env['RESTORE_SCOPE'] = 'internal'
+        env['ICAO_RESTORE_EVIDENCE_FILE'] = str(stage / 'internal-restore-isolation.json')
         with (stage / 'internal-restore-verification.log').open('w') as log:
             run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(database / '_supabase.dump')], stdout=log, env=env)
         atomic_json(stage / 'internal-database-verification.json', {

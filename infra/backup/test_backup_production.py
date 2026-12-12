@@ -115,6 +115,11 @@ class BackupCapacityTests(unittest.TestCase):
                 self.assertNotIn('POSTGRES_PASSWORD', kwargs['env'])
                 self.assertEqual(kwargs['env']['ICAO_RESTORE_DATABASE_BYTES'], str(10 * 1024**3))
                 scope = kwargs['env']['RESTORE_SCOPE']
+                evidence = Path(kwargs['env']['ICAO_RESTORE_EVIDENCE_FILE'])
+                self.assertEqual(evidence.name, scope + '-restore-isolation.json')
+                self.assertTrue(evidence.parent.name.startswith('.partial-'))
+                self.assertEqual(evidence.parent.parent, root)
+                backup.atomic_json(evidence, {'cleaned': True, 'scope': scope})
                 if scope == restore_failure:
                     raise RuntimeError('isolated restore failed: ' + scope)
                 events.append('restore-' + scope + '-completed-and-dropped')
@@ -178,6 +183,11 @@ class BackupCapacityTests(unittest.TestCase):
         latest = Path(self.folder.name) / 'latest'
         manifest = backup.json.loads((latest / 'manifest.json').read_text())
         self.assertTrue(manifest['restore_verified'])
+        for scope in ['main', 'internal']:
+            relative = scope + '-restore-isolation.json'
+            evidence = latest / relative
+            self.assertEqual(manifest['files'][relative]['sha256'], backup.digest(evidence))
+            self.assertEqual(manifest['files'][relative]['bytes'], evidence.stat().st_size)
         for path in (latest / 'database').glob('*.dump'):
             self.assertEqual(Path(str(path) + '.sha256').read_text(), f'{backup.digest(path)}  {path.name}\n')
 
