@@ -88,7 +88,10 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   }, [initialize]);
   // Radio initialization must not strand the entire App on an empty screen.
   // Native hooks mount only after setup; other features remain accessible on failure.
-  const catalogs = getEmbeddedRadioCatalogs({ scope: normalizeStudyScope(profile.studyScope), target: profile.target });
+  const catalogs = useMemo(
+    () => getEmbeddedRadioCatalogs({ scope: normalizeStudyScope(profile.studyScope), target: profile.target }),
+    [profile.studyScope, profile.target],
+  );
   const noop = () => undefined;
   const unavailable: RadioPlayerContextValue = {
     catalogs, currentCatalog: catalogs[0], currentTrack: catalogs[0]?.tracks[0], currentIndex: 0,
