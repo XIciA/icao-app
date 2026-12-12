@@ -1260,6 +1260,7 @@ publish_evidence succeeded
     assert.equal(successful.files.length, 1);
     const published = await readFile(join(root, 'success', 'evidence', successful.files[0]), 'utf8');
     assert.match(published, /^cutover_backup_role=pre_drain_snapshot$/mu);
+    assert.match(published, /^backup_role=same_run_isolated_rehearsal_and_pre_drain_recovery_snapshot$/mu);
     assert.match(published, /^cutover_backup_verified=1$/mu);
     assert.match(published, /^cutover_backup_source=reused_same_run_verified_rehearsal_backup$/mu);
     assert.match(published, /^cutover_snapshot_age_upper_bound_seconds=122$/mu);

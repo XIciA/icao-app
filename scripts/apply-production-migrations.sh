@@ -789,7 +789,7 @@ publish_evidence() (
     "confirmation_sha256=$confirmation_sha" \
     "backup_name=$backup_name" \
     "backup_sha256=$backup_sha" \
-    'backup_role=pre_cutover_isolated_rehearsal_only' \
+    'backup_role=same_run_isolated_rehearsal_and_pre_drain_recovery_snapshot' \
     "cutover_backup_name=$cutover_backup_name" \
     "cutover_backup_sha256=$cutover_backup_sha" \
     'cutover_backup_role=pre_drain_snapshot' \
@@ -1044,7 +1044,7 @@ test "$actual_backup_checksum_line" = "$backup_sha  $backup_name"
 )
 backup_mtime=$(stat -c %Y "$backup")
 # BEGIN production-migration-rehearsal-backup-window
-# This backup anchors the isolated rehearsal, not the cutover recovery point.
+# This same-run backup anchors both the isolated rehearsal and pre-drain recovery.
 # A valid restore may take longer than 30 minutes; bound its duration to six
 # hours, while retaining the 30-minute completed-rehearsal freshness gate above.
 # The verified same-run backup is reused below before the API drain.

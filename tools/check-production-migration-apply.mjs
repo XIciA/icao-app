@@ -161,6 +161,7 @@ for (const contract of [
   'verify_production_target post_drain_target_verification',
   'verify_pre_migration_plan post_drain_plan_verification',
   'cutover_backup_role=pre_drain_snapshot',
+  'backup_role=same_run_isolated_rehearsal_and_pre_drain_recovery_snapshot',
   'cutover_backup_verified=0',
   'cutover_backup_verified=1',
   '# BEGIN production-migration-rehearsal-backup-provenance',
