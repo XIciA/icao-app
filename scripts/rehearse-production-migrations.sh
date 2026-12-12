@@ -372,11 +372,12 @@ docker run --rm --network supabase_default \
   sh -ec 'createdb -h db -U supabase_admin --maintenance-db=postgres --owner=postgres "$RESTORE_DB_NAME"'
 database_created=1
 
+# Keep the complete archive restore bounded to two workers on this shared host.
 stage=restore_backup
 docker run --rm --network supabase_default \
   -v "$backup:/backup.dump:ro" -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
   supabase/postgres:17.6.1.136 \
-  sh -ec 'pg_restore -h db -U supabase_admin -d "$RESTORE_DB_NAME" --exit-on-error /backup.dump'
+  sh -ec 'pg_restore -h db -U supabase_admin -d "$RESTORE_DB_NAME" --jobs=2 --exit-on-error /backup.dump'
 
 stage=restored_database_contract
 database_contract=$(docker run --rm --network supabase_default \
