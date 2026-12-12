@@ -34,6 +34,7 @@ const mockLoadCatalogs = jest.fn(async (_selection?: unknown, _options?: { compl
 const mockHydrateTopic = jest.fn(async (value: unknown) => value);
 const mockSaveSnapshot = jest.fn(async (_value: string) => undefined);
 const mockReadSnapshot = jest.fn(async (): Promise<string | undefined> => undefined);
+const mockEnsure = jest.fn(async (): Promise<void> => undefined);
 const mockSeek = jest.fn(async (_position: number) => undefined);
 
 const mockAnnotationStore = { version: 2, legacyImported: true, tagDefinitions: [{ id: 'good', label: '好题', color: 'green' }], highlightDefinitions: [], entries: Object.fromEntries(['t0', 't2', 't4'].map(cardId => [cardId, { bankId: 'listening', categoryId: 'c', topicId: 'topic', cardId, tagIds: ['good'], highlights: [], note: '', updatedAt: '' }])) };
@@ -49,7 +50,7 @@ jest.mock('../catalog-hydration.native', () => ({ mergeRadioCatalogProgress: (in
 jest.mock('@/platform/audio', () => ({ audioSessionOrchestrator: { acquire: () => mockAcquire(), release: async () => undefined, register: (_owner: string, client: { deactivate: () => Promise<void> }) => { mockDeactivate = client.deactivate; return () => undefined; } } }));
 jest.mock('../radio-player-storage', () => ({ activateRadioPlayerSession: async () => true, clearRadioPlayerAccountData: () => mockClearAccount(), readRadioPlayerSnapshot: () => mockReadSnapshot(), registerRadioPlayerRuntimeReset: () => () => undefined, saveRadioPlayerSnapshot: (value: string) => mockSaveSnapshot(value) }));
 jest.mock('../track-player-runtime', () => ({
-  ensureRadioTrackPlayer: async () => undefined, setRadioContentPlaybackRate: () => undefined,
+  ensureRadioTrackPlayer: () => mockEnsure(), setRadioContentPlaybackRate: () => undefined,
   setRadioRemoteHandlers: () => undefined,
   setRadioPlaybackHandler: (handler: typeof mockPlaybackHandler) => { mockPlaybackHandler = handler; },
   mutateRadioPlayer: (valid: () => boolean, fn: () => Promise<unknown>) => mockCoordinator.run(valid, fn),
@@ -682,4 +683,28 @@ describe('durable radio resume', () => {
     expect(JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]).filter.notes).toBe(true);
     await view.unmount();
   });
+});
+
+
+it('keeps navigation mounted and remembers an entry made while native setup is pending', async () => {
+  const setup = deferred<void>(); mockEnsure.mockImplementationOnce(() => setup.promise);
+  let mounts = 0, unmounts = 0;
+  function Screen() { const radio = useRadioPlayer(); const activate = React.useRef(radio.activateSession); React.useEffect(() => { mounts += 1; activate.current(); return () => { unmounts += 1; }; }, []); return null; }
+  const view = await render(<RadioPlayerProvider><Screen /><Observer /></RadioPlayerProvider>);
+  expect(mounts).toBe(1);
+  await act(() => setup.resolve()); await flush();
+  expect(mounts).toBe(1); expect(unmounts).toBe(0);
+  expect(mockContext.sessionVisible).toBe(true);
+  await view.unmount();
+});
+
+it('persists first-use preferences and filters before any playback', async () => {
+  mockReadSnapshot.mockResolvedValue(undefined); mockSaveSnapshot.mockClear();
+  const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+  await act(() => { mockContext.setRate(1.5); mockContext.setMode('shuffle'); mockContext.setIntervalSeconds(3); mockContext.setSubtitleMode('english'); }); await flush();
+  await act(() => mockContext.setQueueFilter!({ tags: true, tagIds: ['good'], highlights: false, highlightIds: [], notes: false })); await flush();
+  await act(() => mockContext.stopAndClear()); await flush();
+  const saved = JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]);
+  expect(saved).toMatchObject({ trackId: 't0', rate: 1.5, mode: 'shuffle', intervalSeconds: 3, subtitleMode: 'english', playing: false, filter: {tags: true} });
+  await view.unmount();
 });

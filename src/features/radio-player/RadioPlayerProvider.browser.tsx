@@ -120,6 +120,15 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     setIntervalRemaining(0);
   }, []);
 
+  const rememberSelection = useCallback(() => {
+    if (!snapshotReady.current) return false;
+    if (!hasSelection.current) {
+      hasSelection.current = true;
+      setBankId(stateRef.current.bankId); setTrackId(stateRef.current.trackId);
+    }
+    return true;
+  }, []);
+
   const saveSnapshot = useCallback(() => {
     const current = stateRef.current;
     if (!snapshotReady.current || !hasSelection.current || !snapshotOwner.current) return Promise.resolve();
@@ -473,12 +482,14 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   }, [duration, player, waitingForNext, saveSnapshot]);
 
   const setRate = useCallback((nextRate: number) => {
+    if (!rememberSelection()) return;
     setRateState(nextRate);
     stateRef.current.rate = nextRate;
     player.setPlaybackRate(nextRate);
-  }, [player]);
+  }, [player, rememberSelection]);
 
   const setIntervalSeconds = useCallback((value: number) => {
+    if (!rememberSelection()) return;
     const nextInterval = clampRadioInterval(value);
     setIntervalSecondsState(nextInterval);
     stateRef.current.intervalSeconds = nextInterval;
@@ -486,7 +497,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
       clearIntervalTimer();
       advanceAutomatically();
     }
-  }, [advanceAutomatically, clearIntervalTimer, waitingForNext]);
+  }, [advanceAutomatically, clearIntervalTimer, waitingForNext, rememberSelection]);
 
   const stopAndClear = useCallback(() => {
     pendingSeek.current = stateRef.current.position;
@@ -538,7 +549,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   const value = useMemo<RadioPlayerContextValue>(() => ({
     catalogs: sourceCatalogs,
     queueFilter: queueFilter.filter,
-    setQueueFilter: queueFilter.setFilter,
+    setQueueFilter: filter => { if (rememberSelection()) restoreFilter(filter); },
     currentCatalog,
     currentTrack,
     currentIndex,
@@ -589,17 +600,18 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     },
     selectTrack: chooseTrack,
     setMode: (nextMode) => {
+      if (!rememberSelection()) return;
       stateRef.current.mode = nextMode;
       setModeState(nextMode);
     },
-    setSubtitleMode,
+    setSubtitleMode: value => { if (rememberSelection()) { stateRef.current.subtitleMode = value; setSubtitleMode(value); } },
     setRate,
     setIntervalSeconds,
     retry: () => {
       if (currentTrack) void prepareTrack(currentTrack, { autoPlay: true, forceRefresh: true, position });
     },
     stopAndClear,
-  }), [restored, sourceCatalogs, queueFilter.active, queueFilter.filter, queueFilter.setFilter, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
+  }), [rememberSelection, restored, sourceCatalogs, queueFilter.active, queueFilter.filter, restoreFilter, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
 
   return <RadioContext.Provider value={value}>{children}</RadioContext.Provider>;
 }

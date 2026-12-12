@@ -246,3 +246,15 @@ it('does not restart the completed question when resuming from the inter-questio
   expect(mockPlayer.play).toHaveBeenCalledTimes(1); expect(mockValue.position).toBe(0);
   await view.unmount();
 });
+
+
+it('saves first-use preferences without requiring playback', async () => {
+  mockLoad.mockResolvedValue(mockPublic);
+  const view = await render(tree()); await flush();
+  await act(() => { mockValue.setRate(1.5); mockValue.setMode('shuffle'); mockValue.setIntervalSeconds(3); mockValue.setSubtitleMode('english'); }); await flush();
+  await act(() => mockValue.setQueueFilter!({ tags: true, tagIds: ['good'], highlights: false, highlightIds: [], notes: false })); await flush();
+  await act(() => mockValue.stopAndClear()); await flush();
+  const snapshots = [...mockStorage.values()].map(value => { try { return JSON.parse(value); } catch { return {}; } }).filter(value => value.schemaVersion === 3);
+  expect(snapshots).toEqual(expect.arrayContaining([expect.objectContaining({rate: 1.5, mode: 'shuffle', intervalSeconds: 3, subtitleMode: 'english', playing: false, filter: expect.objectContaining({tags: true})})]));
+  await view.unmount();
+});
