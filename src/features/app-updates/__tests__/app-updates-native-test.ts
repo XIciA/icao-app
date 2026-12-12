@@ -1,5 +1,5 @@
 import { Linking, Platform } from 'react-native';
-import { checkAppUpdate, dismissAppUpdate, openAppUpdate } from '../app-updates.native';
+import { checkAppUpdate, dismissAppUpdate, openAppUpdate, resetAppUpdateSessionForTests } from '../app-updates.native';
 
 const mockStorage = new Map<string, string>();
 const mockFetch = jest.fn();
@@ -12,11 +12,11 @@ const release = { channel: 'ios-testflight' as const, version: '1.1.3', build: 1
 const response = () => ({ ok: true, json: async () => ({ schemaVersion: 1, releases: [release] }) });
 const originalFetch = global.fetch;
 const originalOS = Platform.OS;
-beforeEach(() => { mockStorage.clear(); mockFetch.mockReset().mockResolvedValue(response()); global.fetch = mockFetch; mockDistribution = 'sandbox'; Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' }); });
+beforeEach(() => { resetAppUpdateSessionForTests(); mockStorage.clear(); mockFetch.mockReset().mockResolvedValue(response()); global.fetch = mockFetch; mockDistribution = 'sandbox'; Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' }); });
 afterAll(() => { global.fetch = originalFetch; Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOS }); });
 it('uses the installed distribution channel, throttles automatic checks, and lets manual checks through', async () => {
   expect(await checkAppUpdate()).toEqual(release);
-  expect(await checkAppUpdate()).toBeUndefined(); expect(mockFetch).toHaveBeenCalledTimes(1);
+  expect(await checkAppUpdate()).toEqual(release); expect(mockFetch).toHaveBeenCalledTimes(1); // Deferred presentation retains the candidate.
   expect(await checkAppUpdate(true)).toEqual(release);
   mockDistribution = 'production';
   expect(await checkAppUpdate(true)).toBeUndefined();
@@ -48,4 +48,32 @@ it('opens the auto-download page only for official Android, preserving other cha
     expect(open).toHaveBeenLastCalledWith(release.url);
   }
   open.mockRestore();
+});
+
+it('checks again after cold launch despite legacy persistent suppression and preserves the next release path', async () => {
+  mockStorage.set('icao.app-update.last-check.v1', String(Date.now()));
+  mockStorage.set('icao.app-update.dismissed.v1', JSON.stringify({key: 'ios-testflight:1.1.3:101'}));
+  expect(await checkAppUpdate()).toEqual(release);
+  await dismissAppUpdate(release);
+  expect(await checkAppUpdate()).toBeUndefined();
+  resetAppUpdateSessionForTests();
+  expect(await checkAppUpdate()).toEqual(release);
+  expect(mockFetch).toHaveBeenCalledTimes(2);
+});
+it('retries transient failures after one minute, not a full day', async () => {
+  const now = jest.spyOn(Date, 'now').mockReturnValue(100000);
+  mockFetch.mockRejectedValueOnce(new Error('offline'));
+  await expect(checkAppUpdate()).rejects.toThrow('offline');
+  now.mockReturnValue(160001);
+  expect(await checkAppUpdate()).toEqual(release);
+  now.mockRestore();
+});
+
+it('offers Android updates on each cold launch without preventing continued use', async () => {
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+  const android = { ...release, channel: 'android-apk', url: 'https://cloud.readyoufife.com/storage/v1/object/public/app-releases/android/app.apk', sha256: 'a'.repeat(64), sizeBytes: 1234 };
+  mockFetch.mockResolvedValue({ ok: true, json: async () => ({schemaVersion: 1, releases: [android]}) });
+  expect(await checkAppUpdate()).toEqual(android);
+  await dismissAppUpdate(android as any); expect(await checkAppUpdate()).toBeUndefined();
+  resetAppUpdateSessionForTests(); expect(await checkAppUpdate()).toEqual(android);
 });

@@ -1,0 +1,15 @@
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+apply plugin: 'expo-module-gradle-plugin'
+group = 'com.icao.voiceaudio'
+version = '1.0.0'
+android {
+  namespace 'com.icao.voiceaudio'
+  defaultConfig {
+    versionCode 1
+    versionName project.version.toString()
+    minSdkVersion 24
+    targetSdkVersion 36
+  }
+}
+dependencies { implementation project(':expo-modules-core') }

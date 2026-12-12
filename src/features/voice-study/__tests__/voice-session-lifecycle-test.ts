@@ -1,6 +1,7 @@
+import { encodePcm } from '@/platform/voice-audio/pcm';
 import { AppState } from 'react-native';
 import { bindVoiceStudyBridge } from '../study-bridge';
-import { startVoiceSession, stopVoiceSession, voiceSnapshot, voiceError } from '../voice-session';
+import { startVoiceSession, stopVoiceSession, voiceSnapshot, voiceError, toggleVoiceMute } from '../voice-session';
 import { classifyRequestError } from '@/platform/request-error';
 
 const mockStart = jest.fn();
@@ -66,34 +67,42 @@ it('transient inactive state keeps the call; leaving for background ends it', as
   expect(voiceSnapshot().status).toBe('idle');
 });
 
-it('server events cannot show listening/answering before the first microphone frame', async () => {
+it('does not connect the provider until native capture/output is ready, then plays the opening without user speech', async () => {
   let ready!: () => void;
   mockStart.mockImplementation(() => new Promise<void>(resolve => { ready = resolve; }));
-  await startVoiceSession('practice'); server({ type: 'session.created' }); await flush();
-  server({ type: 'response.output_audio.delta', delta: 'AAAA' });
-  server({ type: 'response.output_text.delta', item_id: 't1', delta: 'What do you enjoy most about flying?' });
+  const opening = startVoiceSession('practice'); await flush();
+  expect(socket).toBeUndefined();
   expect(voiceSnapshot()).toMatchObject({ status: 'connecting', message: '正在连接' });
-  // Captions still arrive; teacher audio is queued by the audio layer until capture is proven.
-  expect(voiceSnapshot().messages.at(-1)?.text).toContain('flying');
-  ready(); await flush();
-  expect(voiceSnapshot()).toMatchObject({ status: 'connected', phase: 'speaking', message: '正在回答' });
-  server({ type: 'response.output_audio.done' });
-  expect(voiceSnapshot()).toMatchObject({ phase: 'listening', message: '正在聆听' });
+  ready(); await opening;
+  server({ type: 'session.created', opening_text: 'What do you enjoy most about flying?' });
+  server({ type: 'response.output_audio.delta', delta: 'AAAA' });
+  server({ type: 'response.output_audio.delta', delta: 'BBBB' });
+  await flush();
+  expect(mockAudio.play.mock.calls).toEqual([['AAAA'], ['BBBB']]);
+  expect(mockStart).toHaveBeenCalledTimes(1);
+  expect(socket!.send).not.toHaveBeenCalled(); // No fake speech or redundant context update.
+  expect(voiceSnapshot()).toMatchObject({ status: 'connected', phase: 'speaking' });
 });
 
-it('a capture failure is not overwritten by late server events, and stop clears live captions', async () => {
+it('capture failure never opens the provider or starts billing', async () => {
   let reject!: (error: Error) => void;
   mockStart.mockImplementation(() => new Promise<void>((_, fail) => { reject = fail; }));
-  await startVoiceSession('practice'); server({ type: 'session.created' }); await flush();
-  server({ type: 'response.output_audio.done' });
-  expect(voiceSnapshot().message).toBe('正在连接');
+  const opening = startVoiceSession('practice'); await flush();
+  expect(socket).toBeUndefined();
+  reject(new Error('voice_microphone_no_frames')); await opening;
+  expect(socket).toBeUndefined();
+  expect(voiceSnapshot()).toMatchObject({ status: 'error', message: voiceError('voice_microphone_no_frames') });
+});
+
+it('late audio from a closed call cannot play in a reopened session', async () => {
+  mockStart.mockResolvedValue(undefined);
+  await startVoiceSession('practice'); server({ type: 'session.created' });
   const stale = socket!;
-  reject(new Error('voice_microphone_no_frames')); await flush();
-  const failure = voiceError('voice_microphone_no_frames');
-  expect(voiceSnapshot()).toMatchObject({ status: 'error', message: failure });
-  stale.onmessage?.({ data: JSON.stringify({ type: 'response.output_audio.delta', delta: 'AAAA' }) });
-  stale.onmessage?.({ data: JSON.stringify({ type: 'response.output_audio.done' }) });
-  expect(voiceSnapshot()).toMatchObject({ status: 'error', message: failure });
+  await stopVoiceSession();
+  await startVoiceSession('practice'); server({ type: 'session.created' });
+  stale.onmessage?.({ data: JSON.stringify({ type: 'response.output_audio.delta', delta: 'OLD' }) });
+  server({ type: 'response.output_audio.delta', delta: 'NEW' }); await flush();
+  expect(mockAudio.play.mock.calls).toEqual([['NEW']]);
 });
 
 it('a normal end does not leave a stale call phase on the idle screen', async () => {
@@ -151,4 +160,35 @@ it('preserves typed session creation error causes (401, confirmed membership, or
 
   await expect(stopVoiceSession()).resolves.toBe(true);
   expect(voiceSnapshot().errorCause).toBeUndefined();
+});
+
+it('honours mute during engine startup without preventing the readiness frame or losing the opening', async () => {
+  let ready!: () => void; mockStart.mockImplementationOnce(() => new Promise<void>(resolve => {ready=resolve;}));
+  const opening = startVoiceSession('practice'); await flush();
+  await toggleVoiceMute(); expect(mockAudio.setMuted).not.toHaveBeenCalled();
+  ready(); await opening; expect(mockAudio.setMuted).toHaveBeenCalledWith(true);
+  server({type:'session.created'}); server({type:'response.output_audio.delta',delta:'AAAA'}); await flush();
+  expect(voiceSnapshot()).toMatchObject({status:'connected',muted:true}); expect(mockAudio.play).toHaveBeenCalledWith('AAAA');
+});
+it('retains the explicitly accepted rate across an audio-owner handoff and resume', async () => {
+  mockStart.mockResolvedValue(undefined);
+  const quote = {metered:true,pointsPerMinute:20,version:'accepted-v1',ruleVersion:'rule-1'};
+  await startVoiceSession('practice', quote); server({type:'session.created'});
+  const register = jest.requireMock('@/platform/audio').audioSessionOrchestrator.register as jest.Mock;
+  await register.mock.calls.at(-1)[1].deactivate();
+  await toggleVoiceMute();
+  expect(JSON.parse(api().mock.calls.at(-1)[1].body)).toMatchObject({billingConsent:'accepted-v1',billingPointsPerMinute:20});
+});
+
+
+it('waits for provider session readiness before forwarding real capture frames', async () => {
+  let capture!: (base64: string) => void;
+  mockStart.mockImplementation(async (onPcm: (base64: string) => void) => { capture = onPcm; });
+  await startVoiceSession('practice');
+  const pcm = encodePcm(new Uint8Array(640));
+  capture(pcm);
+  expect(socket!.send).not.toHaveBeenCalled();
+  server({ type: 'session.created' });
+  capture(pcm);
+  expect(socket!.send).toHaveBeenCalledWith(JSON.stringify({ type: 'input_audio_buffer.append', audio: pcm }));
 });

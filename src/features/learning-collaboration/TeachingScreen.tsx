@@ -156,7 +156,7 @@ function AccountView({ dashboard, onBack, onApply, onOpen }: { dashboard: Teachi
     </> : <Card style={styles.account}>
       <FeizhuIcon size={40} /><AppText variant="sectionTitle">{profile.name}</AppText><AppText>{profile.role === 'teacher' ? '飞猪教师' : '飞猪学员'} · {profile.status === 'approved' ? '已开通' : profile.status === 'rejected' ? '申请未通过' : '审核中'}</AppText><AppText color={colors.mutedForeground}>{profile.phone}</AppText>
       {profile.reviewReply && profile.status !== 'pending' ? <AppText>审核回复：{profile.reviewReply}</AppText> : null}
-      {profile.status === 'approved' ? <Button onPress={onOpen}>进入{profile.role === 'teacher' ? '我的教学' : '我的课程'}</Button> : profile.status === 'rejected' ? <>{!profile.reviewReply ? <AppText>{profile.rejectionReason}</AppText> : null}<Button onPress={() => setEditing(true)}>修改申请</Button></> : <Button variant="outline" onPress={() => void refreshTeachingDashboardStrict().catch((error) => Alert.alert('刷新未完成', teachingUserMessage(error, '请稍后重试')))}>刷新审核状态</Button>}
+      {profile.accessSuspended ? <AppText>教学权限已暂停，请联系管理员恢复。已有学习记录会保留。</AppText> : profile.status === 'approved' ? <Button onPress={onOpen}>进入{profile.role === 'teacher' ? '我的教学' : '我的课程'}</Button> : profile.status === 'rejected' ? <>{!profile.reviewReply ? <AppText>{profile.rejectionReason}</AppText> : null}<Button onPress={() => setEditing(true)}>修改申请</Button></> : <Button variant="outline" onPress={() => void refreshTeachingDashboardStrict().catch((error) => Alert.alert('刷新未完成', teachingUserMessage(error, '请稍后重试')))}>刷新审核状态</Button>}
     </Card>}
   </Screen>;
 }
