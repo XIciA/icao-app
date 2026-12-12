@@ -137,6 +137,13 @@ def publish_compatibility(database, legacy=Path('/opt/icao/backups/postgres')):
             old.unlink()
 
 
+def require_space(phase, additional_bytes):
+    required = additional_bytes + 5 * 1024**3
+    available = shutil.disk_usage(ROOT).free
+    if available < required:
+        raise RuntimeError(f'Insufficient space for {phase}: require {required} bytes, available {available}; old backup retained')
+
+
 def backup():
     os.umask(0o077)
     if os.geteuid() != 0:
@@ -156,13 +163,13 @@ def backup():
     if not any(c['Name'] == '/supabase-db' for c in production) or any(not c['State']['Running'] for c in production):
         raise RuntimeError('Production containers are not all running')
     db_bytes = int(output(['docker', 'exec', 'supabase-db', 'psql', '-U', 'supabase_admin', '-d', 'postgres', '-Atc',
-                          'select pg_database_size(current_database())']))
+                          "select sum(pg_database_size(oid)) from pg_database where datname in ('postgres', '_supabase')"]))
     storage = Path('/opt/icao/runtime/supabase/volumes/storage')
     storage_bytes = int(output(['du', '-sb', str(storage)]).split()[0])
-    # File archive, conservative dump bound, restored temporary DB and 5 GiB headroom.
-    required = storage_bytes + 2 * db_bytes + 7 * 1024**3
-    if shutil.disk_usage(ROOT).free < required:
-        raise RuntimeError(f'Insufficient space: require {required} bytes; old backup retained')
+    # Temporary restore databases are removed before file archives are created.
+    # Recheck actual remaining space before each allocation, retaining the old
+    # verified generation until every new archive and restore check succeeds.
+    require_space('dump', db_bytes)
     name = 'snapshot-' + time.strftime('%Y%m%dT%H%M%SZ', time.gmtime()) + f'-{os.getpid()}'
     stage = ROOT / ('.partial-' + name)
     stage.mkdir(mode=0o700)
@@ -183,6 +190,24 @@ def backup():
             checksum(path)
         with (database / 'roles.sql').open('wb') as f:
             run(['docker', 'exec', 'supabase-db', 'pg_dumpall', '-U', 'supabase_admin', '--roles-only'], stdout=f)
+        require_space('restore', db_bytes)
+        print('backup: isolated restore verification', file=sys.stderr, flush=True)
+        env = os.environ.copy()
+        env['POSTGRES_PASSWORD'] = output(['docker', 'exec', 'supabase-db', 'printenv', 'POSTGRES_PASSWORD'])
+        env['EXPECT_USER_DATA'] = '1'
+        with (stage / 'restore-verification.log').open('w') as log:
+            run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(dump)], stdout=log, env=env)
+        del env['POSTGRES_PASSWORD']
+        internal_name = 'icao_restore_internal_' + str(os.getpid())
+        run(['docker', 'exec', 'supabase-db', 'createdb', '-U', 'supabase_admin', internal_name])
+        try:
+            with (database / '_supabase.dump').open('rb') as source:
+                run(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '-U', 'supabase_admin',
+                     '--exit-on-error', '-d', internal_name], stdin=source, stdout=subprocess.DEVNULL)
+            atomic_json(stage / 'internal-database-verification.json', {'isolated_restore_verified': True})
+        finally:
+            run(['docker', 'exec', 'supabase-db', 'dropdb', '-U', 'supabase_admin', '--if-exists', '--force', internal_name])
+        require_space('archive', storage_bytes + 2 * 1024**3)
         atomic_json(stage / 'containers.private.json', production)
         includes = {'opt/icao/runtime', 'opt/icao/content-releases'}
         for c in production:
@@ -211,22 +236,7 @@ def backup():
             checksum(item)
         run(['tar', '--xattrs', '--acls', '--compare', '-f', str(storage_archive), '-C', str(storage)], stdout=subprocess.DEVNULL)
         run(['python3', str(TOOLS / 'verify-storage-archive.py'), str(dump), str(storage_archive)], stdout=subprocess.DEVNULL)
-        print('backup: isolated restore verification', file=sys.stderr, flush=True)
-        env = os.environ.copy()
-        env['POSTGRES_PASSWORD'] = output(['docker', 'exec', 'supabase-db', 'printenv', 'POSTGRES_PASSWORD'])
-        env['EXPECT_USER_DATA'] = '1'
-        with (stage / 'restore-verification.log').open('w') as log:
-            run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(dump)], stdout=log, env=env)
-        del env['POSTGRES_PASSWORD']
-        internal_name = 'icao_restore_internal_' + str(os.getpid())
-        run(['docker', 'exec', 'supabase-db', 'createdb', '-U', 'supabase_admin', internal_name])
-        try:
-            with (database / '_supabase.dump').open('rb') as source:
-                run(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '-U', 'supabase_admin',
-                     '--exit-on-error', '-d', internal_name], stdin=source, stdout=subprocess.DEVNULL)
-            atomic_json(stage / 'internal-database-verification.json', {'isolated_restore_verified': True})
-        finally:
-            run(['docker', 'exec', 'supabase-db', 'dropdb', '-U', 'supabase_admin', '--if-exists', '--force', internal_name])
+        require_space('publish', 0)
         current = {c['Name']: c['Image'] for c in containers() if not c['Name'].startswith('/icao-testing-')}
         if current != {c['Name']: c['Image'] for c in production}:
             raise RuntimeError('Production changed during backup; candidate not published')

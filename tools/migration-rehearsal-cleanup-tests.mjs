@@ -197,3 +197,23 @@ test('fails closed when the exact image inventory cannot be queried', async () =
   assert.doesNotMatch(result.stdout, /production_migration_rehearsal_ok/u);
   assert.match(result.stderr, /could not list the isolated rehearsal image/u);
 });
+
+
+test('checks one additional database plus headroom after image build, without counting an existing dump twice', () => {
+  const start = rehearsalSource.indexOf('# BEGIN migration-rehearsal-capacity');
+  const end = rehearsalSource.indexOf('# END migration-rehearsal-capacity');
+  assert.ok(rehearsalSource.indexOf('docker build') < start);
+  assert.ok(start < end && end < rehearsalSource.indexOf('stage=create_isolated_database'));
+  const gate = rehearsalSource.slice(start, end);
+  const runCapacity = (freeGiB) => spawnSync('sh', ['-ec', `
+    backup=/already-existing.dump
+    load_postgres_password() { :; }
+    stat() { printf '3000000000\\n'; }
+    docker() { printf '10737418240\\n'; }
+    df() { printf 'Filesystem blocks used available\\n'; printf 'disk 0 0 %s\\n' "$(( ${freeGiB} * 1024 * 1024 * 1024 ))"; }
+    ${gate}
+  `], { encoding: 'utf8' });
+  assert.equal(runCapacity(18).status, 0);
+  assert.notEqual(runCapacity(17).status, 0);
+  assert.ok(rehearsalSource.includes('test "$available_after_restore" -ge $((5 * 1024 * 1024 * 1024))'));
+});
