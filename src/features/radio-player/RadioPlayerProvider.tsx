@@ -69,6 +69,8 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   const profile = useProfile();
   const [playerReady, setPlayerReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [readyValue, setReadyValue] = useState<RadioPlayerContextValue>();
+  const [activationRequested, setActivationRequested] = useState(false);
   const mounted = useRef(true);
   const initialize = useCallback(async () => {
     setFailed(false);
@@ -84,7 +86,6 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     void initialize();
     return () => { mounted.current = false; };
   }, [initialize]);
-  if (playerReady) return <ReadyRadioPlayerProvider>{children}</ReadyRadioPlayerProvider>;
   // Radio initialization must not strand the entire App on an empty screen.
   // Native hooks mount only after setup; other features remain accessible on failure.
   const catalogs = getEmbeddedRadioCatalogs({ scope: normalizeStudyScope(profile.studyScope), target: profile.target });
@@ -95,16 +96,19 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     waitingForNext: false, speedOptions, playing: false, loading: !failed, buffering: false,
     error: failed ? '播放器暂时无法启动，请重试' : undefined,
     position: 0, duration: 0, sessionVisible: false,
-    activateSession: () => { if (failed) void initialize(); },
+    activateSession: () => { setActivationRequested(true); if (failed) void initialize(); },
     play: initialize, pause: noop, toggle: initialize, seek: async () => undefined,
     next: initialize, previous: initialize, selectBank: noop, selectTrack: noop,
     setMode: noop, setSubtitleMode: noop, setRate: noop, setIntervalSeconds: noop,
     retry: () => { void initialize(); }, stopAndClear: noop,
   };
-  return <RadioContext.Provider value={unavailable}>{children}</RadioContext.Provider>;
+  return <RadioContext.Provider value={readyValue ?? unavailable}>
+    {playerReady ? <ReadyRadioPlayerProvider onValue={setReadyValue} activationRequested={activationRequested} /> : null}
+    {children}
+  </RadioContext.Provider>;
 }
 
-function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
+function ReadyRadioPlayerProvider({ onValue, activationRequested }: { onValue: (value: RadioPlayerContextValue) => void; activationRequested: boolean }) {
   const auth = useAuth();
   const router = useAppRouter();
   const accountOwner = auth.session ? auth.account?.accountId : undefined;
@@ -207,6 +211,15 @@ function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
     position,
     shuffle,
   };
+
+  const rememberSelection = useCallback(() => {
+    if (!snapshotReady.current) return false;
+    if (!hasSelection.current) {
+      hasSelection.current = true;
+      setBankId(stateRef.current.bankId); setTrackId(stateRef.current.trackId);
+    }
+    return true;
+  }, []);
 
   const saveSnapshot = useCallback(async () => {
     if (closingSnapshot.current) return closingSnapshot.current;
@@ -1025,6 +1038,7 @@ function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
   }, [restored, catalogLoading, catalogError, queueFilter.signature, queueFilter.filter, queueFilter.active, queueFilter.annotations.hydrated, queueFilter.annotations.loadErrorMessage, trackId, chooseTrack, pause, replacePreparedUpcoming, stopAndClear]);
 
   const setMode = useCallback((nextMode: RadioPlaybackMode) => {
+    if (!rememberSelection()) return;
     stateRef.current.mode = nextMode;
     void saveSnapshot();
     setModeState(nextMode);
@@ -1032,9 +1046,10 @@ function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
     const { catalog, track } = findTrack(current.catalogs, current.bankId, current.trackId);
     if (!catalog || !track) return;
     void replacePreparedUpcoming(catalog, track, nextMode, current.intervalSeconds).catch(() => undefined);
-  }, [replacePreparedUpcoming, saveSnapshot]);
+  }, [rememberSelection, replacePreparedUpcoming, saveSnapshot]);
 
   const setRate = useCallback((nextRate: number) => {
+    if (!rememberSelection()) return;
     stateRef.current.rate = nextRate;
     void saveSnapshot();
     setRadioContentPlaybackRate(nextRate);
@@ -1043,9 +1058,10 @@ function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
       const request = generation.current;
       void mutateRadioPlayer(() => request === generation.current && stateRef.current.rate === nextRate, () => TrackPlayer.setRate(nextRate)).catch(() => undefined);
     }
-  }, [saveSnapshot]);
+  }, [rememberSelection, saveSnapshot]);
 
   const setIntervalSeconds = useCallback((nextValue: number) => {
+    if (!rememberSelection()) return;
     const nextInterval = clampRadioInterval(nextValue);
     if (nextInterval === stateRef.current.intervalSeconds) return;
     stateRef.current.intervalSeconds = nextInterval;
@@ -1091,7 +1107,7 @@ function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
       reportRadioFailure(error, generation.current, 'operation');
       setSourceState({ loading: false, error: radioErrorMessage(error) });
     });
-  }, [chooseTrack, chooseUpcoming, replacePreparedUpcoming, saveSnapshot]);
+  }, [rememberSelection, chooseTrack, chooseUpcoming, replacePreparedUpcoming, saveSnapshot]);
 
   const activateSession = useCallback(() => {
     if (!visibleRef.current) pendingPlay.current = playbackIntent.current;
@@ -1099,10 +1115,12 @@ function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
     setSessionVisible(true);
   }, []);
 
+  useEffect(() => { if (activationRequested) activateSession(); }, [activationRequested, activateSession]);
+
   const value = useMemo<RadioPlayerContextValue>(() => ({
     catalogs: sourceCatalogs,
     queueFilter: queueFilter.filter,
-    setQueueFilter: queueFilter.setFilter,
+    setQueueFilter: filter => { if (rememberSelection()) restoreFilter(filter); },
     currentCatalog,
     currentTrack,
     currentIndex,
@@ -1156,7 +1174,7 @@ function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
     },
     selectTrack: chooseTrack,
     setMode,
-    setSubtitleMode: (value) => { stateRef.current.subtitleMode = value; setSubtitleModeState(value); void saveSnapshot(); },
+    setSubtitleMode: (value) => { if (!rememberSelection()) return; stateRef.current.subtitleMode = value; setSubtitleModeState(value); void saveSnapshot(); },
     setRate,
     setIntervalSeconds,
     retry: () => {
@@ -1164,9 +1182,10 @@ function ReadyRadioPlayerProvider({ children }: PropsWithChildren) {
       if (currentCatalog && currentTrack) void prepareTrack(currentCatalog, currentTrack, { autoPlay: true, forceRefresh: true, position });
     },
     stopAndClear,
-  }), [restored, trackId, saveSnapshot, queueFilter.active, offline, sourceCatalogs, queueFilter.filter, queueFilter.setFilter, activateSession, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setMode, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
+  }), [rememberSelection, restored, trackId, saveSnapshot, queueFilter.active, offline, sourceCatalogs, queueFilter.filter, restoreFilter, activateSession, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setMode, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
 
-  return <RadioContext.Provider value={value}>{children}</RadioContext.Provider>;
+  useLayoutEffect(() => { onValue(value); }, [onValue, value]);
+  return null;
 }
 
 export function useRadioPlayer() {
