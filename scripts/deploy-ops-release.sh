@@ -461,6 +461,7 @@ else
     infra/ops/rollback-release.sh \
     infra/ops/verify-ops-absence.sh \
     infra/ops/verified-backup.py \
+    infra/ops/build-disk-budget.py \
     infra/gateway/Caddyfile \
     infra/gateway/docker-compose.yml \
     services/api/scripts/migration-plan.mjs \
@@ -591,21 +592,27 @@ fi
 production_database_bytes=$(docker exec supabase-db \
   psql -X -qAt -v ON_ERROR_STOP=1 -U supabase_admin -d postgres \
   -c 'select pg_database_size(current_database())')
-available_before_build_kib=$(df -Pk /opt/icao | awk 'NR == 2 { print $4 }')
-[ -n "$production_database_bytes" ] && [ -n "$available_before_build_kib" ] || {
-  echo 'Production database size or free-space evidence is missing.' >&2
-  exit 1
-}
-case "$production_database_bytes:$available_before_build_kib" in
-  *[!0-9:]*) echo 'Production database size or free-space evidence is invalid.' >&2; exit 1 ;;
+case "$production_database_bytes" in
+  ''|*[!0-9]*) echo 'Production database size evidence is invalid.' >&2; exit 1 ;;
 esac
 [ "$production_database_bytes" -gt 0 ] || { echo 'Production database size must be positive.' >&2; exit 1; }
-available_before_build_bytes=$((available_before_build_kib * 1024))
-required_before_build_bytes=$((production_database_bytes * 2 + 4 * 1024 * 1024 * 1024))
-if [ "$available_before_build_bytes" -lt "$required_before_build_bytes" ]; then
-  echo 'Insufficient ECS disk headroom for candidate images, the Ops candidate and runtime margin.' >&2
-  exit 1
+
+# Ops reuses the verified backup and does not create a dump or restore a database.
+# Budget the two actual cold builds, their intermediate layers and runtime reserve.
+# Capture immutable running-image IDs; absent Ops on first install uses cold floors.
+api_baseline_image=
+web_baseline_image=
+if [ "$api_exists" -eq 1 ]; then
+  api_baseline_image=$(docker inspect -f '{{.Image}}' icao-ops-api)
+  web_baseline_image=$(docker inspect -f '{{.Image}}' icao-ops-web)
 fi
+disk_plan=$release_dir/build-disk-plan.json
+python3 "$source_dir/infra/ops/build-disk-budget.py" plan \
+  "$source_dir" "$api_baseline_image" "$web_baseline_image" > "$disk_plan"
+python3 "$source_dir/infra/ops/build-disk-budget.py" check "$disk_plan" before-api \
+  > "$release_dir/disk-before-api.json"
+available_before_build_bytes=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["availableBytes"])' "$release_dir/disk-before-api.json")
+required_before_build_bytes=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["requiredBytes"])' "$release_dir/disk-before-api.json")
 
 docker build \
   --build-arg "ICAO_API_RELEASE_ID=$release_id" \
@@ -613,6 +620,8 @@ docker build \
   -t "$candidate_api" \
   -f "$source_dir/infra/ops/Dockerfile.api" \
   "$source_dir"
+python3 "$source_dir/infra/ops/build-disk-budget.py" check "$disk_plan" before-web \
+  > "$release_dir/disk-before-web.json"
 docker build \
   --build-arg "ICAO_NPM_REGISTRY=$build_npm_registry" \
   -t "$candidate_web" \
@@ -668,16 +677,10 @@ systemctl is-enabled icao-postgres-backup.timer >/dev/null
 systemctl is-active icao-postgres-backup.timer >/dev/null
 backup_path=$(python3 "$source_dir/infra/ops/verified-backup.py")
 backup_name=$(basename "$backup_path")
-available_before_restore_kib=$(df -Pk /opt/icao | awk 'NR == 2 { print $4 }')
-case "$available_before_restore_kib" in
-  ''|*[!0-9]*) echo 'Pre-switch free-space evidence is invalid.' >&2; exit 1 ;;
-esac
-available_before_restore_bytes=$((available_before_restore_kib * 1024))
-required_before_restore_bytes=$((1024 * 1024 * 1024))
-if [ "$available_before_restore_bytes" -lt "$required_before_restore_bytes" ]; then
-  echo 'Insufficient ECS disk headroom for the Ops switch.' >&2
-  exit 1
-fi
+python3 "$source_dir/infra/ops/build-disk-budget.py" check "$disk_plan" before-switch \
+  > "$release_dir/disk-before-switch.json"
+available_before_restore_bytes=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["availableBytes"])' "$release_dir/disk-before-switch.json")
+required_before_restore_bytes=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["requiredBytes"])' "$release_dir/disk-before-switch.json")
 attempt_id=$(date -u +%Y%m%dT%H%M%SZ)-$$
 attempt_dir=$release_dir/attempts/$attempt_id
 install -d -m 700 "$release_dir/attempts" "$attempt_dir"
