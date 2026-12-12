@@ -1653,6 +1653,7 @@ exit 0
     await writeFile(backupTool, `#!/bin/sh
 set -eu
 test "$(cat "$MOCK_STATE_FILE")" = false
+test -f "$ICAO_BACKUP_MAINTENANCE_PLAN"
 printf 'backup_started_after_drain\n' >> "$MOCK_ORDER_FILE"
 target="$MOCK_BACKUP_ROOT/icao-20260904T010203Z-42.dump"
 printf 'isolated fixture\n' > "$target"
@@ -1675,6 +1676,8 @@ if [ "\${MOCK_STALE_BACKUP:-0}" = 1 ]; then printf '1\n'; else date +%s; fi
     const run = ({ exitState = '143 false', stale = 0 } = {}) => spawnSync('/bin/sh', ['-c', `
 set -eu
 require_root_owned_path() { :; }
+run_trusted_python() { python3 "$@"; }
+source_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cutover_record_dir="$MOCK_CUTOVER_RECORD_DIR"
 runtime_env="$MOCK_RUNTIME_ENV"
 runtime_compose="$MOCK_RUNTIME_COMPOSE"
@@ -1705,6 +1708,11 @@ printf 'drained=%s backup=%s sha=%s\n' "$old_api_drained" "$cutover_backup_name"
 
     const success = run();
     assert.equal(success.status, 0, success.stderr);
+    const maintenance = JSON.parse(await readFile(join(cutoverRecordDir, 'backup-maintenance.json'), 'utf8'));
+    assert.equal(maintenance.source_sha, 'a'.repeat(40));
+    assert.equal(maintenance.containers.length, 1);
+    assert.deepEqual(maintenance.containers[0], {name: '/icao-api', image: `sha256:${'0'.repeat(64)}`, exit_code: 143, oom_killed: false});
+    assert.ok(Number.isInteger(maintenance.drain_completed_epoch));
     assert.match(success.stdout, /drained=1 backup=icao-20260904T010203Z-42.dump sha=[a-f0-9]{64}/u);
     assert.deepEqual((await readFile(orderFile, 'utf8')).trim().split('\n'), [
       'old_inflight_request_completed',

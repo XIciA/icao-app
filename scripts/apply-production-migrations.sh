@@ -1259,7 +1259,24 @@ drain_completed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 stage=post_drain_backup
 test -f "$backup_tool" && test ! -L "$backup_tool"
-cutover_backup=$(/bin/sh "$backup_tool")
+maintenance_plan=$cutover_record_dir/backup-maintenance.json
+run_trusted_python -I - "$maintenance_plan" "$source_sha" "$old_running_image" "$old_api_exit_state" "$drain_completed_epoch" <<'PYTHON'
+import json
+import os
+import sys
+path, source, image, state, drained = sys.argv[1:]
+exit_code, oom = state.split()
+if exit_code not in ('0', '143') or oom != 'false':
+    raise SystemExit('invalid planned API drain')
+fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+with os.fdopen(fd, 'w') as target:
+    json.dump({'format': 1, 'source_sha': source, 'drain_completed_epoch': int(drained),
+               'containers': [{'name': '/icao-api', 'image': image,
+                               'exit_code': int(exit_code), 'oom_killed': False}]}, target)
+    target.write('\n')
+PYTHON
+require_root_owned_path file "$maintenance_plan" 600
+cutover_backup=$(ICAO_BACKUP_MAINTENANCE_PLAN="$maintenance_plan" /bin/sh "$backup_tool")
 case "$cutover_backup" in
   "$backup_root"/icao-*.dump) ;;
   *) echo 'post-drain production backup path escaped its protected root' >&2; exit 1 ;;
