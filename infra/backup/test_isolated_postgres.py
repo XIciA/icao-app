@@ -12,6 +12,7 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('isolation', Path(__file__).with_name('isolated-postgres.py'))
 isolation = importlib.util.module_from_spec(spec); spec.loader.exec_module(isolation)
 real_stop_watchdog = isolation.stop_watchdog
+real_load = isolation.load
 
 
 class IsolationTests(unittest.TestCase):
@@ -26,7 +27,7 @@ class IsolationTests(unittest.TestCase):
                       'deadline': 200, 'ready': True, 'cleaned': False}
         isolation.atomic(self.path, self.state)
         self.patches = [patch.object(isolation, 'BASE', self.base),
-                        patch.object(isolation, 'load', side_effect=lambda p: json.loads(Path(p).read_text())),
+                        patch.object(isolation, 'load', side_effect=lambda p, **_: json.loads(Path(p).read_text())),
                         patch.object(isolation, 'DIAGNOSTIC_DIR', self.folder),
                         patch.object(isolation, 'capture_database_log'),
                         patch.object(isolation, 'stop_watchdog', return_value='inactive_verified')]
@@ -40,6 +41,21 @@ class IsolationTests(unittest.TestCase):
                 'HostConfig': {'NetworkMode': 'container:' + self.state['name'] if client else 'none',
                                'Memory': isolation.PG_MEMORY, 'MemorySwap': isolation.PG_MEMORY,
                                'NanoCpus': 1000000000, 'PortBindings': {}}}
+
+    def test_only_verified_clean_history_can_use_a_previous_immutable_image(self):
+        original_lstat = Path.lstat
+        def root_owned(path):
+            value = original_lstat(path)
+            return SimpleNamespace(st_uid=0, st_mode=value.st_mode)
+        history = {**self.state, 'image': 'sha256:'+'b'*64, 'cleaned': True, 'cleanup_verified': True}
+        with patch.object(Path, 'lstat', root_owned):
+            isolation.atomic(self.path, history)
+            self.assertEqual(real_load(self.path, allow_clean_history=True), history)
+            with self.assertRaisesRegex(RuntimeError, 'state_identity'): real_load(self.path)
+            for change in [{'cleaned':False}, {'cleanup_verified':False}, {'image':'not-an-image'}, {'run_id':'c'*32}]:
+                with self.subTest(change=change):
+                    isolation.atomic(self.path, {**history, **change})
+                    with self.assertRaisesRegex(RuntimeError, 'state_identity'): real_load(self.path, allow_clean_history=True)
 
     def test_only_the_existing_main_and_internal_database_owners_are_allowed(self):
         with patch.object(isolation.os, 'geteuid', return_value=0), patch.object(isolation, 'command') as command:

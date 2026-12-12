@@ -160,7 +160,7 @@ def capacity(path, data_bytes=0, starting=False):
         raise RuntimeError('isolated_postgres_memory_reserve')
 
 
-def load(path):
+def load(path, *, allow_clean_history=False):
     path = Path(path)
     if path.name != 'state.json' or path.parent.parent != BASE or not re.fullmatch(r'[a-f0-9]{32}', path.parent.name):
         raise RuntimeError('isolated_postgres_state_path')
@@ -172,7 +172,10 @@ def load(path):
     if path.is_symlink() or not path.is_file() or st.st_uid != 0 or st.st_mode & 0o077:
         raise RuntimeError('isolated_postgres_private_state')
     value = json.loads(path.read_text())
-    if value['run_id'] != path.parent.name or value['image'] != IMAGE:
+    if value['run_id'] != path.parent.name or not re.fullmatch(r'sha256:[a-f0-9]{64}', value.get('image', '')):
+        raise RuntimeError('isolated_postgres_state_identity')
+    historical_clean = allow_clean_history and value.get('cleaned') is True and value.get('cleanup_verified') is True
+    if value['image'] != IMAGE and not historical_clean:
         raise RuntimeError('isolated_postgres_state_identity')
     return value
 
@@ -423,8 +426,10 @@ def start(roles, database, owner_pid, data_bytes, database_owner='postgres'):
     with (BASE / 'start.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         for path in BASE.glob('*/state.json'):
-            value = load(path)
-            if value.get('cleaned'): continue
+            value = load(path, allow_clean_history=True)
+            if value.get('cleaned') is True:
+                if value.get('cleanup_verified') is True: continue
+                raise RuntimeError('isolated_postgres_previous_cleanup_unverified')
             if owner_identity(value['owner_pid']) == value['owner_start']:
                 raise RuntimeError('another_isolated_postgres_active')
             # Exact private state and labels, never a production DB/name prefix sweep.
