@@ -34,7 +34,8 @@ export PGPASSWORD
 # PGPASSWORD is inherited by name only; its value is never placed in the
 # docker command arguments. Strong verification reads counts from the restored
 # snapshot itself, so concurrent writes to the live database cannot invalidate
-# otherwise correct backup evidence.
+# otherwise correct backup evidence. Two restore workers target only this
+# temporary database; retain CPU/IO capacity for the live services.
 docker run --rm --name "$container_name" \
   --network supabase_default \
   -v "$backup:/backup.dump:ro" \
@@ -52,7 +53,7 @@ docker run --rm --name "$container_name" \
     createdb -h db -U supabase_admin "$RESTORE_DB_NAME"
     created=1
     trap cleanup_restore_database EXIT
-    pg_restore -h db -U supabase_admin -d "$RESTORE_DB_NAME" --exit-on-error /backup.dump
+    pg_restore -h db -U supabase_admin -d "$RESTORE_DB_NAME" --jobs=2 --exit-on-error /backup.dump
     public_tables=$(psql -h db -U supabase_admin -d "$RESTORE_DB_NAME" -Atc "select count(*) from information_schema.tables where table_schema = '\''public'\''")
     auth_tables=$(psql -h db -U supabase_admin -d "$RESTORE_DB_NAME" -Atc "select count(*) from information_schema.tables where table_schema = '\''auth'\''")
     test "$public_tables" -ge 8
