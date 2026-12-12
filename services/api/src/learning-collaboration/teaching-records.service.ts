@@ -70,7 +70,7 @@ export class TeachingRecordsService {
     const links = await this.database.db.select().from(teachingLinks);
     const items = await this.database.db.select().from(teachingItems).orderBy(desc(teachingItems.updatedAt));
     const audit = await this.database.db.select().from(opsAuditEvents).where(eq(opsAuditEvents.targetType,'teaching')).orderBy(desc(opsAuditEvents.createdAt)).limit(100);
-    return { profiles: profiles.map(p => ({ userId:p.userId,role:p.role as TeachingAdminProfile['role'],status:p.status as TeachingAdminProfile['status'],name:p.name,phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,reviewReply:(p.dossier as {reviewReply?:string}).reviewReply,inviteCode:'',createdAt:p.createdAt.toISOString(),testing:(p.dossier as {testing?:TeachingAdminProfile['testing']}).testing,
+    return { profiles: profiles.map(p => ({ accessSuspended:(p.dossier as {accessSuspended?:boolean}).accessSuspended===true,userId:p.userId,role:p.role as TeachingAdminProfile['role'],status:p.status as TeachingAdminProfile['status'],name:p.name,phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,reviewReply:(p.dossier as {reviewReply?:string}).reviewReply,inviteCode:'',createdAt:p.createdAt.toISOString(),testing:(p.dossier as {testing?:TeachingAdminProfile['testing']}).testing,
       dossier:p.role === 'student' ? dossierView(p,items.filter(i=>i.studentId===p.userId&&countsAsRegularLesson(teachingItemView(i,false))).length,profiles.find(t=>t.userId===links.find(l=>l.studentId===p.userId)?.teacherId)) : undefined })),
       items: items.map(i=>teachingItemView(i,false)), audit: audit.map(a=>({id:String(a.sequence),action:a.action,at:a.createdAt.toISOString(),actor:a.actorStaffId??'测试管理员',target:a.targetId??'',reason:a.reason,before:a.beforeState,after:a.afterState})) };
   }
@@ -108,6 +108,22 @@ export class TeachingRecordsService {
       const after = { status:v.decision,rejectionReason:v.decision==='rejected'?v.reason:'',name:v.name??p.name,phone:v.phone??p.phone,dossier:{...p.dossier as object,...v.dossier,reviewReply:v.reason,studentNumber:teachingStudentNumber(v.dossier?.nameInitials||nameInitials(v.name??p.name),v.dossier?.enrolledAt??'')} };
       await tx.update(teachingProfiles).set(after).where(eq(teachingProfiles.userId,id));
       await this.audit.record({action:'teaching.review',actorStaffId:actor,actorRole:'admin',targetType:'teaching',targetId:id,reason:('审核：'+(v.reason||'通过申请')).slice(0,500),requestId,beforeState:p,afterState:after},tx);
+      return {saved:true};
+    });
+  }
+  async setAccess(id:string,input:unknown,actor:string,requestId:string) {
+    const v=parseTeaching(z.object({enabled:z.boolean(),reason:z.string().trim().min(1).max(500)}).strict(),input);
+    return this.database.db.transaction(async tx => {
+      const [profile]=await tx.select().from(teachingProfiles).where(eq(teachingProfiles.userId,id)).for('update');
+      if(!profile)throw new NotFoundException();
+      const dossier=profile.dossier as {accessSuspended?:boolean;reviewReply?:string};
+      // Enrollment remains the audited approval flow. This action only suspends
+      // or restores an already approved teaching identity; it never deletes data.
+      if(profile.status!=='approved'&&!dossier.accessSuspended)throw new ConflictException('请先完成申请审核');
+      const after={status:v.enabled?'approved':'rejected',rejectionReason:v.enabled?'':v.reason,
+        dossier:{...dossier,accessSuspended:!v.enabled,reviewReply:v.reason}};
+      await tx.update(teachingProfiles).set(after).where(eq(teachingProfiles.userId,id));
+      await this.audit.record({action:'teaching.access',actorStaffId:actor,actorRole:'admin',targetType:'teaching',targetId:id,reason:v.reason,requestId,beforeState:profile,afterState:after},tx);
       return {saved:true};
     });
   }

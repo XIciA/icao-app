@@ -570,3 +570,23 @@ it('keeps testing provenance in admin profiles without exposing it in student or
  }
  expect((await database.select().from(schema.teachingProfiles).where(eq(schema.teachingProfiles.userId,student)))[0]!.inviteCode).toBe(before!.inviteCode);
 });
+
+it('suspends and restores teaching access from admin without deleting learning history or allowing self-reactivation',async()=>{
+ const {s,student,teacher}=await pair(),r=records(),adminId=await administrator();
+ const homework=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'保留的作业',tasks:['练习']});
+ const before=await database.select().from(schema.teachingItems).where(eq(schema.teachingItems.id,homework.id));
+ const links=await database.select().from(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student));
+ await r.setAccess(student,{enabled:false,reason:'暂停教学服务'},adminId,randomUUID());
+ expect((await s.dashboard(student)).profile).toMatchObject({status:'rejected',accessSuspended:true});
+ await expect(s.profile(student,'student')).rejects.toThrow();
+ await expect(s.apply(student,{role:'student',name:'Student',phone:'12345678900'})).rejects.toThrow('管理员恢复');
+ expect(await database.select().from(schema.teachingItems).where(eq(schema.teachingItems.id,homework.id))).toEqual(before);
+ expect(await database.select().from(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student))).toEqual(links);
+ await r.setAccess(student,{enabled:true,reason:'恢复教学服务'},adminId,randomUUID());
+ expect((await s.dashboard(student)).profile).toMatchObject({status:'approved',accessSuspended:false});
+ expect((await s.dashboard(student)).items.some(i=>i.id===homework.id)).toBe(true);
+ const pending=await account();await s.apply(pending,{role:'student',name:'Pending',phone:'12345678900'});
+ await expect(r.setAccess(pending,{enabled:true,reason:'绕过审核'},adminId,randomUUID())).rejects.toThrow('申请审核');
+ const audit=await database.select().from(schema.opsAuditEvents).where(eq(schema.opsAuditEvents.targetId,student));
+ expect(audit.filter(row=>row.action==='teaching.access')).toHaveLength(2);
+});

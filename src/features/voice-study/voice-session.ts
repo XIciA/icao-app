@@ -40,6 +40,7 @@ let socket: WebSocket | undefined, lease: AudioLease | undefined, cleanup: (() =
 // release it outside the orchestrator callback (a successful transfer makes this a no-op).
 let relinquishedLease: AudioLease | undefined;
 let startIntent = 0;
+let resumeBilling: VoiceBillingQuote | undefined;
 let answerCapturedAt = new Date().toISOString();
 let epoch = 0, answerChunks: Uint8Array[] = [], answerBytes = 0, answerTranscript = '', answerBridge: VoiceStudyBridge | undefined;
 let saving: Promise<void> | undefined;
@@ -217,7 +218,7 @@ const LIVE_MESSAGES = new Set(['正在连接', '正在聆听', '正在思考', '
 export async function stopVoiceSession(): Promise<boolean> {
   ++startIntent; const stoppingEpoch = ++epoch; turnEnd = undefined;
   const closingSocket = socket, closingAudio = audio, closingPrepared = preparedAudio, closingLease = lease ?? relinquishedLease, dispose = cleanup;
-  preparedAudio = undefined;
+  preparedAudio = undefined; resumeBilling = undefined;
   socket = undefined; lease = undefined; relinquishedLease = undefined; cleanup = undefined;
   update({ recording: false, muted: true, level: 0 });
   let cleanupFailed = false;
@@ -242,7 +243,10 @@ export async function deactivateVoiceStudySession(sessionId: string) {
 async function stopAfterError(error: unknown) { if (await stopVoiceSession()) fail(error); }
 export async function toggleVoiceMute() {
   const muted = !state.muted;
-  if (!muted && !lease) { await startVoiceSession(state.mode); return; }
+  // Keep capture running until its first frame proves readiness. No PCM is sent
+  // while connecting; apply the user's mute choice before opening the socket.
+  if (state.status === 'connecting') { update({ muted }); return; }
+  if (!muted && !lease) { await startVoiceSession(state.mode, resumeBilling); return; }
   audio?.setMuted(muted); update({ muted });
   send({ type: muted ? 'input_audio_mute.commit' : 'input_audio_unmute.commit' });
 }
@@ -276,7 +280,8 @@ export async function executeVoiceAction(input: StudyVoiceAction, expectedKey = 
 export async function startVoiceSession(mode: State['mode'], billing?: VoiceBillingQuote) {
   const prepared = preparedAudio; preparedAudio = undefined;
   const stopping = stopVoiceSession(); const intent = startIntent;
-  if (!await stopping || intent !== startIntent) { await prepared?.stop(); return; } if (answerBytes >= 12_800) { fail(new Error('voice_answer_save_failed')); return; } const generation = ++epoch; const owner = getNativeCommerceEnvironmentState();
+  if (!await stopping || intent !== startIntent) { await prepared?.stop(); return; } if (answerBytes >= 12_800) { await prepared?.stop(); fail(new Error('voice_answer_save_failed')); return; } const generation = ++epoch; const owner = getNativeCommerceEnvironmentState();
+  resumeBilling = billing;
   update({ status: 'connecting', mode, message: '正在连接', transcript: '', messages: [], level: 0, phase: 'listening', errorCause: undefined });
   seenCalls.clear(); boundStudySession = getVoiceStudyBridge()?.sessionId; turnContext = getVoiceStudyBridge()?.key; latestContext = turnContext; preRoll = []; preRollBytes = 0; resetTurnCapture(); packet = new Uint8Array(0); audio = prepared ?? newVoiceAudio();
   const sessionAudio = audio;
@@ -290,7 +295,8 @@ export async function startVoiceSession(mode: State['mode'], billing?: VoiceBill
     // Any OS microphone prompt resolves before the call owns the session or watches app state.
     await sessionAudio.requestCapturePermission?.();
     if (generation !== epoch) return;
-    const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json', [COMMERCE_ENVIRONMENT_HEADER]:owner.environment }, body: JSON.stringify({ voiceConsent: true, ...(billing ? { billingConsent: billing.version, billingPointsPerMinute: billing.pointsPerMinute } : {}), mode, context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }) });
+    const requestedContext = voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '');
+    const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json', [COMMERCE_ENVIRONMENT_HEADER]:owner.environment }, body: JSON.stringify({ voiceConsent: true, ...(billing ? { billingConsent: billing.version, billingPointsPerMinute: billing.pointsPerMinute } : {}), mode, context: requestedContext }) });
     if (generation !== epoch) return;
     const unregister = audioManager().register('voice', { deactivate: async () => {
       // Manual capture/playback must not race an old tool call or overwrite an unsaved answer.
@@ -322,17 +328,10 @@ export async function startVoiceSession(mode: State['mode'], billing?: VoiceBill
     const app = AppState.addEventListener('change', value => { if (value === 'background') void stopVoiceSession(); });
     const unsubscribe = subscribeNativeCommerceEnvironment(() => { const next = getNativeCommerceEnvironmentState(); if (next.accountId !== owner.accountId || next.environment !== owner.environment || next.status !== 'active') { update({ messages: [], transcript: '', level: 0 }); void stopVoiceSession(); } });
     cleanup = () => { unregister(); app.remove(); unsubscribe(); };
-    const url = `${getApiBaseUrl()?.replace(/^http/, 'ws')}${ticket.socketPath}`;
-    const connection = new WebSocket(url, [`icao-ticket.${ticket.ticket}`]); socket = sessionConnection = connection;
-    connection.onmessage = event => {
-      if (generation !== epoch) return;
-      let payload: Record<string, unknown>; try { payload = JSON.parse(String(event.data)); } catch { return; }
-      if (payload.type === 'session.created') {
-        if (typeof payload.opening_text === 'string' && payload.opening_text.trim()) {
-          update({ messages: updateConversation(state.messages, `opening-${generation}`, 'teacher', payload.opening_text) });
-        }
-        void sessionAudio.start(base64 => {
-          if (generation !== epoch || state.muted || connection.readyState !== WebSocket.OPEN) return;
+    // Establish capture/output before opening the provider session: greeting can
+    // arrive immediately, and must never race native engine startup.
+    await sessionAudio.start(base64 => {
+          if (generation !== epoch || state.status !== 'connected' || state.muted || sessionConnection?.readyState !== WebSocket.OPEN) return;
           const bytes = decodePcm(base64);
           if (mode === 'practice' && endpoint.observe(pcmLevel(bytes), bytes.length / 32)) {
             send({ type: 'input_audio_buffer.commit' });
@@ -343,9 +342,24 @@ export async function startVoiceSession(mode: State['mode'], billing?: VoiceBill
           while (preRollBytes > 16_000 && preRoll.length > 1) preRollBytes -= preRoll.shift()!.length;
           if (state.recording && !answerTurn?.completed && answerBytes < 16000 * 2 * 120) { answerChunks.push(bytes); answerBytes += bytes.length; } else if (state.recording && !answerTurn?.completed) { update({ recording: false, message: '单次回答已达两分钟，请结束回答并保存。' }); send({ type: 'input_audio_buffer.commit' }); }
           const combined = new Uint8Array(packet.length + bytes.length); combined.set(packet); combined.set(bytes, packet.length);
-          let offset = 0; while (combined.length - offset >= 640) { if (connection.bufferedAmount > 128_000) { void stopAfterError(new Error('voice_backpressure')); return; } send({ type: 'input_audio_buffer.append', audio: encodePcm(combined.slice(offset, offset + 640)) }); offset += 640; }
+          let offset = 0; while (combined.length - offset >= 640) { if (sessionConnection.bufferedAmount > 128_000) { void stopAfterError(new Error('voice_backpressure')); return; } send({ type: 'input_audio_buffer.append', audio: encodePcm(combined.slice(offset, offset + 640)) }); offset += 640; }
           packet = combined.slice(offset);
-        }, error => { if (generation === epoch) void stopAfterError(error); }).then(() => { if (generation !== epoch) return; update({ status: 'connected', muted: false, errorCause: undefined, ...(teacherAudioPending ? { phase: 'speaking', message: '正在回答' } : { phase: 'listening', message: '正在聆听' }) }); send({ type: 'study.context', context: voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '') }); }).catch(error => { if (generation === epoch) void stopAfterError(error); });
+        }, error => { if (generation === epoch) void stopAfterError(error); });
+    if (generation !== epoch) return;
+    sessionAudio.setMuted(state.muted);
+    const url = `${getApiBaseUrl()?.replace(/^http/, 'ws')}${ticket.socketPath}`;
+    const connection = new WebSocket(url, [`icao-ticket.${ticket.ticket}`]); socket = sessionConnection = connection;
+    connection.onmessage = event => {
+      if (generation !== epoch) return;
+      let payload: Record<string, unknown>; try { payload = JSON.parse(String(event.data)); } catch { return; }
+      if (payload.type === 'session.created') {
+        if (typeof payload.opening_text === 'string' && payload.opening_text.trim()) {
+          update({ messages: updateConversation(state.messages, `opening-${generation}`, 'teacher', payload.opening_text) });
+        }
+        update({ status: 'connected', errorCause: undefined, ...(teacherAudioPending ? { phase: 'speaking', message: '正在回答' } : { phase: 'listening', message: '正在聆听' }) });
+        if (state.muted) { sessionAudio.setMuted(true); send({ type: 'input_audio_mute.commit' }); }
+        const currentContext = voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '');
+        if (currentContext !== requestedContext) send({ type: 'study.context', context: currentContext });
       }
       if (payload.type === 'response.output_audio.delta') { teacherAudioPending = true; setPhase({ phase: 'speaking', message: '正在回答' }); const value = payload.delta ?? payload.audio; if (typeof value === 'string') void sessionAudio.play(value).catch(error => { if (generation === epoch) void stopAfterError(error); }); }
       if (payload.type === 'conversation.item.input_audio_transcription.started') {

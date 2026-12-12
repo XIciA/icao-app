@@ -48,12 +48,12 @@ export function AppUpdatePrompt({ manual = false }: { manual?: boolean }) {
   useEffect(() => { shownThisEntry.current = false; setReminder(undefined); setUpdate(undefined); }, [accountId, environment]);
   useEffect(() => { setReminder(current => current?.expiresAt === expiry ? current : undefined); }, [expiry]);
   useEffect(() => {
-    if (manual || !safe || !accountId || shownThisEntry.current || commerce.phase === 'loading' || commerce.phase === 'reconciling') return;
+    if (manual || !safe || shownThisEntry.current || commerce.phase === 'loading' || commerce.phase === 'reconciling') return;
     let active = true;
     const run = async () => {
       if (audioSessionOrchestrator.getActiveOwner()) return;
       const candidate = membershipReminder(expiry);
-      if (candidate) {
+      if (candidate && accountId) {
         const key = `icao.membership-reminder.v1.${accountId}.${environment}.${candidate.expiresAt}.${candidate.phase}`;
         const seen = await Storage.getItem(key);
         if (!active || audioSessionOrchestrator.getActiveOwner()) return;
@@ -61,7 +61,7 @@ export function AppUpdatePrompt({ manual = false }: { manual?: boolean }) {
       }
       if (!native) return;
       const next = await checkAppUpdate();
-      if (active && next && !audioSessionOrchestrator.getActiveOwner()) { await dismissAppUpdate(next); if (active) { shownThisEntry.current = true; setUpdate(next); } }
+      if (active && next && !audioSessionOrchestrator.getActiveOwner()) { shownThisEntry.current = true; setUpdate(next); }
     };
     void run().catch(() => undefined);
     return () => { active = false; };
@@ -76,7 +76,11 @@ export function AppUpdatePrompt({ manual = false }: { manual?: boolean }) {
   async function goUpdate() {
     if (!update || installLock.current) return;
     if (Platform.OS !== 'android' || update.channel === 'android-apk') {
-      await openAppUpdate(update).catch(() => setMessage('无法打开更新入口，请稍后重试。'));
+      try {
+        await openAppUpdate(update);
+        await dismissAppUpdate(update);
+        if (mounted.current) setUpdate(undefined);
+      } catch { setMessage('无法打开更新入口，请稍后重试。'); }
       return;
     }
     installLock.current = true;

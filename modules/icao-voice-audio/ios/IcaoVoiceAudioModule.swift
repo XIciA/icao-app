@@ -30,8 +30,8 @@ public class IcaoVoiceAudioModule: Module {
   private var player: AVAudioPlayerNode?
   private var observers: [NSObjectProtocol] = []
   private var recoveriesWithoutInput = 0
-  private var outputGeneration = 0
-  private var pendingOutputFrames: AVAudioFrameCount = 0
+  private let outputQueue = VoiceOutputQueue()
+  private var acceptedOutputFrames = 0, completedOutputFrames = 0, queuedDuringRecovery = 0
   // Stage diagnostics: counters and audio-route facts only, never audio content.
   private var emittedPackets = 0, configurationChanges = 0, recoveries = 0, interruptions = 0, droppedOutput = 0
   private var lastFailure = ""
@@ -60,16 +60,24 @@ public class IcaoVoiceAudioModule: Module {
     captureLock.unlock()
     emittedPackets = 0; configurationChanges = 0; recoveries = 0; interruptions = 0; droppedOutput = 0
     recoveriesWithoutInput = 0; lastFailure = ""
+    acceptedOutputFrames = 0; completedOutputFrames = 0; queuedDuringRecovery = 0
     let engine = AVAudioEngine()
-    // Voice processing must be enabled before the graph is built and started.
-    try engine.inputNode.setVoiceProcessingEnabled(true)
+    // Observe before enabling voice processing: that operation can itself change
+    // the I/O configuration. Recovery is deferred, so graph construction finishes first.
+    self.engine = engine
+    observe(engine, generation: generation)
+    do {
+      try engine.inputNode.setVoiceProcessingEnabled(true)
+    } catch {
+      stopAudio()
+      throw error
+    }
     engine.inputNode.isVoiceProcessingInputMuted = false
     let player = AVAudioPlayerNode()
     engine.attach(player)
     engine.connect(player, to: engine.mainMixerNode, format: Self.outputFormat)
     self.engine = engine
     self.player = player
-    observe(engine, generation: generation)
     do {
       try run(engine, generation: generation)
     } catch {
@@ -100,7 +108,12 @@ public class IcaoVoiceAudioModule: Module {
     engine.prepare()
     try engine.start()
     // A stopped engine raises an Objective-C exception on player.play().
-    if engine.isRunning, let player, !player.isPlaying { player.play() }
+    if engine.isRunning {
+      // Start the empty player timeline before accepting scheduled packets. The
+      // capture callback will flush queued output once a real render clock exists.
+      player?.play()
+      try flushOutput()
+    }
   }
 
   private func capture(_ buffer: AVAudioPCMBuffer, inputFormat: AVAudioFormat, converter: AVAudioConverter, generation: Int) {
@@ -109,7 +122,13 @@ public class IcaoVoiceAudioModule: Module {
     if current { tapCallbacks += 1; inputSinceRecovery = true }
     let silenced = muted
     captureLock.unlock()
-    guard current, !silenced else { return }
+    guard current else { return }
+    DispatchQueue.main.async { [weak self] in
+      guard let self, self.isCurrent(generation) else { return }
+      do { try self.flushOutput() }
+      catch { self.fail("voice_output_failed", generation: generation) }
+    }
+    guard !silenced else { return }
     let capacity = AVAudioFrameCount(ceil(Double(buffer.frameLength) * 16000 / inputFormat.sampleRate)) + 16
     guard let converted = AVAudioPCMBuffer(pcmFormat: Self.captureFormat, frameCapacity: capacity) else { return }
     var fed = false
@@ -179,6 +198,10 @@ public class IcaoVoiceAudioModule: Module {
     }
     do {
       // Nodes keep their old connection formats; let the mixer follow the new hardware output.
+      let rendered = renderedOutputFrame()
+      try outputQueue.recover(playedFrame: rendered)
+      player?.stop()
+      if let player { engine.connect(player, to: engine.mainMixerNode, format: Self.outputFormat) }
       engine.connect(engine.mainMixerNode, to: engine.outputNode, format: nil)
       try run(engine, generation: generation)
       recoveries += 1
@@ -232,51 +255,67 @@ public class IcaoVoiceAudioModule: Module {
     result["tapCallbacks"] = taps; result["convertedFrames"] = frames; result["zeroOutputConversions"] = empty
     result["emittedPackets"] = emittedPackets; result["configurationChanges"] = configurationChanges
     result["recoveries"] = recoveries; result["interruptions"] = interruptions; result["droppedOutput"] = droppedOutput
+    result["outputAcceptedFrames"] = acceptedOutputFrames; result["outputCompletedFrames"] = completedOutputFrames
+    result["outputPendingFrames"] = outputQueue.pendingFrames; result["queuedDuringRecovery"] = queuedDuringRecovery
     result["lastFailure"] = lastFailure
     NSLog("[IcaoVoiceAudio] diagnostics %@", String(describing: result))
     return result
   }
 
+  private func renderedOutputFrame() -> Int64? {
+    guard let player, let time = player.lastRenderTime, let rendered = player.playerTime(forNodeTime: time) else { return nil }
+    return rendered.sampleTime
+  }
+
   private func play(_ base64: String) throws {
-    guard let data = Data(base64Encoded: base64), !data.isEmpty, data.count % 2 == 0, data.count < 2_000_000,
-          let player, let engine,
-          let buffer = AVAudioPCMBuffer(pcmFormat: Self.outputFormat, frameCapacity: AVAudioFrameCount(data.count / 2)) else { return }
-    // During a configuration recovery the engine is stopped; scheduling would raise.
-    guard engine.isRunning else { droppedOutput += 1; return }
-    // Bound buffered output; a stalled route must never accumulate a whole session.
-    if pendingOutputFrames > 24000 * 15 { outputGeneration += 1; player.stop(); pendingOutputFrames = 0; player.play() }
-    buffer.frameLength = buffer.frameCapacity
-    guard let floats = buffer.floatChannelData?[0] else { return }
-    data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
-      for index in 0..<Int(buffer.frameLength) {
-        let lo = UInt16(bytes[index * 2]), hi = UInt16(bytes[index * 2 + 1]) << 8
-        floats[index] = Float(Int16(bitPattern: lo | hi)) / 32768.0
+    guard let data = Data(base64Encoded: base64), data.count < 2_000_000, engine != nil else {
+      throw VoiceOutputQueue.Failure.invalidPCM
+    }
+    try outputQueue.append(data)
+    acceptedOutputFrames += data.count / 2
+    if engine?.isRunning != true { queuedDuringRecovery += 1 }
+    if acceptedOutputFrames == data.count / 2 { NSLog("[IcaoVoiceAudio] first output accepted frames=%ld running=%d", data.count / 2, engine?.isRunning == true ? 1 : 0) }
+    try flushOutput()
+  }
+
+  private func flushOutput() throws {
+    guard let player, let engine, engine.isRunning,
+          let renderedFrame = renderedOutputFrame() else { return }
+    for packet in outputQueue.packets where packet.startFrame == nil {
+      guard let buffer = AVAudioPCMBuffer(pcmFormat: Self.outputFormat, frameCapacity: AVAudioFrameCount(packet.frames)),
+            let floats = buffer.floatChannelData?[0] else { throw VoiceOutputQueue.Failure.invalidPCM }
+      buffer.frameLength = buffer.frameCapacity
+      packet.data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+        for index in 0..<Int(buffer.frameLength) {
+          let lo = UInt16(bytes[index * 2]), hi = UInt16(bytes[index * 2 + 1]) << 8
+          floats[index] = Float(Int16(bitPattern: lo | hi)) / 32768.0
+        }
+      }
+      let epoch = outputQueue.epoch
+      outputQueue.scheduled(packet.id, notBefore: renderedFrame)
+      player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+        DispatchQueue.main.async { [weak self] in
+          guard let self, self.outputQueue.epoch == epoch, self.engine?.isRunning == true else { return }
+          // dataPlayedBack confirms this exact packet. lastRenderTime identifies
+          // the start of a render quantum and can lag its audible end.
+          self.completedOutputFrames += Int(self.outputQueue.completed(packet.id, epoch: epoch))
+          if self.outputQueue.pendingFrames == 0 { NSLog("[IcaoVoiceAudio] output drained accepted=%ld completed=%ld", self.acceptedOutputFrames, self.completedOutputFrames) }
+        }
       }
     }
-    let outputEpoch = outputGeneration
-    pendingOutputFrames += buffer.frameLength
-    player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-      DispatchQueue.main.async { [weak self] in
-        guard let self, self.outputGeneration == outputEpoch else { return }
-        self.pendingOutputFrames = self.pendingOutputFrames > buffer.frameLength ? self.pendingOutputFrames - buffer.frameLength : 0
-      }
-    }
-    if !player.isPlaying { player.play() }
+    if !outputQueue.packets.isEmpty && !player.isPlaying { player.play() }
   }
 
   private func clearOutput() {
-    outputGeneration += 1
-    pendingOutputFrames = 0
-    guard let player else { return }
-    player.stop()
-    if engine?.isRunning == true { player.play() }
+    outputQueue.clear()
+    player?.stop()
   }
 
   private func stopAudio() {
     captureLock.lock(); captureGeneration += 1; captureLock.unlock()
     removeObservers()
-    outputGeneration += 1
+    outputQueue.clear()
     if let engine { engine.inputNode.removeTap(onBus: 0); engine.stop() }
-    player?.stop(); engine = nil; player = nil; pendingOutputFrames = 0
+    player?.stop(); engine = nil; player = nil
   }
 }

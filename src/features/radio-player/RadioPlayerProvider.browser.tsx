@@ -14,7 +14,8 @@ import { AppState } from 'react-native';
 import { resolveQuestionBankAsset, resolveRemoteQuestionBankAsset } from '@/features/question-bank/platform/resource-service';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { audioSessionOrchestrator, type AudioLease } from '@/platform/audio';
-import Storage from '@/platform/storage';
+import { activateRadioPlayerSession, clearRadioPlayerAccountData, readRadioPlayerSnapshot, registerRadioPlayerRuntimeReset, saveRadioPlayerSnapshot } from './radio-player-storage';
+import { parseRadioSnapshot, type RadioSnapshot } from './radio-snapshot';
 import { isEdgeOneProductionWeb } from '@/config/web-runtime';
 import { commerceContentAccessSnapshot, getCommerceEntitlementSnapshot, subscribeCommerceEntitlementChanges } from '@/features/native-commercial-testflight/commerce-entitlement-events';
 
@@ -23,25 +24,12 @@ import { nextManualTrack, nextTrack, previousTrack, selectShuffleTrack, type Shu
 import { clampRadioInterval } from './radio-interval';
 import type { RadioBankId, RadioCatalog, RadioPlaybackMode, RadioPlayerContextValue, RadioSubtitleMode, RadioTrack } from './types';
 
-const STORAGE_KEY = 'icao.radio-player.v1';
 const speedOptions = [0.75, 1, 1.25, 1.5] as const;
 const RadioContext = createContext<RadioPlayerContextValue | undefined>(undefined);
 
-type Snapshot = {
-  schemaVersion: 2;
-  bankId: RadioBankId;
-  trackId: string;
-  position: number;
-  mode: RadioPlaybackMode;
-  subtitleMode: RadioSubtitleMode;
-  rate: number;
-  intervalSeconds: number;
-  bankTrackIds: Partial<Record<RadioBankId, string>>;
-};
-
 function findTrack(catalogs: RadioCatalog[], bankId: RadioBankId, trackId: string) {
-  const catalog = catalogs.find((item) => item.bankId === bankId) ?? catalogs[0];
-  const track = catalog?.tracks.find((item) => item.id === trackId) ?? catalog?.tracks[0];
+  const catalog = catalogs.find((item) => item.bankId === bankId);
+  const track = catalog?.tracks.find((item) => item.id === trackId) ?? (!trackId ? catalog?.tracks[0] : undefined);
   return { catalog, track };
 }
 
@@ -60,6 +48,10 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   const embeddedCatalogs = useMemo(() => getEmbeddedRadioCatalogs(selection), [selection]);
   const formalWeb = isEdgeOneProductionWeb();
   const signedIn = Boolean(auth.session);
+  const accountOwner = auth.session ? auth.account?.accountId : undefined;
+  const accountPending = Boolean(auth.session && !accountOwner);
+  const activeAccount = useRef<string | undefined>(undefined);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const entitlement = getCommerceEntitlementSnapshot();
   const contentOwner = formalWeb
     ? `${auth.session?.user.id ?? 'signed-out'}:${auth.account?.accountId ?? 'none'}:${entitlement?.generation ?? 0}:${entitlement?.snapshot?.membership.active === true}:${selection.scope}:${selection.target}`
@@ -70,8 +62,10 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   // protected transcript for one frame while a new account is loading/offline.
   const memberAccess = hasRadioMembership();
   const sourceCatalogs = useMemo(() => visibleRadioCatalogs(loadedCatalogs.owner === contentOwner ? loadedCatalogs.catalogs : embeddedCatalogs, memberAccess), [loadedCatalogs, contentOwner, embeddedCatalogs, memberAccess]);
-  const queueFilter = useRadioQueueFilter(sourceCatalogs, contentOwner);
+  const queueFilter = useRadioQueueFilter(sourceCatalogs, accountOwner ?? 'guest');
   const catalogs = queueFilter.catalogs;
+  const restoreFilter = queueFilter.setFilter;
+  const defaultCatalogs = useRef(embeddedCatalogs); defaultCatalogs.current = embeddedCatalogs;
   const [bankId, setBankId] = useState<RadioBankId>(embeddedCatalogs[0]?.bankId ?? 'listening');
   const [trackId, setTrackId] = useState(embeddedCatalogs[0]?.tracks[0]?.id ?? '');
   const [bankTrackIds, setBankTrackIds] = useState<Partial<Record<RadioBankId, string>>>({});
@@ -92,20 +86,27 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   const loadingTrackId = useRef<string | undefined>(undefined);
   const installedTrackId = useRef<string | undefined>(undefined);
   const pendingPlay = useRef(false);
+  const playbackIntent = useRef(false);
+  const snapshotReady = useRef(false);
+  const hasSelection = useRef(false);
+  const resumeCompleted = useRef(false);
+  const visibleRef = useRef(false);
+  const snapshotOwner = useRef(accountOwner); snapshotOwner.current = accountOwner;
+  const savedFilter = useRef(queueFilter.filter); savedFilter.current = queueFilter.filter;
   const pendingSeek = useRef(0);
   const handledFinish = useRef(false);
   const audioLease = useRef<AudioLease | undefined>(undefined);
   const intervalTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const stateRef = useRef({ bankId, trackId, bankTrackIds, catalogs, intervalSeconds, mode, subtitleMode, rate, shuffle, position: 0 });
 
-  const { catalog: currentCatalog, track: currentTrack } = findTrack(catalogs, bankId, trackId);
+  const { catalog: currentCatalog, track: currentTrack } = findTrack(catalogs, hasSelection.current ? bankId : catalogs[0]?.bankId ?? bankId, hasSelection.current ? trackId : '');
   const currentIndex = currentTrack ? currentCatalog?.tracks.findIndex((track) => track.id === currentTrack.id) ?? -1 : -1;
   const sourceMatches = Boolean(currentTrack && installedTrackId.current === currentTrack.id);
   const duration = (sourceMatches ? status.duration : 0) || currentTrack?.durationSeconds || 0;
-  const position = sourceMatches ? status.currentTime || 0 : 0;
+  const position = sourceMatches && preparedTrackId.current === currentTrack?.id ? status.currentTime || 0 : pendingSeek.current;
   const playing = sourceMatches && status.playing;
   const buffering = sourceMatches && (status.isBuffering || status.timeControlStatus === 'waiting');
-  stateRef.current = { bankId, trackId, bankTrackIds, catalogs, intervalSeconds, mode, subtitleMode, rate, shuffle, position };
+  stateRef.current = { bankId: currentCatalog?.bankId ?? bankId, trackId: currentTrack?.id ?? trackId, bankTrackIds, catalogs, intervalSeconds, mode, subtitleMode, rate, shuffle, position };
 
   const releaseLease = useCallback(async (lease = audioLease.current) => {
     if (lease) await audioSessionOrchestrator.release(lease).catch(() => undefined);
@@ -121,18 +122,22 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
 
   const saveSnapshot = useCallback(() => {
     const current = stateRef.current;
-    if (!current.trackId) return Promise.resolve();
-    return Storage.setItem(STORAGE_KEY, JSON.stringify({
-      schemaVersion: 2,
+    if (!snapshotReady.current || !hasSelection.current || !snapshotOwner.current) return Promise.resolve();
+    return saveRadioPlayerSnapshot(JSON.stringify({
+      schemaVersion: 3,
+      userId: snapshotOwner.current,
+      playing: playbackIntent.current, completed: resumeCompleted.current, filter: savedFilter.current, shuffle: current.shuffle,
       bankId: current.bankId,
       trackId: current.trackId,
+      categoryId: findTrack(current.catalogs, current.bankId, current.trackId).track?.categoryId,
+      topicId: findTrack(current.catalogs, current.bankId, current.trackId).track?.topicId,
       position: current.position,
       mode: current.mode,
       subtitleMode: current.subtitleMode,
       rate: current.rate,
       intervalSeconds: current.intervalSeconds,
       bankTrackIds: current.bankTrackIds,
-    } satisfies Snapshot));
+    } satisfies RadioSnapshot));
   }, []);
 
   const resolveTrack = useCallback(async (track: RadioTrack, forceRefresh = false) => {
@@ -143,6 +148,18 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   }, []);
 
   const prepareTrack = useCallback(async (track: RadioTrack, { autoPlay, forceRefresh = false, position: nextPosition = 0 }: { autoPlay: boolean; forceRefresh?: boolean; position?: number }) => {
+    if (resumeCompleted.current && track.id === stateRef.current.trackId) {
+      const current = stateRef.current;
+      const catalog = current.catalogs.find(item => item.bankId === track.bankId);
+      const result = nextTrack(catalog?.tracks ?? [], track.id, current.mode, current.shuffle);
+      const next = catalog?.tracks.find(item => item.id === result.trackId);
+      if (next) {
+        track = next; nextPosition = 0;
+        current.trackId = next.id; current.position = 0; current.shuffle = result.shuffle;
+        setTrackId(next.id); setShuffle(result.shuffle);
+      }
+      resumeCompleted.current = false;
+    }
     if (!canPlayRadioTrack(track)) {
       pendingPlay.current = false; player.pause();
       setSourceState({ loading: false, error: '该音频需要会员，点击播放开通。' });
@@ -208,12 +225,14 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
           artwork: [{ src: Asset.fromModule(APP_BRAND_LOGO_SOURCE).uri, type: 'image/png' }],
         });
       } catch { /* Artwork resolution is optional; keep audio playing. */ }
-      setSessionVisible(true);
+      visibleRef.current = true; setSessionVisible(true);
       setSourceState({ loading: false });
-    } catch {
+    } catch (error) {
       if (lease) await releaseLease(lease);
       if (request !== generation.current || owner !== contentOwnerRef.current) return;
-      setSourceState({ loading: false, error: '音频播放失败，请重试或切换下一首' });
+      pendingPlay.current = false;
+      const blocked = error instanceof Error && error.name === 'NotAllowedError';
+      setSourceState({ loading: false, error: blocked ? '点击播放继续收听' : '音频播放失败，请重试或切换下一首' });
     }
   }, [currentTrack, player, rate, releaseLease, status.currentTime, status.didJustFinish, status.duration, status.isLoaded]);
 
@@ -222,10 +241,13 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     const { catalog, track } = findTrack(current.catalogs, current.bankId, nextTrackId);
     if (!catalog || !track) return;
     if (autoPlay && !canPlayRadioTrack(track)) { memberRedirect.current(); return; }
+    hasSelection.current = true; resumeCompleted.current = false;
+    playbackIntent.current = autoPlay; pendingSeek.current = 0;
+    stateRef.current.trackId = track.id; stateRef.current.position = 0;
     setTrackId(track.id);
     setBankTrackIds((value) => ({ ...value, [catalog.bankId]: track.id }));
     setShuffle((value) => selectShuffleTrack(value, track.id));
-    if (autoPlay) setSessionVisible(true);
+    if (autoPlay) { visibleRef.current = true; setSessionVisible(true); }
     void prepareTrack(track, { autoPlay });
   }, [prepareTrack]);
 
@@ -262,20 +284,20 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   useLayoutEffect(() => {
     if (!formalWeb) return;
     generation.current += 1;
-    pendingPlay.current = false; pendingSeek.current = 0;
+    pendingPlay.current = signedIn && activeAccount.current === accountOwner && visibleRef.current && playbackIntent.current;
+    pendingSeek.current = stateRef.current.position;
     preparedTrackId.current = undefined; loadingTrackId.current = undefined; installedTrackId.current = undefined;
     clearIntervalTimer(); player.pause(); player.replace(null);
     void releaseLease();
     catalogDatasets.current = [];
     setLoadedCatalogs({ owner: contentOwner, catalogs: embeddedCatalogs });
     setCatalogError(undefined); setCatalogLoading(false); setSourceState({ loading: false });
-    if (!signedIn) setSessionVisible(false);
-    setTrackId(embeddedCatalogs[0]?.tracks[0]?.id ?? ''); setBankTrackIds({});
-    setShuffle({ history: [], cursor: -1 });
-  }, [clearIntervalTimer, contentOwner, embeddedCatalogs, formalWeb, player, releaseLease, signedIn]);
+    if (!signedIn) { visibleRef.current = false; setSessionVisible(false); }
+
+  }, [accountOwner, clearIntervalTimer, contentOwner, embeddedCatalogs, formalWeb, player, releaseLease, signedIn]);
 
   useEffect(() => {
-    if (auth.restoring || !sessionVisible) return;
+    if (auth.restoring || accountPending || !sessionVisible) return;
     let active = true;
     setCatalogError(undefined);
     setCatalogLoading(true);
@@ -290,62 +312,80 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
       },
     }).then(publish).catch(() => { if (active && contentOwnerRef.current === contentOwner && formalWeb) setCatalogError('播放列表加载失败，请检查网络后重试'); }).finally(() => { if (active) setCatalogLoading(false); });
     return () => { active = false; };
-  }, [auth.restoring, auth.session, sessionVisible, entitlementRevision, catalogAttempt, contentOwner, formalWeb, selection]);
+  }, [auth.restoring, accountPending, accountOwner, sessionVisible, entitlementRevision, catalogAttempt, contentOwner, formalWeb, selection]);
+
+  useEffect(() => registerRadioPlayerRuntimeReset(async () => {
+    snapshotReady.current = false; playbackIntent.current = false; pendingPlay.current = false;
+    visibleRef.current = false; generation.current += 1; pendingSeek.current = 0;
+    preparedTrackId.current = undefined; loadingTrackId.current = undefined; installedTrackId.current = undefined;
+    clearIntervalTimer(); player.pause(); player.replace(null); await releaseLease();
+    setSessionVisible(false); setBankTrackIds({}); setTrackId(''); hasSelection.current = false;
+    setModeState('order'); setSubtitleMode('off'); setRateState(1); setIntervalSecondsState(0);
+    setShuffle({ history: [], cursor: -1 });
+  }), [clearIntervalTimer, player, releaseLease]);
 
   useEffect(() => {
+    if (auth.restoring || accountPending) return;
     let active = true;
-    void Storage.getItem(STORAGE_KEY).then((raw) => {
-      if (!active || !raw) return;
-      try {
-        const value = JSON.parse(raw) as Snapshot;
-        if (value.schemaVersion !== 2) return;
-        const { catalog, track } = findTrack(embeddedCatalogs, value.bankId, value.trackId);
-        if (!catalog || !track) return;
-        setBankId(catalog.bankId);
-        setTrackId(track.id);
-        setBankTrackIds(value.bankTrackIds ?? {});
-        setModeState(['order', 'repeatOne', 'shuffle'].includes(value.mode) ? value.mode : 'order');
-        setSubtitleMode(['english', 'bilingual', 'off'].includes(value.subtitleMode) ? value.subtitleMode : 'off');
-        setRateState(speedOptions.includes(value.rate as (typeof speedOptions)[number]) ? value.rate : 1);
-        setIntervalSecondsState(clampRadioInterval(value.intervalSeconds));
-        setShuffle({ history: [track.id], cursor: 0 });
-        pendingSeek.current = Math.max(0, value.position || 0);
-      } catch {
-        // Invalid browser state falls back to the embedded catalog.
+    snapshotReady.current = false; setRestored(false);
+    const restore = async () => {
+      if (!accountOwner || (activeAccount.current && activeAccount.current !== accountOwner)) await clearRadioPlayerAccountData();
+      if (!active) return;
+      activeAccount.current = accountOwner;
+      if (accountOwner && !await activateRadioPlayerSession()) return;
+      const raw = accountOwner ? await readRadioPlayerSnapshot() : null;
+      if (!active) return;
+      const value = raw ? parseRadioSnapshot(raw, accountOwner) : undefined;
+      hasSelection.current = Boolean(value); resumeCompleted.current = value?.completed === true;
+      if (value) {
+        setBankId(value.bankId); setTrackId(value.trackId); setBankTrackIds(value.bankTrackIds);
+        setModeState(value.mode); setSubtitleMode(value.subtitleMode); setRateState(value.rate);
+        setIntervalSecondsState(value.intervalSeconds); setShuffle(value.shuffle);
+        pendingSeek.current = value.position; playbackIntent.current = value.playing;
+        pendingPlay.current = visibleRef.current && value.playing;
+        savedFilterSignature.current = JSON.stringify(value.filter); restoreFilter(value.filter);
+      } else {
+        pendingSeek.current = 0; playbackIntent.current = false;
+        setModeState('order'); setSubtitleMode('off'); setRateState(1); setIntervalSecondsState(0);
+        setBankId(defaultCatalogs.current[0]?.bankId ?? 'listening'); setTrackId(defaultCatalogs.current[0]?.tracks[0]?.id ?? '');
+        setBankTrackIds({}); setShuffle({ history: [], cursor: -1 });
       }
-    }).finally(() => { if (active) setRestored(true); });
-    return () => { active = false; };
-  }, [embeddedCatalogs]);
+      snapshotReady.current = true;
+    };
+    void restore().catch(() => { if (active) setCatalogError('续播记录读取失败，原记录已保留'); })
+      .finally(() => { if (active) setRestored(true); });
+    return () => { active = false; snapshotReady.current = false; };
+  }, [auth.restoring, accountPending, accountOwner, restoreAttempt, restoreFilter]);
 
   useEffect(() => audioSessionOrchestrator.register('radio', {
     deactivate: async () => {
       generation.current += 1;
-      pendingPlay.current = false;
-      player.pause();
+      pendingPlay.current = false; playbackIntent.current = false;
+      player.pause(); void saveSnapshot();
       player.clearLockScreenMetadata();
       audioLease.current = undefined;
       clearIntervalTimer();
     },
-  }), [clearIntervalTimer, player]);
+  }), [clearIntervalTimer, player, saveSnapshot]);
 
   useEffect(() => {
-    if (!restored || !sessionVisible || !currentTrack || loadingTrackId.current === currentTrack.id || preparedTrackId.current === currentTrack.id) return;
+    if (queueFilter.active && (queueFilter.annotations.hydrated === false || queueFilter.annotations.loadErrorMessage)) return;
+    if (!restored || !snapshotReady.current || !sessionVisible || !currentTrack || loadingTrackId.current === currentTrack.id || preparedTrackId.current === currentTrack.id) return;
     const restoredPosition = pendingSeek.current;
-    void prepareTrack(currentTrack, { autoPlay: false, position: restoredPosition });
-  }, [auth.session, currentTrack, prepareTrack, restored, sessionVisible]);
+    void prepareTrack(currentTrack, { autoPlay: pendingPlay.current, position: restoredPosition });
+  }, [auth.session?.user.id, currentTrack, prepareTrack, restored, sessionVisible, queueFilter.active, queueFilter.annotations.hydrated, queueFilter.annotations.loadErrorMessage]);
 
   useEffect(() => {
     if (!currentTrack || !sourceMatches || loadingTrackId.current !== currentTrack.id || !status.isLoaded) return;
     loadingTrackId.current = undefined;
-    preparedTrackId.current = currentTrack.id;
-    setSourceState({ loading: false });
     player.setPlaybackRate(rate);
     const seek = Math.min(pendingSeek.current, Math.max(0, (status.duration || currentTrack.durationSeconds) - 0.25));
-    pendingSeek.current = 0;
     const request = generation.current;
     const finish = async () => {
       if (seek > 0) await player.seekTo(seek);
       if (request !== generation.current) return;
+      pendingSeek.current = seek; preparedTrackId.current = currentTrack.id;
+      stateRef.current.position = seek; setSourceState({ loading: false });
       if (pendingPlay.current) await startPreparedPlayback();
     };
     void finish();
@@ -378,6 +418,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
       advanceAutomatically();
       return;
     }
+    resumeCompleted.current = true;
     setWaitingForNext(true);
     setIntervalRemaining(intervalSeconds);
     intervalTimer.current = setInterval(() => {
@@ -388,7 +429,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
         return 0;
       });
     }, 1_000);
-  }, [advanceAutomatically, auth.session, clearIntervalTimer, currentTrack?.id, intervalSeconds, releaseLease, sourceMatches, status.didJustFinish]);
+  }, [advanceAutomatically, auth.session?.user.id, clearIntervalTimer, currentTrack?.id, intervalSeconds, releaseLease, sourceMatches, status.didJustFinish]);
 
   useEffect(() => {
     const timer = setInterval(() => { if (sessionVisible) void saveSnapshot(); }, 2_000);
@@ -404,8 +445,10 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   }, [clearIntervalTimer, player, releaseLease]);
 
   const play = useCallback(async () => {
-    if (!currentTrack) return;
+    if (!currentTrack || !snapshotReady.current) return;
     if (!canPlayRadioTrack(currentTrack)) { memberRedirect.current(); return; }
+    hasSelection.current = true; setBankId(currentTrack.bankId); setTrackId(currentTrack.id); stateRef.current.trackId = currentTrack.id;
+    playbackIntent.current = true;
     pendingPlay.current = true;
     clearIntervalTimer();
     if (preparedTrackId.current !== currentTrack.id || !status.isLoaded) {
@@ -416,6 +459,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   }, [clearIntervalTimer, currentTrack, position, prepareTrack, startPreparedPlayback, status.isLoaded]);
 
   const pause = useCallback(() => {
+    playbackIntent.current = false;
     pendingPlay.current = false;
     player.pause();
     void releaseLease();
@@ -424,8 +468,9 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
 
   const seek = useCallback(async (nextPosition: number) => {
     if (waitingForNext) return;
-    await player.seekTo(Math.max(0, Math.min(duration, nextPosition)));
-  }, [duration, player, waitingForNext]);
+    const target = Math.max(0, Math.min(duration, nextPosition));
+    await player.seekTo(target); pendingSeek.current = target; stateRef.current.position = target; await saveSnapshot();
+  }, [duration, player, waitingForNext, saveSnapshot]);
 
   const setRate = useCallback((nextRate: number) => {
     setRateState(nextRate);
@@ -444,6 +489,8 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   }, [advanceAutomatically, clearIntervalTimer, waitingForNext]);
 
   const stopAndClear = useCallback(() => {
+    pendingSeek.current = stateRef.current.position;
+    void saveSnapshot(); visibleRef.current = false;
     generation.current += 1;
     pendingPlay.current = false;
     preparedTrackId.current = undefined;
@@ -455,22 +502,38 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     void releaseLease();
     setSessionVisible(false);
     setSourceState({ loading: false });
-  }, [clearIntervalTimer, player, releaseLease]);
+  }, [clearIntervalTimer, player, releaseLease, saveSnapshot]);
+
+  useEffect(() => {
+    if (!restored || catalogLoading || catalogError || !preparedTrackId.current || currentTrack) return;
+    if (queueFilter.active && (queueFilter.annotations.hydrated === false || queueFilter.annotations.loadErrorMessage)) return;
+    const visible = visibleRef.current;
+    stopAndClear(); visibleRef.current = visible; setSessionVisible(visible);
+  }, [restored, catalogLoading, catalogError, currentTrack, queueFilter.active, queueFilter.annotations.hydrated, queueFilter.annotations.loadErrorMessage, stopAndClear]);
 
   const previousFilterSignature = useRef(queueFilter.signature);
+  const savedFilterSignature = useRef(JSON.stringify(queueFilter.filter));
   useLayoutEffect(() => {
-    if (previousFilterSignature.current === queueFilter.signature) return;
+    if (!restored || !snapshotReady.current || (queueFilter.active && (queueFilter.annotations.hydrated === false || queueFilter.annotations.loadErrorMessage))) { previousFilterSignature.current = queueFilter.signature; return; }
+    const filterChanged = savedFilterSignature.current !== JSON.stringify(queueFilter.filter);
+    savedFilterSignature.current = JSON.stringify(queueFilter.filter);
+    if (previousFilterSignature.current === queueFilter.signature && !filterChanged) return;
     previousFilterSignature.current = queueFilter.signature;
     const catalog = catalogs.find(item => item.bankId === bankId);
     const retained = catalog?.tracks.find(item => item.id === trackId);
+    if (!filterChanged) return;
     const first = retained ?? catalog?.tracks[0];
     setShuffle({ history: first ? [first.id] : [], cursor: first ? 0 : -1 });
     if (!retained) {
       pause();
       if (first) chooseTrack(first.id, false);
-      else { stopAndClear(); setTrackId(''); setSessionVisible(true); }
+      else { const visible = visibleRef.current; stopAndClear(); visibleRef.current = visible; setSessionVisible(visible); }
     }
-  }, [queueFilter.signature, catalogs, bankId, trackId, chooseTrack, pause, stopAndClear]);
+  }, [restored, queueFilter.signature, queueFilter.filter, queueFilter.active, queueFilter.annotations.hydrated, queueFilter.annotations.loadErrorMessage, catalogs, bankId, trackId, chooseTrack, pause, stopAndClear]);
+
+  useEffect(() => {
+    if (restored) void saveSnapshot();
+  }, [restored, bankId, trackId, mode, subtitleMode, rate, intervalSeconds, queueFilter.filter, shuffle, saveSnapshot]);
 
   const value = useMemo<RadioPlayerContextValue>(() => ({
     catalogs: sourceCatalogs,
@@ -489,14 +552,15 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     playing,
     loading: sourceState.loading,
     catalogLoading,
-    catalogError,
-    retryCatalog: () => setCatalogAttempt(value => value + 1),
+    catalogError: catalogError ?? (restored && sessionVisible && !catalogLoading && hasSelection.current && !currentTrack
+      ? '上次音频不在当前可用目录或筛选范围内，续播记录已保留，可重试或重新选择。' : undefined),
+    retryCatalog: () => { if (!snapshotReady.current) setRestoreAttempt(value => value + 1); setCatalogAttempt(value => value + 1); },
     buffering,
     error: sourceState.error,
     position,
     duration,
     sessionVisible,
-    activateSession: () => setSessionVisible(true),
+    activateSession: () => { if (!visibleRef.current) pendingPlay.current = playbackIntent.current; visibleRef.current = true; setSessionVisible(true); },
     play,
     pause,
     toggle: async () => { if (playing) pause(); else await play(); },
@@ -509,14 +573,15 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
       const nextId = savedId && catalog?.tracks.some((track) => track.id === savedId) ? savedId : catalog?.tracks[0]?.id;
       const track = catalog?.tracks.find((item) => item.id === nextId);
       if (!catalog) return;
-      if (!track || (savedId && !catalog.tracks.some(track => track.id === savedId))) {
+      hasSelection.current = true; resumeCompleted.current = false; playbackIntent.current = false; pendingPlay.current = false;
+      if (!track || (savedId && !queueFilter.active && !catalog.tracks.some(track => track.id === savedId))) {
         stopAndClear();
-        setSessionVisible(true);
+        visibleRef.current = true; setSessionVisible(true);
         setBankId(catalog.bankId);
         setTrackId(savedId ?? '');
         return;
       }
-      pendingPlay.current = false;
+      hasSelection.current = true; playbackIntent.current = false; pendingPlay.current = false;
       setBankId(catalog.bankId);
       setTrackId(track.id);
       setShuffle({ history: [track.id], cursor: 0 });
@@ -534,7 +599,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
       if (currentTrack) void prepareTrack(currentTrack, { autoPlay: true, forceRefresh: true, position });
     },
     stopAndClear,
-  }), [sourceCatalogs, queueFilter.filter, queueFilter.setFilter, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
+  }), [restored, sourceCatalogs, queueFilter.active, queueFilter.filter, queueFilter.setFilter, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
 
   return <RadioContext.Provider value={value}>{children}</RadioContext.Provider>;
 }

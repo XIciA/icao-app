@@ -2,8 +2,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { AppUpdatePrompt } from '../AppUpdatePrompt';
 import { Platform } from 'react-native';
 import { downloadAndroidUpdate, installAndroidUpdate } from '../android-update.native';
-import { openAppUpdate } from '../app-updates.native';
-import { checkAppUpdate } from '../app-updates.native';
+import { checkAppUpdate, dismissAppUpdate, openAppUpdate } from '../app-updates.native';
 let mockPath='/';
 let mockOwner:string|undefined;
 let mockExpiry:string|undefined;
@@ -83,6 +82,8 @@ it('keeps iOS updates on the App Store / TestFlight link flow', async () => {
  await waitFor(() => expect(view.getByText('去更新')).toBeTruthy());
  await fireEvent.press(view.getByText('去更新'));
  expect(openAppUpdate).toHaveBeenCalledWith(iosRelease);
+ await waitFor(() => expect(view.queryByText('去更新')).toBeNull());
+ expect(dismissAppUpdate).toHaveBeenCalledWith(iosRelease);
  expect(downloadAndroidUpdate).not.toHaveBeenCalled();
 });
 

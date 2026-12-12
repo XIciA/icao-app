@@ -17,7 +17,7 @@ type Tx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0];
 const parse=<T>(schema:z.ZodType<T>,body:unknown):T=>{const r=schema.safeParse(body);if(!r.success)throw new BadRequestException('请核对填写内容');return r.data;};
 const homeworkContent = z.object({title:z.string().trim().min(1).max(200),tasks:z.array(z.string().trim().min(1).max(20000)).min(1).max(30)});
 const templateView = (row:typeof teachingHomeworkTemplates.$inferSelect):TeachingHomeworkTemplate => ({id:row.id,title:row.title,tasks:row.tasks,updatedAt:row.updatedAt.toISOString()});
-const publicProfile=(p:typeof teachingProfiles.$inferSelect):TeachingProfile=>({userId:p.userId,role:p.role as TeachingProfile['role'],name:p.name,status:p.status as TeachingProfile['status'],inviteCode:'',phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,reviewReply:(p.dossier as {reviewReply?:string}).reviewReply});
+const publicProfile=(p:typeof teachingProfiles.$inferSelect):TeachingProfile=>({accessSuspended:(p.dossier as {accessSuspended?:boolean}).accessSuspended===true,userId:p.userId,role:p.role as TeachingProfile['role'],name:p.name,status:p.status as TeachingProfile['status'],inviteCode:'',phone:p.phone,applicationNote:p.applicationNote,rejectionReason:p.rejectionReason,reviewReply:(p.dossier as {reviewReply?:string}).reviewReply});
 const outputItem=(row:typeof teachingItems.$inferSelect | undefined,viewer:string):TeachingItem=>{
   if(!row)throw new NotFoundException();
   return teachingItemView(row,viewer===row.studentId);
@@ -32,6 +32,7 @@ export class CollaborationService {
   async apply(uid:string,body:unknown){
     const v=parse(z.object({role:z.enum(['student','teacher']),name:z.string().trim().min(1).max(40),phone:z.string().trim().regex(/^\+?[0-9 -]{7,20}$/),applicationNote:z.string().trim().max(2000).default('')}).strict(),body);
     const [old]=await this.database.db.select().from(teachingProfiles).where(eq(teachingProfiles.userId,uid));
+    if(old && (old.dossier as {accessSuspended?:boolean}).accessSuspended) throw new ForbiddenException('教学权限已暂停，请联系管理员恢复；已有学习记录保留');
     if(old){if(old.role!==v.role)throw new ConflictException('此账号已申请其他身份');if(old.status==='rejected'){const [updated]=await this.database.db.update(teachingProfiles).set({...v,status:'pending',rejectionReason:''}).where(and(eq(teachingProfiles.userId,uid),eq(teachingProfiles.status,'rejected'))).returning();if(!updated)throw new ConflictException('申请已更新，请刷新');return publicProfile(updated);}return publicProfile(old);}
     const [row]=await this.database.db.insert(teachingProfiles).values({userId:uid,...v,status:'pending',inviteCode:randomUUID().replaceAll('-','').slice(0,12).toUpperCase()}).onConflictDoNothing().returning();
     if(!row){const [existing]=await this.database.db.select().from(teachingProfiles).where(eq(teachingProfiles.userId,uid));if(existing?.role===v.role)return publicProfile(existing);throw new ConflictException('此账号已申请其他身份');}return publicProfile(row);
