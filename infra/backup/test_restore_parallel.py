@@ -73,6 +73,7 @@ elif name != 'flock': raise AssertionError(name)
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = self.calls()
         self.assertEqual(calls[0][1], 'start'); self.assertEqual(calls[1][1], 'restore')
+        self.assertEqual(calls[0][calls[0].index('--database-owner')+1], 'postgres')
         self.assertEqual(calls[-1][1], 'stop')
         for table in ['user_card_states', 'learning_records', 'user_documents', 'sync_changes', 'auth.users', 'drizzle.__drizzle_migrations']:
             self.assertTrue(any(c[1] == 'pg' and table in c[-1] for c in calls), table)
@@ -83,6 +84,8 @@ elif name != 'flock': raise AssertionError(name)
         result = self.restore(scope='internal')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([c[1] for c in self.calls()], ['start', 'restore', 'stop'])
+        start = self.calls()[0]
+        self.assertEqual(start[start.index('--database-owner')+1], 'supabase_admin')
         self.assertIn('isolated_restore_ok scope=internal', result.stdout)
 
     def test_restore_or_assertion_or_cleanup_failure_never_claims_success(self):

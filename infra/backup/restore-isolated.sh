@@ -36,8 +36,13 @@ if [ -z "$data_bytes" ]; then
     -c "select sum(pg_database_size(oid)) from pg_database where datname in ('postgres', '_supabase')")
 fi
 case "$data_bytes" in ''|*[!0-9]*) exit 1 ;; esac
+case "${RESTORE_SCOPE:-main}" in
+  main) database_owner=postgres ;;
+  internal) database_owner=supabase_admin ;;
+  *) echo 'invalid restore scope' >&2; exit 1 ;;
+esac
 state=$(python3 "$helper" start --roles "$backup_dir/roles.sql" --database "$database_name" \
-  --owner-pid "$$" --data-bytes "$data_bytes")
+  --owner-pid "$$" --data-bytes "$data_bytes" --database-owner "$database_owner")
 python3 "$helper" restore "$state" "$backup"
 scalar() {
   python3 "$helper" pg "$state" psql -X -qAt -v ON_ERROR_STOP=1 -U supabase_admin -d "$database_name" -c "$1"

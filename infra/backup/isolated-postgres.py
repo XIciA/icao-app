@@ -311,9 +311,10 @@ def roles_for_bootstrap(original):
     return b''.join(lines)
 
 
-def start_locked(roles, database, owner_pid, data_bytes):
+def start_locked(roles, database, owner_pid, data_bytes, database_owner='postgres'):
     global DIAGNOSTIC_DIR
-    if os.geteuid() != 0 or not re.fullmatch(r'icao_(restore|rehearsal)_[a-z0-9_]+', database):
+    if (os.geteuid() != 0 or not re.fullmatch(r'icao_(restore|rehearsal)_[a-z0-9_]+', database)
+            or database_owner not in ('postgres', 'supabase_admin')):
         raise RuntimeError('isolated_postgres_start_identity')
     roles = Path(roles).resolve(strict=True)
     if not roles.is_file() or roles.stat().st_mode & 0o077 or roles.stat().st_uid != 0:
@@ -338,7 +339,7 @@ def start_locked(roles, database, owner_pid, data_bytes):
     original_roles = roles.read_bytes()
     restored_roles = roles_for_bootstrap(original_roles)
     state = {'format': 1, 'run_id': token, 'name': name, 'image': IMAGE, 'database': database,
-             'backup_dir': str(roles.parent), 'bootstrap': bootstrap, 'owner_pid': owner_pid, 'owner_start': owner_start,
+             'backup_dir': str(roles.parent), 'bootstrap': bootstrap, 'database_owner': database_owner, 'owner_pid': owner_pid, 'owner_start': owner_start,
              'started_at': time.time(), 'deadline': time.time() + 7200, 'source_locale_verified': source_metadata,
              'pg_memory_bytes': PG_MEMORY, 'client_memory_bytes': CLIENT_MEMORY,
              'swap_allowed_bytes': 0, 'cpu_limit': 1, 'temp_file_limit_kib': 1048576,
@@ -393,7 +394,7 @@ def start_locked(roles, database, owner_pid, data_bytes):
         with (folder / 'roles.sql').open('rb') as source:
             pg(path, ['psql', '-X', '-v', 'ON_ERROR_STOP=1', '-U', bootstrap, '-d', 'postgres'], stdin=source,
                stdout=subprocess.DEVNULL)
-        pg(path, ['createdb', '-U', bootstrap, '--owner=postgres', '--template=template0',
+        pg(path, ['createdb', '-U', bootstrap, '--owner=' + database_owner, '--template=template0',
                   '--encoding=UTF8', '--lc-collate=en_US.UTF-8', '--lc-ctype=en_US.UTF-8',
                   '--locale-provider=icu', '--icu-locale=en-US', database], stdout=subprocess.DEVNULL)
         actual_locale = pg(path, ['psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', bootstrap, '-d', database,
@@ -413,8 +414,8 @@ def start_locked(roles, database, owner_pid, data_bytes):
         raise
 
 
-def start(roles, database, owner_pid, data_bytes):
-    if os.geteuid() != 0 or data_bytes <= 0:
+def start(roles, database, owner_pid, data_bytes, database_owner='postgres'):
+    if os.geteuid() != 0 or data_bytes <= 0 or database_owner not in ('postgres', 'supabase_admin'):
         raise RuntimeError('isolated_postgres_root_or_size_required')
     BASE.mkdir(mode=0o700, parents=True, exist_ok=True)
     if BASE.is_symlink() or BASE.stat().st_uid != 0 or BASE.stat().st_mode & 0o077:
@@ -428,7 +429,7 @@ def start(roles, database, owner_pid, data_bytes):
                 raise RuntimeError('another_isolated_postgres_active')
             # Exact private state and labels, never a production DB/name prefix sweep.
             stop(path, 'orphan_owner_exited')
-        return start_locked(roles, database, owner_pid, data_bytes)
+        return start_locked(roles, database, owner_pid, data_bytes, database_owner)
 
 
 def memory_oom(usage):
@@ -546,9 +547,10 @@ def main():
     if mode == 'start':
         parser = argparse.ArgumentParser()
         parser.add_argument('--roles', required=True); parser.add_argument('--database', required=True)
+        parser.add_argument('--database-owner', choices=('postgres', 'supabase_admin'), default='postgres')
         parser.add_argument('--owner-pid', required=True, type=int); parser.add_argument('--data-bytes', required=True, type=int)
         a = parser.parse_args(args)
-        print(start(a.roles, a.database, a.owner_pid, a.data_bytes))
+        print(start(a.roles, a.database, a.owner_pid, a.data_bytes, a.database_owner))
     elif mode == 'stop':
         value = stop(args[0])
         print(json.dumps(value))

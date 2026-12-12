@@ -41,6 +41,12 @@ class IsolationTests(unittest.TestCase):
                                'Memory': isolation.PG_MEMORY, 'MemorySwap': isolation.PG_MEMORY,
                                'NanoCpus': 1000000000, 'PortBindings': {}}}
 
+    def test_only_the_existing_main_and_internal_database_owners_are_allowed(self):
+        with patch.object(isolation.os, 'geteuid', return_value=0), patch.object(isolation, 'command') as command:
+            with self.assertRaisesRegex(RuntimeError, 'start_identity'):
+                isolation.start_locked('/private/roles.sql', 'icao_restore_fixture', 123, 100, 'unexpected_owner')
+        command.assert_not_called()
+
     def test_capacity_reserves_host_ram_and_disk_before_starting(self):
         for free, memory, error in [(4, 12, 'disk'), (12, 8, 'memory')]:
             with self.subTest(error=error), patch.object(isolation.shutil, 'disk_usage', return_value=SimpleNamespace(free=free*1024**3)), patch.object(isolation, 'available_memory', return_value=memory*1024**3):
