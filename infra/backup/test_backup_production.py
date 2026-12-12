@@ -72,7 +72,7 @@ class BackupLifecycleTests(unittest.TestCase):
 
 
 class BackupCapacityTests(unittest.TestCase):
-    def run_backup(self, free_gib, maintenance=None, restart_before_publish=False):
+    def run_backup(self, free_gib, maintenance=None, restart_before_publish=False, commands=None):
         root = Path(self.folder.name).resolve()
         old = root / 'snapshot-20261201T000000Z-1'; old.mkdir()
         (old / 'data').write_text('only verified backup')
@@ -106,6 +106,8 @@ class BackupCapacityTests(unittest.TestCase):
 
         def run(args, **kwargs):
             nonlocal database_exists
+            if commands is not None:
+                commands.append(list(args))
             if 'pg_dump' in args or 'pg_dumpall' in args:
                 kwargs['stdout'].write(b'fake archive')
             if any(str(arg).endswith('restore-isolated.sh') for arg in args):
@@ -157,6 +159,33 @@ class BackupCapacityTests(unittest.TestCase):
         self.assertEqual(events, ['restore-postgres-completed-and-dropped', 'create-internal',
                                   'drop-internal', 'configuration-and-files.tar', 'storage.tar'])
         self.assertEqual(checks, 4)
+
+    def test_both_complete_database_dumps_use_fast_gzip_and_keep_archive_validation(self):
+        commands = []
+        self.run_backup([18, 16, 14, 6], commands=commands)
+        self.assertEqual([args for args in commands if 'pg_dump' in args], [
+            ['docker', 'exec', 'supabase-db', 'pg_dump', '-U', 'supabase_admin', '-d', database, '-Fc', '-Z1']
+            for database in ['postgres', '_supabase']
+        ])
+        self.assertEqual(sum('pg_restore' in args and '--list' in args for args in commands), 2)
+        self.assertIn(['docker', 'exec', 'supabase-db', 'pg_dumpall', '-U', 'supabase_admin', '--roles-only'], commands)
+        self.assertTrue(any(str(arg).endswith('verify-storage-archive.py') for args in commands for arg in args))
+        latest = Path(self.folder.name) / 'latest'
+        manifest = backup.json.loads((latest / 'manifest.json').read_text())
+        self.assertTrue(manifest['restore_verified'])
+        for path in (latest / 'database').glob('*.dump'):
+            self.assertEqual(Path(str(path) + '.sha256').read_text(), f'{backup.digest(path)}  {path.name}\n')
+
+    def test_completed_dumps_cannot_bypass_restore_capacity_or_replace_previous_backup(self):
+        commands = []
+        # A larger compressed archive can fit the initial budget but leave too
+        # little space for an isolated restore plus the five-GiB reserve.
+        with self.assertRaisesRegex(RuntimeError, 'space for restore'):
+            self.run_backup([18, 14], commands=commands)
+        self.assertEqual(sum('pg_dump' in args for args in commands), 2)
+        self.assertFalse(any(str(arg).endswith('restore-isolated.sh') for args in commands for arg in args))
+        self.assertFalse(any('createdb' in args for args in commands))
+        self.assertFalse(any(args[0] == 'tar' for args in commands))
 
     def test_insufficient_dump_capacity_retains_previous_backup(self):
         with self.assertRaisesRegex(RuntimeError, 'space for dump'):
