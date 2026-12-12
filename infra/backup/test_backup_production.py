@@ -1,4 +1,5 @@
 import builtins
+import copy
 from contextlib import ExitStack
 import importlib.util
 from pathlib import Path
@@ -71,7 +72,7 @@ class BackupLifecycleTests(unittest.TestCase):
 
 
 class BackupCapacityTests(unittest.TestCase):
-    def run_backup(self, free_gib):
+    def run_backup(self, free_gib, maintenance=None, restart_before_publish=False):
         root = Path(self.folder.name).resolve()
         old = root / 'snapshot-20261201T000000Z-1'; old.mkdir()
         (old / 'data').write_text('only verified backup')
@@ -81,6 +82,13 @@ class BackupCapacityTests(unittest.TestCase):
         (root / 'latest').symlink_to(old.name)
         production = [{'Name': '/supabase-db', 'Image': 'sha256:' + 'a' * 64,
                        'State': {'Running': True}, 'Mounts': [], 'Config': {'Labels': {}}}]
+        if maintenance:
+            production.append({'Name': '/icao-api', 'Image': maintenance['containers'][0]['image'],
+                               'State': {'Running': False, 'Status': 'exited', 'ExitCode': 143, 'OOMKilled': False},
+                               'Mounts': [], 'Config': {'Labels': {}}})
+        final_production = copy.deepcopy(production)
+        if restart_before_publish:
+            final_production[-1]['State']['Running'] = True
         events = []
         database_exists = False
         original_open = builtins.open
@@ -123,7 +131,8 @@ class BackupCapacityTests(unittest.TestCase):
             stack.enter_context(patch.object(backup.os, 'umask'))
             stack.enter_context(patch.object(backup.fcntl, 'flock'))
             stack.enter_context(patch.object(builtins, 'open', side_effect=open_file))
-            stack.enter_context(patch.object(backup, 'containers', return_value=production))
+            stack.enter_context(patch.object(backup, 'containers', side_effect=[production, final_production]))
+            stack.enter_context(patch.object(backup, 'load_maintenance_plan', return_value=maintenance))
             stack.enter_context(patch.object(backup, 'output', side_effect=output))
             stack.enter_context(patch.object(backup, 'run', side_effect=run))
             stack.enter_context(patch.object(backup, 'schedule'))
@@ -164,6 +173,80 @@ class BackupCapacityTests(unittest.TestCase):
     def test_missing_headroom_before_publication_retains_previous_backup(self):
         with self.assertRaisesRegex(RuntimeError, 'space for publish'):
             self.run_backup([18, 16, 14, 4])
+
+    def test_planned_api_drain_runs_all_verifications_before_publishing(self):
+        events, checks = self.run_backup([18, 16, 14, 6], maintenance=maintenance_fixture())
+        self.assertEqual(checks, 4)
+        self.assertIn('restore-postgres-completed-and-dropped', events)
+        manifest = backup.json.loads((Path(self.folder.name) / 'latest' / 'manifest.json').read_text())
+        self.assertEqual(manifest['maintenance_plan']['containers'][0]['name'], '/icao-api')
+
+    def test_api_restarting_during_backup_retains_previous_verified_generation(self):
+        with self.assertRaisesRegex(RuntimeError, 'drain state changed'):
+            self.run_backup([18, 16, 14, 6], maintenance=maintenance_fixture(), restart_before_publish=True)
+
+
+def maintenance_fixture():
+    return {'format': 1, 'source_sha': 'a' * 40, 'drain_completed_epoch': 1000,
+            'containers': [{'name': '/icao-api', 'image': 'sha256:' + 'b' * 64,
+                            'exit_code': 143, 'oom_killed': False}]}
+
+
+class MaintenanceDrainTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = maintenance_fixture()
+        self.production = [
+            {'Name': '/supabase-db', 'Image': 'sha256:' + 'a' * 64, 'State': {'Running': True}},
+            {'Name': '/icao-api', 'Image': 'sha256:' + 'b' * 64,
+             'State': {'Running': False, 'Status': 'exited', 'ExitCode': 143, 'OOMKilled': False}},
+        ]
+
+    def test_ordinary_backup_still_rejects_stopped_api(self):
+        with self.assertRaisesRegex(RuntimeError, 'not all running'):
+            backup.validate_production_containers(self.production)
+
+    def test_fresh_exact_plan_allows_only_the_gracefully_drained_api(self):
+        plan = backup.validate_maintenance_plan(self.plan, now=1001)
+        backup.validate_production_containers(self.production, plan)
+
+    def test_unplanned_stopped_service_is_not_exempted(self):
+        self.production.append({'Name': '/icao-ops-api', 'State': {'Running': False}})
+        with self.assertRaisesRegex(RuntimeError, 'not all running'):
+            backup.validate_production_containers(self.production, self.plan)
+
+    def test_changed_drain_state_or_image_is_rejected(self):
+        for state in [{'Running': True}, {'Status': 'created'}, {'ExitCode': 137}, {'OOMKilled': True}]:
+            with self.subTest(state=state):
+                containers = copy.deepcopy(self.production)
+                containers[1]['State'].update(state)
+                with self.assertRaisesRegex(RuntimeError, 'drain state changed'):
+                    backup.validate_production_containers(containers, self.plan)
+        self.production[1]['Image'] = 'sha256:' + 'c' * 64
+        with self.assertRaisesRegex(RuntimeError, 'drain state changed'):
+            backup.validate_production_containers(self.production, self.plan)
+
+    def test_missing_planned_container_is_not_treated_as_drained(self):
+        with self.assertRaisesRegex(RuntimeError, 'API container is missing'):
+            backup.validate_production_containers(self.production[:1], self.plan)
+
+    def test_plan_cannot_exempt_database_or_use_forced_kill_evidence(self):
+        for mutation in [{'name': '/supabase-db'}, {'exit_code': 137}, {'oom_killed': True}, {'image': 'latest'}]:
+            with self.subTest(mutation=mutation):
+                plan = copy.deepcopy(self.plan); plan['containers'][0].update(mutation)
+                with self.assertRaises(RuntimeError): backup.validate_maintenance_plan(plan, now=1001)
+
+    def test_stale_future_or_duplicate_plan_is_rejected(self):
+        for now in [999, 1901]:
+            with self.assertRaisesRegex(RuntimeError, 'not fresh'):
+                backup.validate_maintenance_plan(self.plan, now=now)
+        self.plan['containers'].append(copy.deepcopy(self.plan['containers'][0]))
+        with self.assertRaisesRegex(RuntimeError, 'container list'):
+            backup.validate_maintenance_plan(self.plan, now=1001)
+
+    def test_external_plan_path_is_rejected_before_reading_it(self):
+        with patch.dict(backup.os.environ, {'ICAO_BACKUP_MAINTENANCE_PLAN': '/tmp/untrusted.json'}):
+            with self.assertRaisesRegex(RuntimeError, 'protected path'):
+                backup.load_maintenance_plan()
 
 
 if __name__ == '__main__': unittest.main()
