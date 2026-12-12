@@ -34,7 +34,7 @@ const mockLoadCatalogs = jest.fn(async (_selection?: unknown, _options?: { compl
 const mockHydrateTopic = jest.fn(async (value: unknown) => value);
 const mockSaveSnapshot = jest.fn(async (_value: string) => undefined);
 const mockReadSnapshot = jest.fn(async (): Promise<string | undefined> => undefined);
-const mockEnsure = jest.fn(async () => undefined);
+const mockEnsure = jest.fn(async (): Promise<void> => undefined);
 const mockSeek = jest.fn(async (_position: number) => undefined);
 
 const mockAnnotationStore = { version: 2, legacyImported: true, tagDefinitions: [{ id: 'good', label: '好题', color: 'green' }], highlightDefinitions: [], entries: Object.fromEntries(['t0', 't2', 't4'].map(cardId => [cardId, { bankId: 'listening', categoryId: 'c', topicId: 'topic', cardId, tagIds: ['good'], highlights: [], note: '', updatedAt: '' }])) };
