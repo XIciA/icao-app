@@ -1,3 +1,4 @@
+import { CollaborationRuntime } from '@/features/learning-collaboration/CollaborationRuntime';
 import { DownloadRuntime } from '@/features/question-bank/downloads/DownloadRuntime';
 import { AppUpdatePrompt } from '@/features/app-updates/AppUpdatePrompt';
 import { useEffect, type PropsWithChildren } from 'react';
@@ -30,9 +31,10 @@ export function AppRuntime({ children }: PropsWithChildren) {
 
   return (
     <CommerceRuntimeProvider>
-      <DownloadRuntime key={auth.account?.accountId} />
-      {auth.canAccessApp ? <NativeAiRecovery key={auth.account?.accountId} /> : null}
-      {auth.canAccessApp ? <AppUpdatePrompt /> : null}
+      {auth.canAccessApp ? <CollaborationRuntime /> : null}
+      <DownloadRuntime key={`downloads:${auth.account?.accountId ?? 'guest'}`} />
+      {auth.canAccessApp ? <NativeAiRecovery key={`ai-recovery:${auth.account?.accountId ?? 'guest'}`} /> : null}
+      <AppUpdatePrompt />
       <RadioPlayerProvider>{children}{auth.canAccessApp ? <RadioMiniPlayer /> : null}</RadioPlayerProvider>
     </CommerceRuntimeProvider>
   );

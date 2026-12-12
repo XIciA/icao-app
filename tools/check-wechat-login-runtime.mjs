@@ -6,12 +6,12 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { verifyGeneratedIosWechatPlist } from './ios-release-plist-contract.mjs';
 import { verifyAndroidReleaseWechatArtifact } from './android-release-wechat-contract.mjs';
+import { assertWechatCandidateRuntime } from './wechat-candidate-runtime-contract.mjs';
 
 const TOOL_PATH = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(TOOL_PATH), '..');
 const require = createRequire(import.meta.url);
 const {
-  normalizeWechatLoginCredentials,
   resolveWechatLoginReleaseCapability,
 } = require('../config/release/wechat-login-contract.cjs');
 const EXPECTED_IOS_SDK_URL = 'https://dldir1.qq.com/WechatWebDev/opensdk/XCFramework/OpenSDK2.0.7_NoPay.zip';
@@ -286,30 +286,20 @@ if (candidateConfiguration) {
   }
   let candidateCredentials;
   try {
-    candidateCredentials = normalizeWechatLoginCredentials({
+    candidateCredentials = assertWechatCandidateRuntime({
+      environment: process.env.ICAO_RELEASE_ENVIRONMENT ?? process.env.EXPO_PUBLIC_ICAO_DATA_ENVIRONMENT,
+      dataEnvironment: process.env.EXPO_PUBLIC_ICAO_DATA_ENVIRONMENT,
+      apiUrl: process.env.EXPO_PUBLIC_ICAO_API_URL,
+      apiUrlAlias: process.env.API_URL,
       appId: process.env.ICAO_WECHAT_APP_ID,
       universalLink: process.env.ICAO_WECHAT_UNIVERSAL_LINK,
-    });
+    }, approvedRelease);
   } catch (error) {
     fail(`candidate_configuration_invalid:${error instanceof Error ? error.message : 'unknown'}`);
   }
-  const { appId, universalLink } = candidateCredentials;
-  const productionApiUrl = (process.env.EXPO_PUBLIC_ICAO_API_URL || process.env.API_URL)?.trim();
+  const { universalLink } = candidateCredentials;
   const archive = process.env.ICAO_WECHAT_SDK_ARCHIVE?.trim();
   const teamId = (process.env.ICAO_APPLE_TEAM_ID || process.env.ICAO_IOS_TEAM_ID)?.trim();
-  if (wechatEnabledForRelease) {
-    if (!appId) fail('candidate_app_id_missing');
-    if (!universalLink) fail('candidate_universal_link_missing');
-    if (releaseCapability.appId !== appId) fail('tracked_candidate_app_id_mismatch');
-    if (releaseCapability.universalLink !== universalLink) {
-      fail('tracked_candidate_universal_link_mismatch');
-    }
-    if (!productionApiUrl || new URL(universalLink).origin !== new URL(productionApiUrl).origin) {
-      fail('candidate_universal_link_api_origin_mismatch');
-    }
-  } else if (appId || universalLink) {
-    fail('pending_release_must_not_embed_wechat_configuration');
-  }
   if (archive) {
     const archiveDigest = createHash('sha256').update(await readFile(path.resolve(archive))).digest('hex');
     if (archiveDigest !== EXPECTED_IOS_SDK_SHA256) fail('candidate_sdk_archive_checksum_mismatch');

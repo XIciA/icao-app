@@ -1,3 +1,4 @@
+import {isTeachingWorkbench} from '@/config/teaching-workbench';
 import { createClient, type AuthChangeEvent, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import type { AuthorizePasswordRecoveryResponse, RecentAuthGrantResponse, UpdatePhonePasswordResponse } from '@icao/contracts';
 import { isChinaMobileE164, normalizeChinaMobile } from '@icao/contracts';
@@ -244,7 +245,21 @@ export class SupabasePhoneAuthService implements AuthService {
     } catch { return undefined; }
   }
 
+  private workbenchSession?:Promise<void>;
   async getSession(): Promise<AppSession | undefined> {
+    if(isTeachingWorkbench()){
+      if(!this.workbenchSession)this.workbenchSession=(async()=>{
+        const response=await fetch('/__test/session',{headers:{'x-icao-workbench':'1'},cache:'no-store'});
+        if(!response.ok)throw new Error('testing_workbench_disabled');
+        const session=await response.json() as {access_token:string;refresh_token:string;user:{id:string}};
+        const current=await this.client.auth.getSession();
+        if(current.data.session?.user.id!==session.user.id){
+          const result=await this.client.auth.setSession(session);if(result.error)throw result.error;
+        }
+      })().catch(error=>{this.workbenchSession=undefined;throw error;});
+      await this.workbenchSession;
+    }
+
     const { data, error } = await this.client.auth.getSession();
     if (error) throw authError(error);
     const session = appSession(data.session);

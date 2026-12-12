@@ -110,6 +110,7 @@ async function copyCurrentWebLink() {
 }
 
 type SpeakingPracticePanelProps = {
+  readOnly?: boolean;
   blockedExternalGesture?: GestureType;
   cardId: string;
   interactionGesture?: GestureType;

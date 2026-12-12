@@ -7,6 +7,14 @@ let mockHighlightName: string | undefined;
 let mockHighlightDeleted = false;
 const mockPush = jest.fn();
 const mockRefresh = jest.fn(async () => undefined);
+let mockStudyPackage: import('../types').QuestionBankStudyPackage | undefined;
+let mockRemovedSentence = false;
+jest.mock('react', () => ({ ...jest.requireActual('react'), lazy: () => jest.requireMock('../components/QuestionBankStudyScreen.native').QuestionBankStudyScreen }));
+jest.mock('../components/QuestionBankStudyScreen.native', () => ({ QuestionBankStudyScreen: (props: { studyPackage: import('../types').QuestionBankStudyPackage; onReturn(): void }) => {
+  mockStudyPackage = props.studyPackage;
+  const { Button } = jest.requireActual('react-native');
+  return <Button title="返回收藏范围" onPress={props.onReturn} />;
+} }));
 
 jest.mock('../annotations/card-index.native', () => {
   const actual = jest.requireActual('../annotations/card-index.native');
@@ -80,7 +88,7 @@ jest.mock('../annotations/use-question-annotations', () => ({
           categoryId: 'sentence900-3级',
           topicId: 'sentence900-3级-main',
           cardId: 'sentence900-main-001',
-          tagIds: ['good', 'confused'],
+          tagIds: mockRemovedSentence ? [] : ['good', 'confused'],
           highlights: [],
           note: '',
           updatedAt: '2026-07-12T01:00:00.000Z',
@@ -95,6 +103,7 @@ jest.mock('../annotations/use-question-annotations', () => ({
 describe('<MyAnnotationsScreen />', () => {
   beforeEach(() => {
     mockHighlightName = undefined; mockHighlightDeleted = false;
+    mockStudyPackage = undefined; mockRemovedSentence = false;
     mockPush.mockClear();
     mockRefresh.mockClear();
   });
@@ -108,7 +117,10 @@ describe('<MyAnnotationsScreen />', () => {
     expect(screen.getByLabelText('已添加2个标签：好题、不懂')).toBeTruthy();
 
     await fireEvent.press(screen.getByText(/UAL\s?919/));
-    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ params: expect.objectContaining({ cardId: 'listening-main-001', returnTo: 'annotations' }) }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockStudyPackage?.items.map(item => item.card.id)).toEqual(['sentence900-main-001', 'listening-main-001']);
+    expect(mockStudyPackage?.initialItemId).toBe('listening:listening-main-001');
+    await fireEvent.press(screen.getByText('返回收藏范围'));
 
     await fireEvent.press(screen.getByText('高亮'));
     expect(screen.getByLabelText('高亮词：UAL919,')).toBeTruthy();
@@ -132,6 +144,21 @@ describe('<MyAnnotationsScreen />', () => {
     await waitFor(() => expect(screen.getByText(/UAL\s?919/)).toBeTruthy());
     expect(screen.queryByText('本机数据 · 当前题库')).toBeNull();
   });
+});
+
+it('keeps the started collection fixed when annotations change, then rebuilds it next time', async () => {
+  mockRemovedSentence = false;
+  const screen = await render(<MyAnnotationsScreen />);
+  await fireEvent.press(screen.getByText(/UAL\s?919/));
+  const snapshot = mockStudyPackage;
+  mockRemovedSentence = true;
+  await screen.rerender(<MyAnnotationsScreen />);
+  expect(mockStudyPackage).toBe(snapshot);
+  expect(mockStudyPackage?.items).toHaveLength(2);
+  await fireEvent.press(screen.getByText('返回收藏范围'));
+  await fireEvent.press(screen.getByText(/UAL\s?919/));
+  expect(mockStudyPackage?.items.map(item => item.card.id)).toEqual(['listening-main-001']);
+  mockRemovedSentence = false;
 });
 
 it('keeps a filter attached to its stable class ID after renaming, and clears deleted filters while preserving notes', async () => {

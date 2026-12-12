@@ -21,7 +21,7 @@ import {
   getNativeCommerceEnvironment,
   nativeCommerceEnvironmentSnapshot,
 } from '@/features/native-commercial-testflight/commerce-environment';
-import { ApiClientError, apiAccessToken, apiFetch, apiRequest, getApiBaseUrl } from '@/platform/api-client';
+import { ApiClientError, apiAccessToken, apiFetch, apiRequest, getApiBaseUrl, parseApiErrorResponse } from '@/platform/api-client';
 import {
   suspendQuestionBankMemberAccess,
   currentQuestionBankContentAccountId,
@@ -39,7 +39,7 @@ const LEGACY_CACHE_PREFIXES = ['icao.content.v1.bank.', 'icao.content.v2.catalog
 
 type CachedRelease = QuestionBankRelease<QuestionBankDataset> & { cachedAt: string };
 export type QuestionBankSource = 'remote' | 'cache' | 'embedded';
-export type QuestionBankLoadResult = { dataset: QuestionBankDataset; source: QuestionBankSource; warning?: string };
+export type QuestionBankLoadResult = { dataset: QuestionBankDataset; source: QuestionBankSource; warning?: string; warningError?: unknown };
 
 export type QuestionBankRepository = {
   getDataset(id: QuestionBankId): Promise<QuestionBankDataset | undefined>;
@@ -148,7 +148,7 @@ const remoteQuestionBankSource = {
       return cached.dataset;
     }
     if (response.status === 404) return undefined;
-    if (!response.ok) throw new Error(`question_bank_http_${response.status}`);
+    if (!response.ok) throw await parseApiErrorResponse(response, 'question_bank_http');
     const body = await response.json() as ApiSuccessEnvelope<QuestionBankRelease<QuestionBankDataset>>;
     assertContentContextCurrent(context);
     if (!body.data?.dataset || body.data.dataset.id !== id || !Number.isSafeInteger(body.data.version) || body.data.version < 1 || !/^[a-f0-9]{64}$/.test(body.data.checksum)) throw new Error('invalid_question_bank_response');
@@ -321,7 +321,7 @@ export async function loadQuestionBank(id: QuestionBankId): Promise<QuestionBank
     try {
       const remote = await remoteQuestionBankRepository.getDataset(id);
       if (remote) return { dataset: naturalDatasetTitles(remote), source: 'remote' };
-    } catch {
+    } catch (error) {
       assertCurrent();
       const cached = await readCachedCatalog(
         context.accountId,
@@ -329,9 +329,9 @@ export async function loadQuestionBank(id: QuestionBankId): Promise<QuestionBank
         id,
       );
       assertCurrent();
-      if (cached) return { dataset: naturalDatasetTitles(cached.dataset), source: 'cache', warning: 'question_bank_remote_unavailable' };
+      if (cached) return { dataset: naturalDatasetTitles(cached.dataset), source: 'cache', warning: 'question_bank_remote_unavailable', warningError: error };
       const embedded = await embeddedQuestionBankRepository.getDataset(id);
-      return embedded ? { dataset: embedded, source: 'embedded', warning: 'question_bank_remote_unavailable' } : undefined;
+      return embedded ? { dataset: embedded, source: 'embedded', warning: 'question_bank_remote_unavailable', warningError: error } : undefined;
     }
   }
   const embedded = await embeddedQuestionBankRepository.getDataset(id);

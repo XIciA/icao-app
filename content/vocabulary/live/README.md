@@ -1,8 +1,8 @@
 # 人工复审后的动态词库
 
-固定输入为`../reviewed-20261026/decisions.json`（1826个原始决定）及`../three-books/source.json`（1833词旧版基线）。旧v3目录不改写，供已安装的旧App兼容。当前动态候选1652词：预习389、四级810、五级453。
+固定输入为`../reviewed-20261026/decisions.json`（1826个原始决定）及`../three-books/source.json`（1833词旧版基线）。旧v3目录不改写，供已安装的旧App兼容。当前动态候选1667词：预习528、四级683、五级456。
 
-`editorial.tsv`保存新增词和例句/译文修订，`meanings.tsv`保存中文精简/纠错，`decompositions.tsv`保存明确拆解的低价值组合。`source.json`是这些输入的汇总产物；`release.json`是语料统计后可整体校验的发布候选；`curation-report.json`留存拆词、删除、合并、空选补齐及等级一致性判断。不手改生成JSON。
+`editorial.tsv`保存新增词和例句/译文修订，`meanings.tsv`保存中文精简/纠错，`decompositions.tsv`保存明确拆解的低价值组合。`published-baseline.json` 固定保存测试环境已启用的 v8 公共词库快照（不含用户数据），保留后台后续新增、归书、释义和累计迁移决定；`source.json` 是编辑输入与该发布基线的汇总产物；`release.json`是语料统计后可整体校验的发布候选；`curation-report.json`留存拆词、删除、合并、空选补齐及等级一致性判断。不手改生成JSON。
 
 ```sh
 python3 tools/curate-vocabulary-live.py
@@ -28,3 +28,9 @@ python3 tools/generate-pronunciations.py --check
 这些是词义及语境参考，不向用户新增具体机型的操作程序。
 
 配套录音仍由现有Mac Samantha流程生成并通过同一不可变资源登记机制交付。当前总清单11219项，原11093项不变，新增126项（2270952字节）；可恢复交接包在`/Users/zhouyide/Desktop/icao-app/outputs/vocabulary-live-20261027`。尚未上传/登记新增音频，候选未正式发布。
+
+## 2026-11-29 词汇扩展（live v9，尚未生产发布）
+
+词组、派生词、词根与真实例句的来源、构建和完整缺项审计见 [enrichment/README.md](enrichment/README.md)。本轮不改变原题库内容和原词条ID。全量1667词中，1095词有合格的题库双语例句，572词保留原有人工航空例句；可信词组搭配覆盖133词、派生关系覆盖297词、词根或构词说明覆盖109词。其余无可靠依据的字段留空并记录，未用推测填充。
+
+当前 v9 是在真实已发布 v8 上补充内容，不使用旧代码内 v4 覆盖后台：保留新增15词、131词归书调整、2词释义和4词相关表达调整、全部频次／来源及累计迁移别名。构建检查 v8 的规范化摘要并验证原字段一致；只有三个版本号与 `learningContent` 发生变化。v8 原有3263项发音及例句音频路径完全不变，测试库只读导入计划已确认全部就绪；尚未执行数据发布。

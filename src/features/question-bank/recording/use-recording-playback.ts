@@ -30,7 +30,25 @@ const LOADING_STATUS: RecordingPlaybackStatus = {
 
 export type RecordingPlaybackError = 'asset_missing' | 'playback_load_failed' | 'playback_start_failed';
 
-export function useRecordingPlayback(asset?: RecordingAsset, pauseRequest = 0) {
+export function useRecordingPlayback(source?: RecordingAsset, pauseRequest = 0) {
+  const [resolved, setResolved] = useState<{ source: RecordingAsset; asset?: RecordingAsset }>();
+  const [resolveFailed, setResolveFailed] = useState(false);
+  const [resolveAttempt, setResolveAttempt] = useState(0);
+  useEffect(() => {
+    if (!source?.resolvePlayback) return;
+    let active = true; setResolveFailed(false);
+    void source.resolvePlayback().then(asset => {
+      if (active) { setResolved({ source, asset }); setResolveFailed(!asset); }
+    }).catch(() => { if (active) setResolveFailed(true); });
+    return () => { active = false; };
+  }, [source, resolveAttempt]);
+  const asset = source?.resolvePlayback ? (resolved?.source === source ? resolved.asset : undefined) : source;
+  const playback = useLoadedRecordingPlayback(asset, pauseRequest);
+  return { ...playback, error: resolveFailed ? 'playback_load_failed' as const : playback.error,
+    retry: source?.resolvePlayback ? () => { setResolved(undefined); setResolveAttempt(value => value + 1); } : playback.retry };
+}
+
+function useLoadedRecordingPlayback(asset?: RecordingAsset, pauseRequest = 0) {
   const [retryToken, setRetryToken] = useState(0);
   const assetId = asset?.id;
   const assetUri = asset?.uri;

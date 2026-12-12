@@ -23,6 +23,7 @@ const mockOverview: AppContentHotspotOverview = { brief, topics: [{
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({ push: mockPush, canGoBack: () => true, back: jest.fn() }) }));
 jest.mock('../use-hotspot-overview.native', () => ({ useHotspotOverview: () => ({ state: { ...mockOverview, status: 'ready' }, retry: jest.fn() }) }));
 jest.mock('@/features/auth/use-member-action', () => ({ useMemberAction: () => mockPush }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => mockPush }));
 
 it('deduplicates the day, shows source attribution and carries the selected center into practice', async () => {
   const screen = await render(<SafeAreaProvider initialMetrics={{ frame: { height: 812, width: 375, x: 0, y: 0 }, insets: { bottom: 34, left: 0, right: 0, top: 47 } }}><HotspotDetailScreen briefId={brief.id} /></SafeAreaProvider>);

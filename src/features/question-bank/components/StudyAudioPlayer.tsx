@@ -1,3 +1,4 @@
+import { requestErrorActionLabel, type ClassifiedRequestError, type RequestErrorAction } from '@/platform/request-error';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { trackProductClick } from '@/platform/product-clicks.native';
 import { useAudioPlayerStatus } from 'expo-audio';
@@ -35,6 +36,8 @@ export function StudyAudioPlayer({
   resolving = false,
   resourceError,
   resourceUnavailable = false,
+  resourceFailure,
+  onResourceAction,
   onRetry,
   onSeekInteractionChange,
   blockedExternalGesture,
@@ -56,6 +59,8 @@ export function StudyAudioPlayer({
   resolving?: boolean;
   resourceError?: string;
   resourceUnavailable?: boolean;
+  resourceFailure?: ClassifiedRequestError;
+  onResourceAction?: (action: RequestErrorAction) => void;
   onRetry?: () => void;
   onSeekInteractionChange?: (active: boolean) => void;
   blockedExternalGesture?: GestureType;
@@ -111,6 +116,10 @@ export function StudyAudioPlayer({
       onRetry();
     }
   }, [uri, status, onRetry, playbackKey]);
+  const resourceAction = resourceFailure?.action;
+  const showResourceAction = resourceAction ? resourceAction !== 'none' && (resourceAction === 'retry' ? Boolean(onRetry) : Boolean(onResourceAction)) : !resourceUnavailable && Boolean(uri || onRetry);
+  const resourceActionLabel = resourceAction ? requestErrorActionLabel(resourceAction) : '重试';
+  const recoverResource = () => { if (resourceAction && resourceAction !== 'retry') onResourceAction?.(resourceAction); else retry(); };
   const audioFailed = !uri || loadTimeout.timedOut || webStartTimedOut || status.playbackState === 'error';
   const guide = useGuide();
   useGuideAvailability('study', guide?.step === 'study-play' && audioFailed && !resolving ? '音频暂时无法播放，可重试或暂不听音频继续教学。' : undefined);
@@ -568,10 +577,10 @@ export function StudyAudioPlayer({
                 <AppText variant="button">{resourceUnavailable ? resourceError ?? '音频暂不可用' : webStartTimedOut ? '音频启动超时' : loadTimeout.timedOut ? '音频加载超时' : '音频加载失败'}</AppText>
                 <AppText variant="caption">{resourceUnavailable ? '可继续查看文字' : resourceError ?? (webStartTimedOut ? '浏览器未能开始播放；请重新加载后点击播放。' : loadTimeout.timedOut ? '连接可能已中断；重试会重新获取音频地址。' : '原文与题目仍可继续学习。')}</AppText>
               </View>
-              {!resourceUnavailable && (uri || onRetry) ? (
-                <Pressable accessibilityLabel="重试音频" onPress={retry} style={styles.retry}>
+              {showResourceAction ? (
+                <Pressable accessibilityLabel={!resourceAction || resourceAction === 'retry' ? '重试音频' : resourceActionLabel} onPress={recoverResource} style={styles.retry}>
                   <RotateCcw color={colors.destructive} size={15} />
-                  <AppText color={colors.destructive} variant="caption">重试</AppText>
+                  <AppText color={colors.destructive} variant="caption">{resourceActionLabel}</AppText>
                 </Pressable>
               ) : null}
             </View>
@@ -640,10 +649,10 @@ export function StudyAudioPlayer({
                 <AppText variant="button">{resourceUnavailable ? resourceError ?? '音频暂不可用' : webStartTimedOut ? '音频启动超时' : loadTimeout.timedOut ? '音频加载超时' : '音频加载失败'}</AppText>
                 <AppText variant="caption">{resourceUnavailable ? '可继续查看文字' : resourceError ?? (webStartTimedOut ? '浏览器未能开始播放；请重新加载后点击播放。' : loadTimeout.timedOut ? '连接可能已中断；重试会重新获取音频地址。' : '原文与题目仍可继续学习。')}</AppText>
               </View>
-              {!resourceUnavailable && (uri || onRetry) ? (
-                <Pressable accessibilityLabel="重试音频" onPress={retry} style={styles.retry}>
+              {showResourceAction ? (
+                <Pressable accessibilityLabel={!resourceAction || resourceAction === 'retry' ? '重试音频' : resourceActionLabel} onPress={recoverResource} style={styles.retry}>
                   <RotateCcw color={colors.destructive} size={15} />
-                  <AppText color={colors.destructive} variant="caption">重试</AppText>
+                  <AppText color={colors.destructive} variant="caption">{resourceActionLabel}</AppText>
                 </Pressable>
               ) : null}
             </View>

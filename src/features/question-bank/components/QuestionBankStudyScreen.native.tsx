@@ -1,4 +1,13 @@
+import { useLatestAnswerRecording } from '@/features/learning-collaboration/use-latest-answer-recording';
+import { useCommunitySetting } from '@/features/learning-collaboration/community-setting';
+import { queueStudentRecording } from '@/features/learning-collaboration/recording-archive';
+import { StudySettingsSheet } from './StudySettingsSheet.native';
+import { CommunityCard, AskTeacherButton } from '@/features/learning-collaboration/StudyCollaboration';
+import { finishVoiceAnswer, deactivateVoiceStudySession } from '@/features/voice-study/voice-session';
+import { bindVoiceStudyBridge, getVoiceStudyBridge } from '@/features/voice-study/study-bridge';
 import { useWordLookupUpdates } from '@/features/question-bank/static-word-lookup/use-word-lookup';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { registerSessionRecovery } from '@/features/auth/session-recovery';
 import { OfflineBadge } from './OfflineBadge';
 import { createSentenceReplayLedger } from '@/features/mock-exam/sentence-replay';
 import { annotationBlockText } from '@/features/question-bank/annotations/text-block';
@@ -16,7 +25,7 @@ import { readAnnotationStore } from '../annotations/annotation-store.native';
 import { useSaveAction } from '@/features/vocabulary/use-save-action.native';
 import { setClickStudyContext, trackProductClick } from '@/platform/product-clicks.native';
 import { usePreventRemove } from '@react-navigation/native';
-import { Check, ChevronLeft, ChevronRight, Flag, Grid3X3, Languages, Star } from '@/components/ui/icons';
+import { Check, ChevronLeft, ChevronRight, Flag, Grid3X3, Languages, Settings, Star } from '@/components/ui/icons';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -32,6 +41,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenSafeArea as SafeAreaView } from '@/components/platform/ScreenSafeArea';
 import { CenteredState } from '@/components/states/CenteredState';
+import { contentFailure } from '../lib/content-failure';
+import { requestErrorActionLabel, type RequestErrorAction } from '@/platform/request-error';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { AppContentFrame } from '@/components/platform/AppContentFrame';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
@@ -51,6 +62,7 @@ import { useQuestionAnnotations } from '../annotations/use-question-annotations-
 import type { AnnotationTextBlockId, QuestionBankAnnotationStore } from '../annotations/types';
 import { useStudySession } from '../hooks/useStudySession.native';
 import { useQuestionBankAsset } from '../hooks/useQuestionBankAsset';
+import { QuestionBankAssetResolverContext } from '../hooks/asset-resolver-context';
 import { useQuestionBankAudioPreload } from '../hooks/useQuestionBankAudioPreload';
 import { resolveWordLookupInteraction, showsWordLookupModeToggle } from '../lib/word-lookup-interaction';
 import { getConnectivity, subscribeConnectivity, type Connectivity } from '../platform/network-service';
@@ -76,6 +88,8 @@ import { StudyWorkbench, type StudyWorkbenchHandle, type StudyWorkbenchFeedbackC
 import { Screen } from '@/components/ui/Screen';
 
 type NavigationProps = {
+  voiceEntry?: boolean;
+  loginResume?: string;
   onReturn?: () => void;
   returnTo?: 'annotations' | 'radio';
   returnHref?: Href;
@@ -88,7 +102,6 @@ type Props = NavigationProps & ({
   category: QuestionBankCategory;
   topic: QuestionBankTopic;
   initialCardId?: string;
-  loginResume?: string;
   studyPackage?: never;
 } | {
   dataset?: never;
@@ -105,8 +118,12 @@ export function QuestionBankStudyScreen(props: Props) {
 }
 
 function StudyContent(props: Props) {
+  const auth = useAuth();
+  const [recoveringLogin, setRecoveringLogin] = useState(false);
+  const [voiceFocused, setVoiceFocused] = useState(false);
   const replayLedger = props.studyPackage ? (props.studyPackage.sentenceReplay ??= createSentenceReplayLedger()) : undefined;
   const { onReturn, returnTo, returnHref, returnLabel, sourceRoute } = props;
+  const readOnly = Boolean(props.studyPackage?.readOnlySnapshot);
   const router = useRouter();
   const exitRouter = useExitRouter();
   const tutorial = useTutorial();
@@ -118,16 +135,17 @@ function StudyContent(props: Props) {
   const { width: viewportWidth } = useAppViewportDimensions();
   const reduceMotion = useReducedMotion();
   const session = useStudySession(props.studyPackage
-    ? { studyPackage: props.studyPackage }
+    ? { studyPackage: props.studyPackage, loginResume: props.loginResume, accountId: auth.account?.accountId }
     : {
       dataset: props.dataset,
       category: props.category,
       topic: props.topic,
       initialCardId: props.initialCardId,
       loginResume: props.loginResume,
+      accountId: auth.account?.accountId,
     });
   const tutorialStep = tutorial ? TUTORIAL_STEPS[tutorial.progress.step]?.id : undefined;
-  const guiding = Boolean(tutorial && !session.historyRecord);
+  const guiding = Boolean(tutorial && !session.historyRecord && !readOnly);
   const revealForTutorial = session.revealCurrent;
   const setTutorialTool = session.setToolMode;
   const setTutorialTab = session.setActiveTab;
@@ -138,6 +156,7 @@ function StudyContent(props: Props) {
   const favoriteSave = useSaveAction();
   const [newRecording, setNewRecording] = useState<{ cardKey: string; token: string }>();
   const [answerCardVisible, setAnswerCardVisible] = useState(false);
+  const [settingsVisible, setSettingsVisible] = useState(false);
   const [connectivity, setConnectivity] = useState<Connectivity>('unknown');
   const [activeHighlightId, setActiveHighlightId] = useState('green');
   const [managingAnnotations, setManagingAnnotations] = useState(false);
@@ -168,7 +187,9 @@ function StudyContent(props: Props) {
   const workbenchFeedbackCacheRef = useRef<StudyWorkbenchFeedbackCache | undefined>(undefined);
   const bodyScrollRef = useRef<ScrollView>(null);
   const questionOffsetX = useSharedValue(0);
+  const communitySetting = useCommunitySetting();
   const item = session.item;
+  const latestAnswer = useLatestAnswerRecording(item, session.recording, !session.examMode && !readOnly && !session.historyRecord && Boolean(session.behavior.recordingMode), session.sessionId);
   const card = item?.card;
   const dataset = item?.dataset;
   const category = item?.category;
@@ -193,7 +214,7 @@ function StudyContent(props: Props) {
   const forceListeningReveal = false;
   const sessionCards = useMemo(() => session.items.map((entry) => entry.card), [session.items]);
   const imageCard = card?.kind === 'image';
-  const availableTutorialSteps = session.hydrated && card && dataset && !examMode && !session.historyRecord ? [
+  const availableTutorialSteps = session.hydrated && card && dataset && !examMode && !session.historyRecord && !readOnly ? [
     ...(card.audio ? ['study-play'] : []),
     ...(!imageCard ? ['study-reveal'] : []),
     ...(!imageCard && dataset.study.tools.highlights ? ['study-highlight'] : []),
@@ -205,11 +226,13 @@ function StudyContent(props: Props) {
   ].join(',') : '';
   const offerGuide = guide?.offer;
   useEffect(() => { if (availableTutorialSteps) offerGuide?.('study', availableTutorialSteps.split(',')); }, [availableTutorialSteps, offerGuide]);
-  const audioAsset = useQuestionBankAsset(historyContentAllowed ? card?.audio : undefined);
+  const resolveSharedAsset = props.studyPackage?.readOnlySnapshot?.resolveAsset;
+  const scopedAssetResolver = useMemo(() => resolveSharedAsset ? (path: string) => resolveSharedAsset(path, card?.id) : undefined, [resolveSharedAsset, card?.id]);
+  const audioAsset = useQuestionBankAsset(historyContentAllowed ? card?.audio : undefined, scopedAssetResolver);
   useQuestionBankAudioPreload(
-    sessionCards,
+    readOnly ? [] : sessionCards,
     session.currentIndex,
-    Platform.OS === 'web' && readyAudioItemId === item?.id,
+    !readOnly && Platform.OS === 'web' && readyAudioItemId === item?.id,
   );
   const target = item && card && !imageCard ? {
     bankId: item.dataset.id,
@@ -217,7 +240,7 @@ function StudyContent(props: Props) {
     topicId: item.topic.id,
     cardId: card.id,
   } : undefined;
-  const annotations = useQuestionAnnotations(target);
+  const annotations = useQuestionAnnotations(target, props.studyPackage?.readOnlySnapshot?.annotations);
   useEffect(() => { if (annotations.hydrated && !annotations.loadErrorMessage && !initialAnnotations.current) initialAnnotations.current = JSON.parse(JSON.stringify(annotations.store)); }, [annotations.hydrated, annotations.loadErrorMessage, annotations.store]);
   useGuideTarget('study-reveal', 'sentence-answer', session.revealed ? '原文和翻译已经展开，可以继续。' : undefined, session.revealed);
   const existingHighlight = !!annotations.entry?.highlights.length;
@@ -269,7 +292,7 @@ function StudyContent(props: Props) {
     else router.replace('/(tabs)');
   }, [dataset, exitRouter, onReturn, returnHref, returnTo, router, guideCurrent, pauseGuide]);
 
-  usePreventRemove(!leavingStudy && (!session.report || Boolean(onReturn && session.historyRecord)), () => { void leaveStudy(); });
+  usePreventRemove(!readOnly && !recoveringLogin && !leavingStudy && (!session.report || Boolean(onReturn && session.historyRecord)), () => { void leaveStudy(); });
 
   const exitDispatched = useRef(false);
   useEffect(() => {
@@ -398,6 +421,7 @@ function StudyContent(props: Props) {
     setCardTransitionActive(true);
     finishWorkbenchEditing();
     try {
+      await finishVoiceAnswer();
       if (!await flushAnnotationSaves()) {
         setFinishError('笔记或标注保存失败，请重试。');
         setCanLeaveWithoutSave(true);
@@ -606,7 +630,59 @@ function StudyContent(props: Props) {
     };
   }
 
+  const recoverSessionRef = useRef<() => Promise<string | undefined>>(async () => undefined);
+  recoverSessionRef.current = async () => {
+    if (!item || !session.hydrated || session.loadError || session.report) return undefined;
+    if (taskInteractionActive || finishInFlight.current) {
+      setFinishError('登录已失效，请先结束当前录音或保存操作，再重试登录。');
+      throw new Error('study_recovery_busy');
+    }
+    try {
+      await finishVoiceAnswer();
+      finishWorkbenchEditing();
+      if (!await flushAnnotationSaves() || !await (workbenchRef.current?.flushAutoSave() ?? Promise.resolve(true))) {
+        throw new Error('study_recovery_save_failed');
+      }
+      const token = await session.prepareLogin(sourceRoute ?? (returnTo === 'annotations' ? '/annotations' : undefined));
+      setRecoveringLogin(true);
+      const query = new URLSearchParams({ cardId: item.card.id, loginResume: token });
+      if (returnTo) query.set('returnTo', returnTo);
+      setQuestionAudioPauseRequest(request => request + 1);
+      setRecordingPreviewPauseRequest(request => request + 1);
+      return `/question-bank/${item.dataset.id}/study/${item.category.id}/${item.topic.id}?${query}`;
+    } catch (error) {
+      setFinishError('登录已失效，但本次学习尚未保存成功。内容仍在当前页面，请重试保存后再登录。');
+      throw error;
+    }
+  };
+  useFocusEffect(useCallback(() => { if (!readOnly) return registerSessionRecovery(() => recoverSessionRef.current()); }, [readOnly]));
+
+  function recoverResource(action: RequestErrorAction) {
+    if (action === 'none' || action === 'retry') return;
+    void (async () => {
+      const destination = sourceRoute ?? (item ? `/question-bank/${item.dataset.id}/study/${item.category.id}/${item.topic.id}` : '/(tabs)');
+      if (action === 'login') {
+        const hasLiveStudy = !readOnly && session.hydrated && !session.loadError && !session.report;
+        const resume = hasLiveStudy ? await recoverSessionRef.current() : destination;
+        if (!resume) return;
+        router.push({ pathname: '/auth/[slug]', params: { slug: 'login', next: resume ?? destination, intent: 'feature' } });
+        return;
+      }
+      if (!readOnly && session.hydrated && !session.loadError && !session.report) {
+        if (taskInteractionActive || finishInFlight.current) throw new Error('study_recovery_busy');
+        await finishVoiceAnswer();
+        finishWorkbenchEditing();
+        if (!await flushAnnotationSaves() || !await (workbenchRef.current?.flushAutoSave() ?? Promise.resolve(true))) throw new Error('study_recovery_save_failed');
+        await session.saveCheckpoint();
+      }
+      if (action === 'membership') router.push({ pathname: '/account/[slug]', params: { slug: 'membership', next: destination } });
+      else if (action === 'download' && !readOnly) router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: item?.dataset.id } });
+    })().catch(() => setFinishError('本次学习尚未保存成功，内容仍在当前页面，请保存后重试。'));
+  }
+
   async function leaveStudy() {
+    if (readOnly) { navigateAfterStudy(); return; }
+    try { await finishVoiceAnswer(); } catch { setFinishError('语音回答尚未保存，请重试后返回。'); return; }
     if (!await exitAnnotationManagement()) return;
     if (!session.hydrated || session.loadError || !session.items.length) { setLeavingStudy(true); return; }
     if (examMode && session.hydrated && !session.loadError && session.items.length) { await finish('abort'); return; }
@@ -662,6 +738,7 @@ function StudyContent(props: Props) {
   }
 
   async function openCorrectionFeedback() {
+    try { await finishVoiceAnswer(); } catch { setFinishError('语音回答尚未保存，请重试后提交纠错。'); return; }
     if (!await exitAnnotationManagement()) return;
     if (examMode) return;
     if (!item || taskInteractionActive || finishInFlight.current || cardTransitionInFlight.current) return;
@@ -704,6 +781,8 @@ function StudyContent(props: Props) {
   }
 
   async function finish(reason: 'abort' | 'complete') {
+    if (readOnly) { navigateAfterStudy(); return; }
+    try { await finishVoiceAnswer(); } catch { setFinishError('语音回答尚未保存，请重试后结束。'); return; }
     if (!await exitAnnotationManagement()) return;
     if (taskInteractionActive) {
       setFinishError('录音正在保存，请稍候再结束。');
@@ -742,32 +821,88 @@ function StudyContent(props: Props) {
     }
   }
 
+  useFocusEffect(useCallback(() => {
+    if (readOnly) return;
+    setVoiceFocused(true);
+    return () => { setVoiceFocused(false); void deactivateVoiceStudySession(session.sessionId).catch(() => setFinishError('语音回答尚未保存，请返回练习页面重试保存。')); };
+  }, [session.sessionId, readOnly]));
+  useEffect(() => {
+    if (readOnly || !voiceFocused || finishing || leavingStudy || recoveringLogin || (session.report && !session.historyRecord)) {
+      void deactivateVoiceStudySession(session.sessionId).catch(() => setFinishError('语音回答尚未保存，请重试保存。'));
+    }
+  }, [readOnly, voiceFocused, finishing, leavingStudy, recoveringLogin, session.report, session.historyRecord, session.sessionId]);
+
+  useEffect(() => {
+    if (readOnly || !voiceFocused || finishing || leavingStudy || recoveringLogin || (session.report && !session.historyRecord)) return;
+    if (!item || !card || examMode || !historyContentAllowed || dataset?.id !== 'opi') return;
+    return bindVoiceStudyBridge({
+      key: item.id, sessionId: session.sessionId, audioUri: audioAsset.uri,
+      context: JSON.stringify({ current: session.currentIndex + 1, total: session.items.length, title: topic?.name, question: card.audioText, reference: card.referenceText }),
+      async saveAnswer(asset, transcript) {
+        await queueStudentRecording(asset, item);
+        if (!await session.recordAnswer(asset)) throw new Error('voice_answer_save_failed');
+        session.updateAnswer(transcript); await session.saveCheckpoint();
+      },
+      async execute(action) {
+        if (action.action === 'next') {
+          const index = session.currentIndex + 1;
+          if (!await goToCard(index)) return '当前不能切题，请检查页面提示。';
+          const target = session.items[index];
+          for (let attempt = 0; attempt < 40 && getVoiceStudyBridge()?.key !== target?.id; attempt++) await new Promise(resolve => setTimeout(resolve, 25));
+          return target && getVoiceStudyBridge()?.key === target.id ? `已切换到第${index + 1}题。` : '切题尚未完成，请以当前页面为准重试。';
+        }
+        if (action.action === 'review') {
+          session.revealCurrent();
+          // The answer workbench mounts when revealed; keep the action on this
+          // question while React commits that existing UI transition.
+          for (let attempt = 0; attempt < 40 && !workbenchRef.current && getVoiceStudyBridge()?.key === item.id; attempt++) await new Promise(resolve => setTimeout(resolve, 25));
+          if (getVoiceStudyBridge()?.key !== item.id) return '题目已切换，本次评分已取消；不要编造评分。';
+          return await workbenchRef.current?.reviewFromVoice() ?? '当前题目的作答区域尚未就绪，请重试评分；不要编造评分。';
+        }
+        return '当前页面不支持该操作。';
+      },
+    });
+  }, [readOnly, voiceFocused, finishing, leavingStudy, recoveringLogin, item, card, examMode, historyContentAllowed, dataset, session, topic, audioAsset.uri, annotations, goToCard]);
+
   if (session.report && !session.historyRecord && !androidReturningToSource.current) {
     return <StudyReport answerScope={!session.examMode && !session.historyRecord ? { items: session.items, current: session.currentIndex } : undefined} localReturn={Boolean(onReturn)} interaction={dataset?.study.interaction ?? 'speaking'} noteCount={session.report.noteCount ?? 0} onReturn={navigateAfterStudy} record={session.report} returnLabel={returnLabel} />;
   }
   if (listeningCheckpoint) return <StudyReport record={listeningCheckpoint} noteCount={0} interaction="choices" onReturn={navigateAfterStudy} busy={finishing} error={finishError} onExitWithoutSave={canLeaveWithoutSave ? confirmExitWithoutSave : undefined} onEnd={() => { void finish('abort'); }} onContinue={() => { if (!finishing && listeningExamRange) { session.goTo(listeningExamRange.endIndex + 1); setListeningCheckpoint(undefined); } }} />;
   if (!session.hydrated) return <Screen><GlobalLoadingScreen /></Screen>;
-  if (session.loadError || !item || !card || !dataset || !category || !topic) return <SafeAreaView style={styles.state}><CenteredState onReturn={() => { void leaveStudy(); }} actionLabel="重试"  onAction={session.retryHydration} kind="failure"  /></SafeAreaView>;
+  if (session.loadError || !item || !card || !dataset || !category || !topic) {
+    const failure = contentFailure(session.loadError);
+    return (
+      <SafeAreaView style={styles.state}>
+        <CenteredState
+          onReturn={() => { void leaveStudy(); }}
+          actionLabel={failure ? requestErrorActionLabel(failure.action) : '重试'}
+          onAction={failure?.action === 'none' ? undefined : failure && failure.action !== 'retry' ? () => recoverResource(failure.action) : session.retryHydration}
+          kind={failure?.kind ?? 'failure'}
+        />
+      </SafeAreaView>
+    );
+  }
 
   const entry = annotations.entry ? { ...annotations.entry, highlights: annotations.entry.highlights.filter((highlight) => highlight.contentFingerprint === contentFingerprint(annotationBlockText(card, highlight.blockId))) } : undefined;
   const transcript = card.kind === 'image' ? null : (
     <TutorialTarget ids={['text', 'highlight']}><View style={styles.cardContent}>{session.toolMode === 'highlight' ? <GuideAnchor id="sentence-highlight-tool" /> : null}
       <View style={styles.sectionTitle}><Languages color={colors.mutedForeground} size={15} /><AppText variant="button">{session.behavior.transcriptLabel}</AppText></View>
-      <InteractiveStudyText activeHighlightId={activeHighlightId} blockId="question" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.audioText} />
+      <InteractiveStudyText key={`${card.id}:question`} activeHighlightId={activeHighlightId} blockId="question" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.audioText} />
       {card.audioTextZh ? <AppText style={styles.translation}>{card.audioTextZh}</AppText> : null}
     </View></TutorialTarget>
   );
   const referenceContent = card.kind === 'image' || dataset.id === 'listening' || !card.referenceText ? null : (
     <View style={styles.referenceContent}>
-      <InteractiveStudyText activeHighlightId={activeHighlightId} blockId="reference" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.referenceText} />
+      <InteractiveStudyText key={`${card.id}:reference`} activeHighlightId={activeHighlightId} blockId="reference" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.referenceText} />
       {card.referenceTextZh ? <AppText style={styles.translation}>{card.referenceTextZh}</AppText> : null}
     </View>
   );
   const integratedRecordingLayout = session.behavior.taskKind === 'recording';
   const taskContent = (
-    <StudyTaskRenderer
+    <><StudyTaskRenderer
+      readOnly={readOnly}
       highlightMode={!examMode && session.toolMode === 'highlight'}
-      renderChoiceText={!examMode && (session.toolMode === 'highlight' || entry?.highlights.some(value => value.blockId.startsWith('choice-'))) ? (text, index) => (<InteractiveStudyText activeHighlightId={activeHighlightId} blockId={`choice-${index}`} definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} onWordPress={() => { if (!session.examMode && !listeningReviewActive && session.toolMode !== 'highlight') session.chooseOption(index); }} text={text} />) : undefined}
+      renderChoiceText={!examMode && (session.toolMode === 'highlight' || entry?.highlights.some(value => value.blockId.startsWith('choice-'))) ? (text, index) => (<InteractiveStudyText key={`${card.id}:choice-${index}`} activeHighlightId={activeHighlightId} blockId={`choice-${index}`} definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} onWordPress={() => { if (!session.examMode && !listeningReviewActive && session.toolMode !== 'highlight') session.chooseOption(index); }} text={text} />) : undefined}
       examMode={examMode}
       behavior={session.behavior}
       blockedExternalGesture={questionSwipeGesture}
@@ -782,6 +917,9 @@ function StudyContent(props: Props) {
       onInteractionChange={setTaskInteractionActive}
       onPreviewPlaybackStart={handleRecordingPreviewStart}
       onRecorded={async (recording) => {
+        // Archive an independent durable copy before replacing the previous answer.
+        // The recording engine rolls back this new asset if the local commit fails.
+        if (!readOnly && !examMode) await queueStudentRecording(recording, item);
         const retained = await session.recordAnswer(recording);
         if (guiding) tutorial?.event('record');
         setNewRecording({ cardKey: item.id, token: recording.id });
@@ -789,13 +927,13 @@ function StudyContent(props: Props) {
       }}
       onRecordingIntent={handleRecordingIntent}
       previewPauseRequest={recordingPreviewPauseRequest}
-      recording={session.recording}
-      choiceReadOnly={listeningReviewActive}
+      recording={latestAnswer.recording}
+      choiceReadOnly={readOnly || listeningReviewActive}
       revealed={session.revealed || forceListeningReveal}
       selectedChoiceIndex={session.cardState?.selectedChoiceIndex}
       sessionId={session.sessionId}
       variant={integratedRecordingLayout ? 'integrated' : 'default'}
-    />
+    />{latestAnswer.error ? <Button size="sm" variant="outline" onPress={latestAnswer.retry}>云端录音未加载，点击重试</Button> : null}</>
   );
   const atNavigationEnd = session.currentIndex === navigationEndIndex;
   const atListeningSubmission = examMode && session.currentIndex === listeningExamRange?.endIndex;
@@ -807,23 +945,26 @@ function StudyContent(props: Props) {
   }
 
   return (
+    <QuestionBankAssetResolverContext.Provider value={scopedAssetResolver}>
     <SafeAreaView edges={['top']} style={styles.root}>
       <AppContentFrame style={styles.contentFrame}>
       <View style={styles.topBar}>
         <Pressable accessibilityLabel={returnLabel ?? (returnTo === 'radio' ? '返回随身听' : returnTo === 'annotations' ? '返回我的标注' : '返回题库目录')} disabled={finishing || taskInteractionActive} onPress={() => void leaveStudy()} style={({ pressed }) => [returnTo === 'radio' ? styles.returnToRadioButton : styles.circleButton, pressed ? styles.topBarPressed : null]}><ChevronLeft color={colors.foreground} size={21} />{returnTo === 'radio' ? <AppText variant="button">返回随身听</AppText> : null}</Pressable>
         <View style={styles.topSpacer} />
         <OfflineBadge offline={connectivity === 'offline'} />
-        {!examMode && historyContentAllowed ? <Pressable accessibilityLabel="纠正当前题目内容" disabled={finishing || taskInteractionActive || cardTransitionActive} hitSlop={5} onPress={() => void openCorrectionFeedback()} style={({ pressed }) => [styles.correctionButton, pressed ? styles.counterPressed : null]}><Flag color={colors.mutedForeground} size={13} /><AppText color={colors.mutedForeground} variant="micro">纠错</AppText></Pressable> : null}
+        {!readOnly && !examMode && !session.historyRecord && historyContentAllowed ? <AskTeacherButton item={item} answerText={session.answerText} selectedChoiceIndex={session.cardState?.selectedChoiceIndex} recording={session.recording} /> : null}
+        {!readOnly && !examMode && historyContentAllowed ? <Pressable accessibilityLabel="纠正当前题目内容" disabled={finishing || taskInteractionActive || cardTransitionActive} hitSlop={5} onPress={() => void openCorrectionFeedback()} style={({ pressed }) => [styles.correctionButton, pressed ? styles.counterPressed : null]}><Flag color={colors.mutedForeground} size={13} /><AppText color={colors.mutedForeground} variant="micro">纠错</AppText></Pressable> : null}
         <Pressable accessibilityLabel={examMode ? "当前题号" : "打开答题卡"} disabled={examMode || taskInteractionActive} onPress={() => { finishWorkbenchEditing(); setAnswerCardVisible(true); }} style={({ pressed }) => [styles.counterButton, pressed ? styles.counterPressed : null]}>{!examMode ? <Grid3X3 color={colors.mutedForeground} size={15} /> : null}<AppText style={styles.counter} variant="button">{navigationCurrentIndex + 1} / {navigationItemCount}</AppText></Pressable>
       </View>
 
 
       {!imageCard && !listeningExamActive && historyContentAllowed ? <View testID="annotation-panel-anchor" onLayout={({ nativeEvent }) => setAnnotationPanelTop(nativeEvent.layout.y + nativeEvent.layout.height)} style={styles.tools}>
-        <TutorialTarget ids={['answer', 'highlight', 'tag']}><AnnotationToolbar activeHighlightId={activeHighlightId} dictionaryMode={dictionaryMode} highlightDefinitions={annotations.highlightDefinitions} highlightMode={session.toolMode === 'highlight'} leading={listeningReviewActive ? undefined : <Pressable accessibilityLabel={session.revealed ? '收起答案' : '显示答案'} onPress={toggleAnswers} style={({ pressed }) => [styles.answerTool, session.revealed ? styles.toolActive : null, pressed ? styles.toolPressed : null]}><GuideAnchor id="sentence-answer" /><Check color={session.revealed ? colors.primary : colors.mutedForeground} size={14} /><AppText color={session.revealed ? colors.primary : colors.mutedForeground} variant="caption">答案</AppText></Pressable>} onCreateHighlight={(label, color) => { finishWorkbenchEditing(); void annotations.addHighlightDefinition(label, color); }} onCreateTag={(label, color) => { finishWorkbenchEditing(); void annotations.addTagDefinition(label, color); }} onDictionaryModeChange={(value) => { void changeToolMode(value ? 'dictionary' : undefined); }} onHighlightChange={(value) => { finishWorkbenchEditing(); setActiveHighlightId(value); }} onHighlightModeChange={(value) => { void changeToolMode(value ? 'highlight' : undefined); }} onTagModeChange={(value) => { void changeToolMode(value ? 'tags' : undefined); }} onTagToggle={(id) => { finishWorkbenchEditing(); void Promise.resolve(annotations.toggleTag(id)).then(saved => { if (saved && guiding) tutorial?.event('tag'); }); }} resetToken={item.id} selectedTags={entry?.tagIds ?? []} showDictionary={showsWordLookupModeToggle(Platform.OS) && dataset.study.tools.dictionary} showHighlights={dataset.study.tools.highlights} showTags={dataset.study.tools.tags} tagDefinitions={annotations.tagDefinitions} tagMode={session.toolMode === 'tags'} /></TutorialTarget>
+        <TutorialTarget ids={['answer', 'highlight', 'tag']}><AnnotationToolbar readOnly={readOnly} activeHighlightId={activeHighlightId} dictionaryMode={dictionaryMode} highlightDefinitions={annotations.highlightDefinitions} highlightMode={session.toolMode === 'highlight'} leading={listeningReviewActive ? undefined : <Pressable accessibilityLabel={session.revealed ? '收起答案' : '显示答案'} onPress={toggleAnswers} style={({ pressed }) => [styles.answerTool, session.revealed ? styles.toolActive : null, pressed ? styles.toolPressed : null]}><GuideAnchor id="sentence-answer" /><Check color={session.revealed ? colors.primary : colors.mutedForeground} size={14} /><AppText color={session.revealed ? colors.primary : colors.mutedForeground} variant="caption">答案</AppText></Pressable>} onCreateHighlight={(label, color) => { finishWorkbenchEditing(); void annotations.addHighlightDefinition(label, color); }} onCreateTag={(label, color) => { finishWorkbenchEditing(); void annotations.addTagDefinition(label, color); }} onDictionaryModeChange={(value) => { void changeToolMode(value ? 'dictionary' : undefined); }} onHighlightChange={(value) => { finishWorkbenchEditing(); setActiveHighlightId(value); }} onHighlightModeChange={(value) => { void changeToolMode(value ? 'highlight' : undefined); }} onTagModeChange={(value) => { void changeToolMode(value ? 'tags' : undefined); }} onTagToggle={(id) => { finishWorkbenchEditing(); void Promise.resolve(annotations.toggleTag(id)).then(saved => { if (saved && guiding) tutorial?.event('tag'); }); }} resetToken={item.id} trailing={<Pressable accessibilityRole="button" accessibilityLabel="学习设置" disabled={readOnly} accessibilityState={{ disabled: readOnly }} onPress={() => { finishWorkbenchEditing(); setSettingsVisible(true); }} style={styles.settingsButton}><Settings size={20} color={colors.mutedForeground} /></Pressable>} selectedTags={entry?.tagIds ?? []} showDictionary={showsWordLookupModeToggle(Platform.OS) && dataset.study.tools.dictionary} showHighlights={dataset.study.tools.highlights} showTags={dataset.study.tools.tags} tagDefinitions={annotations.tagDefinitions} tagMode={session.toolMode === 'tags'} /></TutorialTarget>
       </View> : null}
 
       {!imageCard && !listeningExamActive && historyContentAllowed && annotationPanelTop !== undefined ? (
         <AnnotationFloatingPanel
+          readOnly={readOnly}
           onManagingChange={setManagingAnnotations}
           exitGuardRef={annotationExitGuard}
           onSaveDefinition={annotations.saveDefinition}
@@ -849,12 +990,12 @@ function StudyContent(props: Props) {
         <Animated.View style={[styles.bodyGesture, questionBodyAnimatedStyle]}>
           <GuideScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.bodyContent} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" onScrollBeginDrag={handleBodyScrollBegin} scrollEventThrottle={16} ref={bodyScrollRef} showsVerticalScrollIndicator={false} style={styles.body} testID="study-body-scroll">
             {historyContentAllowed ? item.materials?.map((material) => (
-              <ImageQuestionCard key={material.id} imageAlt={material.imageAlt} imagePath={material.image} />
+              <ImageQuestionCard onResourceAction={recoverResource} key={material.id} imageAlt={material.imageAlt} imagePath={material.image} />
             )) : null}
             {!historyContentAllowed ? <View style={styles.historySummary}><AppText variant="caption">会员到期后，题目与参考内容暂不可查看；你的回答和学习资料仍保留。</AppText><StudyHistoryPersonalContent answer={session.answerText} selectedChoiceIndex={session.cardState?.selectedChoiceIndex} recorded={session.cardState?.recorded} feedback={session.historyRecord?.studyFeedback?.[item.id]} note={entry?.note} tags={entry?.tagIds} definitions={annotations.tagDefinitions} /></View> : card.kind === 'image' ? (
-              <ImageQuestionCard imageAlt={card.imageAlt} imagePath={card.image} onDisplayed={() => session.markCompleted(item.id)} />
+              <ImageQuestionCard onResourceAction={recoverResource} imageAlt={card.imageAlt} imagePath={card.image} onDisplayed={() => session.markCompleted(item.id)} />
             ) : (
-              <StudyCardStack onCollapse={() => { if (!listeningExamActive && !listeningReviewActive && historyContentAllowed) void collapseWorkbench(); }} onReveal={() => { if (!listeningExamActive && !listeningReviewActive && historyContentAllowed) session.revealCurrent(true); }} primary={<TutorialTarget ids={['audio']}><View style={styles.primaryContent}>{examMode || (session.behavior.generatedAudio && !card.audio) ? <ExamQuestionAudio resourceError={audioAsset.error} resourceUnavailable={audioAsset.unavailable} replay={examMode && dataset.id === 'sentences900' && replayLedger && item.sectionId ? { ledger: replayLedger, group: item.sectionId, item: item.id, blocked: taskInteractionActive } : undefined} exam={examMode} autoPlay={true} questionId={card.id} key={item.id} uri={audioAsset.uri} text={!card.audio && session.behavior.generatedAudio ? card.audioText : undefined} label={card.taskTitle} resolving={audioAsset.resolving} onRetry={audioAsset.retry} pauseRequest={questionAudioPauseRequest} onPlaybackStart={handleQuestionPlaybackStart} practiceControls={integratedRecordingLayout ? taskContent : undefined} /> : <StudyAudioPlayer resourceError={audioAsset.error} resourceUnavailable={audioAsset.unavailable} autoPlayRequest={guiding ? 0 : session.playRequestToken} blockedExternalGesture={questionSwipeGesture} dismissControlsRequest={dismissMediaControlsRequest} durationHint={Platform.OS === 'web' ? card.audioDurationSeconds : undefined} generatedAudio={session.behavior.generatedAudio && !card.audio} label={card.taskTitle} onManualPlay={handleQuestionManualPlay} onPlaybackStart={handleQuestionPlaybackStart} onReady={Platform.OS === 'web' ? () => setReadyAudioItemId(item.id) : undefined} onRetry={audioAsset.retry} onSeekInteractionChange={setSeekInteractionActive} pauseRequest={questionAudioPauseRequest} playbackKey={item.id} practiceControls={integratedRecordingLayout ? taskContent : undefined} resolving={audioAsset.resolving} tagColors={selectedTagColors} uri={audioAsset.uri} variant={integratedRecordingLayout ? 'integrated-recording' : 'default'} />}{integratedRecordingLayout ? null : <><View style={styles.divider} />{taskContent}</>}</View></TutorialTarget>} revealed={session.revealed || forceListeningReveal} transcript={transcript} workbench={examMode ? null : <TutorialTarget ids={['workbench']}><StudyWorkbench newRecordingToken={newRecording?.cardKey === item.id ? newRecording.token : undefined} reviewSource={reviewRelease && (dataset.id === 'radiotelephony' || dataset.id === 'storytelling' || dataset.id === 'opi') ? { ...reviewRelease, bankId: dataset.id, categoryId: category.id, topicId: topic.id } : undefined} feedbackCacheRef={workbenchFeedbackCacheRef} initialFeedback={session.historyRecord?.studyFeedback?.[item.id]} onBeforeAiOperation={session.saveCheckpoint} onBeforeLogin={session.prepareLogin} ref={workbenchRef} activeTab={session.activeTab} answerText={session.answerText} bankId={dataset.id} bankTitle={dataset.title} cardKey={item.id} categoryTitle={category.name} editingTab={editingWorkbenchTab} noteText={entry?.note ?? ''} onAnswerChange={session.updateAnswer} onEditingTabChange={setEditingWorkbenchTab} onNoteCompleted={() => { if (guiding) tutorial?.event('note'); }} onFeedback={() => { session.markFeedback(); if (guiding) tutorial?.event('review'); }} onNoteChange={async (note) => { const saved = Boolean(await annotations.saveNote(note)); return saved; }} onRetrySave={() => { void annotations.retrySave(); }} onTabChange={session.setActiveTab} persistAiResult={props.studyPackage?.progressMode !== 'session-only'} questionText={card.audioText} recordingUri={session.recording?.uri} referenceContent={referenceContent} referenceLabel={session.behavior.referenceLabel} reviewKind={session.behavior.reviewKind} saveError={annotations.saveErrorMessage} sessionId={session.sessionId} sessionStartedAt={session.sessionStartedAt} sourceCardId={card.id} swipeGesture={workbenchSwipeGesture} tabs={session.behavior.workbenchTabs} topicTitle={topic.name} /></TutorialTarget>} />
+              <StudyCardStack community={communitySetting.enabled === true && !examMode && historyContentAllowed && !readOnly ? <CommunityCard item={item} embedded /> : null} onCollapse={() => { if (!listeningExamActive && !listeningReviewActive && historyContentAllowed) void collapseWorkbench(); }} onReveal={() => { if (!listeningExamActive && !listeningReviewActive && historyContentAllowed) session.revealCurrent(true); }} primary={<TutorialTarget ids={['audio']}><View style={styles.primaryContent}>{(examMode || (session.behavior.generatedAudio && !card.audio)) && audioAsset.unavailable && audioAsset.failure?.action && audioAsset.failure.action !== 'none' ? <Button size="sm" variant="outline" onPress={() => audioAsset.failure?.action === 'retry' ? audioAsset.retry() : recoverResource(audioAsset.failure!.action)}>{requestErrorActionLabel(audioAsset.failure.action)}</Button> : null}{examMode || (session.behavior.generatedAudio && !card.audio) ? <ExamQuestionAudio resourceError={audioAsset.error} resourceUnavailable={audioAsset.unavailable} replay={examMode && dataset.id === 'sentences900' && replayLedger && item.sectionId ? { ledger: replayLedger, group: item.sectionId, item: item.id, blocked: taskInteractionActive } : undefined} exam={examMode} autoPlay={examMode || session.autoPlay} questionId={card.id} key={item.id} uri={audioAsset.uri} text={!card.audio && session.behavior.generatedAudio ? card.audioText : undefined} label={card.taskTitle} resolving={audioAsset.resolving} onRetry={audioAsset.retry} pauseRequest={questionAudioPauseRequest} onPlaybackStart={handleQuestionPlaybackStart} practiceControls={integratedRecordingLayout ? taskContent : undefined} /> : <StudyAudioPlayer resourceFailure={audioAsset.failure} onResourceAction={recoverResource} resourceError={audioAsset.error} resourceUnavailable={audioAsset.unavailable} autoPlayRequest={guiding || !session.autoPlay ? 0 : session.playRequestToken} blockedExternalGesture={questionSwipeGesture} dismissControlsRequest={dismissMediaControlsRequest} durationHint={Platform.OS === 'web' ? card.audioDurationSeconds : undefined} generatedAudio={session.behavior.generatedAudio && !card.audio} label={card.taskTitle} onManualPlay={handleQuestionManualPlay} onPlaybackStart={handleQuestionPlaybackStart} onReady={Platform.OS === 'web' ? () => setReadyAudioItemId(item.id) : undefined} onRetry={audioAsset.retry} onSeekInteractionChange={setSeekInteractionActive} pauseRequest={questionAudioPauseRequest} playbackKey={item.id} practiceControls={integratedRecordingLayout ? taskContent : undefined} resolving={audioAsset.resolving} tagColors={selectedTagColors} uri={audioAsset.uri} variant={integratedRecordingLayout ? 'integrated-recording' : 'default'} />}{integratedRecordingLayout ? null : <><View style={styles.divider} />{taskContent}</>}</View></TutorialTarget>} revealed={session.revealed || forceListeningReveal} transcript={transcript} workbench={examMode ? null : <TutorialTarget ids={['workbench']}><StudyWorkbench readOnly={readOnly} newRecordingToken={newRecording?.cardKey === item.id ? newRecording.token : undefined} reviewSource={reviewRelease && (dataset.id === 'radiotelephony' || dataset.id === 'storytelling' || dataset.id === 'opi') ? { ...reviewRelease, bankId: dataset.id, categoryId: category.id, topicId: topic.id } : undefined} feedbackCacheRef={workbenchFeedbackCacheRef} initialFeedback={session.historyRecord?.studyFeedback?.[item.id]} onBeforeAiOperation={session.saveCheckpoint} onBeforeLogin={session.prepareLogin} ref={workbenchRef} activeTab={session.activeTab} answerText={session.answerText} bankId={dataset.id} bankTitle={dataset.title} cardKey={item.id} categoryTitle={category.name} editingTab={editingWorkbenchTab} noteText={entry?.note ?? ''} onAnswerChange={session.updateAnswer} onEditingTabChange={setEditingWorkbenchTab} onNoteCompleted={() => { if (guiding) tutorial?.event('note'); }} onFeedback={() => { session.markFeedback(); if (guiding) tutorial?.event('review'); }} onNoteChange={async (note) => { const saved = Boolean(await annotations.saveNote(note)); return saved; }} onRetrySave={() => { void annotations.retrySave(); }} onTabChange={session.setActiveTab} persistAiResult={props.studyPackage?.progressMode !== 'session-only'} questionText={card.audioText} recordingUri={session.recording?.uri} referenceContent={referenceContent} referenceLabel={session.behavior.referenceLabel} reviewKind={session.behavior.reviewKind} saveError={annotations.saveErrorMessage} sessionId={session.sessionId} sessionStartedAt={session.sessionStartedAt} sourceCardId={card.id} swipeGesture={workbenchSwipeGesture} tabs={session.behavior.workbenchTabs} topicTitle={topic.name} /></TutorialTarget>} />
             )}
           </GuideScrollView>
           {swipeBoundaryMessage ? <View accessibilityLiveRegion="polite" pointerEvents="none" style={styles.swipeBoundary}><AppText variant="micro">{swipeBoundaryMessage}</AppText></View> : null}
@@ -862,8 +1003,6 @@ function StudyContent(props: Props) {
       </GestureDetector>
 
       <View style={[styles.footerShell, { paddingBottom: Math.max(insets.bottom, spacing[2]) }]}>
-        {finishError ? <AppText color={colors.destructive} style={styles.finishError} variant="caption">{finishError}</AppText> : null}
-        {finishError && canLeaveWithoutSave ? <Button disabled={finishing || taskInteractionActive} onPress={confirmExitWithoutSave} size="sm" variant="ghost">仍然返回</Button> : null}
         <View style={styles.footer}>
           <TutorialTarget ids={['finish']}><Button disabled={finishing || taskInteractionActive || cardTransitionActive} leading={<Flag color={colors.foreground} size={18} />} onPress={() => void finish('abort')} size="sm" style={styles.footerFinish} testID="study-footer-finish" variant="outline">{finishing ? '保存中…' : '结束'}</Button></TutorialTarget>
           {!examMode ? <Button disabled={finishing || taskInteractionActive || cardTransitionActive || session.currentIndex === navigationStartIndex} leading={<ChevronLeft color={colors.foreground} size={20} />} onPress={() => { void goToCard(session.currentIndex - 1, -1); }} size="sm" style={styles.footerPrevious} testID="study-footer-previous" variant="outline">上一题</Button> : null}
@@ -872,7 +1011,16 @@ function StudyContent(props: Props) {
       </View>
       </AppContentFrame>
 
+      <StudySettingsSheet visible={settingsVisible} onClose={() => setSettingsVisible(false)} memorize={session.autoReveal} onMemorizeChange={session.setMemorizeMode} autoPlay={session.autoPlay} onAutoPlayChange={session.setAutoPlay} supportsRecording={Boolean(session.behavior.recordingMode)} error={session.preferenceError} />
       <AnswerCardSheet results={answerCardResults} highlightColors={answerCardHighlightColors} tagColors={answerCardTagColors} current={navigationCurrentIndex} marked={session.learnedIndexes} onClose={() => setAnswerCardVisible(false)} onSelect={(index) => { void goToCard(navigationStartIndex + index).then((changed) => { if (changed) setAnswerCardVisible(false); }); }} total={navigationItemCount} visible={!examMode && answerCardVisible} />
+      <BottomSheet visible={Boolean(finishError)} onClose={() => setFinishError(undefined)} accessibilityLabel="学习操作提示">
+        <View style={styles.sheetContent}>
+          <AppText variant="sectionTitle">操作暂未完成</AppText>
+          <AppText>{finishError}</AppText>
+          <Button onPress={() => setFinishError(undefined)}>返回当前题</Button>
+          {canLeaveWithoutSave ? <Button disabled={finishing || taskInteractionActive} onPress={confirmExitWithoutSave} variant="ghost">仍然返回</Button> : null}
+        </View>
+      </BottomSheet>
       <BottomSheet accessibilityLabel="查词结果" onClosed={() => { if (pendingFavoriteTeaching.current) { pendingFavoriteTeaching.current = false; if (guide?.current === 'study' && guide.step === 'study-favorite') guide.event('study-favorite'); } else if (guide?.current === 'study' && guide.step === 'study-favorite') guide.rewind?.('study-lookup'); }} onClose={() => setLookup(undefined)} scrollable={false} visible={lookupAllowed && Boolean(lookup)}>
         <View style={styles.sheetContent}>
           <View style={styles.lookupTitleRow}>
@@ -883,8 +1031,8 @@ function StudyContent(props: Props) {
                 accessibilityLabel={wordFavorites.isFavorite({ word: lookup.word }) ? '取消收藏' : '收藏'}
                 accessibilityRole="button"
                 hitSlop={8}
-                disabled={favoriteSave.saving || favoriteSave.failed || wordFavorites.ready === false || wordFavorites.error}
-                onPress={() => { const word = lookup.word; const wasFavorite = wordFavorites.isFavorite({word}); void favoriteSave.run(async () => { await wordFavorites.toggleFavorite({word}); if (!wasFavorite) sessionFavorites.current.add(word); }, () => { if (!wasFavorite && guiding) { pendingFavoriteTeaching.current = true; setLookup(undefined); } }); }}
+                disabled={readOnly || favoriteSave.saving || favoriteSave.failed || wordFavorites.ready === false || wordFavorites.error}
+                onPress={() => { if (readOnly) return; const word = lookup.word; const wasFavorite = wordFavorites.isFavorite({word}); void favoriteSave.run(async () => { await wordFavorites.toggleFavorite({word}); if (!wasFavorite) sessionFavorites.current.add(word); }, () => { if (!wasFavorite && guiding) { pendingFavoriteTeaching.current = true; setLookup(undefined); } }); }}
                 style={({ pressed }) => [styles.lookupFavorite, pressed ? styles.lookupFavoritePressed : null]}
               >
                 {favoriteSave.saving ? <ActivityIndicator size="small" color={colors.accent} /> : <Star
@@ -896,19 +1044,21 @@ function StudyContent(props: Props) {
             ) : null}
           </View>
           {favoriteSave.panel()}
-          {wordFavorites.error ? <View><AppText>收藏暂时无法读取，请重试后再修改收藏。</AppText><Button onPress={wordFavorites.retry}>重试读取收藏</Button></View> : null}
+          {!readOnly && wordFavorites.error ? <View><AppText>收藏暂时无法读取，请重试后再修改收藏。</AppText><Button onPress={wordFavorites.retry}>重试读取收藏</Button></View> : null}
           <AppText color={colors.mutedForeground}>{lookup?.ipa}</AppText>
           <AppText>{`航空释义：${lookup?.aviationMeaning ?? ''}`}</AppText>
           <AppText>{`常用释义：${lookup?.generalMeaning ?? ''}`}</AppText>
         </View>
       </BottomSheet>
     </SafeAreaView>
+    </QuestionBankAssetResolverContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
+  settingsButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center', marginLeft: 'auto' },
   historySummary: { gap: spacing[2], paddingVertical: spacing[3] },
   listeningSaveError: { gap: spacing[2], marginBottom: spacing[3] },
-  root: { backgroundColor: colors.background, flex: 1, overflow: 'hidden' }, contentFrame: { flex: 1, position: 'relative' }, state: { alignItems: 'center', backgroundColor: colors.background, flex: 1, justifyContent: 'center' }, topBar: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], minHeight: 48, paddingBottom: spacing[1], paddingHorizontal: spacing[3] }, circleButton: { alignItems: 'center', borderRadius: radii.full, height: 38, justifyContent: 'center', width: 38 }, topBarPressed: { opacity: 0.65 }, topSpacer: { flex: 1 }, correctionButton: { alignItems: 'center', borderRadius: radii.full, flexDirection: 'row', gap: spacing[1], minHeight: 34, paddingHorizontal: spacing[2] }, counterButton: { alignItems: 'center', backgroundColor: colors.card80, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1.5], minHeight: 34, paddingHorizontal: spacing[3] }, counterPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] }, counter: { fontFamily: fonts.monoRegular }, offline: { alignItems: 'center', backgroundColor: colors.secondary, flexDirection: 'row', gap: spacing[1], borderRadius: radii.full, paddingHorizontal: spacing[2], paddingVertical: spacing[1] }, offlineCopy: { flex: 1 }, tools: { paddingHorizontal: spacing[5], paddingVertical: spacing[2.5], zIndex: 20 }, answerTool: { alignItems: 'center', backgroundColor: colors.card80, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1.5], minHeight: 30, paddingHorizontal: spacing[3] }, toolActive: { backgroundColor: colors.primary06, borderColor: colors.primary }, toolPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] }, bodyGesture: { flex: 1, minHeight: 0 }, body: { flex: 1, minHeight: 0 }, bodyContent: { paddingBottom: spacing[5], paddingHorizontal: spacing[5], paddingTop: spacing[2] }, listeningResult: { alignItems: 'center', backgroundColor: colors.primary06, borderColor: colors.primary20, borderRadius: radii.xxl, borderWidth: 1, flexDirection: 'row', gap: spacing[3], justifyContent: 'space-between', marginBottom: spacing[4], padding: spacing[4] }, listeningResultCopy: { flex: 1, gap: spacing[1] }, listeningResultScore: { alignItems: 'flex-end', gap: spacing[1] }, listeningScoreNumber: { fontFamily: fonts.monoRegular, fontSize: 24, lineHeight: 30 }, primaryContent: { gap: spacing[4] }, divider: { backgroundColor: colors.border, height: StyleSheet.hairlineWidth }, cardContent: { gap: spacing[2], paddingBottom: spacing[2] }, sectionTitle: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] }, translation: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, color: colors.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: spacing[3], paddingTop: spacing[3] }, referenceContent: { gap: spacing[2] }, swipeBoundary: { alignSelf: 'center', backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, bottom: spacing[3], paddingHorizontal: spacing[3], paddingVertical: spacing[2], position: 'absolute' }, footerShell: { backgroundColor: colors.background, gap: spacing[1], paddingTop: spacing[2], shadowColor: colors.foreground, shadowOffset: { height: -4, width: 0 }, shadowOpacity: 0.025, shadowRadius: 12, elevation: 3 }, finishError: { paddingHorizontal: spacing[5], textAlign: 'center' }, footer: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], paddingHorizontal: spacing[5] }, footerFinish: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, minHeight: 48, paddingHorizontal: spacing[4] }, footerPrevious: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, flex: 1, minHeight: 48, paddingHorizontal: spacing[3] }, footerPrimary: { borderRadius: radii.full, flex: 1, minHeight: 48, paddingHorizontal: spacing[3] }, sheetContent: { gap: spacing[3], paddingBottom: spacing[3] }, lookupTitleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], justifyContent: 'space-between' }, lookupTitle: { flex: 1 }, lookupFavorite: { alignItems: 'center', borderRadius: radii.full, height: 40, justifyContent: 'center', width: 40 }, lookupFavoritePressed: { backgroundColor: colors.secondary, transform: [{ scale: 0.95 }] },
+  root: { backgroundColor: colors.background, flex: 1, overflow: 'hidden' }, contentFrame: { flex: 1, position: 'relative' }, state: { alignItems: 'center', backgroundColor: colors.background, flex: 1, justifyContent: 'center' }, topBar: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], minHeight: 48, paddingBottom: spacing[1], paddingHorizontal: spacing[3] }, circleButton: { alignItems: 'center', borderRadius: radii.full, height: 38, justifyContent: 'center', width: 38 }, topBarPressed: { opacity: 0.65 }, topSpacer: { flex: 1 }, correctionButton: { backgroundColor: colors.card80, borderColor: colors.border, borderWidth: 1, alignItems: 'center', borderRadius: radii.full, flexDirection: 'row', gap: spacing[1], minHeight: 34, paddingHorizontal: spacing[2] }, counterButton: { alignItems: 'center', backgroundColor: colors.card80, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1.5], minHeight: 34, paddingHorizontal: spacing[3] }, counterPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] }, counter: { fontFamily: fonts.monoRegular }, offline: { alignItems: 'center', backgroundColor: colors.secondary, flexDirection: 'row', gap: spacing[1], borderRadius: radii.full, paddingHorizontal: spacing[2], paddingVertical: spacing[1] }, offlineCopy: { flex: 1 }, tools: { paddingHorizontal: spacing[5], paddingVertical: spacing[2.5], zIndex: 20 }, answerTool: { alignItems: 'center', backgroundColor: colors.card80, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1.5], minHeight: 30, paddingHorizontal: spacing[3] }, toolActive: { backgroundColor: colors.primary06, borderColor: colors.primary }, toolPressed: { opacity: 0.72, transform: [{ scale: 0.97 }] }, bodyGesture: { flex: 1, minHeight: 0 }, body: { flex: 1, minHeight: 0 }, bodyContent: { paddingBottom: spacing[5], paddingHorizontal: spacing[5], paddingTop: spacing[2] }, listeningResult: { alignItems: 'center', backgroundColor: colors.primary06, borderColor: colors.primary20, borderRadius: radii.xxl, borderWidth: 1, flexDirection: 'row', gap: spacing[3], justifyContent: 'space-between', marginBottom: spacing[4], padding: spacing[4] }, listeningResultCopy: { flex: 1, gap: spacing[1] }, listeningResultScore: { alignItems: 'flex-end', gap: spacing[1] }, listeningScoreNumber: { fontFamily: fonts.monoRegular, fontSize: 24, lineHeight: 30 }, primaryContent: { gap: spacing[4] }, divider: { backgroundColor: colors.border, height: StyleSheet.hairlineWidth }, cardContent: { gap: spacing[2], paddingBottom: spacing[2] }, sectionTitle: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] }, translation: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, color: colors.mutedForeground, fontSize: 13, lineHeight: 21, marginTop: spacing[3], paddingTop: spacing[3] }, referenceContent: { gap: spacing[2] }, swipeBoundary: { alignSelf: 'center', backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, bottom: spacing[3], paddingHorizontal: spacing[3], paddingVertical: spacing[2], position: 'absolute' }, footerShell: { backgroundColor: colors.background, gap: spacing[1], paddingTop: spacing[2], shadowColor: colors.foreground, shadowOffset: { height: -4, width: 0 }, shadowOpacity: 0.025, shadowRadius: 12, elevation: 3 }, finishError: { paddingHorizontal: spacing[5], textAlign: 'center' }, footer: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], paddingHorizontal: spacing[5] }, footerFinish: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, minHeight: 48, paddingHorizontal: spacing[4] }, footerPrevious: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, flex: 1, minHeight: 48, paddingHorizontal: spacing[3] }, footerPrimary: { borderRadius: radii.full, flex: 1, minHeight: 48, paddingHorizontal: spacing[3] }, sheetContent: { gap: spacing[3], paddingBottom: spacing[3] }, lookupTitleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], justifyContent: 'space-between' }, lookupTitle: { flex: 1 }, lookupFavorite: { alignItems: 'center', borderRadius: radii.full, height: 40, justifyContent: 'center', width: 40 }, lookupFavoritePressed: { backgroundColor: colors.secondary, transform: [{ scale: 0.95 }] },
   returnToRadioButton: { alignItems: 'center', borderRadius: radii.full, flexDirection: 'row', gap: spacing[1], minHeight: 38, paddingHorizontal: spacing[2] },
 });

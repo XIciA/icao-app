@@ -68,7 +68,7 @@ trap 'exit 1' HUP INT TERM
   git archive --format=tar "$SOURCE_SHA" \
     package.json pnpm-lock.yaml pnpm-workspace.yaml patches \
     modules/icao-distribution-environment modules/icao-wechat-auth \
-    packages/contracts services/api \
+    packages/contracts services/api tools/release-environment.mjs config/release/environments.json \
     content/vocabulary content/word-lookup/dataset.json content/app-content/text.json content/question-banks/opi-hotspots.json infra/api \
     | gzip -n > "$ARCHIVE"
 )
@@ -341,15 +341,6 @@ backup_age=$(( $(date +%s) - backup_mtime ))
 test "$backup_age" -ge 0
 test "$backup_age" -le 900
 
-load_postgres_password
-backup_bytes=$(stat -c %s "$backup")
-database_bytes=$(docker run --rm --network supabase_default \
-  -e PGPASSWORD supabase/postgres:17.6.1.136 \
-  sh -ec "psql -X -qAt -v ON_ERROR_STOP=1 -h db -U supabase_admin -d postgres -c 'select pg_database_size(current_database())'")
-available_bytes=$(df -PB1 /opt/icao | awk 'NR == 2 { print $4 }')
-required_bytes=$((database_bytes * 2 + backup_bytes * 2 + 8 * 1024 * 1024 * 1024))
-test "$available_bytes" -ge "$required_bytes"
-
 test -f "$runtime_env"
 install -d -m 700 "$work_dir"
 tar -xzf "$upload" -C "$work_dir"
@@ -359,6 +350,21 @@ docker build \
   --build-arg "ICAO_NPM_REGISTRY=$build_npm_registry" \
   -t "$image" -f "$work_dir/infra/api/Dockerfile" "$work_dir"
 
+# BEGIN migration-rehearsal-capacity
+# The fresh backup and candidate image already occupy disk. Only one isolated
+# database is created; keep 8 GiB for migration work and live-service headroom.
+stage=restore_capacity
+load_postgres_password
+backup_bytes=$(stat -c %s "$backup")
+database_bytes=$(docker run --rm --network supabase_default \
+  -e PGPASSWORD supabase/postgres:17.6.1.136 \
+  sh -ec "psql -X -qAt -v ON_ERROR_STOP=1 -h db -U supabase_admin -d postgres -c 'select pg_database_size(current_database())'")
+available_bytes=$(df -PB1 /opt/icao | awk 'NR == 2 { print $4 }')
+required_bytes=$((database_bytes + 8 * 1024 * 1024 * 1024))
+test "$available_bytes" -ge "$required_bytes"
+
+# END migration-rehearsal-capacity
+
 stage=create_isolated_database
 docker run --rm --network supabase_default \
   -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
@@ -366,11 +372,12 @@ docker run --rm --network supabase_default \
   sh -ec 'createdb -h db -U supabase_admin --maintenance-db=postgres --owner=postgres "$RESTORE_DB_NAME"'
 database_created=1
 
+# Keep the complete archive restore bounded to two workers on this shared host.
 stage=restore_backup
 docker run --rm --network supabase_default \
   -v "$backup:/backup.dump:ro" -e PGPASSWORD -e RESTORE_DB_NAME="$database_name" \
   supabase/postgres:17.6.1.136 \
-  sh -ec 'pg_restore -h db -U supabase_admin -d "$RESTORE_DB_NAME" --exit-on-error /backup.dump'
+  sh -ec 'pg_restore -h db -U supabase_admin -d "$RESTORE_DB_NAME" --jobs=2 --exit-on-error /backup.dump'
 
 stage=restored_database_contract
 database_contract=$(docker run --rm --network supabase_default \

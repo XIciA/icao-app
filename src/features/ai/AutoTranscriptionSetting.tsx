@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { AppText, Button } from '@/components/ui';
 import { BottomSheet } from '@/components/ui/BottomSheet';
-import { colors, spacing } from '@/theme';
+import { Mic } from '@/components/ui/icons';
+import { colors, radii, spacing } from '@/theme';
 import { acceptAiConsent, hasAiConsent } from './ai-client.native';
 import { autoTranscriptionAcknowledged, autoTranscriptionEnabled, autoTranscriptionOwnerKey, setAutoTranscriptionEnabled } from './auto-transcription.native';
 
@@ -28,12 +29,12 @@ export function AutoTranscriptionSetting() {
     finally { setBusy(false); }
   }
   return <>
-    <View style={{ padding: spacing[3], gap: spacing[2] }}>
+    <View style={{ paddingVertical: spacing[4], gap: spacing[2] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <AppText variant="button">录音后自动转写</AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], flex: 1 }}><View style={{ width: 40, height: 40, borderRadius: radii.lg, backgroundColor: colors.primary10, alignItems: 'center', justifyContent: 'center' }}><Mic size={20} color={colors.primary} /></View><View style={{ gap: spacing[1], flex: 1 }}><AppText variant="button">录音后自动转写</AppText><AppText variant="micro" color={colors.mutedForeground}>会消耗 AI 点数</AppText></View></View>
         <Switch accessibilityLabel="录音后自动转写" disabled={busy} value={enabled} onValueChange={(value) => { void change(value); }} />
       </View>
-      <AppText variant="micro">{enabled ? '新录音结束后自动上传并转写，消耗转写额度；AI评分仍需手动点击。' : '默认关闭。点击 AI评分后，完成必要的转写与分析。'} 此设置仅用于当前设备的当前账号。</AppText>
+
       {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
     </View>
     <BottomSheet visible={confirm} onClose={() => { if (!busy) setConfirm(false); }}>

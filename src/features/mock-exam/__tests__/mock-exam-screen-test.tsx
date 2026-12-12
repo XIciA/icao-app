@@ -19,6 +19,7 @@ jest.mock('@/config/web-runtime', () => {
 
 
 jest.mock('@/features/account/profile-store.native', () => ({ useProfile: () => ({ target: 'icao4-first' }) }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.fn() }));
 
 const { MockExamScreen: WebMockExamScreen } = jest.requireActual(
   '@/features/content/MockExamScreen.tsx',

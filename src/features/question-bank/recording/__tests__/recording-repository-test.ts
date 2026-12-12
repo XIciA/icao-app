@@ -1,3 +1,4 @@
+import { dataStorageName } from '@/config/data-environment';
 type MockFileEntry = { bytes: Uint8Array; growth?: Uint8Array[] };
 
 const mockFiles = new Map<string, MockFileEntry>();
@@ -194,8 +195,8 @@ describe('RecordingRepository', () => {
     mockCopiedSize = 32_000;
     await expect(repository().commitRaw(raw('file:///raw.wav'))).rejects.toMatchObject({ code: 'recording_commit_failed' });
     expect(mockFiles.has('file:///raw.wav')).toBe(false);
-    expect(mockFiles.has('file:///cache/icao-recordings/session-1/asset-1.wav.pending')).toBe(false);
-    expect(mockFiles.has('file:///cache/icao-recordings/session-1/asset-1.wav')).toBe(false);
+    expect(mockFiles.has(`file:///cache/${dataStorageName('icao-recordings')}/session-1/asset-1.wav.pending`)).toBe(false);
+    expect(mockFiles.has(`file:///cache/${dataStorageName('icao-recordings')}/session-1/asset-1.wav`)).toBe(false);
   });
 
   it('only discards committed files owned by the repository', async () => {
@@ -225,11 +226,11 @@ describe('RecordingRepository', () => {
 
   it('removes expired session directories but preserves recent sessions', () => {
     const now = Date.parse('2026-07-16T12:00:00.000Z');
-    mockDirectories.set('file:///cache/icao-recordings', now);
-    mockDirectories.set('file:///cache/icao-recordings/old', now - 25 * 60 * 60 * 1_000);
-    mockDirectories.set('file:///cache/icao-recordings/recent', now - 60 * 60 * 1_000);
+    mockDirectories.set(`file:///cache/${dataStorageName('icao-recordings')}`, now);
+    mockDirectories.set(`file:///cache/${dataStorageName('icao-recordings')}/old`, now - 25 * 60 * 60 * 1_000);
+    mockDirectories.set(`file:///cache/${dataStorageName('icao-recordings')}/recent`, now - 60 * 60 * 1_000);
     repository().cleanupExpired(now);
-    expect(mockDirectories.has('file:///cache/icao-recordings/old')).toBe(false);
-    expect(mockDirectories.has('file:///cache/icao-recordings/recent')).toBe(true);
+    expect(mockDirectories.has(`file:///cache/${dataStorageName('icao-recordings')}/old`)).toBe(false);
+    expect(mockDirectories.has(`file:///cache/${dataStorageName('icao-recordings')}/recent`)).toBe(true);
   });
 });

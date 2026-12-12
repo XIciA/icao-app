@@ -56,10 +56,12 @@ function normalizeTopicStates(value: Record<string, Partial<CardLearningState>>)
 
 async function readTopicStates(topicId: string) {
   const context = captureLearningWriteContext();
+  assertLearningWriteContext(context);
   const key = `${TOPIC_PREFIX}${topicId}`;
   const previousWrite = topicWriteQueues.get(key) ?? Promise.resolve();
   let result: Record<string, CardLearningState> = {};
   const readOrMigrate = previousWrite.catch(() => undefined).then(async () => {
+    assertLearningWriteContext(context);
     const current = normalizeTopicStates(parseJson<Record<string, Partial<CardLearningState>>>(await Storage.getItem(key), {}));
     const migrationComplete = await Storage.getItem(`${MIGRATION_PREFIX}${topicId}`);
     if (migrationComplete) {
@@ -82,11 +84,13 @@ async function readTopicStates(topicId: string) {
   } finally {
     if (topicWriteQueues.get(key) === readOrMigrate) topicWriteQueues.delete(key);
   }
+  assertLearningWriteContext(context);
   return result;
 }
 
 async function readStoredTopicStatesBatch(topics: readonly Pick<QuestionBankTopic, 'id'>[]) {
   const context = captureLearningWriteContext();
+  assertLearningWriteContext(context);
   const topicIds = topics.map((topic) => topic.id);
   await Promise.all(topicIds.map((topicId) => (
     topicWriteQueues.get(`${TOPIC_PREFIX}${topicId}`)?.catch(() => undefined)

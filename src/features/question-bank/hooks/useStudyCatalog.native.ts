@@ -6,11 +6,12 @@ import { nativeCommerceEnvironmentSnapshot, subscribeNativeCommerceEnvironment }
 import { getEmbeddedQuestionBanks, loadQuestionBank, subscribeQuestionBankCatalog } from '../data/repository.native';
 import { scopeDataset } from '../lib/study-scope';
 
-export function useStudyCatalog() {
+export function useStudyCatalog(enabled = true) {
   const profile = useProfile();
   const owner = useSyncExternalStore(subscribeNativeCommerceEnvironment, nativeCommerceEnvironmentSnapshot, nativeCommerceEnvironmentSnapshot);
   const [loaded, setLoaded] = useState<{ owner: string; datasets: ReturnType<typeof getEmbeddedQuestionBanks> }>();
   useFocusEffect(useCallback(() => {
+    if (!enabled) return;
     let active = true;
     void Promise.all(getEmbeddedQuestionBanks().map(async (bank) => (await loadQuestionBank(bank.id))?.dataset ?? bank))
       .then((datasets) => { if (active) setLoaded(current => current?.owner === owner && JSON.stringify(current.datasets) === JSON.stringify(datasets) ? current : { owner, datasets }); })
@@ -24,7 +25,7 @@ export function useStudyCatalog() {
       });
     });
     return () => { active = false; unsubscribe(); };
-  }, [owner]));
+  }, [owner, enabled]));
   return useMemo(() => (loaded?.owner === owner ? loaded.datasets : getEmbeddedQuestionBanks())
     .map((bank) => scopeDataset(bank, normalizeStudyScope(profile.studyScope), profile.target))
     .filter((bank) => bank.declaredCardCount > 0), [loaded, owner, profile.studyScope, profile.target]);

@@ -1,3 +1,4 @@
+import { classifyRequestError } from '@/platform/request-error';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 
@@ -531,4 +532,11 @@ test('expected offline absence stays inline without a failure banner or futile r
   expect(screen.getByText('音频未下载，联网后可播放')).toBeTruthy();
   expect(screen.queryByText('音频加载失败')).toBeNull();
   expect(screen.queryByLabelText('重试音频')).toBeNull();
+});
+
+test.each([[{ status: 503 }, '重试音频', 'retry'], [{ status: 429 }, '重试音频', 'retry'], [{ status: 401 }, '重新登录', 'login'], [{ status: 403, code: 'membership_required' }, '查看会员', 'membership']])('offers the actual audio recovery action while resource is unavailable (%j)', async (error, label, action) => {
+  const failure = classifyRequestError(error); const retry = jest.fn(); const recover = jest.fn();
+  const screen = await render(<StudyAudioPlayer label="题目" playbackKey="recovery" resourceUnavailable resourceFailure={failure} resourceError={failure.title} onRetry={retry} onResourceAction={recover} />);
+  await fireEvent.press(screen.getByLabelText(String(label)));
+  if (action === 'retry') expect(retry).toHaveBeenCalledTimes(1); else expect(recover).toHaveBeenCalledWith(action);
 });

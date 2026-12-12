@@ -18,7 +18,7 @@ function fixture(selections: unknown[][]) {
   const tx = {
     execute: vi.fn(async () => undefined),
     update: vi.fn(() => ({ set: () => ({ where: async () => undefined }) })),
-    select: vi.fn(() => { const rows = selections.shift() ?? []; return { from: () => ({ where: () => ({ limit: async () => rows, then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve) }) }) }; }),
+    select: vi.fn(() => { const rows = selections.shift() ?? []; return { from: () => ({ where: () => ({ limit: async () => rows, for: async () => rows, then: (resolve: (value: unknown[]) => unknown) => Promise.resolve(rows).then(resolve) }) }) }; }),
     insert: vi.fn((table: unknown) => ({ values: (values: Record<string, unknown>) => { inserts.push({ table, values }); return { onConflictDoNothing: async () => undefined, onConflictDoUpdate: () => ({ returning: async () => [values] }) }; } })),
   };
   const database = { db: { transaction: async (operation: (transaction: typeof tx) => Promise<unknown>) => operation(tx), select: () => ({ from: () => ({ where: () => ({ orderBy: () => ({ limit: async () => [{ sequence: 0 }] }) }) }) }) } };
@@ -64,7 +64,7 @@ it('session deletion wins over older local versions and cascades only same-sessi
   expect(scrub).toHaveBeenCalledTimes(1); expect(cascade).toHaveBeenCalledWith(tx, 'user', child, 4);
 });
 it('a learning reset preserves account_profile and emits it again for reset clients', async () => {
-  const { service, internals, tx, inserts } = fixture([[{ documentKey: 'account_profile', payload: { displayName: '机长' }, version: 7, updatedAt: new Date(createdAt) }]]);
+  const { service, internals, tx, inserts } = fixture([[], [], [{ documentKey: 'account_profile', payload: { displayName: '机长' }, version: 7, updatedAt: new Date(createdAt) }]]);
   const whereCalls: { table: unknown; clause: unknown }[] = [];
   const transaction = { ...tx,
     update: () => ({ set: () => ({ where: () => ({ returning: async () => [{ aiResultGeneration: 1, dataGeneration: 1 }] }) }) }),

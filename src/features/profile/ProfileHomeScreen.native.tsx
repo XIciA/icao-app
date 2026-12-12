@@ -1,3 +1,5 @@
+import { FeizhuIcon } from '@/components/ui/FeizhuIcon';
+import { useTeachingDashboard } from '@/features/learning-collaboration/client';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { useGuide } from '@/features/usage-guide/GuideBindings';
 import { unreadFeedback } from '@/features/feedback/feedback-history-client.native';
@@ -21,6 +23,7 @@ const menu = [
   { slug: 'exam-feedback', label: '考情反馈', icon: Flame },
   { slug: 'feedback', label: '意见反馈', icon: MessageCircle },
   { slug: 'downloads', label: '下载管理', icon: Download },
+  { slug: 'feizhu', label: '飞猪 ICAO', icon: FeizhuIcon },
   { slug: 'settings', label: '设置', icon: Settings },
 ];
 
@@ -29,6 +32,8 @@ export function ProfileHomeScreen() {
   const guide = useGuide();
   const auth = useAuth();
   const profile = useProfile();
+  const { dashboard } = useTeachingDashboard();
+  const teachingRole = dashboard?.profile?.status === 'approved' ? dashboard.profile.role : undefined;
   const cloudWeb = Platform.OS === 'web' && isEdgeOneProductionWeb();
   const visibleMenu = menu.filter(item => item.slug !== 'downloads' || Platform.OS !== 'web').filter((item) => Platform.OS !== 'web' || cloudWeb
     || (item.slug !== 'membership' && item.slug !== 'feedback' && item.slug !== 'exam-feedback'));
@@ -61,6 +66,7 @@ export function ProfileHomeScreen() {
     if (slug === 'membership') { trackProductClick('membership_open','profile'); router.push('/account/membership'); }
     else if (slug === 'guide') router.push({ pathname: '/info/[slug]', params: { slug: 'guide' } });
     else if (slug === 'downloads') router.push('/account/downloads');
+    else if (slug === 'feizhu') router.push('/teaching');
     else if (slug === 'settings') router.push('/account/settings');
     else if (slug === 'exam-feedback') router.push({ pathname: '/info/[slug]', params: { slug: 'feedback', source: 'exam_report' } });
     else if (slug === 'feedback')
@@ -75,6 +81,8 @@ export function ProfileHomeScreen() {
     <View style={styles.root}><AccountScreen background={<SoftGlow intensity={0.8} size={320} style={styles.glow} />}>
       <ProfileIdentityCard
         profile={profile}
+        teachingRole={teachingRole}
+        onOpenTeaching={() => router.push('/teaching?view=home')}
         accountLabel={accountLabel}
         onOpenProfile={() => { guide?.event('setup-profile'); open('profile-detail'); }}
       />

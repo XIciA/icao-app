@@ -1,0 +1,358 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-11-29",
+  "note": "词根与构词只按明确白名单关联；前缀说明不是对整词词源的猜测。",
+  "entries": [
+    {
+      "part": "auto-",
+      "meaning": "表示自身或自动；在航空中用于自动驾驶、自动着陆等系统。",
+      "terms": [
+        "autopilot",
+        "autobrake",
+        "autoland",
+        "autothrottle system"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "re-",
+      "meaning": "表示重新或再次；用于重新加入航路、重新分配或重新点火等动作。",
+      "terms": [
+        "reclear",
+        "refuel",
+        "rejoin",
+        "reset",
+        "reallocate",
+        "reassess",
+        "recalibrate",
+        "reconfigure",
+        "reignite",
+        "relight",
+        "reposition",
+        "reroute",
+        "resequence"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "de-",
+      "meaning": "表示去除或逆向变化；在航空中可见于除冰、减压等过程。",
+      "terms": [
+        "deicing / de-icing",
+        "decompression",
+        "depressurization",
+        "depressurize",
+        "deflate",
+        "dehydration"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "mis-",
+      "meaning": "表示错误地；用于误听、误判、误操作等航空人因问题。",
+      "terms": [
+        "miscalculation",
+        "miscommunication",
+        "misconception",
+        "misconfigured",
+        "misfire",
+        "mishandle",
+        "mishear",
+        "misidentify",
+        "misinterpret",
+        "misjudge",
+        "mislead",
+        "misoperation",
+        "misunderstand"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "non-",
+      "meaning": "表示非、无；用于非雷达间隔、非定期航班等表述。",
+      "terms": [
+        "non-radar separation",
+        "non-scheduled flight",
+        "nonprecision approach"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "over-",
+      "meaning": "在这些词中表示超过正常限度；用于过热、超载、超重等状态。",
+      "terms": [
+        "overheat",
+        "overload",
+        "overrun",
+        "overdose",
+        "overshoot",
+        "overweight",
+        "overreliance"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "pre-",
+      "meaning": "表示在……之前；preflight 指飞行前的准备或检查。",
+      "terms": [
+        "preflight"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "un-",
+      "meaning": "在这些词中表示不、未或无；用于描述航空运行中的状态。",
+      "terms": [
+        "unable",
+        "unreliable",
+        "unaccelerated",
+        "unauthorized",
+        "unconscious",
+        "unconsciousness",
+        "uncoordinated",
+        "undefined",
+        "unknown foreign object",
+        "unlawful interference",
+        "unmanned",
+        "unpressurized",
+        "unreadable",
+        "unruly",
+        "unsafe",
+        "unscheduled",
+        "unserviceability",
+        "unserviceable",
+        "unstabilized",
+        "unambiguous",
+        "unavailability",
+        "uncommanded",
+        "uncontained",
+        "undisciplined",
+        "unintelligible",
+        "unmanageable",
+        "unobstructed",
+        "unpredictable"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "un-",
+      "meaning": "在此表示解除；unfasten 用于解开安全带等固定装置。",
+      "terms": [
+        "unfasten"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "under-",
+      "meaning": "表示下方；用于起落架或机体下侧等位置。",
+      "terms": [
+        "undercarriage",
+        "underside",
+        "underlie"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "under-",
+      "meaning": "表示未达到；undershoot 指未达到预定着陆点。",
+      "terms": [
+        "undershoot"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "up-",
+      "meaning": "表示向上；updraft 指上升气流，uplock 指上位锁定。",
+      "terms": [
+        "updraft / updraught",
+        "uplock"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "inter-",
+      "meaning": "表示在……之间；用于国际航班或内部通话等场景。",
+      "terms": [
+        "international flight",
+        "intercom",
+        "interphone"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "hyper-",
+      "meaning": "表示过度或超出正常范围；用于过度通气、高血压等机上医疗表述。",
+      "terms": [
+        "hyperventilation",
+        "hypertension"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "super-",
+      "meaning": "表示超过；用于超声速或过冷等航空状态。",
+      "terms": [
+        "supersonic",
+        "supercooled"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "sub-",
+      "meaning": "表示向下或在下方；submerge 表示浸入水下。",
+      "terms": [
+        "submerge"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "trans-",
+      "meaning": "表示跨越或横向；用于跨洋飞行、横向裂纹等描述。",
+      "terms": [
+        "transoceanic",
+        "transverse crack"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge English Grammar Today · Prefixes",
+        "url": "https://dictionary.cambridge.org/grammar/british-grammar/prefixes"
+      }
+    },
+    {
+      "part": "micro-",
+      "meaning": "表示小尺度或短暂；用于微下击暴流、微睡眠和微波通信等航空表述。",
+      "terms": [
+        "microburst",
+        "microsleep",
+        "microwave communication"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge Dictionary",
+        "url": "https://dictionary.cambridge.org/dictionary/english/micro"
+      }
+    },
+    {
+      "part": "hydro-",
+      "meaning": "表示与水有关；hydroplaning 描述轮胎在积水表面滑行的现象。",
+      "terms": [
+        "hydroplaning"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Wiktionary · hydro-",
+        "url": "https://en.wiktionary.org/wiki/hydro-#English"
+      }
+    },
+    {
+      "part": "aero-",
+      "meaning": "表示空气或航空；用于机场、空气动力学、航空医学等专业词。",
+      "terms": [
+        "aerodrome",
+        "aerodynamic",
+        "aeromedicine",
+        "aeronautical"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge Dictionary · aero-",
+        "url": "https://dictionary.cambridge.org/dictionary/english/aero"
+      }
+    },
+    {
+      "part": "therm- / thermo-",
+      "meaning": "表示热或温度；用于热状态、低体温与恒温控制等航空场景。",
+      "terms": [
+        "isotherm",
+        "thermal",
+        "hypothermia",
+        "thermostat"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge Dictionary of Human Biology and Evolution · Word roots",
+        "url": "https://assets.cambridge.org/97805216/64868/frontmatter/9780521664868_frontmatter.pdf"
+      }
+    },
+    {
+      "part": "-meter",
+      "meaning": "表示测量装置；用于高度表、转速表、电压表等仪表名称。",
+      "terms": [
+        "accelerometer",
+        "altimeter",
+        "scintillometer",
+        "tachometer",
+        "voltmeter"
+      ],
+      "source": {
+        "kind": "dictionary",
+        "label": "Cambridge Dictionary · meter",
+        "url": "https://dictionary.cambridge.org/dictionary/english/meter"
+      }
+    }
+  ]
+}

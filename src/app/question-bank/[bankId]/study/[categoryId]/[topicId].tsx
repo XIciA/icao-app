@@ -16,7 +16,7 @@ export default function QuestionBankStudyRoute() {
     categoryId: string;
     topicId: string;
     cardId?: string;
-    returnTo?: 'annotations' | 'radio';
+    returnTo?: 'annotations' | 'radio' | 'training';
   }>();
   const state = useQuestionBank(bankId);
 
@@ -37,7 +37,7 @@ export default function QuestionBankStudyRoute() {
 
   const targetCardMissing = Boolean(cardId && topic && !topic.cards.some((card) => card.id === cardId));
   const returnFromRadio = returnTo === 'radio';
-  const returnToSource = () => returnFromRadio ? router.replace('/content/radio') : router.back();
+  const returnToSource = () => returnTo === 'training' ? router.dismissTo('/emergency-phrases') : returnFromRadio ? router.replace('/content/radio') : router.back();
 
   if (state.status === 'error' || !category || !topic || targetCardMissing) {
     return (
@@ -63,5 +63,5 @@ export default function QuestionBankStudyRoute() {
     );
   }
 
-  return <QuestionBankStudyScreen category={category} dataset={state.data} initialCardId={cardId} returnTo={returnTo} topic={topic} />;
+  return <QuestionBankStudyScreen category={category} dataset={state.data} initialCardId={cardId} returnTo={returnTo === 'training' ? undefined : returnTo} returnHref={returnTo === 'training' ? '/emergency-phrases' : undefined} returnLabel={returnTo === 'training' ? '返回词组练习' : undefined} topic={topic} />;
 }

@@ -1,5 +1,6 @@
 /* eslint-disable import/first */
 import React from 'react';
+import { AppState } from 'react-native';
 import { Asset } from 'expo-asset';
 import { act, render } from '@testing-library/react-native';
 import type { RadioPlayerContextValue } from '../types';
@@ -9,8 +10,14 @@ jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnec
 const mockTracks = Array.from({ length: 6 }, (_, i) => ({ id: `t${i}`, bankId: 'listening', bankTitle: '听力', categoryId: 'c', categoryTitle: 'C', topicId: 'topic', topicTitle: 'T', title: `T${i}`, audioText: '', audioPath: `/audio/${i}.mp3`, durationSeconds: 20, stableIndex: i }));
 const mockCatalogs = [{ bankId: 'listening', title: '听力', nameEn: 'Listening', tracks: mockTracks }];
 let mockSession: {user:{id:string}} | undefined = { user: { id: 'user-a' } };
+let mockAccountPending = false;
+let mockAccountId: string | undefined;
+const mockClearAccount = jest.fn(async () => undefined);
+const mockProgress = jest.fn(async () => ({ position: 3, duration: 20 }));
+beforeEach(() => { jest.spyOn(AppState, 'addEventListener').mockImplementation(() => ({remove() {}})); mockAccountPending = false; mockAccountId = undefined; mockProgress.mockReset().mockResolvedValue({position:3,duration:20}); });
 let mockProfile = { studyScope: 'all', target: 'icao4-first' };
-const mockSelectionCatalogs = (selection?: { scope: string }) => selection?.scope === 'crash'
+const mockSelectionCatalogs = (selection?: { scope: string; target?: string }) => selection?.target === 'icao4-recert'
+  ? [{ ...mockCatalogs[0], bankId: 'radiotelephony', tracks: mockTracks.map(track => ({ ...track, bankId: 'radiotelephony' })) }] : selection?.scope === 'crash'
   ? [{ ...mockCatalogs[0], tracks: mockTracks.slice(0, 2) }] : mockCatalogs;
 let mockQueue: any[] = [];
 let mockActive = 0;
@@ -25,13 +32,15 @@ const mockAcquire = jest.fn(async () => ({ token: 'lease' }));
 const mockCoordinator = new RadioOperationCoordinator();
 const mockLoadCatalogs = jest.fn(async (_selection?: unknown, _options?: { complete?: boolean; directoryOnly?: boolean; onProgress?: (datasets: never[]) => void }) => []);
 const mockHydrateTopic = jest.fn(async (value: unknown) => value);
+const mockSaveSnapshot = jest.fn(async (_value: string) => undefined);
 const mockReadSnapshot = jest.fn(async (): Promise<string | undefined> => undefined);
+const mockEnsure = jest.fn(async (): Promise<void> => undefined);
 const mockSeek = jest.fn(async (_position: number) => undefined);
 
 const mockAnnotationStore = { version: 2, legacyImported: true, tagDefinitions: [{ id: 'good', label: '好题', color: 'green' }], highlightDefinitions: [], entries: Object.fromEntries(['t0', 't2', 't4'].map(cardId => [cardId, { bankId: 'listening', categoryId: 'c', topicId: 'topic', cardId, tagIds: ['good'], highlights: [], note: '', updatedAt: '' }])) };
 jest.mock('@/features/question-bank/annotations/use-question-annotations', () => ({ useQuestionAnnotations: () => ({ store: mockAnnotationStore }) }));
 
-jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ restoring: false, session: mockSession }) }));
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ restoring: false, session: mockSession, account: mockSession && !mockAccountPending ? { accountId: mockAccountId ?? mockSession.user.id } : undefined }) }));
 jest.mock('@/features/account/profile-store.native', () => ({ useProfile: () => mockProfile }));
 jest.mock('@/features/native-commercial-testflight/commerce-environment', () => ({ nativeCommerceEnvironmentSnapshot: () => 'production', subscribeNativeCommerceEnvironment: () => () => undefined }));
 jest.mock('@/features/question-bank/data/repository.native', () => ({ getEmbeddedQuestionBanks: () => [] }));
@@ -39,9 +48,9 @@ jest.mock('@/features/question-bank/platform/resource-service', () => ({ resolve
 jest.mock('../catalog.native', () => ({ getEmbeddedRadioCatalogs: (selection: { scope: string }) => mockSelectionCatalogs(selection), loadRadioCatalogDatasets: (...args: Parameters<typeof mockLoadCatalogs>) => mockLoadCatalogs(...args), deriveRadioCatalogs: (_datasets: unknown, selection: { scope: string }) => mockSelectionCatalogs(selection).map(catalog => ({ ...catalog, tracks: catalog.tracks.map(track => ({ ...track })) })) }));
 jest.mock('../catalog-hydration.native', () => ({ mergeRadioCatalogProgress: (incoming: unknown) => incoming, hydrateRadioCatalogTopic: (value: unknown) => mockHydrateTopic(value), nextRadioCatalogTopic: () => undefined }));
 jest.mock('@/platform/audio', () => ({ audioSessionOrchestrator: { acquire: () => mockAcquire(), release: async () => undefined, register: (_owner: string, client: { deactivate: () => Promise<void> }) => { mockDeactivate = client.deactivate; return () => undefined; } } }));
-jest.mock('../radio-player-storage', () => ({ activateRadioPlayerSession: async () => true, clearRadioPlayerAccountData: async () => undefined, readRadioPlayerSnapshot: () => mockReadSnapshot(), registerRadioPlayerRuntimeReset: () => () => undefined, saveRadioPlayerSnapshot: async () => undefined }));
+jest.mock('../radio-player-storage', () => ({ activateRadioPlayerSession: async () => true, clearRadioPlayerAccountData: () => mockClearAccount(), readRadioPlayerSnapshot: () => mockReadSnapshot(), registerRadioPlayerRuntimeReset: () => () => undefined, saveRadioPlayerSnapshot: (value: string) => mockSaveSnapshot(value) }));
 jest.mock('../track-player-runtime', () => ({
-  ensureRadioTrackPlayer: async () => undefined, setRadioContentPlaybackRate: () => undefined,
+  ensureRadioTrackPlayer: () => mockEnsure(), setRadioContentPlaybackRate: () => undefined,
   setRadioRemoteHandlers: () => undefined,
   setRadioPlaybackHandler: (handler: typeof mockPlaybackHandler) => { mockPlaybackHandler = handler; },
   mutateRadioPlayer: (valid: () => boolean, fn: () => Promise<unknown>) => mockCoordinator.run(valid, fn),
@@ -54,7 +63,7 @@ jest.mock('react-native-track-player', () => ({
     remove: async (indexes: number[]) => { mockQueue = mockQueue.filter((_, i) => !indexes.includes(i)); mockActive -= indexes.length; },
     removeUpcomingTracks: async () => { mockQueue = mockQueue.slice(0, mockActive + 1); },
     getQueue: async () => [...mockQueue], getActiveTrackIndex: async () => mockActive,
-    getActiveTrack: async () => mockQueue[mockActive], getProgress: async () => ({ position: 3, duration: 20 }),
+    getActiveTrack: async () => mockQueue[mockActive], getProgress: () => mockProgress(),
     setRate: async () => undefined, setRepeatMode: async () => undefined, seekTo: (position: number) => mockSeek(position),
     skipToNext: async () => { mockActive += 1; mockPlaybackHandler?.({ type: 'active', track: mockQueue[mockActive] }); },
     pause: () => mockPause(), play: () => mockPlay(),
@@ -71,7 +80,7 @@ async function flush() { await act(async () => { for (let i = 0; i < 80; i += 1)
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; }
 
 describe('radio native queue integration', () => {
-  beforeEach(() => { mockPlayback = 'paused'; mockProfile = { studyScope: 'all', target: 'icao4-first' }; mockQueue = []; mockActive = 0; jest.clearAllMocks(); mockReadSnapshot.mockReset().mockResolvedValue(undefined); mockHydrateTopic.mockReset().mockImplementation(async value => value); mockLoadCatalogs.mockReset().mockResolvedValue([]); mockResolve.mockImplementation(async (path) => `file://${path}`); });
+  beforeEach(() => { mockAccountPending = false; mockPlayback = 'paused'; mockProfile = { studyScope: 'all', target: 'icao4-first' }; mockQueue = []; mockActive = 0; jest.clearAllMocks(); mockReadSnapshot.mockReset().mockResolvedValue(undefined); mockHydrateTopic.mockReset().mockImplementation(async value => value); mockLoadCatalogs.mockReset().mockResolvedValue([]); mockResolve.mockImplementation(async (path) => `file://${path}`); });
   afterEach(() => jest.restoreAllMocks());
 
   it('applies filtering to buffered audio, next/previous and shuffle while retaining the current track', async () => {
@@ -317,7 +326,7 @@ describe('radio native queue integration', () => {
     const playCount = mockPlay.mock.calls.length;
     slow.resolve('file:///audio/5.mp3'); await flush();
     expect(mockContext.catalogs[0].tracks.map(track => track.id)).toEqual(['t0', 't1']);
-    expect(mockContext.currentTrack?.id).toBe('t0');
+    expect(mockContext.currentTrack).toBeUndefined(); // Out-of-scope identity stays remembered, never replaced by the first question.
     expect(mockQueue).toEqual([]);
     expect(mockPlay).toHaveBeenCalledTimes(playCount);
     await view.unmount();
@@ -552,4 +561,150 @@ it('allows an unsigned guest to load the directory and play free audio', async (
     await flush();
     expect(mockQueue.some(track => track.radioTrackId === mockTracks[0].id)).toBe(true);
   } finally { await view.unmount(); mockSession = session; }
+});
+
+describe('durable radio resume', () => {
+  const snapshot = (playing = true) => JSON.stringify({ schemaVersion: 3, userId: 'user-a', bankId: 'listening', trackId: 't4', position: 12,
+    mode: 'shuffle', subtitleMode: 'bilingual', rate: 1.25, intervalSeconds: 5, bankTrackIds: { listening: 't4' }, playing,
+    filter: { tags: true, tagIds: ['good'], highlights: false, highlightIds: [], notes: false }, shuffle: { history: ['t0', 't4', 't2'], cursor: 1 } });
+  beforeEach(() => { mockSession = {user:{id:'user-a'}}; mockProfile = { studyScope: 'all', target: 'icao4-first' }; mockQueue = []; mockActive = 0; mockPlayback = 'paused'; jest.clearAllMocks(); mockReadSnapshot.mockReset(); mockLoadCatalogs.mockReset().mockResolvedValue([]); mockHydrateTopic.mockReset().mockImplementation(async x => x); mockResolve.mockReset().mockImplementation(async p => `file://${p}`); });
+  it('waits for the stable account identity before touching an existing snapshot', async () => {
+    mockSession = { user: { id: 'auth-user-different-from-account' } };
+    mockAccountId = 'user-a'; mockAccountPending = true;
+    mockReadSnapshot.mockResolvedValue(snapshot());
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    expect(mockReadSnapshot).not.toHaveBeenCalled(); expect(mockSaveSnapshot).not.toHaveBeenCalled(); expect(mockClearAccount).not.toHaveBeenCalled();
+    mockAccountPending = false;
+    await view.rerender(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    expect(mockContext.currentTrack?.id).toBe('t4'); expect(mockContext.position).toBe(12);
+    expect(mockContext.queueFilter?.tagIds).toEqual(['good']); expect(mockClearAccount).not.toHaveBeenCalled();
+    await view.unmount();
+  });
+  it('uses the hydrated profile default only before any question has been selected', async () => {
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    expect(mockSaveSnapshot).not.toHaveBeenCalled();
+    mockProfile = { studyScope: 'all', target: 'icao4-recert' };
+    await view.rerender(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    expect(mockContext.currentCatalog?.bankId).toBe('radiotelephony');
+    await act(() => mockContext.play()); await flush();
+    expect(mockPlay).toHaveBeenCalled();
+    await view.unmount();
+  });
+  it('selects a matching question when a saved bank question is excluded by the active filter', async () => {
+    const saved = JSON.parse(snapshot(false)); saved.trackId = 't0'; saved.bankTrackIds.listening = 't1';
+    mockReadSnapshot.mockResolvedValue(JSON.stringify(saved));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.selectBank('listening')); await flush();
+    expect(mockContext.currentTrack?.id).toBe('t0'); expect(mockPlay).not.toHaveBeenCalled();
+    await view.unmount();
+  });
+  it('coalesces background saving with the final native close sample', async () => {
+    let background: ((state: import('react-native').AppStateStatus) => void) | undefined;
+    const listener = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, callback) => { background = callback; return {remove() {}}; });
+    mockReadSnapshot.mockResolvedValue(snapshot(false));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    const progress = deferred<{position:number;duration:number}>(); mockProgress.mockReturnValueOnce(progress.promise);
+    await act(() => mockContext.stopAndClear());
+    await act(() => background?.('background'));
+    await act(async () => progress.resolve({position:14,duration:20})); await flush();
+    expect(JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]).position).toBe(14);
+    await view.unmount(); listener.mockRestore();
+  });
+  it('resumes the prepared shuffle successor after closing during an interval', async () => {
+    mockReadSnapshot.mockResolvedValue(snapshot());
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    const gap = mockQueue.findIndex(track => track.radioTrackKind === 'interval'); mockActive = gap;
+    await act(() => mockPlaybackHandler?.({type:'active',track:mockQueue[gap]})); await flush();
+    expect(mockContext.waitingForNext).toBe(true);
+    await act(() => mockContext.stopAndClear()); await flush();
+    expect(JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]).completed).toBe(true);
+    await act(() => mockContext.activateSession()); await flush();
+    expect(mockContext.currentTrack?.id).toBe('t2');
+    expect(mockQueue[0].radioTrackId).toBe('t2');
+    await view.unmount();
+  });
+  it('waits for storage, restores settings/filter/random history, and stays silent until explicit entry', async () => {
+    const read = deferred<string>(); mockReadSnapshot.mockReturnValue(read.promise);
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    expect(mockSaveSnapshot).not.toHaveBeenCalled(); expect(mockPlay).not.toHaveBeenCalled();
+    read.resolve(snapshot()); await flush();
+    expect(mockContext.currentTrack?.id).toBe('t4'); expect(mockContext.mode).toBe('shuffle');
+    expect(mockContext.rate).toBe(1.25); expect(mockContext.subtitleMode).toBe('bilingual');
+    expect(mockContext.intervalSeconds).toBe(5); expect(mockContext.queueFilter?.tagIds).toEqual(['good']);
+    expect(mockPlay).not.toHaveBeenCalled();
+    expect(JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]).position).toBe(12);
+    await act(() => mockContext.activateSession()); await flush();
+    expect(mockSeek).toHaveBeenCalledWith(12); expect(mockPlay).toHaveBeenCalledTimes(1);
+    expect(mockQueue.filter(x => x.radioTrackKind === 'content')[1].radioTrackId).toBe('t2');
+    await view.unmount();
+  });
+  it('preserves explicit pause across entry and persists native position before close resets it', async () => {
+    mockReadSnapshot.mockResolvedValue(snapshot(false));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    expect(mockPlay).not.toHaveBeenCalled(); expect(mockSeek).toHaveBeenCalledWith(12);
+    await act(() => mockContext.stopAndClear()); await flush();
+    const saved = JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]);
+    expect(saved.trackId).toBe('t4'); expect(saved.playing).toBe(false); expect(saved.position).toBe(3); // Actual native progress; hook still reports zero.
+    await act(() => mockContext.activateSession()); await flush();
+    expect(mockPlay).not.toHaveBeenCalled();
+    await view.unmount();
+  });
+  it('finishes a close snapshot and native reset before handing audio to a new owner', async () => {
+    mockReadSnapshot.mockResolvedValue(snapshot(false));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    const write = deferred<undefined>(); mockSaveSnapshot.mockReturnValueOnce(write.promise);
+    await act(() => mockContext.stopAndClear()); await flush();
+    let transferred = false;
+    const transfer = mockDeactivate().then(() => { transferred = true; });
+    await flush(); expect(transferred).toBe(false); expect(mockQueue.length).toBeGreaterThan(0);
+    await act(async () => {write.resolve(undefined); await transfer;}); await flush();
+    expect(mockQueue).toEqual([]);
+    expect(JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]).position).toBe(3);
+    await view.unmount();
+  });
+  it('does not overwrite a missing remembered identity during a temporary catalog failure', async () => {
+    const missing = JSON.parse(snapshot()); missing.trackId = 'temporarily-unavailable'; missing.shuffle = {history:[missing.trackId],cursor:0};
+    mockReadSnapshot.mockResolvedValue(JSON.stringify(missing)); mockLoadCatalogs.mockRejectedValue(new Error('network timeout'));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    expect(mockContext.currentTrack).toBeUndefined(); expect(mockPlay).not.toHaveBeenCalled();
+    expect(mockSaveSnapshot.mock.calls.map(([raw])=>JSON.parse(raw)).every(x=>x.trackId===missing.trackId && x.position===12)).toBe(true);
+    await view.unmount();
+  });
+  it('persists an empty filter without substituting the default first question', async () => {
+    mockReadSnapshot.mockResolvedValue(snapshot(false));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.setQueueFilter!({tags:false,tagIds:[],highlights:false,highlightIds:[],notes:true})); await flush();
+    expect(mockContext.currentTrack).toBeUndefined();
+    expect(JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]).filter.notes).toBe(true);
+    await view.unmount();
+  });
+});
+
+
+it('keeps navigation mounted and remembers an entry made while native setup is pending', async () => {
+  const setup = deferred<void>(); mockEnsure.mockImplementationOnce(() => setup.promise);
+  let mounts = 0, unmounts = 0;
+  function Screen() { const radio = useRadioPlayer(); const activate = React.useRef(radio.activateSession); React.useEffect(() => { mounts += 1; activate.current(); return () => { unmounts += 1; }; }, []); return null; }
+  const view = await render(<RadioPlayerProvider><Screen /><Observer /></RadioPlayerProvider>);
+  expect(mounts).toBe(1);
+  await act(() => setup.resolve()); await flush();
+  expect(mounts).toBe(1); expect(unmounts).toBe(0);
+  expect(mockContext.sessionVisible).toBe(true);
+  await view.unmount();
+});
+
+it('persists first-use preferences and filters before any playback', async () => {
+  mockReadSnapshot.mockResolvedValue(undefined); mockSaveSnapshot.mockClear();
+  const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+  await act(() => { mockContext.setRate(1.5); mockContext.setMode('shuffle'); mockContext.setIntervalSeconds(3); mockContext.setSubtitleMode('english'); }); await flush();
+  await act(() => mockContext.setQueueFilter!({ tags: true, tagIds: ['good'], highlights: false, highlightIds: [], notes: false })); await flush();
+  await act(() => mockContext.stopAndClear()); await flush();
+  const saved = JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]);
+  expect(saved).toMatchObject({ trackId: 't0', rate: 1.5, mode: 'shuffle', intervalSeconds: 3, subtitleMode: 'english', playing: false, filter: {tags: true} });
+  await view.unmount();
 });

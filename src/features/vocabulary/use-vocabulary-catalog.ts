@@ -15,7 +15,7 @@ export function useVocabularyCatalog(allowRefresh = true) {
     const release = currentVocabularyRelease();
     return release ? { dataset: release.dataset, release, source: 'cache' } : undefined;
   });
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<unknown>(undefined);
   const initialized = useRef(false);
   const loadedSource = useRef(source);
   const previousAllowRefresh = useRef(allowRefresh);
@@ -35,7 +35,7 @@ export function useVocabularyCatalog(allowRefresh = true) {
       pendingUpdate.current = undefined;
       setLoadResult(undefined);
     }
-    setLoadError(false);
+    setLoadError(undefined);
     void loadVocabulary({ preferCache: true, onRefresh: result => {
       if (!active || (getApiBaseUrl() ?? '') !== source) return;
       if (!settled) earlyRefresh = result;
@@ -50,7 +50,7 @@ export function useVocabularyCatalog(allowRefresh = true) {
         pendingUpdate.current = undefined;
       } else pendingUpdate.current = { source, result: latest };
       initialized.current = true;
-    }).catch(() => { if (active && (getApiBaseUrl() ?? '') === source) setLoadError(true); });
+    }).catch((error: unknown) => { if (active && (getApiBaseUrl() ?? '') === source) setLoadError(error ?? new Error('vocabulary_load_failed')); });
     return () => { active = false; };
   }, [attempt, source]);
 

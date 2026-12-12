@@ -1,3 +1,7 @@
+import { limitTranscriptFeedback } from './practice-transcript-feedback';
+import { practiceReviewSchema, overallContentSchema } from '../voice-study/practice.schemas';
+import { PRACTICE_REVIEW_VERSION, practiceReviewPrompt, practiceOverallPrompt } from './practice-review-prompts';
+import type { PracticeAnalysis, PracticeReport, PracticeOverall } from '@icao/contracts/voice-practice';
 import { normalizeAviationTranscriptDetailed, AVIATION_TRANSCRIPT_NORMALIZATION_VERSION } from './aviation-transcript-normalization';
 import { DEFAULT_TENCENT_ASR_MODEL } from '@icao/contracts';
 import { estimateCostMicrounits } from './usage-cost';
@@ -277,6 +281,15 @@ export class AiService {
     });
   }
 
+  /** Long-lived voice sessions retain their original consent revision across renewals. */
+  async renewOperationGrant(userId: string, grant: AiOperationGrant): Promise<AiOperationGrant> {
+    return this.withAuthorizedOperation(userId, grant, async () => {
+      const renewed = await this.admitOperation(userId, grant.environment);
+      if (renewed.consentRevision !== grant.consentRevision) throw new HttpException('ai_consent_required', 428);
+      return renewed;
+    });
+  }
+
   private async withAuthorizedOperation<T>(userId: string, grant: AiOperationGrant, action: () => Promise<T>): Promise<T> {
     await this.database.db.transaction(async (transaction) => {
       await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${consentLockId(userId)}, 0))`);
@@ -545,6 +558,35 @@ export class AiService {
       }, signal),
     });
     return { polishedText: result.polishedText!, promptVersion: REVIEW_PROMPT_VERSION, aiPoints: result.aiPoints };
+  }
+
+  async practiceReview(userId: string, requestId: string, input: {question: string; answer: string; previousTurns?: {question: string; answer: string}[]}, grant: AiOperationGrant, operationId: string): Promise<PracticeAnalysis> {
+    return this.run({userId, requestId, capability:'polish', provider:'deepseek', model:this.reviewProvider.textModel('opi'), promptVersion:PRACTICE_REVIEW_VERSION, units:3, grant, operationId, pointCapability:'opi_refinement',
+      requestDigest:this.requestDigest([PRACTICE_REVIEW_VERSION, JSON.stringify(input)]),
+      action:async()=>{
+        const result = await this.reviewProvider.generateValidated({mode:'opi', userId, maxTokens:5000, timeoutMs:20000,
+          system:practiceReviewPrompt, prompt:JSON.stringify(input), validate:data=>practiceReviewSchema.parse(data)});
+        const value = result.data;
+        limitTranscriptFeedback(value.dimensions, input.answer);
+        const data: PracticeAnalysis = {version:4, dimensions:value.dimensions, polished:value.polished, improvementNote:value.improvementNote,
+          content:value.dimensions.comprehension.description,
+          language:value.dimensions.structure.description, organization:value.dimensions.interactions.description, corrected:value.polished};
+        return {data, meta:result.meta};
+      },
+    });
+  }
+
+  async practiceOverall(userId: string, requestId: string, report: PracticeReport, grant: AiOperationGrant, operationId: string): Promise<PracticeOverall> {
+    const records = report.attempts.map(a => ({question:report.questions.find(q=>q.id===a.questionId)?.text, answer:a.transcript, analysis:a.analysis?.version === 4 ? {dimensions:a.analysis.dimensions} : undefined}));
+    return this.run({userId, requestId, capability:'polish', provider:'deepseek', model:this.reviewProvider.textModel('opi'), promptVersion:PRACTICE_REVIEW_VERSION, units:3, grant, operationId, pointCapability:'opi_refinement',
+      requestDigest:this.requestDigest([PRACTICE_REVIEW_VERSION, JSON.stringify(records)]),
+      action:async()=>{
+        const result = await this.reviewProvider.generateValidated({mode:'opi', userId, maxTokens:5000, timeoutMs:45000,
+          system:practiceOverallPrompt, prompt:JSON.stringify(records), validate:data=>overallContentSchema.parse(data)});
+        limitTranscriptFeedback(result.data.dimensions, report.attempts.map(a=>a.transcript).join(' '));
+        return {data:{...result.data, version:4 as const, attemptIds:report.attempts.map(a=>a.id)}, meta:result.meta};
+      },
+    });
   }
 
   private generateReview(userId: string, input: AiReviewRequest, signal?: AbortSignal, materials?: LearningReviewMaterials) {

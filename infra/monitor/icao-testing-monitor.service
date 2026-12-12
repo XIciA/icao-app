@@ -1,0 +1,21 @@
+[Unit]
+Description=ICAO testing health and capacity snapshot
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=ICAO_DATA_ENVIRONMENT=testing
+ExecStart=/usr/bin/python3 /opt/icao/testing/monitor/current/monitor.py
+TimeoutStartSec=2min
+UMask=0077
+Nice=10
+MemoryMax=192M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+StateDirectory=icao-testing-monitor
+StateDirectoryMode=0700
+StandardOutput=journal
+StandardError=journal

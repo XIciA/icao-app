@@ -21,6 +21,8 @@
 - 资质主体为“云启航科（成都）科技有限公司”；推荐送审签名为“云启航科成都”，最终必须以阿里云与运营商的审核结果为准。
 - Supabase Send SMS Hook 不包含可靠的注册/登录/找回用途，因此当前三种流程共用一条通用身份验证码模板。
 - 启用前必须在外部 Secret 中提供私有 Hook URL 与同一份 `v1,whsec_...` Standard Webhooks Secret，并在 API 侧配置已审核的阿里云签名、模板及最小权限 RAM 凭证。
+- 发送账号的最小策略见 [`aliyun-sms-policy.json`](aliyun-sms-policy.json)：`dysms:SendSms` 负责发送，`dysms:QuerySendDetails` 负责发送响应超时后按 OutId 核对受理结果。只有发送权限时，短信可能已送达，但 Hook 无法确认受理而拒绝本次登录。策略文件本身不改变云端授权；查询接口也能读取短信记录内容。
+- 固定版本 SDK 的 `connectTimeout` 同时影响连接后等待响应的 socket 空闲时间。发送预算为 3 秒、核对预算为 1 秒，为 GoTrue 的 5 秒 HTTP Hook 留出处理时间。查询未找到记录仍按不确定结果处理，不自动重发验证码。
 - 当前发送频控、预算和幂等只在单 API 进程内存中生效；生产重启或多实例部署前必须迁移到 Redis/数据库，并补齐设备/IP 维度风控。
 - 当前仓库文件只描述配置合同；现有 TestFlight 已由负责人确认可收到真实阿里云验证码。任何后续
   ECS/Supabase 变更仍必须按部署流程单独授权，且不得影响冻结的 Vercel/Web。

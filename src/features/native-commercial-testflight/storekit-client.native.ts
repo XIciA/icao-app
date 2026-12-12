@@ -30,6 +30,8 @@ export type StoreKitEventHandlers = Readonly<{
 }>;
 
 export interface StoreKitClient {
+  /** App Store account storefront, never device language or network location. */
+  getStorefront?(options?: StoreKitClientOperationOptions): Promise<string>;
   connect(
     handlers: StoreKitEventHandlers,
     options?: StoreKitClientOperationOptions,

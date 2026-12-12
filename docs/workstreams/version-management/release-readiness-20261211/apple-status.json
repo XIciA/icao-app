@@ -1,0 +1,24 @@
+{
+  "checkedAt": "2026-12-10T18:43:23.812Z",
+  "environment": "testing",
+  "commitSha": "1d9041e05a9085f97dbb410df38518249f203d63",
+  "bundleIdentifier": "com.readyoufife.ios",
+  "marketingVersion": "1.3.3",
+  "buildNumber": "3596186",
+  "buildId": "97b15b69-3b54-4418-980a-c6c464430d91",
+  "processingState": "VALID",
+  "expired": false,
+  "uploadedDate": "2026-12-10T10:38:29-08:00",
+  "expirationDate": "2027-03-10T10:38:29-08:00",
+  "internalBuildState": "IN_BETA_TESTING",
+  "externalBuildState": "READY_FOR_BETA_SUBMISSION",
+  "groups": [
+    {
+      "id": "dc1ad61b-d8b0-4418-b5ec-f97d2fe116ba",
+      "name": "测试",
+      "isInternalGroup": true,
+      "hasAccessToAllBuilds": true
+    }
+  ],
+  "installableForExistingInternalTesters": true
+}

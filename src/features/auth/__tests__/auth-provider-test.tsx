@@ -2,7 +2,8 @@ jest.mock('@/features/question-bank/platform/network-service', () => ({ getConne
 import { act, render, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import { ApiClientError, apiRequest, apiRequestWithAccessToken } from '@/platform/api-client';
+import { ApiClientError, apiRequest, apiRequestWithAccessToken, setApiAuthRecovery } from '@/platform/api-client';
+import { registerSessionRecovery } from '../session-recovery';
 import { AuthProvider, useAuth } from '../AuthProvider';
 import type { AppSession } from '../auth-service';
 import legalContent from '../../../../content/app-content/text.json';
@@ -222,6 +223,41 @@ describe('<AuthProvider /> internal-account gate', () => {
     expect(currentAuth.restoring).toBe(false);
     await act(async () => { finish(phoneSession); });
     expect(currentAuth.canAccessApp).toBe(true);
+  });
+
+  it('saves the focused study before a confirmed 401 removes the account, retaining its return destination', async () => {
+    mockGetSession.mockResolvedValue(phoneSession);
+    mockApiRequest.mockResolvedValue({ accountId: 'student-a', phoneBound: true, providers: ['phone'] });
+    await render(<AuthProvider><MockAuthStateProbe /></AuthProvider>);
+    await waitFor(() => expect(currentAuth.canAccessApp).toBe(true));
+    const recovery = (setApiAuthRecovery as jest.Mock).mock.calls.at(-1)?.[0];
+    let save!: (path: string) => void;
+    const unregister = registerSessionRecovery(() => new Promise(resolve => { save = resolve; }));
+    mockGetSession.mockResolvedValue(undefined);
+    let invalidation!: Promise<void>;
+    await act(async () => { invalidation = recovery.onInvalidated(phoneSession.accessToken); });
+    expect(mockSignOut).not.toHaveBeenCalled();
+    expect(currentAuth.canAccessApp).toBe(true);
+    await act(async () => { save('/question-bank/sentences900/study/level/topic?loginResume=saved'); await invalidation; });
+    expect(mockSignOut).toHaveBeenCalledWith('local');
+    expect(currentAuth.sessionExpired).toBe(true);
+    expect(currentAuth.sessionRecoveryDestination).toContain('loginResume=saved');
+    expect(currentAuth.canAccessApp).toBe(false);
+    unregister();
+  });
+
+  it('keeps a failed local recovery mounted instead of signing out and losing the edit', async () => {
+    mockGetSession.mockResolvedValue(phoneSession);
+    mockApiRequest.mockResolvedValue({ accountId: 'student-a', phoneBound: true, providers: ['phone'] });
+    await render(<AuthProvider><MockAuthStateProbe /></AuthProvider>);
+    await waitFor(() => expect(currentAuth.canAccessApp).toBe(true));
+    const recovery = (setApiAuthRecovery as jest.Mock).mock.calls.at(-1)?.[0];
+    const unregister = registerSessionRecovery(async () => { throw new Error('disk full'); });
+    mockGetSession.mockResolvedValue(undefined);
+    await act(async () => { await recovery.onInvalidated(phoneSession.accessToken); });
+    expect(mockSignOut).not.toHaveBeenCalled();
+    expect(currentAuth.session).toBe(phoneSession);
+    unregister();
   });
 
   it.each(['password', 'binding', 'recovery'] as const)('ignores a late %s response after the user signs into another account', async (operation) => {

@@ -18,6 +18,7 @@ import type { PersistedPhoneOtpChallenge } from './phone-otp-challenge-store';
 import { UI_ACCEPTANCE_MODE_AVAILABLE } from './ui-acceptance-mode';
 import { acceptLegalDocuments, getLegalConsentStatus } from '@/features/app-content/legal-consent.native';
 import { LegalConsentGate } from '@/features/app-content/LegalConsentGate.native';
+import { prepareSessionRecovery } from './session-recovery';
 
 export type LoginLegalDocuments = { agreement: AppContentLegalDocument; privacy: AppContentLegalDocument };
 
@@ -33,6 +34,8 @@ type AuthContextValue = {
   configured: boolean;
   accountReady: boolean;
   accountRestoreUnavailable: boolean;
+  sessionExpired: boolean;
+  sessionRecoveryDestination?: string;
   canAccessApp: boolean;
   restoring: boolean;
   accountDeletionPending: boolean;
@@ -77,6 +80,7 @@ const AuthContext = createContext<AuthContextValue>({
   configured: false,
   accountReady: false,
   accountRestoreUnavailable: false,
+  sessionExpired: false,
   accountDeletionPending: false,
   canAccessApp: false,
   restoring: false,
@@ -118,6 +122,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [restoring, setRestoring] = useState(Boolean(service));
   const [accountDeletionPending, setAccountDeletionPending] = useState(false);
   const [accountRestoreUnavailable, setAccountRestoreUnavailable] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [sessionRecoveryDestination, setSessionRecoveryDestination] = useState<string>();
   const [session, setSession] = useState<AppSession>();
   const [account, setAccount] = useState<NativeAccountSummary>();
   const activeAccountIdRef = useRef<string | undefined>(undefined);
@@ -152,6 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const interactiveAuthRef = useRef<number | undefined>(undefined);
 
   const setSessionSnapshot = useCallback((next: AppSession | undefined, resetAccount = false) => {
+    if (next) { setSessionExpired(false); setSessionRecoveryDestination(undefined); }
     const userChanged = sessionRef.current?.user.id !== next?.user.id;
     sessionRef.current = next;
     if (userChanged) accountInitializationRef.current = undefined;
@@ -423,6 +430,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         if (sessionRef.current?.accessToken !== rejectedToken) return;
         try {
+          const destination = await prepareSessionRecovery();
+          if (sessionRef.current?.accessToken !== rejectedToken) return;
+          setSessionRecoveryDestination(destination);
+          setSessionExpired(true);
           await service.signOut('local');
         } catch {
           if (sessionRef.current?.accessToken === rejectedToken) setAccountRestoreUnavailable(true);
@@ -450,6 +461,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ) return;
         if (persisted?.accessToken !== next?.accessToken) return;
         if (!persisted) {
+          if (sessionRef.current) {
+            const destination = await prepareSessionRecovery();
+            if (sessionMutationRef.current !== observedMutation || interactiveAuthRef.current !== undefined) return;
+            setSessionRecoveryDestination(destination);
+            setSessionExpired(true);
+          }
           setSessionSnapshot(undefined, true);
           setPasswordAuthorization(undefined);
           return;
@@ -546,6 +563,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     accountReady,
     accountDeletionPending,
     accountRestoreUnavailable,
+    sessionExpired,
+    sessionRecoveryDestination,
     account,
     canAccessApp: Boolean(session && account && accountReady && legalStatus?.accountId === account.accountId && !legalStatus.required) || uiAcceptanceMode,
     restoring,
@@ -788,6 +807,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (sessionMutationRef.current !== epoch) return;
         setPasswordAuthorization(undefined);
         setAccountRestoreUnavailable(false);
+        setSessionExpired(false);
+        setSessionRecoveryDestination(undefined);
         setSessionSnapshot(undefined, true);
       } finally { finishInteractiveAuth(epoch); }
     },
@@ -903,7 +924,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } finally { accountDeletionActionRef.current = false; }
     },
-  }), [isWechatSignInAvailable, acceptAuthenticatedSession, account, accountDeletionPending, accountReady, accountRestoreUnavailable, beginInteractiveAuth, finalizeAccountDeletion, finishInteractiveAuth, inspectPendingAccountDeletion, legalStatus, passwordAuthorization, pendingPath, restorePersistedAccount, restoring, revokeAllAndClear, service, session, setAccountDeletionState, setSessionSnapshot, uiAcceptanceMode]);
+  }), [isWechatSignInAvailable, acceptAuthenticatedSession, account, accountDeletionPending, accountReady, accountRestoreUnavailable, sessionExpired, sessionRecoveryDestination, beginInteractiveAuth, finalizeAccountDeletion, finishInteractiveAuth, inspectPendingAccountDeletion, legalStatus, passwordAuthorization, pendingPath, restorePersistedAccount, restoring, revokeAllAndClear, service, session, setAccountDeletionState, setSessionSnapshot, uiAcceptanceMode]);
 
   const applyLegalStatus = useCallback((next: LegalConsentStatus) => {
     if (next.accountId !== activeAccountIdRef.current || !sessionRef.current) return;

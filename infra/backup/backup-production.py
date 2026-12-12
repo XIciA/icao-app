@@ -137,6 +137,82 @@ def publish_compatibility(database, legacy=Path('/opt/icao/backups/postgres')):
             old.unlink()
 
 
+def validate_maintenance_plan(value, now=None):
+    if not isinstance(value, dict) or value.get('format') != 1:
+        raise RuntimeError('Invalid backup maintenance plan')
+    source = value.get('source_sha', '')
+    created = value.get('drain_completed_epoch')
+    planned = value.get('containers')
+    now = time.time() if now is None else now
+    if not isinstance(source, str) or not re.fullmatch(r'[a-f0-9]{40}', source):
+        raise RuntimeError('Invalid maintenance source identity')
+    if type(created) is not int or not 0 <= now - created <= 900:
+        raise RuntimeError('Backup maintenance plan is not fresh')
+    # This exception belongs only to the API migration drain, never database,
+    # storage, Ops or arbitrary stopped containers.
+    if not isinstance(planned, list) or len(planned) != 1:
+        raise RuntimeError('Invalid planned backup container list')
+    item = planned[0]
+    if (not isinstance(item, dict) or item.get('name') != '/icao-api'
+            or not isinstance(item.get('image'), str)
+            or not re.fullmatch(r'sha256:[a-f0-9]{64}', item['image'])
+            or type(item.get('exit_code')) is not int or item['exit_code'] not in (0, 143)
+            or item.get('oom_killed') is not False):
+        raise RuntimeError('Invalid planned API drain evidence')
+    return value
+
+
+def load_maintenance_plan():
+    location = os.environ.get('ICAO_BACKUP_MAINTENANCE_PLAN')
+    if not location:
+        return None
+    match = re.fullmatch(r'/opt/icao/runtime/production-migrations/cutovers/cutover-([a-f0-9]{12})-[a-f0-9]{12}/backup-maintenance.json', location)
+    if not match:
+        raise RuntimeError('Backup maintenance plan escaped its protected path')
+    path = Path(location)
+    for directory in [path.parent.parent, path.parent]:
+        info = directory.stat()
+        if directory.is_symlink() or not directory.is_dir() or info.st_uid != 0 or info.st_mode & 0o777 != 0o700:
+            raise RuntimeError('Unsafe backup maintenance plan directory')
+    if path.is_symlink() or not path.is_file():
+        raise RuntimeError('Unsafe backup maintenance plan file')
+    with path.open() as stream:
+        info = os.fstat(stream.fileno())
+        if info.st_uid != 0 or info.st_mode & 0o777 != 0o600:
+            raise RuntimeError('Unsafe backup maintenance plan permissions')
+        value = validate_maintenance_plan(json.load(stream))
+    if value['source_sha'][:12] != match[1]:
+        raise RuntimeError('Backup maintenance plan source/path mismatch')
+    return value
+
+
+def validate_production_containers(production, maintenance=None):
+    if not any(c['Name'] == '/supabase-db' for c in production):
+        raise RuntimeError('Production database container is missing')
+    planned = {c['name']: c for c in maintenance['containers']} if maintenance else {}
+    found = set()
+    for container in production:
+        expected = planned.get(container['Name'])
+        state = container['State']
+        if expected:
+            found.add(container['Name'])
+            if (container['Image'] != expected['image'] or state.get('Running') is not False
+                    or state.get('Status') != 'exited' or state.get('ExitCode') != expected['exit_code']
+                    or state.get('OOMKilled') is not False):
+                raise RuntimeError('Planned API drain state changed during backup')
+        elif not state['Running']:
+            raise RuntimeError('Production containers are not all running')
+    if found != set(planned):
+        raise RuntimeError('Planned API container is missing')
+
+
+def require_space(phase, additional_bytes):
+    required = additional_bytes + 5 * 1024**3
+    available = shutil.disk_usage(ROOT).free
+    if available < required:
+        raise RuntimeError(f'Insufficient space for {phase}: require {required} bytes, available {available}; old backup retained')
+
+
 def backup():
     os.umask(0o077)
     if os.geteuid() != 0:
@@ -153,16 +229,16 @@ def backup():
         print('/opt/icao/backups/postgres/' + previous['database_dump'])
         return
     production = [c for c in containers() if not c['Name'].startswith('/icao-testing-')]
-    if not any(c['Name'] == '/supabase-db' for c in production) or any(not c['State']['Running'] for c in production):
-        raise RuntimeError('Production containers are not all running')
+    maintenance = load_maintenance_plan()
+    validate_production_containers(production, maintenance)
     db_bytes = int(output(['docker', 'exec', 'supabase-db', 'psql', '-U', 'supabase_admin', '-d', 'postgres', '-Atc',
-                          'select pg_database_size(current_database())']))
+                          "select sum(pg_database_size(oid)) from pg_database where datname in ('postgres', '_supabase')"]))
     storage = Path('/opt/icao/runtime/supabase/volumes/storage')
     storage_bytes = int(output(['du', '-sb', str(storage)]).split()[0])
-    # File archive, conservative dump bound, restored temporary DB and 5 GiB headroom.
-    required = storage_bytes + 2 * db_bytes + 7 * 1024**3
-    if shutil.disk_usage(ROOT).free < required:
-        raise RuntimeError(f'Insufficient space: require {required} bytes; old backup retained')
+    # Temporary restore databases are removed before file archives are created.
+    # Recheck actual remaining space before each allocation, retaining the old
+    # verified generation until every new archive and restore check succeeds.
+    require_space('dump', db_bytes)
     name = 'snapshot-' + time.strftime('%Y%m%dT%H%M%SZ', time.gmtime()) + f'-{os.getpid()}'
     stage = ROOT / ('.partial-' + name)
     stage.mkdir(mode=0o700)
@@ -183,6 +259,24 @@ def backup():
             checksum(path)
         with (database / 'roles.sql').open('wb') as f:
             run(['docker', 'exec', 'supabase-db', 'pg_dumpall', '-U', 'supabase_admin', '--roles-only'], stdout=f)
+        require_space('restore', db_bytes)
+        print('backup: isolated restore verification', file=sys.stderr, flush=True)
+        env = os.environ.copy()
+        env['POSTGRES_PASSWORD'] = output(['docker', 'exec', 'supabase-db', 'printenv', 'POSTGRES_PASSWORD'])
+        env['EXPECT_USER_DATA'] = '1'
+        with (stage / 'restore-verification.log').open('w') as log:
+            run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(dump)], stdout=log, env=env)
+        del env['POSTGRES_PASSWORD']
+        internal_name = 'icao_restore_internal_' + str(os.getpid())
+        run(['docker', 'exec', 'supabase-db', 'createdb', '-U', 'supabase_admin', internal_name])
+        try:
+            with (database / '_supabase.dump').open('rb') as source:
+                run(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '-U', 'supabase_admin',
+                     '--exit-on-error', '-d', internal_name], stdin=source, stdout=subprocess.DEVNULL)
+            atomic_json(stage / 'internal-database-verification.json', {'isolated_restore_verified': True})
+        finally:
+            run(['docker', 'exec', 'supabase-db', 'dropdb', '-U', 'supabase_admin', '--if-exists', '--force', internal_name])
+        require_space('archive', storage_bytes + 2 * 1024**3)
         atomic_json(stage / 'containers.private.json', production)
         includes = {'opt/icao/runtime', 'opt/icao/content-releases'}
         for c in production:
@@ -211,23 +305,10 @@ def backup():
             checksum(item)
         run(['tar', '--xattrs', '--acls', '--compare', '-f', str(storage_archive), '-C', str(storage)], stdout=subprocess.DEVNULL)
         run(['python3', str(TOOLS / 'verify-storage-archive.py'), str(dump), str(storage_archive)], stdout=subprocess.DEVNULL)
-        print('backup: isolated restore verification', file=sys.stderr, flush=True)
-        env = os.environ.copy()
-        env['POSTGRES_PASSWORD'] = output(['docker', 'exec', 'supabase-db', 'printenv', 'POSTGRES_PASSWORD'])
-        env['EXPECT_USER_DATA'] = '1'
-        with (stage / 'restore-verification.log').open('w') as log:
-            run(['/bin/sh', str(TOOLS / 'restore-isolated.sh'), str(dump)], stdout=log, env=env)
-        del env['POSTGRES_PASSWORD']
-        internal_name = 'icao_restore_internal_' + str(os.getpid())
-        run(['docker', 'exec', 'supabase-db', 'createdb', '-U', 'supabase_admin', internal_name])
-        try:
-            with (database / '_supabase.dump').open('rb') as source:
-                run(['docker', 'exec', '-i', 'supabase-db', 'pg_restore', '-U', 'supabase_admin',
-                     '--exit-on-error', '-d', internal_name], stdin=source, stdout=subprocess.DEVNULL)
-            atomic_json(stage / 'internal-database-verification.json', {'isolated_restore_verified': True})
-        finally:
-            run(['docker', 'exec', 'supabase-db', 'dropdb', '-U', 'supabase_admin', '--if-exists', '--force', internal_name])
-        current = {c['Name']: c['Image'] for c in containers() if not c['Name'].startswith('/icao-testing-')}
+        require_space('publish', 0)
+        final_production = [c for c in containers() if not c['Name'].startswith('/icao-testing-')]
+        validate_production_containers(final_production, maintenance)
+        current = {c['Name']: c['Image'] for c in final_production}
         if current != {c['Name']: c['Image'] for c in production}:
             raise RuntimeError('Production changed during backup; candidate not published')
         images = []
@@ -238,6 +319,7 @@ def backup():
         print('backup: final checksums and publication', file=sys.stderr, flush=True)
         manifest = {'format': 1, 'completed_epoch': time.time(), 'database_dump': dump_name,
                     'restore_verified': True, 'period_seconds': PERIOD, 'images': images,
+                    'maintenance_plan': maintenance,
                     'files': {str(p.relative_to(stage)): {'bytes': p.stat().st_size, 'sha256': digest(p)}
                               for p in stage.rglob('*') if p.is_file()}}
         atomic_json(stage / 'manifest.json', manifest)

@@ -1,6 +1,6 @@
 import type { QuestionAnnotationEntry } from '../annotations/types';
 import type { QuestionBankTextCard, QuestionBankTopic } from '../types';
-import { SENTENCE_SCENARIOS, sentenceScenario } from '../lib/sentence-scenarios';
+import { SENTENCE_SCENARIOS, filterSentenceScenarios, sentenceScenario } from '../lib/sentence-scenarios';
 export type ExportBrowseMode = 'level' | 'scene';
 export type ExportSentence={level:string;card:QuestionBankTextCard;annotation?:QuestionAnnotationEntry;learned:boolean};
 export type ExportOptions={browseMode?:ExportBrowseMode;scenes?:string[];levels:string[];filter:'all'|'learned'|'annotated';tagIds:string[];translation:boolean;highlights:boolean;tags:boolean;notes:boolean};
@@ -18,14 +18,12 @@ export function exportGroupTitle(row: ExportSentence, options: ExportOptions) {
 }
 export function selectedSentences(rows:ExportSentence[],options:ExportOptions) {
   const seen = new Set<string>();
-  const chosen = rows.filter(row=>{
-    const selected = options.browseMode === 'scene'
-      ? (options.scenes ?? []).includes(sentenceScenario(row.card.id)?.id ?? '')
-      : options.levels.includes(row.level);
-    if (!selected || seen.has(row.card.id)) return false;
+  const scoped = options.browseMode === 'scene'
+    ? filterSentenceScenarios(rows, options.scenes ?? [])
+    : rows.filter(row => options.levels.includes(row.level));
+  return scoped.filter(row=>{
+    if (seen.has(row.card.id)) return false;
     seen.add(row.card.id);
     return options.filter==='all'||options.filter==='learned'&&row.learned||options.filter==='annotated'&&Boolean(row.annotation?.note.trim()||row.annotation?.highlights.length||row.annotation?.tagIds.length)&&(!options.tagIds.length||options.tagIds.some(id=>row.annotation?.tagIds.includes(id)));
   });
-  // The fixed chapter ranges follow original sentence numbers, regardless of grade traversal.
-  return options.browseMode === 'scene' ? chosen.sort((a,b)=>Number(a.card.id.split('-').at(-1))-Number(b.card.id.split('-').at(-1))) : chosen;
 }

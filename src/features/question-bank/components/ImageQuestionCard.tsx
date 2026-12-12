@@ -1,3 +1,4 @@
+import { requestErrorActionLabel, type RequestErrorAction } from '@/platform/request-error';
 import { Image } from 'expo-image';
 import { AlertCircle, ImageIcon, RotateCcw } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
@@ -14,10 +15,12 @@ export function ImageQuestionCard({
   imagePath,
   imageAlt,
   onDisplayed,
+  onResourceAction,
 }: {
   imagePath: string;
   imageAlt: string;
   onDisplayed?: () => void;
+  onResourceAction?: (action: RequestErrorAction) => void;
 }) {
   const asset = useQuestionBankAsset(imagePath);
   const [attempt, setAttempt] = useState(0);
@@ -48,6 +51,9 @@ export function ImageQuestionCard({
     asset.retry();
   }
 
+  const action = asset.failure?.action ?? 'retry';
+  const actionLabel = requestErrorActionLabel(action);
+  const canRecover = action !== 'none' && (action === 'retry' || Boolean(onResourceAction));
   const failed = state === 'error' || state === 'timeout';
 
   return (
@@ -81,14 +87,14 @@ export function ImageQuestionCard({
         {failed ? (
           <View accessibilityLiveRegion="polite" style={styles.error}>
             <AlertCircle color={colors.destructive} size={24} />
-            <AppText variant="button">{state === 'timeout' ? '图片加载超时' : '图片加载失败'}</AppText>
+            <AppText variant="button">{asset.failure?.title || (state === 'timeout' ? '图片加载超时' : '图片加载失败')}</AppText>
             <AppText color={colors.mutedForeground} style={styles.errorCopy} variant="caption">
-              {state === 'timeout' ? '连接可能已中断，请重新获取图片。' : '请检查网络后重试，题目进度不会丢失。'}
+              {asset.failure?.description || (state === 'timeout' ? '连接可能已中断，请重新获取图片。' : '请检查网络后重试，题目进度不会丢失。')}
             </AppText>
-            <Pressable accessibilityLabel="重试图片" onPress={retry} style={styles.retry}>
+            {canRecover ? <Pressable accessibilityLabel={action === 'retry' ? '重试图片' : actionLabel} onPress={() => action === 'retry' ? retry() : onResourceAction?.(action)} style={styles.retry}>
               <RotateCcw color={colors.destructive} size={15} />
-              <AppText color={colors.destructive} variant="button">重试</AppText>
-            </Pressable>
+              <AppText color={colors.destructive} variant="button">{actionLabel}</AppText>
+            </Pressable> : null}
           </View>
         ) : null}
       </View>

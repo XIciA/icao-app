@@ -6,6 +6,8 @@ import { AccountScreen } from '@/features/account/AccountScreen';
 import { APP_DISPLAY_VERSION } from '@/config/app-version';
 import { InfoScreen } from '@/features/info/InfoScreen';
 
+// Account route parity excludes the separately tested collaboration/audio feature boundary.
+jest.mock('@/features/learning-collaboration/StudyCollaboration', () => ({ CommunityBulkSetting: () => null }));
 jest.mock('@/features/question-bank/downloads/DownloadManagementScreen', () => ({ DownloadManagementScreen: () => null }));
 jest.mock('@/platform/audio', () => ({ audioSessionOrchestrator: { getActiveOwner: () => undefined } }));
 jest.mock('@/features/native-commercial-testflight/CommerceRuntimeProvider', () => ({ useCommerceRuntime: () => ({phase:'unavailable'}) }));

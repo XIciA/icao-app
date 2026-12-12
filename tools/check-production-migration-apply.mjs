@@ -10,8 +10,6 @@ const [
   migrateSource,
   rehearsalSource,
   databaseSchemaSource,
-  clientTableGrantRevocationBase,
-  clientTableGrantRevocationExtension,
   schemaVerifierSource,
   schemaContractLibSource,
   schemaContractTestSource,
@@ -24,8 +22,6 @@ const [
   readFile('services/api/scripts/migrate.mjs', 'utf8'),
   readFile('scripts/rehearse-production-migrations.sh', 'utf8'),
   readFile('services/api/src/database/schema.ts', 'utf8'),
-  readFile('services/api/drizzle/0034_revoke_client_table_grants.sql', 'utf8'),
-  readFile('services/api/drizzle/0035_lowly_microbe.sql', 'utf8'),
   readFile('services/api/scripts/verify-production-schema-contract.mjs', 'utf8'),
   readFile('services/api/scripts/production-schema-contract-lib.mjs', 'utf8'),
   readFile('services/api/scripts/production-schema-contract-tests.mjs', 'utf8'),
@@ -34,13 +30,8 @@ const [
   readFile('package.json', 'utf8'),
   readFile('services/api/package.json', 'utf8'),
 ]);
-const clientTableGrantRevocationSource = [
-  clientTableGrantRevocationBase,
-  clientTableGrantRevocationExtension,
-  ...await Promise.all(['0042_weekly_ai_allowance', '0043_app_content_releases',
-    '0044_account_login_methods', '0046_wechat_payment_attempts', '0047_local_admin_statistics', '0048_ai_trial_eligibility_reason', '0049_admin_global_allowances', '0052_content_work_orders', '0054_bouncy_xavin', '0056_vocabulary_live_releases']
-    .map(tag => readFile(`services/api/drizzle/${tag}.sql`, 'utf8'))),
-].join('\n');
+const accessJournal = JSON.parse(await readFile('services/api/drizzle/meta/_journal.json', 'utf8'));
+const clientTableGrantRevocationSource = (await Promise.all(accessJournal.entries.filter(entry => entry.idx >= 34).sort((a, b) => a.idx - b.idx).map(entry => readFile(`services/api/drizzle/${entry.tag}.sql`, 'utf8')))).join('\n');
 
 for (const contract of [
   'check-mainline-release.mjs',
@@ -156,7 +147,11 @@ for (const contract of [
   'test "$observed_old_release_id" = "$old_running_release_id"',
   "'0 false'|'143 false'",
   'old API did not complete a graceful non-OOM drain:',
-  'cutover_backup=$(/bin/sh "$backup_tool")',
+  'maintenance_plan=$cutover_record_dir/backup-maintenance.json',
+  'run_trusted_python -I - "$maintenance_plan" "$source_sha" "$old_running_image" "$old_api_exit_state" "$drain_completed_epoch"',
+  'os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600',
+  'require_root_owned_path file "$maintenance_plan" 600',
+  'cutover_backup=$(ICAO_BACKUP_MAINTENANCE_PLAN="$maintenance_plan" /bin/sh "$backup_tool")',
   'test "$cutover_backup_mtime" -ge "$drain_completed_epoch"',
   '# BEGIN production-migration-cutover-failure-policy',
   '# END production-migration-cutover-failure-policy',
@@ -266,7 +261,7 @@ if (trustedPythonRunnerStart < 0
     !== trustedPythonRunnerStart
   || applySource.lastIndexOf('# END production-migration-trusted-python-runner')
     !== trustedPythonRunnerEnd
-  || (applySource.match(/run_trusted_python -I /gu) ?? []).length !== 2
+  || (applySource.match(/run_trusted_python -I /gu) ?? []).length !== 3
   || !trustedPythonRunnerSource.includes('run_trusted_python() (')
   || !trustedPythonRunnerSource.includes('  unset \\')
   || !trustedPythonRunnerSource.includes('  exec "$trusted_python" "$@"')
@@ -604,7 +599,7 @@ const schemaPublicTables = [...databaseSchemaSource.matchAll(/pgTable\('([^']+)'
   .map((match) => match[1])
   .sort();
 if (
-  schemaPublicTables.length !== 68
+  schemaPublicTables.length !== 78
   || JSON.stringify(schemaPublicTables) !== JSON.stringify(SERVER_ONLY_PUBLIC_TABLES)
   || JSON.stringify(Object.keys(PUBLIC_TABLE_ACCESS_CLASSIFICATION).sort())
     !== JSON.stringify(schemaPublicTables)
@@ -628,6 +623,7 @@ const assertClientTableGrantRevocationContract = (source) => {
     || defaultAclStatements[0] !== postgresDefaultAclRevocation
     || source.includes('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin')
     || source.includes('FROM service_role')
+    || /\bGRANT\b[^;]*\bTO\s+(?:anon|authenticated)\b/giu.test(source)
   ) {
     throw new Error('production_schema_client_table_grant_revocation_incomplete');
   }

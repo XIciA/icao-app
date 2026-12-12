@@ -4,6 +4,7 @@ import {
   fetchProducts,
   finishTransaction,
   getAllTransactionsIOS,
+  getStorefront,
   getPendingTransactionsIOS,
   initConnection,
   purchaseErrorListener,
@@ -191,6 +192,10 @@ export class ReactNativeIapStoreKitClient implements StoreKitClient {
       const storeKitProduct = toStoreKitProduct(product);
       return storeKitProduct ? [storeKitProduct] : [];
     });
+  }
+
+  async getStorefront(options: StoreKitClientOperationOptions = {}): Promise<string> {
+    return trackNative(Promise.resolve(getStorefront()), options);
   }
 
   async requestPurchase(input: {

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "frequency",
+    "name": "频率专项",
+    "icon": "◉",
+    "subtitle": "练习频率的快速听辨",
+    "items": [
+      "118.100",
+      "119.700",
+      "121.500",
+      "123.450",
+      "124.000",
+      "125.600",
+      "126.350",
+      "127.800",
+      "128.250",
+      "132.900"
+    ]
+  },
+  {
+    "id": "runway",
+    "name": "跑道专项",
+    "icon": "↗",
+    "subtitle": "熟悉跑道数字与方向",
+    "items": [
+      "Runway 18 left",
+      "Runway 36 right",
+      "Runway 09",
+      "Runway 27",
+      "Runway 24 left",
+      "Runway 06 right"
+    ]
+  },
+  {
+    "id": "distance",
+    "name": "海里数专项",
+    "icon": "↔",
+    "subtitle": "把听到的数字与距离对应",
+    "items": [
+      "15 nautical miles",
+      "30 nautical miles",
+      "8 nautical miles",
+      "25 nautical miles",
+      "60 nautical miles",
+      "120 nautical miles"
+    ]
+  },
+  {
+    "id": "procedure",
+    "name": "标准进离场",
+    "icon": "⌁",
+    "subtitle": "练习程序代码中的字母与数字",
+    "items": [
+      "DEMO 1 Alpha",
+      "DEMO 2 Bravo",
+      "DEMO 3 Charlie",
+      "DEMO 4 Delta",
+      "DEMO 5 Echo",
+      "DEMO 6 Foxtrot"
+    ]
+  }
+]

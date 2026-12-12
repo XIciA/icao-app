@@ -41,6 +41,27 @@ function balancedVocabularyText(text: string) {
   return stack.length===0;
 }
 
+/** Enrichment remains optional for older cached releases, but is validated atomically when supplied. */
+function validateLearningContent(word: VocabularyWord) {
+  const content = word.learningContent;
+  if (content === undefined) return;
+  const text = (value: unknown, limit = 2000) => typeof value === 'string' && value.length > 0 && value.length <= limit && value === value.trim() && !/[\r\n\t<>]/u.test(value);
+  const source = (value: unknown) => {
+    if (!object(value) || !['question-bank', 'reviewed-vocabulary', 'dictionary'].includes(String(value.kind)) || !text(value.label, 300)) return false;
+    if (value.kind === 'question-bank' && (!text(value.bankId, 100) || !text(value.topicId, 200) || !text(value.cardId, 200) || !['audioText','referenceText'].includes(String(value.field)))) return false;
+    return value.url === undefined || typeof value.url === 'string' && /^https:\/\//u.test(value.url) && value.url.length <= 500;
+  };
+  check(object(content) && content.schemaVersion === 1, `invalid_vocabulary_learning_content:${word.id}`);
+  check(Array.isArray(content.examples) && content.examples.length > 0 && content.examples.length <= 3 && content.examples.every(row => object(row) && text(row.text) && text(row.translation) && source(row.source)), `invalid_vocabulary_examples:${word.id}`);
+  for (const key of ['collocations','derivatives'] as const) {
+    check(Array.isArray(content[key]) && content[key].length <= 10 && content[key].every(row => object(row) && text(row.wordId, 160) && text(row.word, 300) && text(row.meaning) && source(row.source)), `invalid_vocabulary_${key}:${word.id}`);
+  }
+  check(Array.isArray(content.roots) && content.roots.length <= 10 && content.roots.every(row => object(row) && text(row.part, 100) && text(row.meaning) && source(row.source)), `invalid_vocabulary_roots:${word.id}`);
+  check(object(content.coverage) && ['question-bank','reviewed-vocabulary'].includes(content.coverage.example), `invalid_vocabulary_coverage:${word.id}`);
+  check(content.examples[0]?.source.kind === content.coverage.example, `vocabulary_example_coverage_mismatch:${word.id}`);
+  for (const key of ['collocations','derivatives','roots'] as const) check(content.coverage[key] === (content[key].length ? 'available' : 'unverified'), `vocabulary_coverage_mismatch:${word.id}:${key}`);
+}
+
 /** Validate the whole release before installing either its data or migration rules. */
 export function validateVocabularyLiveContent(value: unknown): VocabularyLiveContent {
   check(object(value), 'invalid_live_vocabulary');
@@ -54,6 +75,7 @@ export function validateVocabularyLiveContent(value: unknown): VocabularyLiveCon
   check(object(policy) && policy.schemaVersion === 1 && policy.version === content.version, 'invalid_vocabulary_policy');
   check(object(policy.retiredIds) && object(policy.retiredFavoriteKeys) && object(policy.testWords), 'invalid_vocabulary_policy');
   for (const word of words) {
+    validateLearningContent(word);
     check(word.id.length <= 160 && /^[A-Za-z0-9_-]+$/u.test(word.id), 'invalid_vocabulary_id');
     for (const field of [word.word, word.meaning, word.example, word.exampleTranslation, word.pronunciationText]) {
       check(typeof field === 'string' && field.length <= 3000 && field === field.trim() && !/[\r\n\t\u200b-\u200f\ufeff<>]/u.test(field), `invalid_vocabulary_text:${word.id}`);

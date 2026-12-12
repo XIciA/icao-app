@@ -1,3 +1,4 @@
+import { VOICE_BILLING_POLICY } from '@icao/contracts/voice-practice';
 import { ResetAllowances } from './ResetAllowances';
 import { OperationsTable } from './OperationsTable';
 import type { AiRuleCatalog, AiRulePreview, AiRulePublishRequest, AiUsageRuleValues, AiUsageRuleVersion } from '@icao/contracts/commerce-rules';
@@ -8,6 +9,7 @@ import type { AiRulesPageProps } from './App';
 const fields = [
   { key: 'weeklyAllowance', label: '会员每周额度', min: 1, max: 1_000_000 },
   { key: 'trialAllowance', label: '免费体验额度', min: 0, max: 1_000_000 },
+  { key: 'voice_realtime', label: '实时对练（点／分钟）', min: 1, max: 120 },
   { key: 'transcription', label: '语音转写', min: 1, max: 100_000 },
   { key: 'grammar_correction', label: '语法纠错', min: 1, max: 100_000 },
   { key: 'opi_refinement', label: '表达润色', min: 1, max: 100_000 },
@@ -26,7 +28,7 @@ const impactText = {
 };
 
 function draftFor(rule: AiUsageRuleValues): Draft {
-  return Object.fromEntries(fields.map(({ key }) => [key, String(key in rule ? rule[key as 'weeklyAllowance' | 'trialAllowance'] : rule.costs[key as keyof typeof rule.costs])])) as Draft;
+  return Object.fromEntries(fields.map(({ key }) => [key, String(key in rule ? rule[key as 'weeklyAllowance' | 'trialAllowance'] : (rule.costs[key as keyof typeof rule.costs] ?? VOICE_BILLING_POLICY.pointsPerMinute))])) as Draft;
 }
 function parseDraft(draft: Draft) {
   const errors: Partial<Record<Field, string>> = {};
@@ -38,7 +40,7 @@ function parseDraft(draft: Draft) {
     costs: {
       transcription: Number(draft.transcription), grammar_correction: Number(draft.grammar_correction),
       opi_refinement: Number(draft.opi_refinement), transcription_grammar: Number(draft.transcription_grammar),
-      transcription_opi: Number(draft.transcription_opi),
+      transcription_opi: Number(draft.transcription_opi), voice_realtime: Number(draft.voice_realtime),
     },
   };
   return { errors, values };
@@ -133,11 +135,12 @@ export function AiRulesPage({ onDirtyChange }: AiRulesPageProps) {
     {error && !preview ? <div role="alert" className="notice error">{error} <button className="link-button" disabled={loading || busy} onClick={() => setLoadKey((key) => key + 1)}>重新读取</button></div> : null}
     <form onSubmit={(event) => void prepare(event)}>
       <fieldset disabled={busy || loading} className="rules-fields">
+        <p className="muted">实时对练：{(Number(draft.voice_realtime) / 60).toFixed(4)} 点／秒，即每 {Number(draft.voice_realtime) > 0 ? (60 / Number(draft.voice_realtime)).toFixed(2) : "—"} 秒计 1 点。正式环境仅会员使用，每次通话锁定开始时费率；变更用于生效后的新通话。独立测试环境仍免扣实时对练点数。</p>
         <div className="rules-group"><h2>总额度</h2><p className="muted">所有会员套餐使用同一周额度。内部单位仅在后台显示。</p><div className="form-grid">
           {fields.slice(0, 2).map(({ key, label, min, max }) => <label key={key}>{label}<input type="number" inputMode="numeric" min={min} max={max} step="1" value={draft[key]} onChange={(event) => change(key, event.target.value)} aria-invalid={Boolean(parsed.errors[key])} aria-describedby={`${key}-error`} /><span className="field-error" id={`${key}-error`}>{parsed.errors[key]}</span></label>)}
         </div></div>
         <div className="rules-group"><h2>功能消耗</h2><div className="rules-costs">
-          {fields.slice(2).map(({ key, label, min, max }) => <div className="rules-cost-row" key={key}><label>{label}<input type="number" inputMode="numeric" min={min} max={max} step="1" value={draft[key]} onChange={(event) => change(key, event.target.value)} aria-invalid={Boolean(parsed.errors[key])} aria-describedby={`${key}-error`} /><span className="field-error" id={`${key}-error`}>{parsed.errors[key]}</span></label><p className="muted">{parsed.errors[key] || parsed.errors.weeklyAllowance ? '—' : `每次占周额度 ${(Number(draft[key]) / parsed.values.weeklyAllowance * 100).toFixed(1)}% · 约 ${Math.floor(parsed.values.weeklyAllowance / Number(draft[key]))} 次 / 周`}</p></div>)}
+          {fields.slice(2).map(({ key, label, min, max }) => <div className="rules-cost-row" key={key}><label>{label}<input type="number" inputMode="numeric" min={min} max={max} step="1" value={draft[key]} onChange={(event) => change(key, event.target.value)} aria-invalid={Boolean(parsed.errors[key])} aria-describedby={`${key}-error`} /><span className="field-error" id={`${key}-error`}>{parsed.errors[key]}</span></label><p className="muted">{parsed.errors[key] || parsed.errors.weeklyAllowance ? '—' : `每${key === 'voice_realtime' ? '分钟' : '次'}占周额度 ${(Number(draft[key]) / parsed.values.weeklyAllowance * 100).toFixed(1)}% · 约 ${Math.floor(parsed.values.weeklyAllowance / Number(draft[key]))} ${key === 'voice_realtime' ? '分钟' : '次'} / 周`}</p></div>)}
         </div></div>
         <div className="rules-group"><h2>生效时间</h2><label>生效方式<select value={timing} onChange={(event) => { setTiming(event.target.value as typeof timing); setPreview(undefined); }}><option value="now">确认保存后生效</option></select></label>
           {timing === 'scheduled' ? <label className="rules-time">指定生效时间<input type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} required />{!timeValid ? <span className="field-error">请选择未来的时间</span> : null}</label> : null}

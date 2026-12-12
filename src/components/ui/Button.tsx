@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.primary, borderColor: colors.primary },
   outline: { backgroundColor: colors.background, borderColor: colors.border },
   secondary: { backgroundColor: colors.secondary, borderColor: 'transparent' },
-  ghost: { backgroundColor: 'transparent', borderColor: 'transparent' },
+  ghost: { backgroundColor: 'transparent', borderColor: colors.border },
   destructive: { backgroundColor: colors.destructive, borderColor: colors.destructive },
   pressed: { opacity: 0.82, transform: [{ scale: motion.pressScale }] },
   disabled: { opacity: 0.5 },

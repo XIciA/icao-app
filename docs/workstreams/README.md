@@ -10,6 +10,8 @@
 
 ## 现存材料
 
+- [飞猪课程](feizhu-courses/requirements.md)：已确认教学需求；[网页开发与验收](feizhu-courses/web-delivery.md)。
+
 - [下次大改上线前：修复应用更新机制](app-update-reliability/requirements.md)：2026-11-05 用户确认本次不改；下一次较大改版、需要上线新版本时，一并修复双端自动检查与漏弹问题。
 
 - [安卓下载、单词响应与局部显示修复](experience-optimization-2026-11/android-download-vocabulary-response-plan.md)：用户已授权实施并交付 TestFlight 与同正式身份的安卓提前体验包；保留正式更新渠道。
@@ -50,3 +52,9 @@
 - [2026-10-26功能优化](next-round-2026-10/requirements.md)：已确认方案，正在实施；含反馈复用、900句场景、重听及听力高亮。
 
 - [离线学习与启动恢复](offline-learning-2026-10/final-plan.md)：1.4.0 测试候选已交付、真机待验；[实施记录](offline-learning-2026-10/implementation.md)、[真机验收清单](offline-learning-2026-10/device-acceptance.md)。
+
+- [版本管理迁移](version-management/README.md)：已确认三层分支与独立测试数据需求，实施进度及阻塞记录。
+
+- [2026-11-26 学习体验升级](next-round-2026-11-26/requirements.md)：11 项已经 PR #388 合入 develop；测试 API、词库 v9 和本地 Web 已就绪，TestFlight 1.3.3（3596179）已交付内部测试组，豆包开通与用户验收待完成。见[执行计划与记录](next-round-2026-11-26/implementation-plan.md)；仅测试交付，不发布正式版。
+
+- [AI 对练视觉参考接入](voice-practice-visual-integration/README.md)：2026-12-10 用户确认参考，接入真实业务，仅开发测试网页。

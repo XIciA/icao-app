@@ -1,0 +1,258 @@
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Serif+SC:wght@600&display=swap');
+#icao-reference { --icao-bg:#FBFAF7; --icao-ink:#11161F; --icao-blue:#1F5ED9; --icao-muted:#5D636F; --icao-soft:#F4F2EC; --icao-line:rgba(17,22,31,.09); --icao-red:#DB2B33; color-scheme:light; font-family:'Geist',sans-serif; color:var(--icao-ink); font-size:14px; line-height:22px; }
+#icao-reference * { box-sizing:border-box; }
+#icao-reference [hidden] { display:none!important; }
+#icao-reference button,#icao-reference select { font:inherit; color:inherit; }
+#icao-reference button { border:0; background:transparent; padding:0; }
+#icao-reference button:active { transform:scale(.98); }
+#icao-reference button:disabled { opacity:.38; cursor:default; }
+#icao-reference .qa { display:flex; gap:8px 16px; align-items:center; flex-wrap:wrap; margin-bottom:16px; font-size:12px; color:var(--icao-muted); }
+#icao-reference .qa label { display:flex; align-items:center; gap:6px; }
+#icao-reference .qa select { border:1px solid var(--icao-line); border-radius:10px; background:white; padding:8px; min-height:40px; max-width:180px; }
+#icao-reference .stage { padding:16px 0; }
+#icao-reference .app { width:100%; max-width:440px; min-height:600px; margin:auto; background:var(--icao-bg); border:1px solid var(--icao-line); border-radius:29px; position:relative; overflow:hidden; }
+#icao-reference .app-header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--icao-line); }
+#icao-reference .app-header strong { font-family:'Noto Serif SC',serif; font-weight:600; font-size:18px; line-height:25px; }
+#icao-reference .app-header small { display:block; font-size:12px; color:var(--icao-muted); }
+#icao-reference .header-actions { display:flex; align-items:center; gap:4px; }
+#icao-reference .small-action { display:flex; align-items:center; justify-content:center; gap:4px; min-height:44px; padding:0 8px; border:1px solid var(--icao-line); border-radius:999px; color:var(--icao-muted); font-size:10px; line-height:14px; font-weight:500; }
+#icao-reference .header-actions .small-action svg { width:13px!important; height:13px!important; }
+#icao-reference .question-copy { color:var(--icao-muted); margin:8px 0 20px; }
+#icao-reference .question-field { display:block; margin-top:16px; }
+#icao-reference .question-field input,#icao-reference .question-field textarea { display:block; width:100%; font:inherit; font-size:16px; color:var(--icao-ink); background:var(--icao-bg); border:1px solid var(--icao-line); border-radius:13px; padding:12px; margin-top:8px; }
+#icao-reference .question-field textarea { min-height:96px; resize:vertical; }
+#icao-reference #question-content .primary { width:100%; margin-top:20px; }
+#icao-reference #question-content details { border-bottom:1px solid var(--icao-line); padding:12px 0; }
+#icao-reference #question-content summary { min-height:44px; display:flex; align-items:center; color:var(--icao-muted); }
+#icao-reference .icon-button { min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; border-radius:999px; flex-shrink:0; }
+#icao-reference .icon-button:hover { background:var(--icao-soft); }
+#icao-reference svg:not(.donut) { width:18px; height:18px; flex-shrink:0; }
+#icao-reference .content { padding:16px; display:grid; gap:16px; }
+#icao-reference .surface { padding:20px; border:1px solid var(--icao-line); background:white; border-radius:29px; box-shadow:0 8px 18px rgba(31,94,217,.05); }
+#icao-reference h2 { display:flex; align-items:center; gap:8px; margin:0; font-family:'Noto Serif SC',serif; font-weight:600; font-size:18px; line-height:25px; letter-spacing:-.2px; }
+#icao-reference h2 svg { color:var(--icao-muted); }
+#icao-reference p { margin:12px 0 0; }
+#icao-reference .answer { color:var(--icao-muted); }
+#icao-reference .record-row { display:flex; gap:12px; align-items:center; margin-top:16px; }
+#icao-reference .source-audio { display:flex; gap:12px; align-items:center; margin-top:12px; }
+#icao-reference .source-audio .icon-button { background:var(--icao-blue); color:white; }
+#icao-reference .audio-track { flex:1; height:4px; background:var(--icao-soft); border-radius:999px; }
+#icao-reference .audio-track span { display:block; width:18%; height:4px; background:var(--icao-blue); border-radius:999px; }
+#icao-reference .primary { min-height:44px; border-radius:999px; background:var(--icao-blue); color:#FDFCF8; display:flex; justify-content:center; align-items:center; gap:8px; padding:10px 16px; font-weight:500; }
+#icao-reference #record { flex:1; }
+#icao-reference #record.recording { background:var(--icao-red); }
+#icao-reference #replay { border:1px solid var(--icao-line); color:var(--icao-blue); }
+#icao-reference .tabs { display:flex; padding:4px; background:var(--icao-bg); border-radius:22px; margin:16px 0 12px; }
+#icao-reference .tabs button { flex:1; min-height:44px; border-radius:16px; color:var(--icao-muted); }
+#icao-reference .tabs button[aria-selected=true] { color:var(--icao-blue); background:white; box-shadow:0 2px 6px rgba(17,22,31,.04); }
+#icao-reference .community { position:relative; }
+#icao-reference .community-body { min-height:220px; position:relative; }
+#icao-reference .ring-wrap { width:164px; height:164px; position:relative; margin:0 auto; }
+#icao-reference .donut { width:164px; height:164px; display:block; }
+#icao-reference .ring-center { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; color:var(--icao-muted); font-size:12px; }
+#icao-reference .ring-keys { display:flex; justify-content:center; gap:4px; flex-wrap:wrap; }
+#icao-reference .ring-keys button { min-height:44px; padding:0 8px; display:flex; align-items:center; gap:6px; border-radius:10px; font-size:12px; }
+#icao-reference .ring-keys button[aria-expanded=true] { background:var(--icao-soft); }
+#icao-reference .dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; display:inline-block; }
+#icao-reference .prose { font-size:16px; line-height:32px; margin-top:12px; }
+#icao-reference .highlight { font-size:inherit; line-height:inherit; border-radius:4px; padding:4px 0; text-decoration:underline; text-decoration-color:rgba(17,22,31,.22); text-underline-offset:4px; }
+#icao-reference .subtle { color:var(--icao-muted); font-size:12px; line-height:19px; }
+#icao-reference .empty { min-height:220px; display:flex; flex-direction:column; gap:12px; align-items:center; justify-content:center; color:var(--icao-muted); }
+#icao-reference .empty svg { width:24px; height:24px; }
+#icao-reference .text-action { color:var(--icao-blue); min-height:44px; padding:8px 12px; border:1px solid var(--icao-line); border-radius:13px; }
+#icao-reference .popover { position:absolute; z-index:8; left:50%; top:56px; transform:translateX(-50%); width:min(288px,calc(100% - 16px)); background:white; border:1px solid var(--icao-line); border-radius:16px; box-shadow:0 8px 18px rgba(0,0,0,.07); padding:12px 16px 16px; }
+#icao-reference .pop-heading { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+#icao-reference .pop-heading strong { font-weight:600; }
+#icao-reference .pop-caption { margin:0 0 8px; color:var(--icao-muted); font-size:12px; line-height:19px; overflow-wrap:anywhere; }
+#icao-reference .stat-row { display:flex; align-items:flex-start; gap:8px; padding:9px 0; border-top:1px solid var(--icao-line); }
+#icao-reference .stat-row .dot { margin-top:7px; }
+#icao-reference .stat-row .label { flex:1; min-width:0; overflow-wrap:anywhere; }
+#icao-reference .stat-row .count { white-space:nowrap; font-variant-numeric:tabular-nums; }
+#icao-reference .tie { font-size:12px; color:var(--icao-muted); display:block; }
+#icao-reference .overlay { position:absolute; inset:0; z-index:20; background:rgba(17,22,31,.30); display:flex; align-items:flex-end; }
+#icao-reference .sheet { width:100%; background:white; border-radius:35px 35px 0 0; padding:12px 20px 24px; box-shadow:0 -8px 24px rgba(31,94,217,.10); }
+#icao-reference .handle { width:40px; height:6px; background:var(--icao-line); border-radius:999px; margin:0 auto 12px; }
+#icao-reference .sheet-heading { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+#icao-reference .setting { display:flex; gap:12px; align-items:center; min-height:76px; border-bottom:1px solid var(--icao-line); padding:16px 0; }
+#icao-reference .setting:last-child { border-bottom:0; padding-bottom:4px; }
+#icao-reference .setting > svg { color:var(--icao-muted); }
+#icao-reference .setting-copy { flex:1; min-width:0; }
+#icao-reference .setting-title { display:block; font-weight:500; }
+#icao-reference .setting-note { display:block; margin-top:4px; font-size:12px; line-height:19px; color:var(--icao-muted); }
+#icao-reference .switch { appearance:none; position:relative; width:48px; height:28px; border:0; border-radius:999px; background:#C7CBD1; margin:8px 0; flex-shrink:0; transition:background 140ms; }
+#icao-reference .switch:before { content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; background:white; border-radius:50%; box-shadow:0 1px 3px rgba(17,22,31,.15); transition:transform 140ms; }
+#icao-reference .switch:checked { background:var(--icao-blue); }
+#icao-reference .switch:checked:before { transform:translateX(20px); }
+#icao-reference .confirm-overlay { align-items:center; justify-content:center; padding:20px; z-index:30; }
+#icao-reference .confirm { width:100%; background:white; border-radius:22px; padding:24px; box-shadow:0 8px 24px rgba(17,22,31,.1); }
+#icao-reference .confirm h2 { color:var(--icao-red); }
+#icao-reference .confirm h2 svg { color:var(--icao-red); }
+#icao-reference .confirm p { color:var(--icao-muted); }
+#icao-reference .confirm .primary { margin-top:24px; width:100%; }
+#icao-reference .danger { color:var(--icao-red); width:100%; min-height:44px; margin-top:8px; font-weight:500; border:1px solid rgba(219,43,51,.24); border-radius:999px; }
+#icao-reference .sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media(max-width:380px) { #icao-reference .content { padding:12px; gap:12px; } #icao-reference .surface { padding:16px; } #icao-reference .sheet { padding-left:16px; padding-right:16px; } }
+@media(prefers-reduced-motion:reduce) { #icao-reference * { transition:none!important; } }
+</style>
+<div id="icao-reference">
+  <div class="qa">
+    <span>交互参考 · 示例数据</span>
+    <label>共学场景<select id="scenario"><option value="many">多人多色</option><option value="empty">空状态</option><option value="long">长标签</option><option value="tie">并列最多</option><option value="overlap">重叠范围</option><option value="loading">加载中</option><option value="error">加载失败</option></select></label>
+    <label>录音<select id="record-state"><option value="ready">已有录音</option><option value="none">暂无录音</option><option value="cloud">仅云端录音</option><option value="failed">回放失败</option></select></label>
+    <label>答疑身份<select id="question-identity"><option value="student">已审核学员</option><option value="visitor">未申请</option><option value="guest">未登录</option><option value="pending">审核中</option><option value="rejected">申请未通过</option><option value="unassigned">未分配老师</option></select></label>
+  </div>
+  <div class="stage viz-dotted-background">
+    <div class="app">
+      <div id="page-content">
+        <header class="app-header"><div><strong>九百句</strong><small>航路飞行 · 3 / 20</small></div><div class="header-actions"><button class="small-action cursor-interaction" id="ask-teacher" aria-label="打开答疑"><i data-lucide="circle-help" aria-hidden="true"></i><span>答疑</span></button><button class="small-action cursor-interaction" id="correct-question" aria-label="纠正当前题目内容"><i data-lucide="flag" aria-hidden="true"></i><span>纠错</span></button><button class="icon-button cursor-interaction" id="open-settings" aria-label="打开学习设置"><i data-lucide="sliders-horizontal" aria-hidden="true"></i></button></div></header>
+        <main class="content">
+          <section class="surface"><h2><i data-lucide="headphones" aria-hidden="true"></i>音频内容</h2><div class="source-audio"><button id="source-play" class="icon-button cursor-interaction" aria-label="播放题目音频（模拟）" aria-pressed="false"><i data-lucide="play" aria-hidden="true"></i></button><div class="audio-track" aria-hidden="true"><span></span></div><span class="subtle">0:05</span></div><div class="record-row"><button id="record" class="primary cursor-interaction" aria-label="模拟开始录音"><i data-lucide="mic" aria-hidden="true"></i><span>开始录音</span></button><button id="replay" class="icon-button cursor-interaction" aria-label="回放最新回答（模拟）"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button></div></section>
+          <section class="surface"><h2><i data-lucide="languages" aria-hidden="true"></i>音频原文</h2><p>Maintaining flight level three one zero.</p></section>
+          <section class="surface"><h2><i data-lucide="mic" aria-hidden="true"></i>我的回答</h2><p class="answer" id="answer-copy">Maintaining flight level three one zero.</p></section>
+          <section class="surface community" id="community"><h2><i data-lucide="users" aria-hidden="true"></i>共学</h2>
+            <div class="tabs" role="tablist" aria-label="共学内容"><button id="tab-tags" role="tab" aria-controls="community-body" aria-selected="true" data-tab="tags" class="cursor-interaction">标签</button><button id="tab-highlights" role="tab" aria-controls="community-body" aria-selected="false" data-tab="highlights" class="cursor-interaction">高亮</button><button id="tab-notes" role="tab" aria-controls="community-body" aria-selected="false" data-tab="notes" class="cursor-interaction">笔记</button></div>
+            <div id="community-body" class="community-body" role="tabpanel" aria-labelledby="tab-tags"></div>
+            <div id="stats" class="popover" role="dialog" aria-labelledby="stats-title" hidden><div class="pop-heading"><strong id="stats-title"></strong><button id="close-stats" class="icon-button cursor-interaction" aria-label="关闭统计"><i data-lucide="x" aria-hidden="true"></i></button></div><p class="pop-caption" id="stats-caption"></p><div id="stats-rows"></div></div>
+          </section>
+        </main>
+      </div>
+      <div class="overlay" id="question-overlay" hidden><section class="sheet" id="question-dialog" role="dialog" aria-modal="true" aria-labelledby="question-title"><div class="handle" aria-hidden="true"></div><div class="sheet-heading"><h2 id="question-title">答疑</h2><button id="close-question" class="icon-button cursor-interaction" aria-label="关闭答疑"><i data-lucide="x" aria-hidden="true"></i></button></div><div id="question-content"></div></section></div>
+      <div class="overlay" id="settings-overlay" hidden><section class="sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title"><div class="handle" aria-hidden="true"></div><div class="sheet-heading"><h2 id="settings-title">学习设置</h2><button id="close-settings" class="icon-button cursor-interaction" aria-label="关闭学习设置"><i data-lucide="x" aria-hidden="true"></i></button></div>
+        <label class="setting"><i data-lucide="book-open" aria-hidden="true"></i><span class="setting-copy"><span class="setting-title">背题模式</span></span><input class="switch cursor-interaction" type="checkbox" role="switch" id="memorize" aria-label="背题模式"></label>
+        <label class="setting"><i data-lucide="play" aria-hidden="true"></i><span class="setting-copy"><span class="setting-title">切题后自动播放</span></span><input class="switch cursor-interaction" type="checkbox" role="switch" id="autoplay" aria-label="切题后自动播放" checked></label>
+        <label class="setting"><i data-lucide="audio-lines" aria-hidden="true"></i><span class="setting-copy"><span class="setting-title">录音后自动转写</span><span class="setting-note" id="ai-note">会消耗 AI 点数</span></span><input class="switch cursor-interaction" type="checkbox" role="switch" id="transcription" aria-label="录音后自动转写" aria-describedby="ai-note"></label>
+        <label class="setting"><i data-lucide="users" aria-hidden="true"></i><span class="setting-copy"><span class="setting-title">加入共学</span><span class="setting-note" id="share-note">匿名共享本题的标签、颜色、高亮和笔记</span></span><input class="switch cursor-interaction" type="checkbox" role="switch" id="join" aria-label="加入共学" aria-describedby="share-note" checked></label>
+      </section></div>
+      <div class="overlay confirm-overlay" id="confirm-overlay" hidden><section class="confirm" id="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-copy"><h2 id="confirm-title"><i data-lucide="circle-alert" aria-hidden="true"></i>关闭本题共学？</h2><p id="confirm-copy">建议保持开启：查看他人的学习记录，也匿名分享自己的标签、高亮和笔记。关闭后，本题不再展示共学内容。</p><p class="subtle">你的个人学习记录仍会保留。</p><button id="keep-sharing" class="primary cursor-interaction">保持开启</button><button id="stop-sharing" class="danger cursor-interaction">确认关闭</button></section></div>
+      <div id="live" class="sr" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('icao-reference');
+  const get = id => root.querySelector('#' + id);
+  const tones = {red:['红色','#F06570'],yellow:['黄色','#F2C94C'],blue:['蓝色','#1F5ED9']};
+  const samples = {
+    many:[{color:'red',count:3,labels:[['需要复习',2],['容易混淆',1]]},{color:'yellow',count:2,labels:[['已掌握',1],['待确认',1]]},{color:'blue',count:1,labels:[['常用表达',1]]}],
+    long:[{color:'red',count:3,labels:[['需要重点复习表达',2],['历史长标签示例：下次练习前需要再次确认的高度表达',1]]},{color:'yellow',count:1,labels:[['高度读法',1]]}],
+    tie:[{color:'red',count:3,labels:[['需复习',3]]},{color:'blue',count:3,labels:[['已掌握',2],['待复习',1]]}],
+    overlap:[{color:'red',count:3,labels:[['表达顺序',3]]},{color:'yellow',count:3,labels:[['高度读法',3]]}]
+  };
+  const state = {scenario:'many',tab:'tags',record:'ready',joining:true,memorize:false,autoplay:true,transcription:false,identity:'student'};
+  let questionView='entry',questionTrigger=null;
+  let statsTrigger=null, recording=false, playing=false, timer=null, seconds=0;
+  const announce = text => { get('live').textContent=text; };
+  const icons = () => { if(globalThis.lucide) lucide.createIcons({attrs:{width:18,height:18}}); };
+  const escape = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function persist(){ if(window.openai?.setWidgetState) window.openai.setWidgetState({modelContent:{reference:'录音、共学、学习设置与答疑',scenario:state.scenario,tab:state.tab,joining:state.joining,identity:state.identity},privateContent:{...state}}).catch(()=>{}); }
+  function closeStats(focus=false){ get('stats').hidden=true; root.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-expanded','false')); if(focus&&statsTrigger?.isConnected)statsTrigger.focus(); statsTrigger=null; }
+  function showStats(trigger,title,caption,rows){
+    closeStats(); statsTrigger=trigger; trigger.setAttribute('aria-expanded','true');
+    get('stats-title').textContent=title; get('stats-caption').textContent=caption;
+    get('stats-rows').innerHTML=rows.map(r=>`<div class="stat-row"><span class="dot" style="background:${tones[r.color][1]}" aria-hidden="true"></span><span class="label">${escape(r.label)}${r.tie?'<span class="tie">并列最多</span>':''}</span><span class="count">${r.count} 人</span></div>`).join('');
+    get('stats').hidden=false; get('close-stats').focus();
+  }
+  function showTag(color,trigger){ const row=(samples[state.scenario]||samples.many).find(v=>v.color===color); if(!row)return; showStats(trigger,`${tones[color][0]} · ${row.count} 人`,'本题使用的文字标签',row.labels.map(([label,count])=>({label,count,color}))); }
+  function highlightRows(word){
+    if(state.scenario==='tie')return [{color:'blue',count:3},{color:'red',count:3}];
+    if(state.scenario==='overlap')return word==='Maintain'?[{color:'red',count:2},{color:'yellow',count:1}]:word==='FL310'?[{color:'yellow',count:3},{color:'red',count:1}]:[{color:'yellow',count:2}];
+    return [{color:'red',count:3},{color:'yellow',count:1}];
+  }
+  function renderCommunity(){
+    closeStats(); get('community').hidden=!state.joining;
+    get('scenario').value=state.scenario;
+    root.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===state.tab)));
+    const body=get('community-body'); body.setAttribute('aria-labelledby','tab-'+state.tab);
+    body.setAttribute('aria-busy',String(state.scenario==='loading'));
+    const empty = text => `<div class="empty"><i data-lucide="users" aria-hidden="true"></i><span>${text}</span></div>`;
+    if(state.scenario==='loading')body.innerHTML=empty('正在加载…');
+    else if(state.scenario==='error')body.innerHTML='<div class="empty" role="alert"><span>共学暂时无法加载</span><button class="text-action cursor-interaction" id="retry-community">重试</button></div>';
+    else if(state.scenario==='empty')body.innerHTML=empty({tags:'还没有公开标签',highlights:'还没有公开高亮',notes:'还没有公开笔记'}[state.tab]);
+    else if(state.tab==='tags'){
+      const rows=samples[state.scenario]||samples.many, total=rows.reduce((s,r)=>s+r.count,0); let offset=0;
+      body.innerHTML=`<div class="ring-wrap"><svg class="donut" viewBox="0 0 164 164" aria-hidden="true">${rows.map(r=>{const length=r.count/total*389.56; const svg=`<circle class="cursor-interaction" data-ring="${r.color}" cx="82" cy="82" r="62" fill="none" stroke="${tones[r.color][1]}" stroke-width="24" stroke-dasharray="${length-3} ${389.56-length+3}" stroke-dashoffset="${-offset}" transform="rotate(-90 82 82)"/>`;offset+=length;return svg;}).join('')}</svg><span class="ring-center">本题标签</span></div><div class="ring-keys">${rows.map(r=>`<button class="cursor-interaction" data-color="${r.color}" aria-haspopup="dialog" aria-expanded="false" aria-label="查看${tones[r.color][0]}标签，${r.count}人"><span class="dot" style="background:${tones[r.color][1]}" aria-hidden="true"></span>${tones[r.color][0]}</button>`).join('')}</div>`;
+      body.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>showTag(b.dataset.color,b));
+      body.querySelectorAll('[data-ring]').forEach(c=>c.onclick=()=>showTag(c.dataset.ring,body.querySelector(`[data-color="${c.dataset.ring}"]`)));
+    }else if(state.tab==='highlights'){
+      const words=['Maintain','FL310','until','passing','the','waypoint.'];
+      body.innerHTML='<span class="subtle">音频原文</span><p class="prose">'+words.map((word,index)=>{
+        const active=state.scenario==='overlap'?index<3:index===1;
+        if(!active)return escape(word);
+        const rows=highlightRows(word); const max=Math.max(...rows.map(r=>r.count)); const dominant=rows.filter(r=>r.count===max).sort((a,b)=>a.color.localeCompare(b.color))[0];
+        return `<button class="highlight cursor-interaction" data-word="${word}" aria-haspopup="dialog" aria-label="查看 ${word} 的高亮人数" style="background:${tones[dominant.color][1]}55">${word}</button>`;
+      }).join(' ')+'</p>';
+      body.querySelectorAll('[data-word]').forEach(b=>b.onclick=()=>{const rows=highlightRows(b.dataset.word),max=Math.max(...rows.map(r=>r.count)),tie=rows.filter(r=>r.count===max).length>1;showStats(b,'高亮人数',`${b.dataset.word} · 同一词位置`,rows.map(r=>({...r,label:tones[r.color][0],tie:tie&&r.count===max})));});
+    }else body.innerHTML='<span class="subtle">匿名笔记</span><p>高度读法注意把 three、one、zero 分别读清楚。</p>';
+    const retry=get('retry-community'); if(retry)retry.onclick=()=>{state.scenario='many';renderCommunity();announce('共学已重新加载');persist();};
+    icons();
+  }
+  function renderRecording(){
+    get('record-state').value=state.record;
+    const button=get('record'); button.classList.toggle('recording',recording);
+    button.innerHTML=recording?'<i data-lucide="square" aria-hidden="true"></i><span>点击停止 · '+seconds+' 秒</span>':'<i data-lucide="mic" aria-hidden="true"></i><span>'+(state.record==='none'?'开始录音':'点击重录')+'</span>';
+    button.setAttribute('aria-label',recording?'模拟停止录音':'模拟开始录音');
+    const replay=get('replay'); replay.disabled=state.record==='none'||recording;
+    replay.setAttribute('aria-label',state.record==='none'?'暂无录音可回放':state.record==='failed'?'重试录音回放（模拟）':playing?'暂停我的录音（模拟）':'回放最新回答（模拟）');
+    replay.innerHTML='<i data-lucide="'+(state.record==='failed'?'circle-alert':playing?'pause':'rotate-ccw')+'" aria-hidden="true"></i>';
+    get('answer-copy').textContent=state.record==='none'?'在此输入你的回答…':'Maintaining flight level three one zero.';icons();
+  }
+  function stopTimer(){clearInterval(timer);timer=null;}
+  function openSettings(){closeStats();get('settings-overlay').hidden=false;get('page-content').inert=true;get('close-settings').focus();}
+  function closeSettings(){get('settings-overlay').hidden=true;get('page-content').inert=false;get('open-settings').focus();}
+  function closeConfirm(){get('confirm-overlay').hidden=true;get('settings').inert=false;get('join').focus();}
+  function closeQuestion(){get('question-overlay').hidden=true;get('page-content').inert=false;questionTrigger?.focus();}
+  function renderQuestion(){
+    const content=get('question-content'), title=get('question-title');title.textContent='答疑';
+    const action=(label,fn)=>{const button=document.createElement('button');button.className='primary cursor-interaction';button.textContent=label;button.onclick=()=>{fn();if(!button.isConnected&&!get('question-overlay').hidden)get('close-question').focus();};content.append(button);};
+    if(questionView==='apply'||questionView==='entry'&&state.identity==='visitor'){
+      title.textContent='申请飞猪学员';
+      content.innerHTML='<form id="application-form"><label class="question-field">姓名<input required id="applicant-name" autocomplete="off" aria-label="姓名"></label><label class="question-field">联系手机号<input required id="applicant-phone" type="tel" autocomplete="off" aria-label="联系手机号"></label><label class="question-field">申请备注（选填）<input aria-label="申请备注"></label><button type="submit" class="primary cursor-interaction">提交申请</button></form>';
+      get('application-form').onsubmit=e=>{e.preventDefault();state.identity='pending';get('question-identity').value='pending';questionView='status';renderQuestion();announce('申请状态演示为审核中，未发送真实申请');persist();};
+    }else if(questionView==='correction'){
+      title.textContent='题目纠错';content.innerHTML='<label class="question-field">问题描述<textarea id="correction-text" placeholder="说明题目哪里需要修正…"></textarea></label>';
+      action('提交反馈',()=>{if(!get('correction-text').value.trim()){get('correction-text').focus();return;}content.innerHTML='<p class="question-copy" role="status">反馈已提交（演示）</p>';announce('仅演示反馈状态，未发送真实反馈');});
+    }else if(state.identity==='student'){
+      content.innerHTML='<span class="subtle">接收老师：李老师</span><details><summary class="cursor-interaction">本题及我的回答</summary><p>Maintaining flight level three one zero.</p><p class="subtle">随提问分享本题的作答、录音、标签、高亮和笔记。</p></details><label class="question-field">你的问题<textarea id="question-text" placeholder="输入想请教老师的问题…"></textarea></label>';
+      action('发送提问',()=>{if(!get('question-text').value.trim()){get('question-text').focus();return;}content.innerHTML='<p class="question-copy" role="status">提问已发送（演示）</p>';announce('仅演示提问状态，未发送给老师');});
+    }else if(state.identity==='guest'){
+      content.innerHTML='<p class="question-copy">登录后可申请飞猪学员，向老师提问。</p>';action('登录后继续',()=>{state.identity='visitor';get('question-identity').value='visitor';questionView='apply';renderQuestion();announce('模拟登录后继续申请，未进行真实登录');persist();});
+    }else if(state.identity==='pending'){
+      title.textContent='申请审核中';content.innerHTML='<p class="question-copy">审核通过并分配老师后，即可提问。</p>';action('查看申请状态',()=>{questionView='status';content.innerHTML='<p class="question-copy">飞猪学员 · 审核中</p>';});
+    }else if(state.identity==='rejected'){
+      title.textContent='申请未通过';content.innerHTML='<p class="question-copy">请核对申请资料后重新提交。</p>';action('修改申请',()=>{questionView='apply';renderQuestion();});
+    }else{
+      title.textContent='等待分配老师';content.innerHTML='<p class="question-copy">你的学员身份已通过审核，分配老师后即可提问。</p>';action('查看我的课程',()=>{title.textContent='我的课程';content.innerHTML='<p class="question-copy">暂未分配老师</p>';});
+    }
+    icons();get('close-question').focus();
+  }
+  function openQuestion(view,trigger){questionView=view;questionTrigger=trigger;closeStats();get('question-overlay').hidden=false;get('page-content').inert=true;renderQuestion();}
+  get('ask-teacher').onclick=e=>openQuestion('entry',e.currentTarget);
+  get('correct-question').onclick=e=>openQuestion('correction',e.currentTarget);
+  get('close-question').onclick=closeQuestion;
+  get('question-overlay').onclick=e=>{if(e.target===get('question-overlay'))closeQuestion();};
+  get('question-identity').onchange=e=>{state.identity=e.target.value;if(!get('question-overlay').hidden){questionView='entry';renderQuestion();}persist();};
+  get('open-settings').onclick=openSettings;get('close-settings').onclick=closeSettings;
+  get('source-play').onclick=e=>{const b=e.currentTarget,active=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-label',active?'暂停题目音频（模拟）':'播放题目音频（模拟）');b.innerHTML='<i data-lucide="'+(active?'pause':'play')+'" aria-hidden="true"></i>';announce(active?'模拟题目音频播放':'模拟题目音频暂停');icons();};
+  get('settings-overlay').onclick=e=>{if(e.target===get('settings-overlay'))closeSettings();};
+  get('close-stats').onclick=()=>closeStats(true);
+  get('scenario').onchange=e=>{state.scenario=e.target.value;renderCommunity();persist();};
+  get('record-state').onchange=e=>{stopTimer();recording=false;playing=false;state.record=e.target.value;renderRecording();persist();};
+  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;renderCommunity();persist();});
+  get('record').onclick=()=>{stopTimer();playing=false;if(recording){recording=false;state.record='ready';announce('模拟录音已保存为最新回答，旧归档保留');persist();}else{recording=true;seconds=0;announce('模拟录音开始，不使用麦克风');timer=setInterval(()=>{seconds++;renderRecording();},1000);}renderRecording();};
+  get('replay').onclick=()=>{stopTimer();if(state.record==='failed'){state.record='ready';announce('模拟重试成功，正在回放最新录音');}else announce(playing?'模拟回放已暂停':'模拟回放最新录音');playing=!playing;if(playing)timer=setInterval(()=>{playing=false;stopTimer();renderRecording();announce('模拟回放结束');},4000);renderRecording();};
+  for(const key of ['memorize','autoplay','transcription'])get(key).onchange=e=>{state[key]=e.target.checked;announce(e.target.getAttribute('aria-label')+(state[key]?'已开启（预览）':'已关闭（预览）'));persist();};
+  get('join').onchange=e=>{if(!e.target.checked){e.target.checked=true;get('confirm-overlay').hidden=false;get('settings').inert=true;get('keep-sharing').focus();}else{state.joining=true;renderCommunity();announce('已加入本题共学');persist();}};
+  get('keep-sharing').onclick=closeConfirm;
+  get('stop-sharing').onclick=()=>{state.joining=false;get('join').checked=false;closeConfirm();renderCommunity();announce('已关闭本题共学，共学模块已隐藏，个人学习记录保留');persist();};
+  root.addEventListener('click',e=>{if(!get('stats').hidden&&!get('stats').contains(e.target)&&!e.target.closest('[data-color],[data-ring],[data-word]'))closeStats();});
+  root.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){if(!get('confirm-overlay').hidden)closeConfirm();else if(!get('settings-overlay').hidden)closeSettings();else if(!get('question-overlay').hidden)closeQuestion();else closeStats(true);e.preventDefault();}
+    if(e.key==='Tab'){const modal=!get('confirm-overlay').hidden?get('confirm-dialog'):!get('settings-overlay').hidden?get('settings'):!get('question-overlay').hidden?get('question-dialog'):null;if(!modal)return;const focusable=[...modal.querySelectorAll('button,input,textarea,summary')].filter(e=>!e.disabled&&e.getClientRects().length),first=focusable[0],last=focusable[focusable.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+  });
+  function restore(snapshot){ const saved=snapshot?.privateContent;if(saved){if(Object.hasOwn(samples,saved.scenario)||['empty','loading','error'].includes(saved.scenario))state.scenario=saved.scenario;if(['tags','highlights','notes'].includes(saved.tab))state.tab=saved.tab;if(['none','ready','cloud','failed'].includes(saved.record))state.record=saved.record;if(['student','visitor','guest','pending','rejected','unassigned'].includes(saved.identity))state.identity=saved.identity;for(const key of ['joining','memorize','autoplay','transcription'])if(typeof saved[key]==='boolean')state[key]=saved[key];}get('question-identity').value=state.identity;get('join').checked=state.joining;for(const key of ['memorize','autoplay','transcription'])get(key).checked=state[key];renderCommunity();renderRecording();}
+  restore(window.openai?.widgetState);
+  window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)restore(e.detail.globals.widgetState);});
+})();
+</script>

@@ -20,6 +20,7 @@ export function StudyCardStack({
   primary,
   transcript,
   workbench,
+  community,
   onReveal,
   onCollapse,
 }: {
@@ -27,6 +28,7 @@ export function StudyCardStack({
   primary: ReactNode;
   transcript: ReactNode;
   workbench: ReactNode;
+  community?: ReactNode;
   onReveal: () => void;
   onCollapse: () => void;
 }) {
@@ -43,7 +45,7 @@ export function StudyCardStack({
       <Animated.View
         {...panResponder.panHandlers}
         layout={cardLayoutTransition}
-        style={[styles.primary, revealed ? null : styles.primaryCollapsed]}
+        style={[styles.primary, revealed ? null : styles.primaryCollapsed, !revealed && community ? { marginBottom: spacing[8] + spacing[3] } : null]}
         testID="study-card-primary"
       >
         {primary}
@@ -68,6 +70,7 @@ export function StudyCardStack({
           >
             {workbench}
           </Animated.View>
+          {community ? <Animated.View entering={FadeInDown.delay(90).duration(motion.standard).reduceMotion(ReduceMotion.System)} exiting={FadeOutUp.duration(motion.quick).reduceMotion(ReduceMotion.System)} layout={cardLayoutTransition} style={styles.community} testID="study-card-community">{community}</Animated.View> : null}
         </>
       ) : (
         <Animated.View
@@ -78,6 +81,7 @@ export function StudyCardStack({
         >
           <View style={styles.collapsedTranscript} />
           <View style={styles.collapsedWorkbench} />
+          {community ? <View testID="study-card-community-collapsed" style={styles.collapsedCommunity} /> : null}
         </Animated.View>
       )}
     </View>
@@ -85,6 +89,8 @@ export function StudyCardStack({
 }
 
 const styles = StyleSheet.create({
+  community: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, padding: spacing[5], zIndex: 0, ...shadows.card },
+  collapsedCommunity: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, bottom: -spacing[3], height: spacing[12], left: spacing[3], right: spacing[3], position: 'absolute', zIndex: 0, ...shadows.card },
   root: { gap: spacing[5], position: 'relative' },
   primary: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, flexShrink: 0, padding: spacing[5], zIndex: 3, ...shadows.card },
   primaryCollapsed: { marginBottom: spacing[8] },

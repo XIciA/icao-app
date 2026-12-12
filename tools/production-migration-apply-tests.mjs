@@ -182,20 +182,20 @@ test('derives the target from the immutable journal and binds 0034 through 0041 
   }), /entry_invalid/u);
 });
 
-test('binds minimumSchemaVersion to the required membership offline credential migration', async () => {
+test('binds minimumSchemaVersion to the required private practice reports migration', async () => {
   const [journalSource, migrationSource, databaseServiceSource] = await Promise.all([
     readFile(new URL('../services/api/drizzle/meta/_journal.json', import.meta.url), 'utf8'),
-    readFile(new URL('../services/api/drizzle/0060_membership_offline_credential_window.sql', import.meta.url), 'utf8'),
+    readFile(new URL('../services/api/drizzle/0065_voice_practice_reports.sql', import.meta.url), 'utf8'),
     readFile(new URL('../services/api/src/database/database.service.ts', import.meta.url), 'utf8'),
   ]);
   const journal = JSON.parse(journalSource);
-  const entry = journal.entries.find(candidate => candidate.idx === 60);
+  const entry = journal.entries.find(candidate => candidate.idx === 65);
   const hash = createHash('sha256').update(migrationSource).digest('hex');
-  assert.equal(entry.idx, 60);
-  assert.equal(entry.tag, '0060_membership_offline_credential_window');
-  assert.equal(entry.when, 1793614540349);
+  assert.equal(entry.idx, 65);
+  assert.equal(entry.tag, '0065_voice_practice_reports');
+  assert.equal(entry.when, 1796319893595);
   assert.ok(databaseServiceSource.includes(`MINIMUM_DATABASE_SCHEMA_VERSION = ${entry.idx}`));
-  assert.ok(databaseServiceSource.includes('createdAt: 1793614540349'));
+  assert.ok(databaseServiceSource.includes('createdAt: 1796319893595'));
   assert.ok(databaseServiceSource.includes(`hash: '${hash}'`));
 });
 
@@ -222,7 +222,7 @@ test('classifies every public Drizzle table as server-only with no unclassified 
   const schemaTables = [...schemaSource.matchAll(/pgTable\('([^']+)'/gu)]
     .map((match) => match[1])
     .sort();
-  assert.equal(schemaTables.length, 68);
+  assert.equal(schemaTables.length, 78);
   assert.deepEqual(SERVER_ONLY_PUBLIC_TABLES, schemaTables);
   assert.deepEqual(
     Object.keys(PUBLIC_TABLE_ACCESS_CLASSIFICATION).sort(),
@@ -1653,6 +1653,7 @@ exit 0
     await writeFile(backupTool, `#!/bin/sh
 set -eu
 test "$(cat "$MOCK_STATE_FILE")" = false
+test -f "$ICAO_BACKUP_MAINTENANCE_PLAN"
 printf 'backup_started_after_drain\n' >> "$MOCK_ORDER_FILE"
 target="$MOCK_BACKUP_ROOT/icao-20260904T010203Z-42.dump"
 printf 'isolated fixture\n' > "$target"
@@ -1675,6 +1676,8 @@ if [ "\${MOCK_STALE_BACKUP:-0}" = 1 ]; then printf '1\n'; else date +%s; fi
     const run = ({ exitState = '143 false', stale = 0 } = {}) => spawnSync('/bin/sh', ['-c', `
 set -eu
 require_root_owned_path() { :; }
+run_trusted_python() { python3 "$@"; }
+source_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cutover_record_dir="$MOCK_CUTOVER_RECORD_DIR"
 runtime_env="$MOCK_RUNTIME_ENV"
 runtime_compose="$MOCK_RUNTIME_COMPOSE"
@@ -1705,6 +1708,11 @@ printf 'drained=%s backup=%s sha=%s\n' "$old_api_drained" "$cutover_backup_name"
 
     const success = run();
     assert.equal(success.status, 0, success.stderr);
+    const maintenance = JSON.parse(await readFile(join(cutoverRecordDir, 'backup-maintenance.json'), 'utf8'));
+    assert.equal(maintenance.source_sha, 'a'.repeat(40));
+    assert.equal(maintenance.containers.length, 1);
+    assert.deepEqual(maintenance.containers[0], {name: '/icao-api', image: `sha256:${'0'.repeat(64)}`, exit_code: 143, oom_killed: false});
+    assert.ok(Number.isInteger(maintenance.drain_completed_epoch));
     assert.match(success.stdout, /drained=1 backup=icao-20260904T010203Z-42.dump sha=[a-f0-9]{64}/u);
     assert.deepEqual((await readFile(orderFile, 'utf8')).trim().split('\n'), [
       'old_inflight_request_completed',

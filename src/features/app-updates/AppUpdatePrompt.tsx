@@ -39,6 +39,7 @@ export function AppUpdatePrompt({ manual = false }: { manual?: boolean }) {
   }, []);
   // Learning, recording, editing, payment and AI routes never show an automatic prompt.
   const safe = manual || ['/', '/home'].includes(pathname);
+  const authBlocked = auth.restoring || auth.accountRestoreUnavailable || auth.accountDeletionPending || (Boolean(auth.session) && !auth.canAccessApp);
   const native = Platform.OS === 'ios' || Platform.OS === 'android';
   useEffect(() => {
     if (!safe) { shownThisEntry.current = false; setReminder(undefined); setUpdate(undefined); }
@@ -48,12 +49,12 @@ export function AppUpdatePrompt({ manual = false }: { manual?: boolean }) {
   useEffect(() => { shownThisEntry.current = false; setReminder(undefined); setUpdate(undefined); }, [accountId, environment]);
   useEffect(() => { setReminder(current => current?.expiresAt === expiry ? current : undefined); }, [expiry]);
   useEffect(() => {
-    if (manual || !safe || !accountId || shownThisEntry.current || commerce.phase === 'loading' || commerce.phase === 'reconciling') return;
+    if (manual || authBlocked || !safe || shownThisEntry.current || commerce.phase === 'loading' || commerce.phase === 'reconciling') return;
     let active = true;
     const run = async () => {
       if (audioSessionOrchestrator.getActiveOwner()) return;
       const candidate = membershipReminder(expiry);
-      if (candidate) {
+      if (candidate && accountId) {
         const key = `icao.membership-reminder.v1.${accountId}.${environment}.${candidate.expiresAt}.${candidate.phase}`;
         const seen = await Storage.getItem(key);
         if (!active || audioSessionOrchestrator.getActiveOwner()) return;
@@ -61,11 +62,11 @@ export function AppUpdatePrompt({ manual = false }: { manual?: boolean }) {
       }
       if (!native) return;
       const next = await checkAppUpdate();
-      if (active && next && !audioSessionOrchestrator.getActiveOwner()) { await dismissAppUpdate(next); if (active) { shownThisEntry.current = true; setUpdate(next); } }
+      if (active && next && !audioSessionOrchestrator.getActiveOwner()) { shownThisEntry.current = true; setUpdate(next); }
     };
     void run().catch(() => undefined);
     return () => { active = false; };
-  }, [accountId, commerce.phase, entry, environment, expiry, manual, native, safe]);
+  }, [authBlocked, accountId, commerce.phase, entry, environment, expiry, manual, native, safe]);
   async function check() {
     if (busy) return;
     setBusy(true); setMessage('');
@@ -76,7 +77,11 @@ export function AppUpdatePrompt({ manual = false }: { manual?: boolean }) {
   async function goUpdate() {
     if (!update || installLock.current) return;
     if (Platform.OS !== 'android' || update.channel === 'android-apk') {
-      await openAppUpdate(update).catch(() => setMessage('无法打开更新入口，请稍后重试。'));
+      try {
+        await openAppUpdate(update);
+        await dismissAppUpdate(update);
+        if (mounted.current) setUpdate(undefined);
+      } catch { setMessage('无法打开更新入口，请稍后重试。'); }
       return;
     }
     installLock.current = true;
@@ -111,9 +116,9 @@ export function AppUpdatePrompt({ manual = false }: { manual?: boolean }) {
   }
   function later() { if (installLock.current) return; if (update) void dismissAppUpdate(update).catch(() => undefined); setUpdate(undefined); }
   return <>
-    <BottomSheet visible={Boolean(reminder && safe && !manual)} onClose={() => setReminder(undefined)}>{reminder ? <View style={{gap:spacing[3]}}><AppText variant="sectionTitle">{reminder.phase === 'expired' ? '会员已到期' : '会员即将到期'}</AppText><AppText>到期日期：{new Date(reminder.expiresAt).toLocaleDateString('zh-CN')}</AppText><AppText variant="caption">续费后可继续使用会员题库和服务，已有学习记录会为你保留。</AppText><Button onPress={() => { setReminder(undefined); router.push('/account/membership'); }}>去续费</Button><Button variant="outline" onPress={() => setReminder(undefined)}>暂时不用</Button></View> : null}</BottomSheet>
+    <BottomSheet visible={Boolean(reminder && safe && !manual && !authBlocked)} onClose={() => setReminder(undefined)}>{reminder ? <View style={{gap:spacing[3]}}><AppText variant="sectionTitle">{reminder.phase === 'expired' ? '会员已到期' : '会员即将到期'}</AppText><AppText>到期日期：{new Date(reminder.expiresAt).toLocaleDateString('zh-CN')}</AppText><AppText variant="caption">续费后可继续使用会员题库和服务，已有学习记录会为你保留。</AppText><Button onPress={() => { setReminder(undefined); router.push('/account/membership'); }}>去续费</Button><Button variant="outline" onPress={() => setReminder(undefined)}>暂时不用</Button></View> : null}</BottomSheet>
     {manual ? <View style={{ gap: spacing[2] }}><Button variant="outline" disabled={busy} onPress={() => { void check(); }}>{busy ? '正在检查…' : '检查更新'}</Button>{message && !update ? <AppText variant="caption">{message}</AppText> : null}</View> : null}
-    <BottomSheet visible={Boolean(update && safe && !reminder)} onClose={later}>
+    <BottomSheet visible={Boolean(update && safe && !reminder && (manual || !authBlocked))} onClose={later}>
       {update ? <View style={{ gap: spacing[3] }}>
         <AppText variant="sectionTitle">发现新版本 {update.version}</AppText>
         <AppText>{update.notes}</AppText>

@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-27",
+  "video": {
+    "path": "/Users/zhouyide/Downloads/ScreenRecording_11-27-2026 18-25-41_1.MP4",
+    "bytes": 95465494,
+    "sha256": "1feda9d7d6fdcc7f7e545069c73909135463e62d2d55142a7b9f36adc679dd6a",
+    "durationSeconds": 63.44678,
+    "reportedAppVersion": "1.3.2",
+    "buildNumber": null
+  },
+  "scope": "Current working-tree files including pre-existing staged edits; not identified as the exact 1.3.2 release source.",
+  "sourceHashes": {
+    "src/features/sync/learning-sync.native.ts": "fdda4060b07ecceb7320114e38a9a6f1cbefac246e2340e6326550df38a09cf8",
+    "src/features/sync/learning-sync.ts": "f139467c8775c290a8f884f029b580e5f4282262589d7ec738476e843ce36b99",
+    "src/features/question-bank/annotations/annotation-store.native.ts": "055a9bdfd9a5cbfcb6b99fd01de70f2fbe7484f51a4175a4e73adfe5fb6a6c76",
+    "src/features/question-bank/annotations/use-question-annotations.ts": "0a849e5071f91183fd6272e6979c7dbae561e3f51cf6ef22612dd34b8697c095",
+    "src/features/question-bank/components/InteractiveStudyText.tsx": "b5d45cc7f6772b8624d1b953124037531b592644eb03be3e3c14f7754f3eb693",
+    "src/features/question-bank/components/QuestionBankStudyScreen.native.tsx": "da385b95af504186beaf1fc86177beaa0e7f070737ce489c364972b410a9ae16",
+    "src/features/auth/AuthProvider.tsx": "61e1bd4310a1b4810bf99b3a3e31eae57b57f29c3f5b150135faa31b3014123f",
+    "src/features/auth/AuthProvider.web.tsx": "bc952121c1e07a869182dcc4e84c92a0fba6dacbfcbd59b24d34ced03dc87f7f",
+    "services/api/src/sync/sync.service.ts": "0f46ff1f4ac79128d9a8cedc417e28cb277f4e6360dc9cdb947599a9abba0994"
+  }
+}

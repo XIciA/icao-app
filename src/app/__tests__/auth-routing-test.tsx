@@ -17,6 +17,8 @@ let mockSession: { user: { id: string } } | undefined;
 let mockCanAccessApp = false;
 let mockAccountDeletionPending = false;
 let mockAccountRestoreUnavailable = false;
+let mockSessionExpired = false;
+let mockSessionRecoveryDestination: string | undefined;
 let mockUiAcceptanceMode = false;
 const mockRememberPendingPath = jest.fn();
 const mockConsumePendingPath = jest.fn();
@@ -36,6 +38,8 @@ jest.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({
     accountDeletionPending: mockAccountDeletionPending,
     accountRestoreUnavailable: mockAccountRestoreUnavailable,
+    sessionExpired: mockSessionExpired,
+    sessionRecoveryDestination: mockSessionRecoveryDestination,
     canAccessApp: mockCanAccessApp,
     consumePendingPath: mockConsumePendingPath,
     exitUiAcceptanceMode: mockExitUiAcceptanceMode,
@@ -93,6 +97,8 @@ describe('authentication routing', () => {
     mockCanAccessApp = false;
     mockAccountDeletionPending = false;
     mockAccountRestoreUnavailable = false;
+    mockSessionExpired = false;
+    mockSessionRecoveryDestination = undefined;
     mockSession = undefined;
     mockUiAcceptanceMode = false;
     mockRetryAccountRestore.mockReset().mockResolvedValue(undefined);
@@ -213,6 +219,21 @@ describe('authentication routing', () => {
     await screen.rerender(<NativeAppStack />);
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)');
     expect(mockRememberPendingPath).not.toHaveBeenCalled();
+  });
+
+  it('reopens login with the saved study continuation when a session expires on a public study route', async () => {
+    mockCanAccessApp = true;
+    mockPathname = '/question-bank/sentences900/study/level/topic';
+    const screen = await render(<NativeAppStack />);
+    mockCanAccessApp = false;
+    mockSessionExpired = true;
+    mockSessionRecoveryDestination = `${mockPathname}?cardId=card-4&loginResume=saved-token`;
+    await screen.rerender(<NativeAppStack />);
+    expect(mockRememberPendingPath).toHaveBeenCalledWith(mockSessionRecoveryDestination);
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/auth/[slug]', params: {
+      slug: 'login', next: mockSessionRecoveryDestination, intent: 'feature', returnTo: '/(tabs)',
+    } });
+    expect(mockReplace).not.toHaveBeenCalledWith('/(tabs)');
   });
 
   it('limits failed account restoration to recheck and explicit sign out', async () => {

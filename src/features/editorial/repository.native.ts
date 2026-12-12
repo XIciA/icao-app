@@ -6,7 +6,7 @@ import type {
   ResolvedResource,
 } from '@icao/contracts';
 
-import { apiFetch, getApiBaseUrl } from '@/platform/api-client';
+import { apiFetch, getApiBaseUrl, parseApiErrorResponse } from '@/platform/api-client';
 import Storage from '@/platform/storage';
 
 const cacheScope = () => encodeURIComponent(editorialBaseUrl() ?? 'unconfigured');
@@ -77,7 +77,7 @@ export async function loadResourceEditorial(): Promise<EditorialLoadResult<Edito
     const headers = cached ? { 'if-none-match': `"${cached.checksum}"` } : undefined;
     const response = await fetchEditorial('/v1/editorial?channel=resource', { headers });
     if (response.status === 304 && cached) return { data: cached, source: 'cache' };
-    if (!response.ok) throw new Error(`editorial_list_http_${response.status}`);
+    if (!response.ok) throw await parseApiErrorResponse(response, 'editorial_http');
     const body = await response.json() as ApiSuccessEnvelope<EditorialListResponse>;
     const data = assertList(body.data);
     await writeCache(listCacheKey(), data);
@@ -101,7 +101,7 @@ export async function loadEditorialArticle(slug: string): Promise<EditorialLoadR
     const response = await fetchEditorial(`/v1/editorial/${encodeURIComponent(slug)}`, { headers });
     if (response.status === 304 && cached) return { data: cached, source: 'cache' };
     if (response.status === 404) return undefined;
-    if (!response.ok) throw new Error(`editorial_detail_http_${response.status}`);
+    if (!response.ok) throw await parseApiErrorResponse(response, 'editorial_http');
     const body = await response.json() as ApiSuccessEnvelope<EditorialDetailResponse>;
     const data = assertDetail(body.data, slug);
     await writeCache(cacheKey, data);
@@ -123,7 +123,7 @@ export async function resolveEditorialCover(article: EditorialArticle | Editoria
     if (Date.now() < validUntil) return cached.url;
   }
   const response = await apiFetch(`/v1/resources/resolve?path=${encodeURIComponent(article.cover.publicPath)}&checksum=${article.cover.checksum}`);
-  if (!response.ok) throw new Error(`editorial_asset_http_${response.status}`);
+  if (!response.ok) throw await parseApiErrorResponse(response, 'editorial_http');
   const body = await response.json() as ApiSuccessEnvelope<ResolvedResource>;
   if (body.data.publicPath !== article.cover.publicPath || body.data.checksum !== article.cover.checksum) {
     throw new Error('invalid_editorial_asset');

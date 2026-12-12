@@ -1,3 +1,4 @@
+import { VocabularyLearningDetails } from './VocabularyLearningDetails';
 import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
 import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import { Check, CheckCircle2, ChevronLeft, RotateCcw, Star, Volume2 } from '@/components/ui/icons';
@@ -11,6 +12,7 @@ import { colors, radii, spacing } from '@/theme';
 
 import { isWordFavorite } from '../favorites';
 import { progressFor } from '../progress-store';
+import { primaryOriginalExampleFor } from '../original-examples';
 import { speakVocabulary, speakVocabularyWithFeedback, stopVocabularySpeech } from '../speech';
 import type { VocabularyState, VocabularyWord, VocabularyWordStatus } from '../types';
 import { VocabularyFrequency } from './VocabularyFrequency';
@@ -77,7 +79,7 @@ export function VocabularyStudyView({
 
   const choose = (status: Exclude<VocabularyWordStatus, 'new' | 'wrong'>) => {
     void onChoose(status);
-    void speakVocabulary(word.pronunciationText ?? word.word, word.example);
+    void speakVocabulary(word.pronunciationText ?? word.word, primaryOriginalExampleFor(word)?.text);
   };
 
   return (
@@ -99,11 +101,7 @@ export function VocabularyStudyView({
             <View style={styles.reveal}><GuideAnchor id="vocab-meaning" />
               <AppText style={styles.meaning} variant="sectionTitle">{word.meaning}</AppText>
               {word.relatedExpressions?.length ? <AppText color={colors.mutedForeground} variant="caption">相关表达：{word.relatedExpressions.join('、')}</AppText> : null}
-              <Card style={styles.exampleCard}>
-                <AppText style={styles.exampleEnglish}>{word.example}</AppText>
-                <AppText variant="caption">{word.exampleTranslation}</AppText>
-                <Pressable accessibilityLabel="播放例句" onPress={() => { void speakVocabularyWithFeedback(word.example); }} style={styles.exampleSound}><Volume2 color={colors.primary} size={16} /><AppText color={colors.primary} variant="button">播放例句</AppText></Pressable>
-              </Card>
+              <VocabularyLearningDetails word={word} />
             </View>
           ) : (
             <View style={styles.prompt}><AppText variant="caption">先回忆中文释义，再选择掌握程度</AppText>{progress.status !== 'new' ? <Tag tone="muted">上次：{statusText[progress.status]}</Tag> : null}</View>

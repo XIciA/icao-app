@@ -1,0 +1,98 @@
+[
+  {
+    "en": "air conditioning system",
+    "cn": "空调系统"
+  },
+  {
+    "en": "air conditioning pack",
+    "cn": "空调组件"
+  },
+  {
+    "en": "cabin air compressor",
+    "cn": "客舱空气压缩机"
+  },
+  {
+    "en": "pressurization system",
+    "cn": "增压系统"
+  },
+  {
+    "en": "cabin pressure",
+    "cn": "客舱压力"
+  },
+  {
+    "en": "cabin altitude",
+    "cn": "客舱高度"
+  },
+  {
+    "en": "cabin altitude problem",
+    "cn": "客舱高度异常"
+  },
+  {
+    "en": "cabin rate of climb",
+    "cn": "客舱爬升率"
+  },
+  {
+    "en": "cabin decompression",
+    "cn": "客舱释压"
+  },
+  {
+    "en": "unpressurized cabin",
+    "cn": "未增压客舱"
+  },
+  {
+    "en": "ram air",
+    "cn": "冲压空气"
+  },
+  {
+    "en": "smoke emergency",
+    "cn": "烟雾特情"
+  },
+  {
+    "en": "smoke inhalation",
+    "cn": "烟雾吸入"
+  },
+  {
+    "en": "hypoxia",
+    "cn": "缺氧"
+  },
+  {
+    "en": "unusual smell",
+    "cn": "异常气味"
+  },
+  {
+    "en": "descent rate",
+    "cn": "下降率"
+  },
+  {
+    "en": "shallow descent profile",
+    "cn": "缓降剖面"
+  },
+  {
+    "en": "bleed air",
+    "cn": "引气"
+  },
+  {
+    "en": "APU bleed air",
+    "cn": "辅助动力装置引气"
+  },
+  {
+    "en": "cabin pressure differential",
+    "cn": "客舱压差"
+  },
+  {
+    "en": "oxygen cylinder pressure",
+    "cn": "氧气瓶压力"
+  },
+  {
+    "en": "oxygen pressure",
+    "cn": "氧气压力"
+  },
+  {
+    "en": "fumes",
+    "cn": "烟气"
+  },
+  {
+    "en": "lavatory waste bin",
+    "cn": "洗手间垃圾桶"
+  }
+]

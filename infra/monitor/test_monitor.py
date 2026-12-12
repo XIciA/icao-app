@@ -1,14 +1,37 @@
+import os
+from unittest.mock import patch
 import copy
 import json
 import unittest
 import datetime
 import tempfile
 from pathlib import Path
-from monitor import REQUIRED, alerts_for, summarize_logs, balance_due
+from monitor import REQUIRED, alerts_for, summarize_logs, balance_due, probe_environment_matches
 from dashboard_export import dashboard, project, write_dashboard
 
 
 class MonitorTests(unittest.TestCase):
+    def test_testing_local_probe_uses_api_release_not_gateway_only_header(self):
+        self.assertTrue(probe_environment_matches('api_local', {'x-icao-api-version': 'testing-35548f8417f0'}, 'testing'))
+        self.assertFalse(probe_environment_matches('api_local', {'x-icao-api-version': 'production-abc'}, 'testing'))
+        self.assertFalse(probe_environment_matches('api_local', {}, 'testing'))
+        self.assertFalse(probe_environment_matches('api_public', {'x-icao-api-version': 'testing-abc'}, 'testing'))
+        self.assertTrue(probe_environment_matches('api_public', {'x-icao-data-environment': 'testing'}, 'testing'))
+
+    def test_testing_export_excludes_production_history_and_supplier_balance(self):
+        now = datetime.datetime(2026, 12, 9, tzinfo=datetime.timezone.utc)
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'ICAO_DATA_ENVIRONMENT': 'testing'}):
+            production = {'at': '2026-12-08T23:50:00+00:00', 'containers': {'icao-api': {'running': True}}}
+            testing = {'at': '2026-12-08T23:55:00+00:00', 'dataEnvironment': 'testing',
+                       'containers': {'icao-testing-api': {'running': True}, 'icao-api': {'running': True}}}
+            Path(folder, 'history-2026-12-08.ndjson').write_text(json.dumps(production) + '\n' + json.dumps(testing))
+            Path(folder, 'status.json').write_text(json.dumps(production))
+            result = dashboard(folder, now)
+            self.assertEqual(result['dataEnvironment'], 'testing')
+            self.assertEqual(len(result['points']), 1)
+            self.assertEqual([c['name'] for c in result['points'][0]['containers']], ['icao-testing-api'])
+            self.assertIsNone(result['deepseek'])
+
     def test_balance_cache_accepts_node_utc_timestamp_on_python310(self):
         at = datetime.datetime(2026, 10, 22, tzinfo=datetime.timezone.utc).timestamp()
         balance = {'at': '2026-10-22T00:00:00.000Z'}

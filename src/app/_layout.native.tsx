@@ -89,14 +89,14 @@ export function AppStack() {
   useEffect(() => {
     const signedOut = previouslyAuthenticatedRef.current && !auth.canAccessApp;
     previouslyAuthenticatedRef.current = auth.canAccessApp;
-    if (signedOut && !publicPage && !pathname.startsWith('/auth/')) {
+    if (signedOut && !auth.sessionExpired && !publicPage && !pathname.startsWith('/auth/')) {
       auth.consumePendingPath();
       router.replace('/(tabs)');
       return;
     }
     if (auth.restoring || auth.canAccessApp || auth.accountRestoreUnavailable || auth.accountDeletionPending
-      || publicPage || pathname.startsWith('/auth/')) return;
-    const destination = destinationWithQuery(pathname, searchParams);
+      || (!auth.sessionExpired && publicPage) || pathname.startsWith('/auth/')) return;
+    const destination = auth.sessionRecoveryDestination ?? destinationWithQuery(pathname, searchParams);
     auth.rememberPendingPath(destination);
     // Replace the blocked deep link so cancelling login cannot return to a
     // protected page and immediately open login again.
@@ -159,6 +159,7 @@ export function AppStack() {
                 options={{ gestureEnabled: Platform.OS !== 'ios' }}
               />
               <Stack.Screen name="learning-records" />
+              <Stack.Screen name="teaching" />
               <Stack.Screen name="annotations" />
               <Stack.Screen name="word-favorites" />
               <Stack.Screen name="content/[slug]" />

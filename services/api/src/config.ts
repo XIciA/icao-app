@@ -10,6 +10,8 @@ import { z } from 'zod';
 const schema = z.object({
   DATABASE_URL: z.string().url().startsWith('postgresql://'),
   HOST: z.string().default('127.0.0.1'),
+  ICAO_DATA_ENVIRONMENT: z.enum(['production', 'testing']).default('production'),
+  TESTING_CONTENT_CREDENTIAL_PUBLIC_KEY: z.string().regex(/^[A-Za-z0-9+/]{43}=$/u).optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_RELEASE_ID: z.string().regex(/^[A-Za-z0-9._-]+$/u).default('development'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3101),
@@ -71,6 +73,7 @@ const schema = z.object({
 });
 
 const opsRuntimeSchema = z.object({
+  ICAO_DATA_ENVIRONMENT: z.enum(['production', 'testing']).default('production'),
   DATABASE_URL: z.string().url().startsWith('postgresql://'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_RELEASE_ID: z.string().regex(/^[A-Za-z0-9._-]+$/u).default('development'),
@@ -126,6 +129,7 @@ export const DISABLED_SMS_CONFIG: SmsConfig = {
 };
 
 export type ApiConfig = {
+  teachingAutoApprove?: boolean;
   databaseUrl: string;
   host: string;
   nodeEnv: 'development' | 'test' | 'production';
@@ -179,6 +183,7 @@ export type ApiConfig = {
 };
 
 export type OpsApiConfig = {
+  dataEnvironment: 'production' | 'testing';
   databaseUrl: string;
   nodeEnv: 'development' | 'test' | 'production';
   apiReleaseId: string;
@@ -485,13 +490,24 @@ export function loadConfig(
   }
   if (parsed.data.NODE_ENV === 'production') {
     validateAppleRuntime(parsed.data);
+    const testing = parsed.data.ICAO_DATA_ENVIRONMENT === 'testing';
+    if (testing && (
+      new URL(parsed.data.DATABASE_URL).pathname !== '/icao_testing'
+      || !parsed.data.TESTING_CONTENT_CREDENTIAL_PUBLIC_KEY
+      || parsed.data.TESTING_CONTENT_CREDENTIAL_PUBLIC_KEY === CONTENT_CREDENTIAL_PUBLIC_KEY_BASE64
+    )) invalidConfiguration('TESTING_RUNTIME_ISOLATION');
+    if (!testing && parsed.data.TESTING_CONTENT_CREDENTIAL_PUBLIC_KEY) {
+      invalidConfiguration('TESTING_CONTENT_CREDENTIAL_PUBLIC_KEY');
+    }
     validateContentCredentialSigningKey(
       parsed.data.CONTENT_CREDENTIAL_SIGNING_PRIVATE_KEY!.replaceAll('\\n', '\n'),
-      options.expectedContentCredentialPublicKeyBase64 ?? CONTENT_CREDENTIAL_PUBLIC_KEY_BASE64,
+      testing ? parsed.data.TESTING_CONTENT_CREDENTIAL_PUBLIC_KEY!
+        : options.expectedContentCredentialPublicKeyBase64 ?? CONTENT_CREDENTIAL_PUBLIC_KEY_BASE64,
     );
   }
 
   return {
+    teachingAutoApprove: false,
     databaseUrl: parsed.data.DATABASE_URL,
     host: parsed.data.HOST,
     nodeEnv: parsed.data.NODE_ENV,
@@ -589,6 +605,7 @@ export function loadOpsConfig(
     ) throw new Error('invalid_ops_api_configuration:OPS_CORS_ORIGINS');
   }
   return {
+    dataEnvironment: parsed.data.ICAO_DATA_ENVIRONMENT,
     databaseUrl: parsed.data.DATABASE_URL,
     nodeEnv: parsed.data.NODE_ENV,
     apiReleaseId: parsed.data.API_RELEASE_ID,

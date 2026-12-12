@@ -178,20 +178,12 @@ const productionMigrationApply = await readFile('scripts/apply-production-migrat
 const productionSchemaVerifier = await readFile('services/api/scripts/verify-production-schema-contract.mjs', 'utf8');
 const productionSchemaContractLib = await readFile('services/api/scripts/production-schema-contract-lib.mjs', 'utf8');
 const productionSchemaContractTests = await readFile('services/api/scripts/production-schema-contract-tests.mjs', 'utf8');
-const clientTableGrantRevocation = (await Promise.all([
-  'services/api/drizzle/0034_revoke_client_table_grants.sql',
-  'services/api/drizzle/0035_lowly_microbe.sql',
-  'services/api/drizzle/0042_weekly_ai_allowance.sql',
-  'services/api/drizzle/0043_app_content_releases.sql',
-  'services/api/drizzle/0044_account_login_methods.sql',
-  'services/api/drizzle/0046_wechat_payment_attempts.sql',
-  'services/api/drizzle/0047_local_admin_statistics.sql',
-  'services/api/drizzle/0048_ai_trial_eligibility_reason.sql',
-  'services/api/drizzle/0049_admin_global_allowances.sql',
-  'services/api/drizzle/0052_content_work_orders.sql',
-  'services/api/drizzle/0054_bouncy_xavin.sql',
-  'services/api/drizzle/0056_vocabulary_live_releases.sql',
-].map((file) => readFile(file, 'utf8')))).join('\n');
+// The baseline revokes all then-existing client table access; every later migration
+// must revoke newly introduced tables too. Read the ordered journal, not a stale allowlist.
+const accessMigrationJournal = JSON.parse(await readFile('services/api/drizzle/meta/_journal.json','utf8'));
+const clientTableGrantRevocation = (await Promise.all(accessMigrationJournal.entries
+  .filter(entry=>entry.idx>=34).sort((a,b)=>a.idx-b.idx)
+  .map(entry=>readFile(`services/api/drizzle/${entry.tag}.sql`,'utf8')))).join('\n');
 const postgresBackup = await readFile('infra/backup/backup-postgres.sh', 'utf8');
 const productionBackup = await readFile('infra/backup/backup-production.py', 'utf8');
 const isolatedRestore = await readFile('infra/backup/restore-isolated.sh', 'utf8');
@@ -563,6 +555,7 @@ if (
   || defaultAclStatements[0] !== postgresDefaultAclRevocation
   || clientTableGrantRevocation.includes('ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin')
   || clientTableGrantRevocation.includes('FROM service_role')
+  || /\bGRANT\b[^;]*\bTO\s+(?:anon|authenticated)\b/giu.test(clientTableGrantRevocation)
 ) {
   throw new Error('The production client-table grant revocation migration is incomplete.');
 }
@@ -857,16 +850,47 @@ for (const loginContract of [
   'services/api/src/auth/wechat-auth.controller.ts',
   'WECHAT_APP_SECRET',
   'payment_marker',
-  'candidate_universal_link_missing',
   'config/release/wechat-login.json',
-  'pending_release_must_not_embed_wechat_configuration',
-  'candidate_universal_link_api_origin_mismatch',
+  "import { assertWechatCandidateRuntime } from './wechat-candidate-runtime-contract.mjs'",
+  'candidateCredentials = assertWechatCandidateRuntime({',
+  'environment: process.env.ICAO_RELEASE_ENVIRONMENT ?? process.env.EXPO_PUBLIC_ICAO_DATA_ENVIRONMENT',
+  'dataEnvironment: process.env.EXPO_PUBLIC_ICAO_DATA_ENVIRONMENT',
+  'apiUrl: process.env.EXPO_PUBLIC_ICAO_API_URL',
+  'apiUrlAlias: process.env.API_URL',
+  'appId: process.env.ICAO_WECHAT_APP_ID',
+  'universalLink: process.env.ICAO_WECHAT_UNIVERSAL_LINK',
+  '}, approvedRelease)',
   'await verifyAndroidReleaseWechatArtifact(androidArtifact,',
   'candidate_ios_sendauth_symbol_missing',
   'await verifyGeneratedIosWechatPlist(ROOT)',
 ]) {
   if (!wechatLoginRuntime.includes(loginContract)) {
     throw new Error(`The WeChat NoPay login contract is incomplete: ${loginContract}`);
+  }
+}
+const wechatCandidateRuntimeContract = await readFile('tools/wechat-candidate-runtime-contract.mjs', 'utf8');
+for (const marker of [
+  "import { resolveReleaseEnvironment } from './release-environment.mjs'",
+  'export function assertWechatCandidateRuntime(candidate, releaseConfiguration)',
+  'resolveReleaseEnvironment(candidate.environment)',
+  'candidate.dataEnvironment !== target.environment',
+  'release_data_namespace_does_not_match_environment',
+  '(apiUrl || apiUrlAlias) !== target.apiUrl || (apiUrlAlias && apiUrlAlias !== target.apiUrl)',
+  'candidate_api_does_not_match_selected_environment',
+  'resolveWechatLoginReleaseCapability(releaseConfiguration)',
+  'normalizeWechatLoginCredentials(candidate)',
+  'candidate_app_id_missing',
+  'candidate_universal_link_missing',
+  'capability.appId !== appId',
+  'tracked_candidate_app_id_mismatch',
+  'capability.universalLink !== universalLink',
+  'tracked_candidate_universal_link_mismatch',
+  "new URL(capability.universalLink).origin !== resolveReleaseEnvironment('production').apiUrl",
+  'approved_universal_link_registration_origin_mismatch',
+  'pending_release_must_not_embed_wechat_configuration',
+]) {
+  if (!wechatCandidateRuntimeContract.includes(marker)) {
+    throw new Error(`The WeChat candidate environment contract is incomplete: ${marker}`);
   }
 }
 const androidWechatArtifactContract = await readFile('tools/android-release-wechat-contract.mjs', 'utf8');
@@ -930,10 +954,10 @@ for (const requiredContract of [
   'finalize-device',
   'run-ai-live',
   'device_check_not_passed',
-  'ai_live_requires_production_api',
+  'ai_live_requires_selected_api',
   'ai_live_verifier_changed',
   'device_observation_digest_mismatch',
-  'production_api_version_changed_after_ai_live',
+  'selected_api_version_changed_after_ai_live',
   'runbooks_changed_after_acknowledgement',
   'commit_changed',
   'releaseSourceFingerprint',

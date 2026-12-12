@@ -1131,3 +1131,26 @@ describe('StoreKit native commerce provider', () => {
     ]);
   });
 });
+
+it.each(['USA', 'HKG', 'US'])('identifies an incomplete catalogue in a verified non-mainland storefront (%s)', async country => {
+  const client = new FakeStoreKitClient() as FakeStoreKitClient & { getStorefront(): Promise<string> };
+  client.products = [];
+  client.getStorefront = async () => country;
+  const { provider } = createProvider(client);
+  await expect(provider.listOfferings()).resolves.toMatchObject({ code: 'commerce_storefront_unavailable', retryable: true });
+});
+it.each(['CHN', 'CN', '', 'unknown'])('keeps incomplete catalogue generic without confirmed foreign storefront (%s)', async country => {
+  const client = new FakeStoreKitClient() as FakeStoreKitClient & { getStorefront(): Promise<string> };
+  client.products = [];
+  client.getStorefront = async () => country;
+  const { provider } = createProvider(client);
+  await expect(provider.listOfferings()).resolves.toMatchObject({ code: 'commerce_catalog_incomplete' });
+});
+it('does not blame account region when StoreKit fails to connect', async () => {
+  const client = new FakeStoreKitClient() as FakeStoreKitClient & { getStorefront(): Promise<string> };
+  client.connectionError = true;
+  client.getStorefront = jest.fn(async () => 'USA');
+  const { provider } = createProvider(client);
+  await expect(provider.listOfferings()).resolves.toMatchObject({ code: 'commerce_store_connection_failed' });
+  expect(client.getStorefront).not.toHaveBeenCalled();
+});

@@ -18,6 +18,7 @@ export type CommerceFailureCode =
   | 'commerce_store_connection_failed'
   | 'commerce_catalog_query_failed'
   | 'commerce_catalog_incomplete'
+  | 'commerce_storefront_unavailable'
   | 'commerce_catalog_invalid'
   | 'commerce_offering_unknown'
   | 'commerce_account_token_invalid'

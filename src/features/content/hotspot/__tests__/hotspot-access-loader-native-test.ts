@@ -177,16 +177,76 @@ describe('native OPI hotspot access loader', () => {
     );
 
     const safeResult = await loadHotspotAccess(brief.id);
-    expect(safeResult).toMatchObject({ requestId: 'request-safe_2', status: 'content-unavailable' });
+    expect(safeResult).toMatchObject({ requestId: 'request-safe_2', status: 'service-error' });
     expect(JSON.stringify(safeResult)).not.toContain('internal_origin_failure');
 
     mockGetTopic.mockRejectedValue(
       new ApiClientError('internal_origin_failure', 503, 'unsafe request https://private.example'),
     );
     const unsafeResult = await loadHotspotAccess(brief.id);
-    expect(unsafeResult.status).toBe('content-unavailable');
-    if (unsafeResult.status !== 'content-unavailable') return;
+    expect(unsafeResult.status).toBe('service-error');
+    if (unsafeResult.status !== 'service-error') return;
     expect(unsafeResult.requestId).toBeUndefined();
     expect(JSON.stringify(unsafeResult)).not.toContain('private.example');
+  });
+
+  it.each([
+    [new ApiClientError('unauthorized', 401, 'req_auth'), 'login-required'],
+    [new ApiClientError('membership_required', 403, 'req_mem'), 'membership-required'],
+    [new ApiClientError('content_access_revoked', 403, 'req_perm'), 'permission-denied'],
+    [new ApiClientError('request_failed', 403, 'req_bare_403'), 'permission-denied'],
+    [new ApiClientError('ai_rate_limited', 429, 'req_rate', 18), 'rate-limited'],
+    [new TypeError('https://secret.invalid/network'), 'network-error'],
+    [new ApiClientError('internal_error', 502, 'req_svc'), 'service-error'],
+    [new ApiClientError('hotspot_topic_unavailable', 404, 'req_404'), 'not-found'],
+    [new Error('https://secret.invalid/unknown'), 'content-unavailable'],
+  ] as const)('classifies topic failure %p into %s without leaking secrets', async (error, expectedStatus) => {
+    mockLoadQuestionBank.mockResolvedValue({ dataset: catalogWithoutRequestedCards(), source: 'remote' });
+    mockGetTopic.mockRejectedValue(error);
+
+    const result = await loadHotspotAccess(brief.id);
+    expect(result.status).toBe(expectedStatus);
+    if (expectedStatus === 'rate-limited' && result.status === 'rate-limited') {
+      expect(result.retryAfterSeconds).toBe(18);
+    }
+    expect(JSON.stringify(result)).not.toContain('secret.invalid');
+  });
+
+  it('propagates warningError when catalog falls back without dataset or targets', async () => {
+    mockLoadQuestionBank.mockResolvedValue({
+      dataset: undefined as unknown as QuestionBankDataset,
+      source: 'embedded',
+      warning: 'question_bank_remote_unavailable',
+      warningError: new ApiClientError('rate_limited', 429, 'req_warn', 15),
+    } as never);
+
+    const missingDatasetResult = await loadHotspotAccess(brief.id);
+    expect(missingDatasetResult).toMatchObject({
+      status: 'rate-limited',
+      retryAfterSeconds: 15,
+      requestId: 'req_warn',
+      brief: { id: brief.id },
+    });
+
+    const emptyCatalog = { ...completeOpiDataset!, categories: [] };
+    mockLoadQuestionBank.mockResolvedValue({
+      dataset: emptyCatalog,
+      source: 'embedded',
+      warning: 'question_bank_remote_unavailable',
+      warningError: new ApiClientError('service_down', 503, 'req_warn_2'),
+    } as never);
+    const missingTargetsDegraded = await loadHotspotAccess(brief.id);
+    expect(missingTargetsDegraded).toMatchObject({
+      status: 'service-error',
+      requestId: 'req_warn_2',
+      brief: { id: brief.id },
+    });
+
+    mockLoadQuestionBank.mockResolvedValue({
+      dataset: emptyCatalog,
+      source: 'remote',
+    });
+    const missingTargetsFresh = await loadHotspotAccess(brief.id);
+    expect(missingTargetsFresh).toEqual({ status: 'not-found' });
   });
 });

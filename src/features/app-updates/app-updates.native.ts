@@ -1,38 +1,40 @@
 import { applicationId, nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
 import { getIcaoDistributionEnvironment } from '@icao/distribution-environment';
 import { Linking, Platform } from 'react-native';
-import Storage from '@/platform/storage';
 import { withApiRequestTimeout } from '@/platform/api-client';
 import { ANDROID_UPDATE_PAGE_URL, APP_UPDATE_MANIFEST_URL, newerAppUpdate, parseAppUpdates, type AppUpdate } from './update-model';
 
-const LAST_CHECK = 'icao.app-update.last-check.v1';
-const DISMISSED = 'icao.app-update.dismissed.v1';
 let inFlight: Promise<AppUpdate | undefined> | undefined;
+// Dismissal is scoped to this process. A cold launch always checks again.
+let sessionCache: { channel: string; checkedAt: number; result?: AppUpdate } | undefined;
+let failureAt = 0;
+let dismissedKey: string | undefined;
+const updateKey = (update: AppUpdate) => `${update.channel}:${update.version}:${update.build}`;
+export function resetAppUpdateSessionForTests() { sessionCache = undefined; failureAt = 0; dismissedKey = undefined; inFlight = undefined; }
 export async function checkAppUpdate(manual = false): Promise<AppUpdate | undefined> {
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return undefined;
-  if (!manual && !inFlight && Date.now() - Number(await Storage.getItem(LAST_CHECK)) < 24 * 60 * 60 * 1000) return undefined;
   const channel = Platform.OS === 'android' ? applicationId?.endsWith('.test') ? 'android-test' : 'android-apk' : getIcaoDistributionEnvironment() === 'sandbox' ? 'ios-testflight' : 'ios-app-store';
+  if (!manual && !inFlight) {
+    if (sessionCache?.channel === channel && Date.now() - sessionCache.checkedAt < 60 * 60 * 1000) {
+      return sessionCache.result && updateKey(sessionCache.result) !== dismissedKey ? sessionCache.result : undefined;
+    }
+    if (failureAt && Date.now() - failureAt < 60_000) return undefined;
+  }
   if (!inFlight) {
     inFlight = (async () => {
-      // Also throttle unsuccessful automatic attempts; manual checks always retry.
-      await Storage.setItem(LAST_CHECK, String(Date.now()));
       const response = await withApiRequestTimeout((signal) => fetch(APP_UPDATE_MANIFEST_URL, { signal, cache: 'no-store' }), undefined, 8000);
       if (!response.ok) throw new Error('update_check_unavailable');
       const result = newerAppUpdate(parseAppUpdates(await response.json()), channel, nativeApplicationVersion, nativeBuildVersion);
+      sessionCache = { channel, checkedAt: Date.now(), result }; failureAt = 0;
       return result;
-    })().finally(() => { inFlight = undefined; });
+    })().catch(error => { failureAt = Date.now(); throw error; }).finally(() => { inFlight = undefined; });
   }
   const result = await inFlight;
-  if (!manual && result) {
-    const dismissed = await Storage.getItem(DISMISSED);
-    if (dismissed) {
-      try { const saved = JSON.parse(dismissed); if (saved.key === `${result.channel}:${result.version}:${result.build}`) return undefined; } catch { /* A corrupt preference must not block manual updates. */ }
-    }
-  }
+  if (!manual && result && updateKey(result) === dismissedKey) return undefined;
   return result;
 }
 export function dismissAppUpdate(update: AppUpdate) {
-  return Storage.setItem(DISMISSED, JSON.stringify({ key: `${update.channel}:${update.version}:${update.build}`, time: Date.now() }));
+  dismissedKey = updateKey(update); return Promise.resolve();
 }
 export async function openAppUpdate(update: AppUpdate) {
   await Linking.openURL(update.channel === 'android-apk' ? ANDROID_UPDATE_PAGE_URL : update.url);

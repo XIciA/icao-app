@@ -1,0 +1,30 @@
+{
+  "container": "icao-rehearsal-20261209-db",
+  "network": "icao-rehearsal-20261209",
+  "database": "icao_rehearsal_e21b98f92747_925f703b714df096220a861d1ebc595e",
+  "image": "sha256:3c7e99212cf17db93c134596c37f1abe8113cbe26738713066d5a7bacf395db2",
+  "migrationSourceSha": "e21b98f927474e59014a751164d118038622bdd4",
+  "databaseImage": "sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00",
+  "snapshotAt": "2026-12-09T03:17:39Z",
+  "snapshotSeconds": 539.3,
+  "snapshotBytes": 3727114711,
+  "snapshotSha256": "3c6c319bf61c963029c763025bfbbcdc26aaaa6433a672e4e7eaa64fe06c98c9",
+  "restoreSeconds": 854.4,
+  "verifiedAt": "2026-12-09T03:52:37Z",
+  "originalTablesUnchanged": 101,
+  "productionContainersUnchanged": true,
+  "databaseOnly": true,
+  "status": "passed",
+  "before": {
+    "applied": 61,
+    "pending": 6,
+    "drift": 0
+  },
+  "after": {
+    "applied": 67,
+    "pending": 0,
+    "drift": 0
+  },
+  "candidateMigrationFilesUnchanged": true,
+  "temporaryDatabaseAndDumpRemoved": true
+}

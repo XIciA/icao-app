@@ -14,11 +14,11 @@ it('counts marked sentences once, filters their tags only in marked mode',()=>{
 });
 
 const sceneRows = [584,86,2,1,900,584].map((n,index)=>({level:index%2?'4级':'3级',learned:n===584,card:{id:`sentence900-main-${String(n).padStart(3,'0')}`}})) as ExportSentence[];
-it('orders scenes by original number, deduplicates IDs and preserves original row objects',()=>{
+it('preserves supplied order across scenes, deduplicates IDs and preserves original row objects',()=>{
  const result=selectedSentences(sceneRows,{...base,browseMode:'scene',scenes:['other','basic','emergency']});
- expect(result.map(r=>r.card.id)).toEqual(['sentence900-main-001','sentence900-main-002','sentence900-main-584','sentence900-main-900']);
- expect(result[2]).toBe(sceneRows[0]);
- expect(exportGroupTitle(result[2],{...base,browseMode:'scene'})).toBe('紧急情况通话术语');
+ expect(result.map(r=>r.card.id)).toEqual(['sentence900-main-584','sentence900-main-002','sentence900-main-001','sentence900-main-900']);
+ expect(result[0]).toBe(sceneRows[0]);
+ expect(exportGroupTitle(result[0],{...base,browseMode:'scene'})).toBe('紧急情况通话术语');
  expect(exportSceneChoices(sceneRows).map(s=>s.id)).toEqual(['basic','aerodrome','emergency','other']);
  expect(selectedSentences(sceneRows,{...base,browseMode:'scene',scenes:['basic'],filter:'learned'})).toEqual([]);
  expect(selectedSentences(sceneRows,{...base,browseMode:'scene',scenes:[]})).toEqual([]);

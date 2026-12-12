@@ -6,12 +6,12 @@ import postgres, { type Sql } from 'postgres';
 import { API_CONFIG, type ApiConfig } from '../config';
 import * as schema from './schema';
 
-// Membership-length offline credentials require the 0060 persistence constraint.
-// Bind startup to the exact migration so an API cannot serve against the old 72-hour window.
-export const MINIMUM_DATABASE_SCHEMA_VERSION = 60;
+// Private practice reports and their cleanup require migrations through 0065.
+// Bind startup to the exact migration before serving collaboration traffic.
+export const MINIMUM_DATABASE_SCHEMA_VERSION = 65;
 export const MINIMUM_DATABASE_MIGRATION = {
-  createdAt: 1793614540349,
-  hash: '34a60c1f037a6c6321ddffc6afff958ba1b0a2fa50fabab4923d3463d190d341',
+  createdAt: 1796319893595,
+  hash: '75685a65d10608011e520beb059c012621a0c6e7a25121f9b6326bc48d157151',
 } as const;
 
 @Injectable()

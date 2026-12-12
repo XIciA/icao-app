@@ -11,7 +11,7 @@ import {
 type LoadState<T> =
   | { status: 'loading' }
   | { status: 'empty' }
-  | { status: 'error'; retry: () => void }
+  | { status: 'error'; error: unknown; retry: () => void }
   | { status: 'ready'; value: T; source: EditorialLoadSource; warning: boolean };
 
 export function useResourceEditorial() {
@@ -32,8 +32,8 @@ export function useResourceEditorial() {
           ? { status: 'empty' }
           : { status: 'ready', value: items, source: result.source, warning: Boolean(result.warning) });
       })
-      .catch(() => {
-        if (active) setState({ status: 'error', retry });
+      .catch((error: unknown) => {
+        if (active) setState({ status: 'error', error, retry });
       });
     return () => {
       active = false;
@@ -66,8 +66,8 @@ export function useEditorialArticle(slug: string) {
           });
         }
       })
-      .catch(() => {
-        if (active) setState({ status: 'error', retry });
+      .catch((error: unknown) => {
+        if (active) setState({ status: 'error', error, retry });
       });
     return () => {
       active = false;

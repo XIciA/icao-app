@@ -19,6 +19,7 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('../speech', () => ({ speakVocabulary: jest.fn(async () => true), speakVocabularyWithFeedback: jest.fn(async () => true), stopVocabularySpeech: jest.fn(async () => undefined) }));
+jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.fn() }));
 
 function createBook(id: VocabularyBook['id'], name: string, count: number): VocabularyBook {
   const level = id === 'preview' ? 1 : id === 'icao4' ? 2 : 3;

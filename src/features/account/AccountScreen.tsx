@@ -1,3 +1,4 @@
+import { CommunityPrivacySetting } from '@/features/learning-collaboration/CommunityPrivacySetting';
 import { DownloadManagementScreen } from '@/features/question-bank/downloads/DownloadManagementScreen';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { DEFAULT_TENCENT_ASR_MODEL, maskChinaMobile, normalizeChinaMobile } from '@icao/contracts';
@@ -14,7 +15,6 @@ import { isValidPhonePassword, PHONE_PASSWORD_MIN_LENGTH, PHONE_PASSWORD_MAX_LEN
 import { getCachedAiConsentHint, hasAiConsent, withdrawAiConsent } from '@/features/ai/ai-client';
 import { MembershipRoutePage } from '@/features/native-commercial-testflight/MembershipRoutePage';
 import { ContactRow } from '@/features/profile/ContactRow.native';
-import { AutoTranscriptionSetting } from '@/features/ai/AutoTranscriptionSetting';
 import { sqliteLearningStore } from '@/features/question-bank/platform/learning-store';
 import { getLearningSyncStatus, runLearningSync } from '@/features/sync/learning-sync';
 import { colors, radii, spacing } from '@/theme';
@@ -99,7 +99,6 @@ function SettingsPage() {
           <Row icon={Shield} label="隐私与数据" onPress={() => router.push('/account/privacy')} />
         </Section>
         <Section title="AI">
-          <AutoTranscriptionSetting />
           <Row first hint="当前由服务端统一使用通用英语模型" icon={Cloud} label="腾讯 ASR 模型" value={DEFAULT_TENCENT_ASR_MODEL} />
         </Section>
         <Section title="其他">
@@ -235,6 +234,7 @@ function PrivacyPage() {
             value={aiConsent ? '已同意' : '未同意'}
           />
         </Section>
+        <Section title="共学"><CommunityPrivacySetting /></Section>
         <Section title="数据自助">
           <Row first danger hint="保留其他学习数据" icon={Trash2} label="删除全部 AI 结果" onPress={confirmDeleteAllAiResults} value={`${aiResultCount} 条`} />
           <Row danger hint="保留账号、会员和订单" icon={Trash2} label="清除全部学习数据" onPress={confirmClearLearningData} value={busy === 'learning' ? '清除中…' : undefined} />

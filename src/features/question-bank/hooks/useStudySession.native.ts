@@ -1,8 +1,9 @@
+import { readStudyDisplayPreferences, saveStudyDisplayPreferences, studyDisplayPreferenceOwner, DEFAULT_STUDY_DISPLAY_PREFERENCES } from '../platform/study-display-preferences';
 import { retainStudyForLogin, peekStudyLogin, finishStudyLogin } from '../recording/login-continuation.native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { captureLearningWriteContext, assertLearningWriteContext, inCurrentLearningWorkspace } from '@/features/sync/learning-sync.native';
+import { captureLearningWriteContext, assertLearningWriteContext, inLocalLearningWorkspace } from '@/features/sync/learning-sync.native';
 import { scoreListeningExam, type ListeningExamResult } from '@/features/mock-exam/listening-exam';
 import { resolveListeningExamRange } from '@/features/mock-exam/listening-session.native';
 
@@ -42,7 +43,7 @@ type PackageStudySessionOptions = {
   store?: LearningStore;
 };
 
-export type UseStudySessionOptions = (LegacyStudySessionOptions | PackageStudySessionOptions) & { loginResume?: string };
+export type UseStudySessionOptions = (LegacyStudySessionOptions | PackageStudySessionOptions) & { loginResume?: string; accountId?: string };
 
 const EMPTY_STUDY_BEHAVIOR: StudyBehavior = {
   taskKind: 'recording',
@@ -90,6 +91,8 @@ export function preferredWorkbenchTab(tabs: StudyConsoleTab[]) {
 
 export function useStudySession(options: UseStudySessionOptions) {
   const packageInput = 'studyPackage' in options ? options.studyPackage : undefined;
+  const readOnlySnapshot = packageInput?.readOnlySnapshot;
+  const readOnly = Boolean(readOnlySnapshot);
   const reviewCandidate = packageInput?.studyReviewRecord ?? packageInput?.listeningReviewRecord;
   const historyReview = useMemo(() => reviewCandidate
     ? getStudyReview(reviewCandidate) : undefined, [reviewCandidate]);
@@ -99,9 +102,9 @@ export function useStudySession(options: UseStudySessionOptions) {
   const legacyTopic = 'studyPackage' in options ? undefined : options.topic;
   const initialCardId = 'studyPackage' in options ? options.studyPackage.initialItemId : options.initialCardId;
   const store = options.store ?? sqliteLearningStore;
-  const loginKey = legacyDataset && legacyTopic ? `${legacyDataset.id}/${legacyTopic.id}` : '';
-  const [loginResume] = useState(() => peekStudyLogin(options.loginResume, loginKey));
-  useEffect(() => { finishStudyLogin(options.loginResume); }, [options.loginResume]);
+  const loginKey = legacyDataset && legacyTopic ? `${legacyDataset.id}/${legacyTopic.id}` : packageInput ? `package/${packageInput.id}` : '';
+  const [loginResume] = useState(() => readOnly ? undefined : peekStudyLogin(options.loginResume, loginKey, options.accountId));
+  useEffect(() => { if (!readOnly) finishStudyLogin(options.loginResume); }, [options.loginResume, readOnly]);
   const writeContext = useRef(captureLearningWriteContext()).current;
   const persistentStates = useRef<Record<string, CardLearningState>>({});
   const savingReport = useRef<Promise<LearningRecord | undefined> | undefined>(undefined);
@@ -120,7 +123,7 @@ export function useStudySession(options: UseStudySessionOptions) {
     () => (packageInput?.items ?? legacyItems).map(withStudyMaterials),
     [legacyItems, packageInput],
   );
-  const progressMode = packageInput?.progressMode ?? 'persistent';
+  const progressMode = readOnly ? 'session-only' : packageInput?.progressMode ?? 'persistent';
   const recordDescriptor = useMemo<QuestionBankStudyRecordDescriptor | undefined>(() => {
     if (!packageInput) return undefined;
     return historyRecord ? { ...packageInput.record, id: undefined, recordType: 'session', mockExam: undefined } : packageInput.record;
@@ -165,6 +168,16 @@ export function useStudySession(options: UseStudySessionOptions) {
   const [completedCardIds, setCompletedCardIds] = useState<Set<string>>(() => new Set());
   const [revealed, setRevealed] = useState(false);
   const [autoReveal, setAutoReveal] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [preferenceError, setPreferenceError] = useState<string>();
+  const preferenceOwner = useRef(studyDisplayPreferenceOwner()).current;
+  const displayPreferences = useRef({ ...DEFAULT_STUDY_DISPLAY_PREFERENCES });
+  const updateDisplayPreferences = useCallback((patch: Partial<typeof displayPreferences.current>) => {
+    displayPreferences.current = { ...displayPreferences.current, ...patch };
+    setPreferenceError(undefined);
+    if (readOnly) return;
+    void saveStudyDisplayPreferences(displayPreferences.current, preferenceOwner).catch(() => setPreferenceError('学习设置未保存，请重试。'));
+  }, [preferenceOwner, readOnly]);
   const [activeTab, setActiveTab] = useState<StudyConsoleTab>(() => preferredWorkbenchTab(initialBehavior.workbenchTabs));
   const [toolMode, setToolModeState] = useState<StudyToolMode>();
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -172,7 +185,7 @@ export function useStudySession(options: UseStudySessionOptions) {
   const [recordings, setRecordings] = useState<Record<string, RecordingAsset>>(loginResume?.recordings ?? {});
   const recordingsRef = useRef(recordings);
   const [feedbackCardIds, setFeedbackCardIds] = useState<Set<string>>(() => new Set());
-  const [playRequestToken, setPlayRequestToken] = useState(1);
+  const [playRequestToken, setPlayRequestToken] = useState(0);
   const [report, setReport] = useState<LearningRecord>();
 
   answersRef.current = answers;
@@ -195,16 +208,23 @@ export function useStudySession(options: UseStudySessionOptions) {
     const hydrate = (saved: Record<string, CardLearningState>) => {
       if (!active) return;
       persistentStates.current = saved;
-      const initialStates = historyReview ? Object.fromEntries(Object.entries(historyReview.states).map(([id, state]) => [id, { ...state }])) : loginResume?.states ?? {};
-      answersRef.current = historyReview ? { ...historyReview.answers } : loginResume?.answers ?? {};
+      // Ordinary choice practice resumes its last selection; exams and session-only
+      // packages keep fresh attempts. Speaking answers remain session-owned.
+      const choiceStates = !examMode && progressMode === 'persistent' ? Object.fromEntries(items.flatMap(entry =>
+        entry.dataset.id === 'listening' && saved[entry.id] ? [[entry.id, { ...saved[entry.id] }]] : [])) : {};
+      const initialStates = readOnlySnapshot?.states ?? (historyReview ? Object.fromEntries(Object.entries(historyReview.states).map(([id, state]) => [id, { ...state }])) : loginResume?.states ?? choiceStates);
+      answersRef.current = { ...(readOnlySnapshot?.answers ?? (historyReview ? historyReview.answers : loginResume?.answers ?? {})) };
+      if (readOnlySnapshot) { recordingsRef.current = readOnlySnapshot.recordings ?? {}; setRecordings(recordingsRef.current); }
       setAnswers(answersRef.current);
       statesRef.current = initialStates;
       setStates(initialStates);
-      attemptStates.current = Object.fromEntries(Object.entries(initialStates).map(([id, state]) => [id, { ...state, visited: false }]));
+      attemptStates.current = loginResume || historyReview
+        ? Object.fromEntries(Object.entries(initialStates).map(([id, state]) => [id, { ...state, visited: loginResume ? state.visited : false }]))
+        : {};
       // Resume only ordinary topic practice. Explicit question links, exams and
       // historical packages retain their own ordering and entry semantics.
-      let resumeIndex = startingIndex;
-      if (!packageInput && !initialCardId) {
+      let resumeIndex = loginResume?.currentItemId ? Math.max(0, items.findIndex(item => item.id === loginResume.currentItemId)) : startingIndex;
+      if (!loginResume && !packageInput && !initialCardId) {
         let latest = 0;
         items.forEach((entry, index) => {
           const previous = saved[entry.id];
@@ -216,10 +236,12 @@ export function useStudySession(options: UseStudySessionOptions) {
       }
       committedIndex.current = resumeIndex;
       setCurrentIndex(resumeIndex);
-      setVisitedIndexes(new Set([resumeIndex]));
-      setCompletedCardIds(new Set(Object.keys(initialStates).filter(id => initialStates[id].completed)));
-      setRevealed(Boolean(historyReview && initialStates[items[startingIndex]?.id]?.selectedChoiceIndex !== undefined));
-      setAutoReveal(false);
+      setVisitedIndexes(new Set([resumeIndex, ...items.flatMap((item, index) => loginResume?.visitedItemIds?.includes(item.id) ? [index] : [])]));
+      setCompletedCardIds(new Set(readOnly || loginResume || historyReview ? Object.keys(initialStates).filter(id => initialStates[id].completed) : []));
+      setRevealed(readOnly || !examMode && (displayPreferences.current.autoReveal || Boolean(initialStates[items[resumeIndex]?.id]?.selectedChoiceIndex !== undefined)));
+      setAutoReveal(readOnly || !examMode && displayPreferences.current.autoReveal);
+      setAutoPlay(!readOnly && displayPreferences.current.autoPlay);
+      setPlayRequestToken(!readOnly && (examMode || (!historyRecord && displayPreferences.current.autoPlay)) ? 1 : 0);
       setActiveTab(preferredWorkbenchTab(initialBehavior.workbenchTabs));
       setHydrated(true);
     };
@@ -229,10 +251,12 @@ export function useStudySession(options: UseStudySessionOptions) {
     }
     void Promise.all([
       hydratePersistentStates(store, items),
+      readStudyDisplayPreferences(preferenceOwner),
       historyRecord && retainMockRecordings
-        ? inCurrentLearningWorkspace(writeContext, () => loadLearningRecordRecordings(historyRecord.id))
+        ? inLocalLearningWorkspace(writeContext, () => loadLearningRecordRecordings(historyRecord.id))
         : Promise.resolve(undefined),
-    ]).then(([saved, savedRecordings]) => {
+    ]).then(([saved, preferences, savedRecordings]) => {
+      displayPreferences.current = preferences;
       if (!active) return;
       if (savedRecordings) {
         recordingsRef.current = Object.fromEntries(items.flatMap(entry => {
@@ -248,7 +272,7 @@ export function useStudySession(options: UseStudySessionOptions) {
       setHydrated(true);
     });
     return () => { active = false; };
-  }, [historyRecord, historyReview, initialBehavior, initialCardId, items, loadAttempt, packageInput, progressMode, startingIndex, store, loginResume, retainMockRecordings, writeContext]);
+  }, [historyRecord, historyReview, initialBehavior, initialCardId, items, loadAttempt, packageInput, progressMode, startingIndex, store, loginResume, retainMockRecordings, writeContext, examMode, preferenceOwner, readOnly, readOnlySnapshot]);
 
   const resolveItem = useCallback((itemOrCardId: string) => {
     if (item && (item.id === itemOrCardId || item.card.id === itemOrCardId)) return item;
@@ -258,7 +282,7 @@ export function useStudySession(options: UseStudySessionOptions) {
 
   const saveProgress = useCallback((id: string, progress: CardLearningState) => {
     const target = resolveItem(id);
-    if (!target) return Promise.resolve();
+    if (readOnly || !target) return Promise.resolve();
     const operation = store.saveCardState(target.topic.id, target.card.id, progress, target.dataset.id, writeContext)
       .then(() => {
         if (pendingProgress.current.get(id) !== operation) return;
@@ -273,20 +297,21 @@ export function useStudySession(options: UseStudySessionOptions) {
       });
     pendingProgress.current.set(id, operation);
     return operation;
-  }, [resolveItem, store, writeContext]);
+  }, [resolveItem, store, writeContext, readOnly]);
 
   const flushProgress = useCallback(async () => {
+    if (readOnly) return;
     assertLearningWriteContext(writeContext);
     await Promise.all(pendingProgress.current.values());
     await Promise.all([...failedProgress.current].map(id => saveProgress(id, persistentStates.current[id])));
     await Promise.all(pendingProgress.current.values());
     assertLearningWriteContext(writeContext);
     if (failedProgress.current.size) throw new Error('learning_progress_save_failed');
-  }, [saveProgress, writeContext]);
+  }, [saveProgress, writeContext, readOnly]);
 
   const persistCard = useCallback((itemOrCardId: string, patch: Partial<CardLearningState>) => {
     const target = resolveItem(itemOrCardId);
-    if (!target) return undefined;
+    if (readOnly || !target) return undefined;
     assertLearningWriteContext(writeContext);
     const current = statesRef.current[target.id] ?? createEmptyCardState();
     const next = migrateLegacyCardState({
@@ -296,10 +321,8 @@ export function useStudySession(options: UseStudySessionOptions) {
       updatedAt: new Date().toISOString(),
     });
     {
-      attemptStates.current[target.id] = {
-        ...current, ...patch,
-        visited: true, updatedAt: next.updatedAt,
-      };
+      const attempt = attemptStates.current[target.id] ?? createEmptyCardState();
+      attemptStates.current[target.id] = { ...attempt, ...patch, visited: true, updatedAt: next.updatedAt };
     }
     const nextStates = { ...statesRef.current, [target.id]: next };
     statesRef.current = nextStates;
@@ -311,16 +334,16 @@ export function useStudySession(options: UseStudySessionOptions) {
       void saveProgress(target.id, progress);
     }
     return next;
-  }, [progressMode, resolveItem, saveProgress, writeContext]);
+  }, [progressMode, resolveItem, saveProgress, writeContext, readOnly]);
 
   useEffect(() => {
-    if (!hydrated || loadError || !item) return;
+    if (readOnly || !hydrated || loadError || !item) return;
     if (historyRecord) {
       attemptStates.current[item.id] = { ...(statesRef.current[item.id] ?? createEmptyCardState()), visited: true };
     } else {
       persistCard(item.id, { visited: true, ...(!packageInput ? { lastVisitedAt: new Date().toISOString() } : {}) });
     }
-  }, [historyRecord, hydrated, item, loadError, packageInput, persistCard]);
+  }, [historyRecord, hydrated, item, loadError, packageInput, persistCard, readOnly]);
 
   const retrySave = useCallback(() => {
     void flushProgress().catch(() => undefined);
@@ -337,22 +360,23 @@ export function useStudySession(options: UseStudySessionOptions) {
 
   const markCompleted = useCallback((itemOrCardId: string) => {
     const target = resolveItem(itemOrCardId);
-    if (!target || (historyRecord && !practiceStarted.current)) return;
+    if (readOnly || !target || (historyRecord && !practiceStarted.current)) return;
     setCompletedCardIds((current) => new Set(current).add(target.id));
     persistCard(target.id, { completed: true });
-  }, [historyRecord, persistCard, resolveItem]);
+  }, [historyRecord, persistCard, resolveItem, readOnly]);
 
   const revealCurrent = useCallback((persistAcrossCards = false) => {
     if (!item || examMode) return;
-    if (persistAcrossCards) setAutoReveal(true);
+    if (persistAcrossCards) { setAutoReveal(true); updateDisplayPreferences({ autoReveal: true }); }
     setRevealed(true);
     markCompleted(item.id);
-  }, [examMode, item, markCompleted]);
+  }, [examMode, item, markCompleted, updateDisplayPreferences]);
 
   const collapseAnswers = useCallback(() => {
     setAutoReveal(false);
     setRevealed(false);
-  }, []);
+    updateDisplayPreferences({ autoReveal: false });
+  }, [updateDisplayPreferences]);
 
   const toggleAnswers = useCallback(() => {
     setActiveTab(preferredWorkbenchTab(behavior.workbenchTabs));
@@ -361,10 +385,10 @@ export function useStudySession(options: UseStudySessionOptions) {
   }, [behavior.workbenchTabs, collapseAnswers, revealCurrent, revealed]);
 
   const setToolMode = useCallback((mode?: StudyToolMode) => {
-    if (examMode) return;
+    if (examMode || (readOnly && mode === 'highlight')) return;
     setToolModeState(mode);
     if (mode === 'highlight' && !revealed) revealCurrent(false);
-  }, [examMode, revealCurrent, revealed]);
+  }, [examMode, revealCurrent, revealed, readOnly]);
 
   const goTo = useCallback((nextIndex: number, requestAutoPlay = true) => {
     if (nextIndex < 0 || nextIndex >= items.length || nextIndex === currentIndex) return;
@@ -374,27 +398,27 @@ export function useStudySession(options: UseStudySessionOptions) {
     const nextBehavior = getStudyBehavior(nextItem.dataset);
     setCurrentIndex(nextIndex);
     setVisitedIndexes((current) => new Set(current).add(nextIndex));
-    if (requestAutoPlay) setPlayRequestToken((current) => current + 1);
+    if (requestAutoPlay && (examMode || autoPlay)) setPlayRequestToken((current) => current + 1);
     setToolModeState(undefined);
     setActiveTab(preferredWorkbenchTab(nextBehavior.workbenchTabs));
-    setRevealed(examMode ? false : autoReveal || Boolean(historyRecord && statesRef.current[nextItem.id]?.selectedChoiceIndex !== undefined));
+    setRevealed(examMode ? false : autoReveal || statesRef.current[nextItem.id]?.selectedChoiceIndex !== undefined);
     if (!examMode && autoReveal) markCompleted(nextItem.id);
-  }, [autoReveal, currentIndex, examMode, historyRecord, items, listeningRange, markCompleted]);
+  }, [autoReveal, autoPlay, currentIndex, examMode, items, listeningRange, markCompleted]);
 
   const chooseOption = useCallback((choiceIndex: number, revealAnswer = true) => {
-    if (!item || (examMode && (currentIndex !== committedIndex.current || (item.dataset.id === 'listening' && listeningResult.current)))) return;
+    if (readOnly || !item || (examMode && (currentIndex !== committedIndex.current || (item.dataset.id === 'listening' && listeningResult.current)))) return;
     if (!Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= (item.card.choices?.length ?? 0)) return;
     practiceStarted.current = true;
     persistCard(item.id, { selectedChoiceIndex: choiceIndex, completed: true });
     setCompletedCardIds((current) => new Set(current).add(item.id));
     if (!examMode && revealAnswer) setRevealed(true);
-  }, [currentIndex, examMode, item, persistCard]);
+  }, [currentIndex, examMode, item, persistCard, readOnly]);
 
   const recordAnswer = useCallback(async (recording: RecordingAsset) => {
-    if (!item) return;
+    if (readOnly || !item) return;
     assertLearningWriteContext(writeContext);
     if (historyRecord && retainMockRecordings) {
-      const retained = await inCurrentLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
+      const retained = await inLocalLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
         historyRecord.id, { ...recordingsRef.current, [item.id]: recording },
         () => assertLearningWriteContext(writeContext), true,
       ));
@@ -414,15 +438,15 @@ export function useStudySession(options: UseStudySessionOptions) {
     if (!examMode && behavior.workbenchTabs.includes('mine')) setActiveTab('mine');
     if (previous && previous.id !== recording.id) recordingRepository.discard(previous);
     return recording;
-  }, [behavior.workbenchTabs, examMode, item, persistCard, historyRecord, retainMockRecordings, writeContext]);
+  }, [behavior.workbenchTabs, examMode, item, persistCard, historyRecord, retainMockRecordings, writeContext, readOnly]);
 
   const clearRecording = useCallback(async () => {
-    if (!item) return;
+    if (readOnly || !item) return;
     const previous = recordingsRef.current[item.id];
     const nextRecordings = { ...recordingsRef.current };
     delete nextRecordings[item.id];
     if (historyRecord && retainMockRecordings) {
-      await inCurrentLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
+      await inLocalLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
         historyRecord.id, nextRecordings, () => assertLearningWriteContext(writeContext), true,
       ));
     }
@@ -433,33 +457,32 @@ export function useStudySession(options: UseStudySessionOptions) {
     const answered = Boolean(answersRef.current[item.id]?.trim()) || statesRef.current[item.id]?.selectedChoiceIndex !== undefined;
     persistCard(item.id, { recorded: false, completed: answered });
     if (!answered) setCompletedCardIds((current) => { const next = new Set(current); next.delete(item.id); return next; });
-  }, [item, persistCard, historyRecord, retainMockRecordings, writeContext]);
+  }, [item, persistCard, historyRecord, retainMockRecordings, writeContext, readOnly]);
 
   const updateAnswer = useCallback((text: string) => {
-    if (!item || text === (answersRef.current[item.id] ?? '')) return;
+    if (readOnly || !item || text === (answersRef.current[item.id] ?? '')) return;
     practiceStarted.current = true;
     persistCard(item.id, { visited: true });
     answersRef.current = { ...answersRef.current, [item.id]: text };
     setAnswers(answersRef.current);
-  }, [item, persistCard]);
+  }, [item, persistCard, readOnly]);
 
   const markFeedback = useCallback(() => {
-    if (!item) return;
+    if (readOnly || !item) return;
     practiceStarted.current = true;
     persistCard(item.id, { visited: true });
     setFeedbackCardIds((current) => new Set(current).add(item.id));
-  }, [item, persistCard]);
+  }, [item, persistCard, readOnly]);
 
   const saveReport = useCallback(async (
     reason: 'abort' | 'complete',
     metrics?: { annotationCount?: number; noteCount?: number; sessionRecap?: LearningRecord['sessionRecap'] },
     checkpoint = false,
   ) => {
-    if (historyRecord && !practiceStarted.current) return undefined;
+    if (readOnly || (historyRecord && !practiceStarted.current)) return undefined;
     assertLearningWriteContext(writeContext);
     if (!hydrated || loadError || !items.length) return undefined;
     if (committedReport.current) return committedReport.current;
-    if (checkpoint && examMode && !listeningResult.current) return undefined;
     await flushProgress();
     const sessionItemIds = new Set(
       historyRecord ? items.map(entry => entry.id) : Array.from(visitedIndexes).flatMap((index) => items[index]?.id ?? []),
@@ -518,7 +541,7 @@ export function useStudySession(options: UseStudySessionOptions) {
       ...(descriptor.hotspot ? { hotspot: descriptor.hotspot } : {}),
     };
     if (retainMockRecordings && Object.keys(recordingsRef.current).length) {
-      const retained = await inCurrentLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
+      const retained = await inLocalLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
         nextReport.id, recordingsRef.current, () => assertLearningWriteContext(writeContext),
       ));
       // Preserve references for retry if saving the report itself fails.
@@ -533,10 +556,10 @@ export function useStudySession(options: UseStudySessionOptions) {
     setReport(nextReport);
     recordingRepository.cleanupSession(sessionId);
     return nextReport;
-  }, [examMode, feedbackCardIds.size, historyRecord, items, legacyCategory?.name, legacyDataset?.id, legacyDataset?.title, legacyTopic?.name, recordDescriptor, sessionId, startedAt, store, visitedIndexes, writeContext, hydrated, loadError, flushProgress, retainMockRecordings]);
+  }, [feedbackCardIds.size, historyRecord, items, legacyCategory?.name, legacyDataset?.id, legacyDataset?.title, legacyTopic?.name, recordDescriptor, sessionId, startedAt, store, visitedIndexes, writeContext, hydrated, loadError, flushProgress, retainMockRecordings, readOnly]);
 
   const saveCheckpoint = useCallback((): Promise<void> => {
-    if (examMode || committedReport.current || savingReport.current) return Promise.reject(new Error('study_checkpoint_unavailable'));
+    if (committedReport.current || savingReport.current) return Promise.reject(new Error('study_checkpoint_unavailable'));
     if (savingCheckpoint.current) return savingCheckpoint.current;
     practiceStarted.current = true;
     const operation = saveReport('abort', undefined, true).then(record => {
@@ -545,7 +568,7 @@ export function useStudySession(options: UseStudySessionOptions) {
     savingCheckpoint.current = operation;
     void operation.finally(() => { if (savingCheckpoint.current === operation) savingCheckpoint.current = undefined; }).catch(() => undefined);
     return operation;
-  }, [examMode, saveReport]);
+  }, [saveReport]);
 
   const finish = useCallback((reason: 'abort' | 'complete', metrics?: { annotationCount?: number; noteCount?: number; sessionRecap?: LearningRecord['sessionRecap'] }) => {
     if (savingReport.current) return savingReport.current;
@@ -562,14 +585,19 @@ export function useStudySession(options: UseStudySessionOptions) {
     return saveReport(listeningRange.endIndex === items.length - 1 ? 'complete' : 'abort', undefined, true);
   }, [examMode, items.length, listeningRange, saveReport]);
 
-  useEffect(() => () => recordingRepository.cleanupSession(sessionId), [sessionId]);
-  const prepareLogin = useCallback(async () => {
+  useEffect(() => () => { if (!readOnly) recordingRepository.cleanupSession(sessionId); }, [sessionId, readOnly]);
+  const prepareLogin = useCallback(async (returnPath?: string) => {
+    if (readOnly) return '';
     await saveCheckpoint();
     return retainStudyForLogin({ key: loginKey, sessionId, startedAt,
+      accountId: options.accountId, currentItemId: items[committedIndex.current]?.id,
+      visitedItemIds: [...visitedIndexes].flatMap(index => items[index]?.id ?? []),
+      studyPackage: packageInput, returnPath,
       states: { ...statesRef.current }, answers: { ...answersRef.current }, recordings: { ...recordingsRef.current } }, recordingRepository);
-  }, [loginKey, saveCheckpoint, sessionId, startedAt]);
+  }, [loginKey, saveCheckpoint, sessionId, startedAt, options.accountId, items, visitedIndexes, packageInput, readOnly]);
 
   return {
+    readOnly,
     examMode,
     behavior,
     historyRecord,
@@ -592,6 +620,10 @@ export function useStudySession(options: UseStudySessionOptions) {
     completedCardIds,
     revealed,
     autoReveal,
+    autoPlay,
+    preferenceError,
+    setMemorizeMode: (enabled: boolean) => enabled ? revealCurrent(true) : collapseAnswers(),
+    setAutoPlay: (enabled: boolean) => { setAutoPlay(enabled); updateDisplayPreferences({ autoPlay: enabled }); },
     activeTab,
     setActiveTab,
     toolMode,

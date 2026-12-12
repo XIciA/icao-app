@@ -81,3 +81,15 @@ describe('AI allowance editor', () => {
     expect(field('语音转写').getAttribute('aria-invalid')).toBe('true');
   });
 });
+
+it('edits realtime pricing and displays seconds without changing test charging policy', async () => {
+  await act(async () => root.render(createElement(AiRulesPage, { onDirtyChange: dirty })));
+  expect(field('实时对练（点／分钟）').value).toBe('20');
+  expect(element.textContent).toContain('0.3333 点／秒');
+  await input('实时对练（点／分钟）', '30');
+  expect(element.textContent).toContain('0.5000 点／秒');
+  expect(element.textContent).toContain('每 2.00 秒计 1 点');
+  await prepare(); await click(button('确认保存'));
+  const request = JSON.parse(mocks.api.mock.calls.find(([path]) => path.endsWith('/publish'))[1].body);
+  expect(request.costs.voice_realtime).toBe(30);
+});

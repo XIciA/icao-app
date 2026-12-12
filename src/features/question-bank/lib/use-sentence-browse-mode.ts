@@ -20,6 +20,7 @@ export function useSentenceBrowseMode() {
     }).catch(() => { loaded.delete(key); });
   }, [key]);
   return [sceneMode, (scene: boolean) => {
+    if (scene === (modes.get(key) ?? false)) return;
     modes.set(key, scene); notify();
     void Storage.setItem(key, scene ? 'scene' : 'level').catch(() => {});
   }] as const;

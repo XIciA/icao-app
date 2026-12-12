@@ -1,4 +1,5 @@
 import { retargetHotspotBrief } from '@icao/contracts/app-content';
+import { ApiClientError } from '@/platform/api-client';
 import { contentReleaseOf } from '@/features/question-bank/data/content-version.native';
 import type { ContentAccessScope } from '@icao/contracts';
 
@@ -64,7 +65,7 @@ async function hydrateAuthorizedDataset(
       return;
     }
     const loaded = await questionBankRepository.getTopic('opi', scope.categoryId, scope.topicId, contentReleaseOf(dataset));
-    if (!loaded) throw new Error('hotspot_topic_unavailable');
+    if (!loaded) throw new ApiClientError('hotspot_topic_unavailable', 404);
     loadedTopics.set(topic.id, loaded);
   }));
 
@@ -87,17 +88,18 @@ async function hasExpiredOfflineAuthorization(targets: Map<string, TopicTarget>)
 }
 
 async function resolveHotspotFailure(
-  brief: OpiHotspotBrief,
+  brief: OpiHotspotBrief | undefined,
   targets: Map<string, TopicTarget> | undefined,
   error: unknown,
-): Promise<Exclude<HotspotAccessResult, { status: 'ready' } | { status: 'not-found' }>> {
+): Promise<Exclude<HotspotAccessResult, { status: 'ready' }>> {
   if (targets && isHotspotNetworkFailure(error)) {
     try {
       if (await hasExpiredOfflineAuthorization(targets)) {
+        const requestId = safeHotspotRequestId(error);
         return {
           status: 'offline-authorization-expired',
-          brief,
-          requestId: safeHotspotRequestId(error),
+          ...(brief ? { brief } : {}),
+          ...(requestId ? { requestId } : {}),
         };
       }
     } catch {
@@ -111,19 +113,33 @@ async function resolveHotspotFailure(
 export async function loadHotspotAccess(briefId: string): Promise<HotspotAccessResult> {
   let brief: OpiHotspotBrief | undefined;
   try { brief = await loadHotspotBrief(briefId); }
-  catch { return { status: 'network-error' }; }
+  catch (error) { return classifyHotspotFailure(undefined, error); }
   if (!brief) return { status: 'not-found' };
 
   let targets: Map<string, TopicTarget> | undefined;
   try {
     const result = await loadQuestionBank('opi');
-    if (!result?.dataset) return { status: 'content-unavailable', brief };
+    if (!result?.dataset) {
+      return result?.warningError
+        ? resolveHotspotFailure(brief, undefined, result.warningError)
+        : { status: 'content-unavailable', brief };
+    }
     // Match the API overview using the complete directory, including member IDs.
-    brief = retargetHotspotBrief(brief, new Map(result.dataset.categories.flatMap(category =>
-      category.topics.flatMap(topic => (topic.scopeCardIds?.all ?? topic.cards.map(card => card.id))
-        .map(id => [id, { topicId: topic.id, topicTitle: topic.name }] as const)))));
+    try {
+      brief = retargetHotspotBrief(brief, new Map(result.dataset.categories.flatMap(category =>
+        category.topics.flatMap(topic => (topic.scopeCardIds?.all ?? topic.cards.map(card => card.id))
+          .map(id => [id, { topicId: topic.id, topicTitle: topic.name }] as const)))));
+    } catch (error) {
+      return result.warningError
+        ? resolveHotspotFailure(brief, undefined, result.warningError)
+        : resolveHotspotFailure(undefined, undefined, error);
+    }
     targets = resolveTopicTargets(result.dataset, brief);
-    if (!targets) return { status: 'content-unavailable', brief };
+    if (!targets) {
+      return result.warningError
+        ? resolveHotspotFailure(brief, undefined, result.warningError)
+        : { status: 'not-found' };
+    }
 
     const dataset = await hydrateAuthorizedDataset(result.dataset, brief, targets);
     const topics = resolveHotspotTopics(brief, dataset);

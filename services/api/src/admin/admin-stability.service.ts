@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -6,14 +6,15 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { StabilityAiBucket, StabilityDashboard, StabilityMonitor } from '@icao/contracts/ops-stability';
 import { DatabaseService } from '../database/database.service';
+import { OPS_API_CONFIG, type OpsApiConfig } from '../config';
 
 const nonnegative = z.number().finite().nonnegative();
 const percent = nonnegative.max(100).nullable();
 const statuses = z.record(z.string().regex(/^[1-5]\d\d$/), nonnegative.int());
-const names = z.enum(['icao-api', 'icao-gateway', 'icao-ops-api', 'icao-ops-web', 'supabase-db', 'supabase-storage', 'supabase-auth', 'supabase-kong']);
-const group = z.string().regex(/^(?:v1\/(?:sync|question-banks|ai|resources|commerce|product-clicks|account|legal-consent|content-access|app-content|auth|hooks|feedback|vocabulary|editorial)|other|unknown)$/);
+const names = z.enum(['icao-testing-api', 'icao-testing-db', 'icao-testing-storage', 'icao-testing-auth', 'icao-testing-kong', 'icao-testing-rest', 'icao-testing-imgproxy', 'icao-testing-mailpit', 'icao-api', 'icao-gateway', 'icao-ops-api', 'icao-ops-web', 'supabase-db', 'supabase-storage', 'supabase-auth', 'supabase-kong']);
+const group = z.string().regex(/^(?:v1\/(?:sync|question-banks|ai|resources|commerce|product-clicks|account|legal-consent|content-access|app-content|auth|hooks|feedback|vocabulary|editorial|voice-study|learning)|other|unknown)$/);
 export const monitorSchema = z.object({
-  version: z.literal(1), generatedAt: z.iso.datetime({ offset: true }),
+  dataEnvironment: z.enum(['testing', 'production']).optional(), version: z.literal(1), generatedAt: z.iso.datetime({ offset: true }),
   points: z.array(z.object({
     at: z.iso.datetime({ offset: true }), diskPercent: percent, diskAvailableBytes: nonnegative.nullable(),
     cpuPercent: percent, memoryPercent: percent, loadPerCpu: nonnegative.nullable(), backupAgeHours: nonnegative.nullable(),
@@ -26,11 +27,14 @@ export const monitorSchema = z.object({
   deepseek: z.object({ at: z.iso.datetime({ offset: true }), available: z.boolean(), balances: z.array(z.object({ currency: z.enum(['CNY', 'USD']), total: nonnegative })).max(2) }).nullable(),
 });
 
-export async function readMonitor(file: string): Promise<StabilityMonitor | null> {
+export async function readMonitor(file: string, dataEnvironment: 'production' | 'testing' = 'production'): Promise<StabilityMonitor | null> {
   try {
     const info = await stat(file);
     if (!info.isFile() || info.size > 8 * 1024 * 1024) return null;
-    return monitorSchema.parse(JSON.parse(await readFile(file, 'utf8')));
+    const monitor = monitorSchema.parse(JSON.parse(await readFile(file, 'utf8')));
+    if ((monitor.dataEnvironment ?? 'production') !== dataEnvironment) return null;
+    if (monitor.points.some(point => point.containers.some(container => container.name.startsWith('icao-testing-') !== (dataEnvironment === 'testing')))) return null;
+    return monitor;
   } catch { return null; }
 }
 
@@ -38,7 +42,7 @@ export async function readMonitor(file: string): Promise<StabilityMonitor | null
 export class AdminStabilityService {
   private cached?: { at: number; data: StabilityDashboard };
   private pending?: Promise<StabilityDashboard>;
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, @Inject(OPS_API_CONFIG) private readonly config: OpsApiConfig) {}
 
   async snapshot(): Promise<StabilityDashboard> {
     if (this.cached && Date.now() - this.cached.at < 60_000) return this.cached.data;
@@ -55,10 +59,12 @@ export class AdminStabilityService {
     if (from > to) from.setUTCDate(from.getUTCDate() - 1);
     from.setUTCDate(from.getUTCDate() - 6);
     const start = from.toISOString(), end = to.toISOString();
-    const monitorFile = process.env.NODE_ENV === 'production' ? '/run/icao-monitor/dashboard.json'
+    const monitorFile = this.config.dataEnvironment === 'testing'
+      ? join(homedir(), '.config/icao-private/teaching-workbench/monitor-dashboard.json')
+      : process.env.NODE_ENV === 'production' ? '/run/icao-monitor/dashboard.json'
       : join(homedir(), '.config/icao-app/local-ops/monitor-dashboard.json');
     const [monitor, aggregates] = await Promise.all([
-      readMonitor(monitorFile),
+      readMonitor(monitorFile, this.config.dataEnvironment),
       this.database.db.transaction(async tx => {
         await tx.execute(sql`set transaction read only`);
         await tx.execute(sql`set local statement_timeout = '5s'`);

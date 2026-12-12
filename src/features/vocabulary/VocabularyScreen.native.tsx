@@ -8,6 +8,7 @@ import { useGuide, useGuideConfirmation, useGuideAvailability } from '@/features
 import { useSaveAction } from './use-save-action.native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CenteredState } from '@/components/states/CenteredState';
+import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { Screen } from '@/components/ui';
 import {
   VocabularyBookDetailView,
@@ -40,6 +41,46 @@ type ViewName = ReturnView | 'study' | 'testIntro' | 'testRun' | 'testResult';
 type SessionStatus = Exclude<VocabularyWordStatus, 'new'>;
 
 const emptySummary: VocabularySessionSummary = { known: 0, vague: 0, forgot: 0, wrong: 0 };
+
+function renderVocabularyFailure(
+  error: unknown,
+  onRetry: () => void,
+  router: ReturnType<typeof useAppRouter>,
+) {
+  const classified = classifyRequestError(error);
+  const actionLabel = requestErrorActionLabel(classified.action);
+  if (classified.action === 'login') {
+    return (
+      <CenteredState
+        kind={classified.kind}
+        actionLabel={actionLabel}
+        onAction={() => router.push({
+          pathname: '/auth/[slug]',
+          params: { slug: 'login', next: '/content/vocab', intent: 'feature', returnTo: '/(tabs)/discover' },
+        })}
+      />
+    );
+  }
+  if (classified.action === 'membership') {
+    return (
+      <CenteredState
+        kind={classified.kind}
+        actionLabel={actionLabel}
+        onAction={() => router.push({
+          pathname: '/account/[slug]',
+          params: { slug: 'membership', next: '/content/vocab' },
+        })}
+      />
+    );
+  }
+  return (
+    <CenteredState
+      kind={classified.kind}
+      actionLabel={actionLabel}
+      onAction={classified.action === 'none' ? undefined : onRetry}
+    />
+  );
+}
 
 export function VocabularyScreen() {
   const guide = useGuide();
@@ -140,7 +181,7 @@ export function VocabularyScreen() {
   };
   const back = useLocalBack(view !== 'books' && !progress.error, backView);
 
-  if (progress.error) return <Screen ><CenteredState  kind="failure"  actionLabel="重试" onAction={progress.retry} /></Screen>;
+  if (progress.error) return <Screen>{renderVocabularyFailure(progress.error, progress.retry, router)}</Screen>;
 
   function content() {
   if (availability.offline && !availability.loading && (!loadResult || !books.length) && view !== 'study') return <Screen ><CenteredState kind="download" actionLabel="前往下载管理" onAction={() => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: 'vocabulary' } })} /></Screen>;
@@ -148,7 +189,7 @@ export function VocabularyScreen() {
     return (
       <Screen contentStyle={{ paddingHorizontal: 0 }}>
         {loadError ? (
-          <CenteredState  kind="failure"  actionLabel="重试" onAction={retry}  />
+          renderVocabularyFailure(loadError, retry, router)
         ) : (
           <GlobalLoadingScreen />
         )}

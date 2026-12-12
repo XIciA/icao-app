@@ -249,6 +249,15 @@ export class StoreKitNativeCommerceProvider implements NativeCommerceProvider {
     );
     const products = listMembershipProducts();
     if (storeProductById.size !== products.length) {
+      // Only a successful but incomplete catalogue plus StoreKit's actual
+      // account region can produce this hint. Connection failures stay generic.
+      if (this.client.getStorefront) {
+        const storefront = await this.runNativeCall(() => this.client.getStorefront!(options), options);
+        const code = storefront.state === 'succeeded' ? storefront.value.trim().toUpperCase() : '';
+        if (/^[A-Z]{2,3}$/.test(code) && code !== 'CN' && code !== 'CHN') {
+          return errorResult('commerce_storefront_unavailable', { retryable: true });
+        }
+      }
       return errorResult('commerce_catalog_incomplete', { retryable: true });
     }
 

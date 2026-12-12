@@ -1,10 +1,11 @@
 import { subscribeLearningProgress } from '@/features/sync/learning-progress-events';
 import { contentFailure } from '../lib/content-failure';
+import { requestErrorActionLabel } from '@/platform/request-error';
 import { CenteredState } from '@/components/states/CenteredState';
 import { useSentenceBrowseMode } from '../lib/use-sentence-browse-mode';
 import { contentReleaseOf } from '../data/content-version.native';
 import { sqliteLearningStore } from '../platform/learning-store';
-import { SENTENCE_SCENARIOS, sentenceScenario, sentenceScenarioCount, sentenceScenarioPackage } from '../lib/sentence-scenarios';
+import { SENTENCE_SCENARIOS, sentenceScenario, sentenceScenarioCounts, sentenceScenarioPackage } from '../lib/sentence-scenarios';
 import { questionBankRepository } from '../data/repository.native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { GUIDE_FLOWS } from '@/features/usage-guide/guide-flows';
@@ -18,6 +19,7 @@ import { QuestionBankCategoryIcon } from './QuestionBankCategoryIcon';
 import { SentenceExportScreen } from '../export/SentenceExportScreen';
 import {
   Download,
+  Mic,
   SlidersHorizontal,
   Check,
   ChevronDown,
@@ -45,21 +47,41 @@ import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 
 const ScenarioStudyScreen = lazy(() => import('./QuestionBankStudyScreen.native').then(module => ({ default: module.QuestionBankStudyScreen })));
 
-export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBankDataset; warning?: string; onRetry?: () => void }) {
+export type SharedCatalogSource = {
+  datasets: QuestionBankDataset[];
+  progress: CatalogProgressMap;
+  onBack: () => void;
+  onSelectBank: (bankId: string) => void;
+  onOpenTopic: (category: QuestionBankCategory, topic: QuestionBankTopic) => void;
+};
+
+export function QuestionBankCatalog({ dataset, onRetry, sharedSource }: { dataset: QuestionBankDataset; warning?: string; onRetry?: () => void; sharedSource?: SharedCatalogSource }) {
   const router = useRouter();
   const account = useAuth().account?.accountId;
   const owner = useRef(account); owner.current = account;
   const [sceneProgress, setSceneProgress] = useState<Record<string, number>>({});
   const [sceneMode, setSceneMode] = useSentenceBrowseMode();
   const [browseMenuVisible, setBrowseMenuVisible] = useState(false);
-  function selectBrowseMode(scene: boolean) { setSceneMode(scene); setBrowseMenuVisible(false); }
+  const pendingBrowseMode = useRef<boolean | undefined>(undefined);
+  function selectBrowseMode(scene: boolean) { pendingBrowseMode.current = scene; setBrowseMenuVisible(false); }
+  function finishBrowseModeChange() {
+    const scene = pendingBrowseMode.current;
+    pendingBrowseMode.current = undefined;
+    if (scene !== undefined) setSceneMode(scene);
+  }
+  const scenarioCounts = useMemo(() => sentenceScenarioCounts(dataset), [dataset]);
   const [scenePackage, setScenePackage] = useState<QuestionBankStudyPackage>();
   const [sceneBusy, setSceneBusy] = useState(false);
-  const [sceneError, setSceneError] = useState<ReturnType<typeof contentFailure>>();
+  const [sceneError, setSceneError] = useState<
+    NonNullable<ReturnType<typeof contentFailure>>
+    | { title: string; description: string; action: 'retry'; kind: 'failure' }
+  >();
   const sceneGeneration = useRef(0);
+  const lastSceneIdRef = useRef<string | undefined>(undefined);
   useEffect(() => { sceneGeneration.current += 1; setScenePackage(undefined); setSceneBusy(false); setSceneError(undefined); return () => { sceneGeneration.current += 1; }; }, [account, dataset]);
   async function openScene(id: string) {
     if (sceneBusy) return;
+    lastSceneIdRef.current = id;
     const generation = ++sceneGeneration.current;
     const accountAtStart = account;
     setSceneBusy(true); setSceneError(undefined);
@@ -90,23 +112,24 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
   }
   const guide = useGuide();
   const offer = guide?.offer;
-  useEffect(() => { if (dataset.id === 'sentences900') offer?.('export', (GUIDE_FLOWS.export ?? []).map(step => step.id)); }, [dataset.id, offer]);
+  useEffect(() => { if (!sharedSource && dataset.id === 'sentences900') offer?.('export', (GUIDE_FLOWS.export ?? []).map(step => step.id)); }, [dataset.id, offer, sharedSource]);
   const [exporting,setExporting] = useState(false);
   const [expanded, setExpanded] = useState<string>();
   const [progress, setProgress] = useState<CatalogProgressMap>({});
   const [progressError, setProgressError] = useState(false);
   const [progressReady, setProgressReady] = useState(false);
   const [progressAttempt, setProgressAttempt] = useState(0);
-  const scopedCatalog = useStudyCatalog();
+  const scopedCatalog = useStudyCatalog(!sharedSource);
   const scope = normalizeStudyScope(useProfile().studyScope);
-  const switcherItems = useMemo(() => scopedCatalog.map((item) => ({
+  const switcherItems = useMemo(() => (sharedSource?.datasets ?? scopedCatalog).map((item) => ({
     icon: bankIcons[item.icon],
     label: item.title,
     summary: `${item.categories.length} ${item.categoryUnit} / ${item.declaredCardCount} ${item.cardUnit}`,
     value: item.id,
-  })), [scopedCatalog]);
+  })), [scopedCatalog, sharedSource]);
 
   useFocusEffect(useCallback(() => {
+    if (sharedSource) { setProgress(sharedSource.progress); setProgressReady(true); setProgressError(false); return; }
     let active = true;
     let revision = 0;
     const reload = () => {
@@ -125,28 +148,31 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
     return () => { active = false; unsubscribe(); };
   // Manual retry reloads progress while the catalog remains focused.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataset, scope, progressAttempt, account, scenePackage?.id]));
+  }, [dataset, scope, progressAttempt, account, scenePackage?.id, sharedSource]));
 
   function isLocked(topic: QuestionBankTopic) {
-    return dataset.access?.membershipActive !== true
+    return !sharedSource && dataset.access?.membershipActive !== true
       && topic.access?.level === 'member'
       && topic.access.availableCardCount === 0;
   }
 
   const login = useLoginEntry();
-  function openTopic(category: QuestionBankCategory, topic: QuestionBankTopic) {
+  function openTopic(category: QuestionBankCategory, topic: QuestionBankTopic, voiceMode?: 'opi') {
+    if (sharedSource) { sharedSource.onOpenTopic(category, topic); return; }
+    const voice = dataset.id === 'opi' && voiceMode === 'opi';
     if (isLocked(topic)) {
-      const next = `/question-bank/${dataset.id}/study/${category.id}/${topic.id}`;
+      const next = `/question-bank/${dataset.id}/study/${category.id}/${topic.id}${voice ? '?voice=opi' : ''}`;
       login(`/account/membership?next=${encodeURIComponent(next)}`, '登录后查看会员题库');
       return;
     }
     router.push({
       pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]',
-      params: { bankId: dataset.id, categoryId: category.id, topicId: topic.id },
+      params: { bankId: dataset.id, categoryId: category.id, topicId: topic.id, ...(voice ? { voice: 'opi' } : {}) },
     });
   }
 
   function accessLabel(topic: QuestionBankTopic) {
+    if (sharedSource) return undefined;
     if (isLocked(topic)) return '会员';
     if (
       dataset.access?.membershipActive !== true
@@ -156,23 +182,41 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
     return undefined;
   }
 
-  if (sceneError) return <Screen ><CenteredState onReturn={() => setSceneError(undefined)} kind={sceneError.kind}  actionLabel={sceneError.action === 'download' ? '前往下载管理' : '返回目录'} onAction={() => { const download = sceneError.action === 'download'; setSceneError(undefined); if (download) router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: dataset.id } }); }} /></Screen>;
+  if (sceneError) {
+    return (
+      <Screen>
+        <CenteredState
+          onReturn={() => setSceneError(undefined)}
+          kind={sceneError.kind}
+          actionLabel={requestErrorActionLabel(sceneError.action)}
+          onAction={sceneError.action === 'none' ? undefined : () => {
+            const action = sceneError.action;
+            setSceneError(undefined);
+            if (action === 'download') router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: dataset.id } });
+            else if (action === 'login') login(`/question-bank/${dataset.id}`, '重新登录后继续');
+            else if (action === 'membership') login('/account/membership');
+            else if (action === 'retry' && lastSceneIdRef.current) void openScene(lastSceneIdRef.current);
+          }}
+        />
+      </Screen>
+    );
+  }
   if (scenePackage) return <Suspense fallback={<GlobalLoadingScreen />}><ScenarioStudyScreen studyPackage={scenePackage} onReturn={() => setScenePackage(undefined)} returnLabel="返回场景目录" returnHref="/question-bank/sentences900" /></Suspense>;
   if (exporting) return <SentenceExportScreen dataset={dataset} initialBrowseMode={sceneMode ? 'scene' : 'level'} onBack={() => { if (guide?.current === 'export') guide.pause(); setExporting(false); }} />;
   return (
     <Screen background={<SoftGlow intensity={0.75} size={360} style={styles.glow} />} contentStyle={styles.screen}>
       <QuestionBankSwitcherHeader
-        rightWidth={dataset.id === 'sentences900' ? 88 : 44}
-        right={dataset.id === 'sentences900' ? <View style={styles.headerActions}>
+        rightWidth={!sharedSource && dataset.id === 'sentences900' ? 88 : 44}
+        right={!sharedSource && dataset.id === 'sentences900' ? <View style={styles.headerActions}>
           <Pressable style={styles.headerAction} accessibilityRole="button" accessibilityLabel="900句浏览方式" accessibilityHint={`当前按${sceneMode ? '场景' : '等级'}浏览`} accessibilityState={{ expanded: browseMenuVisible }} onPress={() => setBrowseMenuVisible(true)}><SlidersHorizontal size={21} color={colors.primary} /></Pressable>
           <Pressable style={styles.headerAction} accessibilityRole="button" accessibilityLabel="导出900句 PDF" onPress={() => { guide?.event('export-open'); setExporting(true); }}><GuideAnchor id="export-open" /><Download size={21} color={colors.primary}/></Pressable>
         </View> : undefined}
         items={switcherItems}
-        onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)')}
-        onSelect={(nextBankId) => router.replace({ pathname: '/question-bank/[bankId]', params: { bankId: nextBankId } })}
+        onBack={sharedSource?.onBack ?? (() => router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+        onSelect={sharedSource?.onSelectBank ?? ((nextBankId) => router.replace({ pathname: '/question-bank/[bankId]', params: { bankId: nextBankId } }))}
         value={dataset.id}
       />
-      <BottomSheet visible={browseMenuVisible} onClose={() => setBrowseMenuVisible(false)} accessibilityLabel="900句浏览方式">
+      <BottomSheet visible={browseMenuVisible} onClose={() => { pendingBrowseMode.current = undefined; setBrowseMenuVisible(false); }} onClosed={finishBrowseModeChange} accessibilityLabel="900句浏览方式">
         {([{ scene: false, title: '按等级' }, { scene: true, title: '按场景' }] as const).map(option => <Pressable key={option.title} accessibilityRole="radio" accessibilityState={{ checked: sceneMode === option.scene }} onPress={() => selectBrowseMode(option.scene)} style={styles.browseOption}>
           <AppText variant="button" style={{ flex: 1 }} color={sceneMode === option.scene ? colors.primary : colors.foreground}>{option.title}</AppText>
           {sceneMode === option.scene ? <Check size={18} color={colors.primary} /> : null}
@@ -181,8 +225,8 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
       <View style={styles.scrollFrame}>
         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={false} onRefresh={onRetry} />}>
           {progressError ? <View><AppText>学习进度暂时无法读取，记录未被清除。题目仍可学习。</AppText><Button variant="outline" onPress={() => setProgressAttempt(n => n + 1)}>重试读取进度</Button></View> : null}
-          {sceneMode && dataset.id === 'sentences900' ? SENTENCE_SCENARIOS.map(scene => {
-            const count = sentenceScenarioCount(dataset, scene.id);
+          {!sharedSource && sceneMode && dataset.id === 'sentences900' ? SENTENCE_SCENARIOS.map(scene => {
+            const count = (scenarioCounts[scene.id] ?? 0);
             return <Card key={scene.id} style={styles.category}><Pressable accessibilityRole="button" disabled={sceneBusy || !count} onPress={() => void openScene(scene.id)} style={({ pressed }) => [styles.categoryHeader, pressed ? styles.pressed : null]}>
               <View style={styles.categoryIcon}><QuestionBankCategoryIcon bankId="sentences900" categoryId={`scenario-${scene.id}`} categoryName={scene.name} /></View>
               <View style={styles.categoryCopy}><AppText variant="cardTitle">{scene.name}</AppText><AppText variant="caption">{count} 句</AppText></View>
@@ -229,15 +273,18 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
                     {singleTopic ? <ChevronRight color={colors.mutedForeground} size={20} /> : <ChevronDown color={colors.mutedForeground} size={20} />}
                   </View>
                 </Pressable>
+                {dataset.id === 'opi' && singleTopic ? <View style={styles.singleTopicVoice}>
+                  <TopicVoiceAction disabled={Boolean(sharedSource)} name={singleTopic.name} onPress={() => openTopic(category, singleTopic, 'opi')} />
+                </View> : null}
                 {isExpanded ? (
                   <View style={styles.topicList}>
                     {category.topics.map((topic, topicIndex) => {
                       const topicProgress = progress[topic.id] ?? { learned: 0, total: topic.declaredCardCount };
                       const label = accessLabel(topic);
                       return (
+                        <View key={topic.id} style={styles.topicRow}>
                         <Pressable
                           accessibilityRole="button"
-                          key={topic.id}
                           onPress={() => openTopic(category, topic)}
                           style={({ pressed }) => [styles.topic, pressed ? styles.pressed : null]}
                         >
@@ -257,6 +304,8 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
                           </View>
                           <ChevronRight color={colors.mutedForeground} size={17} />
                         </Pressable>
+                        {dataset.id === 'opi' ? <TopicVoiceAction disabled={Boolean(sharedSource)} name={topic.name} onPress={() => openTopic(category, topic, 'opi')} /> : null}
+                        </View>
                       );
                     })}
                   </View>
@@ -269,6 +318,12 @@ export function QuestionBankCatalog({ dataset, onRetry }: { dataset: QuestionBan
       <CatalogBottomNav onNavigate={(route) => router.dismissTo(route)} />
     </Screen>
   );
+}
+
+function TopicVoiceAction({ name, onPress, disabled = false }: { name: string; onPress: () => void; disabled?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={`与${name}进行 AI 对练`} disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [styles.voiceAction, disabled ? { opacity: 0.4 } : null, pressed ? styles.pressed : null]}>
+    <Mic size={15} color={colors.primary} /><AppText variant="caption" color={colors.primary}>AI 对练</AppText>
+  </Pressable>;
 }
 
 function CatalogBottomNav({ onNavigate }: { onNavigate: (route: '/(tabs)' | '/(tabs)/discover' | '/(tabs)/profile') => void }) {
@@ -302,7 +357,10 @@ const styles = StyleSheet.create({
   rotated: { transform: [{ rotate: '180deg' }] },
   unrotated: { transform: [{ rotate: '0deg' }] },
   topicList: { borderTopColor: colors.border, borderTopWidth: 1 },
-  topic: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: spacing[3], minHeight: 62, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
+  topicRow: { flexDirection: 'row', alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
+  singleTopicVoice: { alignItems: 'flex-end', paddingBottom: spacing[3] },
+  voiceAction: { flexDirection: 'row', alignItems: 'center', gap: spacing[1], padding: spacing[2], marginRight: spacing[3], minHeight: 40, borderRadius: radii.full, backgroundColor: colors.primary08 },
+  topic: { flex: 1, alignItems: 'center', flexDirection: 'row', gap: spacing[3], minHeight: 62, paddingHorizontal: spacing[4], paddingVertical: spacing[3] },
   topicNumber: { alignItems: 'center', backgroundColor: colors.secondary, borderRadius: radii.full, height: 25, justifyContent: 'center', width: 25 },
   topicNumberText: { color: colors.mutedForeground, fontFamily: fonts.sansSemibold },
   topicCopy: { flex: 1, minWidth: 0 },

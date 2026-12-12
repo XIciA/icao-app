@@ -45,7 +45,7 @@ export function GuideOverlay({ prompt, nodes, layer, topLayer, backdrop, backdro
     const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardTop(undefined));
     const app = AppState.addEventListener('change', value => {
       setForeground(value === 'active');
-      if (value === 'active') setKeyboardTop(Keyboard.metrics()?.screenY);
+      if (value === 'active') setKeyboardTop(typeof Keyboard.metrics === 'function' ? Keyboard.metrics()?.screenY : undefined);
     });
     return () => { shown.remove(); moved.remove(); hidden.remove(); app.remove(); };
   }, []);

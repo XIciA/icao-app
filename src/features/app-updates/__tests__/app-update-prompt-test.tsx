@@ -2,15 +2,15 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { AppUpdatePrompt } from '../AppUpdatePrompt';
 import { Platform } from 'react-native';
 import { downloadAndroidUpdate, installAndroidUpdate } from '../android-update.native';
-import { openAppUpdate } from '../app-updates.native';
-import { checkAppUpdate } from '../app-updates.native';
+import { checkAppUpdate, dismissAppUpdate, openAppUpdate } from '../app-updates.native';
+let mockAuth: any;
 let mockPath='/';
 let mockOwner:string|undefined;
 let mockExpiry:string|undefined;
 const mockStorage=new Map<string,string>();
 const mockPush=jest.fn();
 jest.mock('expo-router',()=>({usePathname:()=>mockPath,useRouter:()=>({push:mockPush})}));
-jest.mock('@/features/auth/AuthProvider',()=>({useAuth:()=>({account:{accountId:'old-account'}})}));
+jest.mock('@/features/auth/AuthProvider',()=>({useAuth:()=>mockAuth}));
 jest.mock('@/features/native-commercial-testflight/CommerceRuntimeProvider',()=>({useCommerceRuntime:()=>({phase:'ready',entitlement:{environment:'production',membership:{expiresAt:mockExpiry}}})}));
 jest.mock('@/platform/storage',()=>({__esModule:true,default:{getItem:jest.fn(async(key:string)=>mockStorage.get(key)??null),setItem:jest.fn(async(key:string,value:string)=>{mockStorage.set(key,value);})}}));
 jest.mock('@/platform/audio',()=>({audioSessionOrchestrator:{getActiveOwner:()=>mockOwner}}));
@@ -20,7 +20,7 @@ jest.mock('@/components/ui',()=>{
  const {Text,View,Pressable}=jest.requireActual('react-native');
  return {AppText:({children}:any)=><Text>{children}</Text>,BottomSheet:({children,visible}:any)=>visible?<View>{children}</View>:null,Button:({children,onPress}:any)=><Pressable onPress={onPress}><Text>{children}</Text></Pressable>};
 });
-beforeEach(()=>{jest.clearAllMocks();mockStorage.clear();mockPath='/';mockOwner=undefined;mockExpiry=new Date(Date.now()+86400000).toISOString();});
+beforeEach(()=>{mockAuth={account:{accountId:'old-account'},canAccessApp:true};jest.clearAllMocks();mockStorage.clear();mockPath='/';mockOwner=undefined;mockExpiry=new Date(Date.now()+86400000).toISOString();});
 it('shows a membership reminder once per expiry and gives it priority over app updates',async()=>{
  const view=await render(<AppUpdatePrompt/>);
  await waitFor(()=>expect(view.getByText('会员即将到期')).toBeTruthy());
@@ -83,6 +83,8 @@ it('keeps iOS updates on the App Store / TestFlight link flow', async () => {
  await waitFor(() => expect(view.getByText('去更新')).toBeTruthy());
  await fireEvent.press(view.getByText('去更新'));
  expect(openAppUpdate).toHaveBeenCalledWith(iosRelease);
+ await waitFor(() => expect(view.queryByText('去更新')).toBeNull());
+ expect(dismissAppUpdate).toHaveBeenCalledWith(iosRelease);
  expect(downloadAndroidUpdate).not.toHaveBeenCalled();
 });
 
@@ -97,4 +99,24 @@ it('opens the official website for Android production updates without the in-app
  expect(openAppUpdate).toHaveBeenCalledWith(official);
  expect(downloadAndroidUpdate).not.toHaveBeenCalled();
  expect(installAndroidUpdate).not.toHaveBeenCalled();
+});
+
+
+it.each([
+ {restoring:true}, {accountRestoreUnavailable:true}, {accountDeletionPending:true}, {session:{},canAccessApp:false},
+])('does not prompt over account restoration or blocked state %p', async (blocked) => {
+ Object.defineProperty(Platform, 'OS', {configurable:true,value:'ios'});
+ mockExpiry=undefined; mockAuth={...mockAuth,...blocked};
+ const view=await render(<AppUpdatePrompt />); await act(async()=>{});
+ expect(checkAppUpdate).not.toHaveBeenCalled();
+ await view.unmount();
+});
+
+it('checks for a guest update after restoration finishes', async () => {
+ Object.defineProperty(Platform, 'OS', {configurable:true,value:'ios'});
+ mockExpiry=undefined; mockAuth={restoring:true};
+ const view=await render(<AppUpdatePrompt />); await act(async()=>{});
+ expect(checkAppUpdate).not.toHaveBeenCalled();
+ mockAuth={restoring:false}; await view.rerender(<AppUpdatePrompt />);
+ await waitFor(()=>expect(checkAppUpdate).toHaveBeenCalledTimes(1));
 });

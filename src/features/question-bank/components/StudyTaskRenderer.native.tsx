@@ -10,6 +10,7 @@ import { SpeakingPracticePanel } from './SpeakingPracticePanel';
 
 export function StudyTaskRenderer({
   examMode = false,
+  readOnly = false,
   highlightMode,
   renderChoiceText,
   behavior,
@@ -34,6 +35,7 @@ export function StudyTaskRenderer({
   variant = 'default',
 }: {
   examMode?: boolean;
+  readOnly?: boolean;
   highlightMode?: boolean;
   renderChoiceText?: (text: string, index: number) => ReactNode;
   behavior: StudyBehavior;
@@ -69,7 +71,7 @@ export function StudyTaskRenderer({
         lookupInteraction={lookupInteraction}
         onLookupWord={onLookupWord}
         onSelect={onChoose}
-        readOnly={choiceReadOnly}
+        readOnly={readOnly || choiceReadOnly}
         selectedChoiceIndex={selectedChoiceIndex}
         showResult={revealed && (selectedChoiceIndex !== undefined || choiceReadOnly)}
         showTranslations={revealed}
@@ -81,6 +83,7 @@ export function StudyTaskRenderer({
 
   return (
     <SpeakingPracticePanel
+      readOnly={readOnly}
       blockedExternalGesture={blockedExternalGesture}
       cardId={card.id}
       mode={behavior.recordingMode ?? 'speaking'}

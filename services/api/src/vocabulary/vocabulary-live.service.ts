@@ -30,7 +30,9 @@ export class VocabularyLiveService {
     if (!book) throw new ServiceUnavailableException('vocabulary_book_unavailable');
     const prepared = await this.offlineContent.get(JSON.stringify([release.version, release.checksum, bookId]), async () =>
       timedSync('download.vocabulary.content', () => ({
-        paths: [...new Set(book.words.flatMap(word => [word.pronunciationText || word.word, word.example].filter(Boolean).map(text =>
+        paths: [...new Set(book.words.flatMap(word => [word.pronunciationText || word.word, word.example,
+          ...(word.learningContent?.examples ?? []).filter(example => example.source.kind === 'question-bank').map(example => example.text),
+        ].filter(Boolean).map(text =>
           `/pronunciation-assets/${createHash('sha256').update(normalizeVocabularyPronunciation(text)).digest('hex')}.mp3`)))].sort(),
         vocabulary: { bookId: bookId as 'preview' | 'icao4' | 'icao5', wordChecksums: Object.fromEntries(book.words.map(word => [word.id, createHash('sha256').update(canonicalVocabularyJson(word)).digest('hex')])) },
         textBytes: Buffer.byteLength(JSON.stringify(book)),
