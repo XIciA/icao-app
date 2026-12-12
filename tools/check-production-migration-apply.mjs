@@ -138,8 +138,8 @@ for (const contract of [
   'services/api/dist/src/config-preflight.js',
   'stage=candidate_compose_preflight',
   'docker compose --env-file "$runtime_env_next" -f "$runtime_compose_next" config',
-  '# BEGIN production-migration-cutover-drain-and-backup',
-  '# END production-migration-cutover-drain-and-backup',
+  '# BEGIN production-migration-cutover-backup-and-drain',
+  '# END production-migration-cutover-backup-and-drain',
   'docker stop --time 60 icao-api',
   "test \"$old_api_state\" = 'true healthy'",
   'expected_old_image=$(docker image inspect --format',
@@ -147,12 +147,31 @@ for (const contract of [
   'test "$observed_old_release_id" = "$old_running_release_id"',
   "'0 false'|'143 false'",
   'old API did not complete a graceful non-OOM drain:',
-  'maintenance_plan=$cutover_record_dir/backup-maintenance.json',
-  'run_trusted_python -I - "$maintenance_plan" "$source_sha" "$old_running_image" "$old_api_exit_state" "$drain_completed_epoch"',
-  'os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600',
-  'require_root_owned_path file "$maintenance_plan" 600',
-  'cutover_backup=$(ICAO_BACKUP_MAINTENANCE_PLAN="$maintenance_plan" /bin/sh "$backup_tool")',
-  'test "$cutover_backup_mtime" -ge "$drain_completed_epoch"',
+  'cutover_backup=$backup',
+  'cutover_backup_source=reused_same_run_verified_rehearsal_backup',
+  'exec 7<>/run/lock/icao-postgres-backup.lock',
+  'test "$rehearsal_reused" = 0',
+  'run_trusted_python -I - "$backup_set_root" "$cutover_backup" "$cutover_backup_sha" "$cutover_backup_manifest_sha" "$cutover_backup_mtime" "$cutover_backup_verified_epoch"',
+  'require_root_owned_path file "$backup_manifest" 600',
+  'rehearsal_age_before_drain=$(( $(date +%s) - rehearsal_completed_epoch ))',
+  'verify_production_target pre_drain_target_verification',
+  'verify_pre_migration_plan pre_drain_plan_verification',
+  'test "$cutover_backup_mtime" -ge "$cutover_backup_started_epoch"',
+  'test "$cutover_backup_mtime" -le "$cutover_backup_verified_epoch"',
+  'verify_production_target post_drain_target_verification',
+  'verify_pre_migration_plan post_drain_plan_verification',
+  'cutover_backup_role=pre_drain_snapshot',
+  'cutover_backup_verified=0',
+  'cutover_backup_verified=1',
+  '# BEGIN production-migration-rehearsal-backup-provenance',
+  'rehearsal_backup_started_epoch=$(evidence_value backup_snapshot_window_started_epoch)',
+  'test "$rehearsal_dump_completed_epoch" -eq "$backup_mtime"',
+  'test "$rehearsal_backup_verified_epoch" -le "$rehearsal_completed_epoch"',
+  'cutover_snapshot_time_precision=bounded_by_backup_start_and_dump_completion',
+  'recovery_window=post_snapshot_writes_not_in_backup;not_global_zero_rpo',
+  'cutover_snapshot_age_upper_bound_seconds=$((drain_completed_epoch - cutover_backup_started_epoch))',
+  'cutover_snapshot_age_lower_bound_seconds=$((drain_completed_epoch - cutover_backup_mtime))',
+  'backup_verified_to_drain_seconds=$((drain_completed_epoch - cutover_backup_verified_epoch))',
   '# BEGIN production-migration-cutover-failure-policy',
   '# END production-migration-cutover-failure-policy',
   'Apply a reviewed forward-fix from a newer origin/main.',
@@ -168,7 +187,7 @@ for (const contract of [
   'docker compose -f "$runtime_compose" up -d --force-recreate api',
   'cutover_committed=1',
   'restore-isolated.sh',
-  'unavailable_post_drain_backup_not_created',
+  'unavailable_pre_drain_backup_not_created',
   'publish_evidence failed',
   'publish_evidence succeeded',
   'require_root_owned_path file "$partial" 600',
@@ -442,7 +461,9 @@ const runtimeEnvStage = applySource.indexOf('install -m 600 "$candidate_runtime_
 const runtimeComposeStage = applySource.indexOf('install -m 600 "$work_dir/infra/api/docker-compose.runtime.yml" "$runtime_compose_next"', runtimeEnvStage);
 const composeConfigValidation = applySource.indexOf('docker compose --env-file "$runtime_env_next" -f "$runtime_compose_next" config', runtimeComposeStage);
 const drain = applySource.indexOf('stage=old_api_drain', composePreflight);
-const recoveryBackup = applySource.indexOf('stage=post_drain_backup', drain);
+const recoveryBackup = applySource.indexOf('stage=pre_drain_backup_verification', composePreflight);
+const stoppedTarget = applySource.indexOf('verify_production_target post_drain_target_verification', drain);
+const stoppedPlan = applySource.indexOf('verify_pre_migration_plan post_drain_plan_verification', stoppedTarget);
 const postCurrent = applySource.indexOf('migration-plan.mjs --require-current', migrateStart);
 const schemaVerification = applySource.indexOf('verify-production-schema-contract.mjs', postCurrent);
 const newApiCutover = applySource.indexOf('stage=new_api_cutover', schemaVerification);
@@ -457,7 +478,7 @@ const runtimeSourceCopy = applySource.indexOf('cp -a "$work_dir" "$runtime_sourc
 const cleanup = applySource.indexOf('cleanup_remote_resources\ncleanup_verified=1', cutoverCommit);
 const success = applySource.indexOf('publish_evidence succeeded', cleanup);
 if ([confirmationCheck, rehearsalStart, remoteStart, configPreflight, composePreflight, runtimeEnvStage,
-  runtimeComposeStage, composeConfigValidation, drain, recoveryBackup,
+  runtimeComposeStage, composeConfigValidation, drain, recoveryBackup, stoppedTarget, stoppedPlan,
   migrateStart, postCurrent, schemaVerification, newApiCutover, newApiLiveVerifier, newApiReleaseHeader,
   runtimeEnvCommit, runtimeComposeCommit, cutoverCommit, sourceHousekeeping, generatedArtifactCleanup,
   runtimeSourceCopy, cleanup, success]
@@ -465,9 +486,9 @@ if ([confirmationCheck, rehearsalStart, remoteStart, configPreflight, composePre
     || !(confirmationCheck < rehearsalStart && rehearsalStart < remoteStart
       && remoteStart < configPreflight && configPreflight < composePreflight
       && composePreflight < runtimeEnvStage && runtimeEnvStage < runtimeComposeStage
-      && runtimeComposeStage < composeConfigValidation && composeConfigValidation < drain
-      && drain < recoveryBackup
-      && recoveryBackup < migrateStart)
+      && runtimeComposeStage < composeConfigValidation && composeConfigValidation < recoveryBackup
+      && recoveryBackup < drain && drain < stoppedTarget && stoppedTarget < stoppedPlan
+      && stoppedPlan < migrateStart)
     || !(migrateStart < postCurrent && postCurrent < schemaVerification
       && schemaVerification < newApiCutover && newApiCutover < runtimeEnvCommit
       && runtimeEnvCommit < runtimeComposeCommit && runtimeComposeCommit < newApiLiveVerifier

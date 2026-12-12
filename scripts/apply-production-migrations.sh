@@ -338,7 +338,6 @@ candidate_runtime_root=/run/icao-production-migrations
 candidate_runtime_env=$candidate_runtime_root/candidate-$source_id-$token_id.env
 cutover_root=$root/cutovers
 cutover_record_dir=$cutover_root/cutover-$source_id-$token_id
-backup_tool=/opt/icao/runtime/backup-tools/current/backup-postgres.sh
 stage=remote_preflight
 migration_started=0
 migration_completed=0
@@ -365,6 +364,13 @@ cutover_backup_name=unavailable
 cutover_backup_sha=unavailable
 drain_completed_at=unavailable
 cutover_backup_completed_at=unavailable
+cutover_backup_verified=0
+cutover_backup_manifest_sha=unavailable
+cutover_snapshot_window_started_at=unavailable
+cutover_snapshot_window_ended_at=unavailable
+cutover_snapshot_age_upper_bound_seconds=unavailable
+cutover_snapshot_age_lower_bound_seconds=unavailable
+backup_verified_to_drain_seconds=unavailable
 old_running_image=unavailable
 old_running_release_id=unavailable
 old_api_exit_state=unavailable
@@ -540,9 +546,8 @@ for protected_file in "$upload" "$checksum" "$runtime_env" "$runtime_compose" "$
 done
 
 # Serialize production migration, rehearsals, and API/Ops release cutovers.
-# The post-drain backup obtains the backup lock itself while this shared release
-# lock remains held; this avoids nested-flock deadlock and still fails closed
-# against a scheduled backup.
+# The completed same-run rehearsal backup is reused without another backup call.
+# Keep its recovery set immutable through cutover by also holding the backup lock.
 # BEGIN production-migration-cutover-locks
 for lock_path in \
   /run/lock/icao-production-migration-apply.lock \
@@ -558,6 +563,8 @@ exec 8<>/run/lock/icao-production-migration-rehearsal.lock
 flock -n 8 || { echo 'a production migration rehearsal is still running' >&2; exit 1; }
 exec 6<>/run/lock/icao-production-release-change.lock
 flock -n 6 || { echo 'a production API or Ops release change is still running' >&2; exit 1; }
+exec 7<>/run/lock/icao-postgres-backup.lock
+flock -n 7 || { echo 'a production backup is still running' >&2; exit 1; }
 # END production-migration-cutover-locks
 
 # BEGIN production-migration-image-cleanup
@@ -691,7 +698,7 @@ publish_evidence() (
     echo 'could not determine production migration evidence filename time' >&2
     exit 1
   fi
-  recovery_validation_command=unavailable_post_drain_backup_not_created
+  recovery_validation_command=unavailable_pre_drain_backup_not_created
   case "$cutover_backup_name" in
     icao-*.dump)
       recovery_validation_command="/bin/sh /opt/icao/runtime/backup-tools/current/restore-isolated.sh $backup_root/$cutover_backup_name"
@@ -785,6 +792,17 @@ publish_evidence() (
     'backup_role=pre_cutover_isolated_rehearsal_only' \
     "cutover_backup_name=$cutover_backup_name" \
     "cutover_backup_sha256=$cutover_backup_sha" \
+    'cutover_backup_role=pre_drain_snapshot' \
+    'cutover_backup_source=reused_same_run_verified_rehearsal_backup' \
+    "cutover_backup_verified=$cutover_backup_verified" \
+    'cutover_snapshot_time_precision=bounded_by_backup_start_and_dump_completion' \
+    "cutover_backup_manifest_sha256=$cutover_backup_manifest_sha" \
+    "cutover_snapshot_window_started_at=$cutover_snapshot_window_started_at" \
+    "cutover_snapshot_window_ended_at=$cutover_snapshot_window_ended_at" \
+    "cutover_snapshot_age_upper_bound_seconds=$cutover_snapshot_age_upper_bound_seconds" \
+    "cutover_snapshot_age_lower_bound_seconds=$cutover_snapshot_age_lower_bound_seconds" \
+    "backup_verified_to_drain_seconds=$backup_verified_to_drain_seconds" \
+    'recovery_window=post_snapshot_writes_not_in_backup;not_global_zero_rpo' \
     "drain_completed_at=$drain_completed_at" \
     "cutover_backup_completed_at=$cutover_backup_completed_at" \
     "old_running_image=$old_running_image" \
@@ -1029,7 +1047,7 @@ backup_mtime=$(stat -c %Y "$backup")
 # This backup anchors the isolated rehearsal, not the cutover recovery point.
 # A valid restore may take longer than 30 minutes; bound its duration to six
 # hours, while retaining the 30-minute completed-rehearsal freshness gate above.
-# The authoritative post-drain backup below must still be created after drain.
+# The verified same-run backup is reused below before the API drain.
 backup_age=$((now_epoch - backup_mtime))
 test "$backup_age" -ge 0
 test "$backup_age" -le 23400
@@ -1037,6 +1055,21 @@ backup_to_rehearsal_seconds=$((rehearsal_completed_epoch - backup_mtime))
 test "$backup_to_rehearsal_seconds" -ge 0
 test "$backup_to_rehearsal_seconds" -le 21600
 # END production-migration-rehearsal-backup-window
+
+# BEGIN production-migration-rehearsal-backup-provenance
+if [ "$rehearsal_reused" = 0 ]; then
+  rehearsal_backup_started_epoch=$(evidence_value backup_snapshot_window_started_epoch)
+  rehearsal_dump_completed_epoch=$(evidence_value backup_dump_completed_epoch)
+  rehearsal_backup_verified_epoch=$(evidence_value backup_verified_epoch)
+  for timestamp in "$rehearsal_backup_started_epoch" "$rehearsal_dump_completed_epoch" "$rehearsal_backup_verified_epoch"; do
+    printf '%s\n' "$timestamp" | grep -Eq '^[0-9]{1,12}$'
+  done
+  test "$rehearsal_backup_started_epoch" -le "$backup_mtime"
+  test "$rehearsal_dump_completed_epoch" -eq "$backup_mtime"
+  test "$backup_mtime" -le "$rehearsal_backup_verified_epoch"
+  test "$rehearsal_backup_verified_epoch" -le "$rehearsal_completed_epoch"
+fi
+# END production-migration-rehearsal-backup-provenance
 
 stage=source_extraction
 test ! -e "$work_dir"
@@ -1116,7 +1149,8 @@ require_root_owned_path file "$runtime_env_next" 600
 require_root_owned_path file "$runtime_compose_next" 600
 docker compose --env-file "$runtime_env_next" -f "$runtime_compose_next" config >/dev/null
 
-stage=production_target_verification
+verify_production_target() {
+stage=${1:-production_target_verification}
 docker inspect -f '{{.State.Running}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' supabase-db \
   | grep -Fx 'true healthy' >/dev/null
 # BEGIN production-migration-candidate-run-target
@@ -1135,6 +1169,9 @@ docker run --rm --network supabase_default --env-file "$runtime_env" \
   '
 # END production-migration-candidate-run-target
 
+}
+verify_production_target
+
 query_scalar() {
   production_sql=$1
   POSTGRES_PASSWORD=$(docker exec supabase-db printenv POSTGRES_PASSWORD)
@@ -1146,7 +1183,8 @@ query_scalar() {
   unset POSTGRES_PASSWORD
 }
 
-stage=pre_plan_verification
+verify_pre_migration_plan() {
+stage=${1:-pre_plan_verification}
 pre_plan=$work_dir/pre-plan.json
 # BEGIN production-migration-candidate-run-pre-plan
 docker run --rm --network supabase_default --env-file "$runtime_env" \
@@ -1168,6 +1206,9 @@ pre_summary=$(docker run --rm \
 ')
 # END production-migration-evidence-parser-pre-plan
 test "$pre_summary" = "$expected_pre_plan"
+
+}
+verify_pre_migration_plan
 
 # BEGIN production-migration-reuse-state-proof
 if [ "$rehearsal_reused" = 1 ]; then
@@ -1206,10 +1247,11 @@ test "$before_business_rows" -gt 0
 test "$before_auth_users" -gt 0
 test "$before_migrations" -eq "${expected_pre_plan%%:*}"
 
-# BEGIN production-migration-cutover-drain-and-backup
-# The running API is the only public writer. `docker stop` does not return until
-# its graceful-stop window has completed, so no old in-flight request can cross
-# the recovery point or migration boundary.
+# BEGIN production-migration-cutover-backup-and-drain
+# Validate the complete recovery set from this invocation's finished rehearsal.
+# All restore and storage verification has already completed with the API live.
+# This is a pre-drain snapshot, not a zero-RPO or globally frozen recovery point.
+# No live database is ever restored by this workflow.
 stage=cutover_preparation
 test ! -e "$cutover_record_dir" && test ! -L "$cutover_record_dir"
 install -d -m 700 "$cutover_record_dir"
@@ -1238,6 +1280,88 @@ printf '%s\n' "$old_running_release_id" > "$cutover_record_dir/old-api-release-i
 cp "$runtime_compose" "$cutover_record_dir/docker-compose-before.yml"
 chmod 600 "$cutover_record_dir"/*
 
+stage=pre_drain_backup_verification
+# Historical replay receipts cannot substitute for this invocation's fresh full
+# backup and migration rehearsal. No additional backup is created here.
+test "$rehearsal_reused" = 0
+cutover_backup=$backup
+cutover_backup_started_epoch=$rehearsal_backup_started_epoch
+cutover_backup_verified_epoch=$rehearsal_backup_verified_epoch
+cutover_snapshot_window_started_at=$(date -u -d "@$cutover_backup_started_epoch" +%Y-%m-%dT%H:%M:%SZ)
+case "$cutover_backup" in
+  "$backup_root"/icao-*.dump) ;;
+  *) echo 'pre-drain production backup path escaped its protected root' >&2; exit 1 ;;
+esac
+cutover_backup_name=$(basename "$cutover_backup")
+printf '%s\n' "$cutover_backup_name" \
+  | grep -Eq '^icao-[0-9]{8}T[0-9]{6}Z-[0-9]+\.dump$' \
+  || { echo 'pre-drain production backup name is invalid' >&2; exit 1; }
+require_root_owned_path file "$cutover_backup" 600
+require_root_owned_path file "$cutover_backup.sha256" 600
+cutover_backup_checksum_line=$(cat "$cutover_backup.sha256")
+cutover_backup_sha=${cutover_backup_checksum_line%% *}
+test "$cutover_backup_checksum_line" = "$cutover_backup_sha  $cutover_backup_name"
+case "$cutover_backup_sha" in
+  ''|*[!a-f0-9]*) echo 'pre-drain production backup checksum is invalid' >&2; exit 1 ;;
+esac
+test "${#cutover_backup_sha}" -eq 64
+(
+  cd "$backup_root"
+  sha256sum -c "$cutover_backup_name.sha256"
+)
+cutover_backup_mtime=$(stat -c %Y "$cutover_backup")
+test "$cutover_backup_mtime" -ge "$cutover_backup_started_epoch"
+test "$cutover_backup_mtime" -le "$cutover_backup_verified_epoch"
+cutover_snapshot_window_ended_at=$(date -u -d "@$cutover_backup_mtime" +%Y-%m-%dT%H:%M:%SZ)
+test "$cutover_backup_mtime" -eq "$rehearsal_dump_completed_epoch"
+cutover_backup_manifest_sha=$(evidence_value backup_manifest_sha256)
+printf '%s\n' "$cutover_backup_manifest_sha" | grep -Eq '^[a-f0-9]{64}$'
+backup_set_root=/opt/icao/backup
+backup_manifest=$backup_set_root/latest/manifest.json
+require_root_owned_path directory "$backup_set_root" 700
+require_root_owned_path file "$backup_manifest" 600
+# BEGIN production-migration-same-run-backup-manifest
+run_trusted_python -I - "$backup_set_root" "$cutover_backup" "$cutover_backup_sha" "$cutover_backup_manifest_sha" "$cutover_backup_mtime" "$cutover_backup_verified_epoch" <<'PYTHON'
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import sys
+root, dump, dump_sha, manifest_sha, dumped, verified = sys.argv[1:]
+root, dump = Path(root), Path(dump)
+latest = root / 'latest'
+resolved = latest.resolve(strict=True)
+if root.is_symlink() or not latest.is_symlink() or resolved.parent != root.resolve() or not re.fullmatch(r'snapshot-[0-9]{8}T[0-9]{6}Z-[0-9]+', resolved.name):
+    raise SystemExit('unexpected verified backup location')
+manifest_file = resolved / 'manifest.json'
+raw = manifest_file.read_bytes()
+if hashlib.sha256(raw).hexdigest() != manifest_sha:
+    raise SystemExit('same-run backup manifest changed')
+manifest = json.loads(raw)
+item = manifest.get('files', {}).get('database/' + dump.name, {})
+canonical_dump = resolved / 'database' / dump.name
+completed = manifest.get('completed_epoch')
+if (manifest.get('format') != 1 or manifest.get('restore_verified') is not True
+        or manifest.get('database_dump') != dump.name or item.get('sha256') != dump_sha
+        or item.get('bytes') != dump.stat().st_size or canonical_dump.is_symlink()
+        or not canonical_dump.samefile(dump) or type(completed) not in (int, float)
+        or not math.isfinite(completed) or not int(dumped) <= int(completed) <= int(verified)):
+    raise SystemExit('same-run complete backup verification mismatch')
+PYTHON
+# END production-migration-same-run-backup-manifest
+# Recheck completion freshness at the last safe point before draining users.
+rehearsal_age_before_drain=$(( $(date +%s) - rehearsal_completed_epoch ))
+test "$rehearsal_age_before_drain" -ge 0 && test "$rehearsal_age_before_drain" -le 1800
+verify_production_target pre_drain_target_verification
+verify_pre_migration_plan pre_drain_plan_verification
+cutover_backup_completed_at=$(date -u -d "@$cutover_backup_verified_epoch" +%Y-%m-%dT%H:%M:%SZ)
+cutover_backup_verified=1
+printf '%s\n' "$cutover_backup_name" > "$cutover_record_dir/pre-drain-backup-name"
+printf '%s\n' "$cutover_backup_sha" > "$cutover_record_dir/pre-drain-backup-sha256"
+printf '%s\n' "$cutover_backup_completed_at" > "$cutover_record_dir/pre-drain-backup-completed-at"
+chmod 600 "$cutover_record_dir"/*
+
 stage=old_api_drain
 # BEGIN production-migration-reuse-freshness
 if [ "$rehearsal_reused" = 1 ]; then
@@ -1255,58 +1379,23 @@ case "$old_api_exit_state" in
 esac
 old_api_drained=1
 drain_completed_epoch=$(date +%s)
-drain_completed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+drain_completed_at=$(date -u -d "@$drain_completed_epoch" +%Y-%m-%dT%H:%M:%SZ)
 
-stage=post_drain_backup
-test -f "$backup_tool" && test ! -L "$backup_tool"
-maintenance_plan=$cutover_record_dir/backup-maintenance.json
-run_trusted_python -I - "$maintenance_plan" "$source_sha" "$old_running_image" "$old_api_exit_state" "$drain_completed_epoch" <<'PYTHON'
-import json
-import os
-import sys
-path, source, image, state, drained = sys.argv[1:]
-exit_code, oom = state.split()
-if exit_code not in ('0', '143') or oom != 'false':
-    raise SystemExit('invalid planned API drain')
-fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-with os.fdopen(fd, 'w') as target:
-    json.dump({'format': 1, 'source_sha': source, 'drain_completed_epoch': int(drained),
-               'containers': [{'name': '/icao-api', 'image': image,
-                               'exit_code': int(exit_code), 'oom_killed': False}]}, target)
-    target.write('\n')
-PYTHON
-require_root_owned_path file "$maintenance_plan" 600
-cutover_backup=$(ICAO_BACKUP_MAINTENANCE_PLAN="$maintenance_plan" /bin/sh "$backup_tool")
-case "$cutover_backup" in
-  "$backup_root"/icao-*.dump) ;;
-  *) echo 'post-drain production backup path escaped its protected root' >&2; exit 1 ;;
-esac
-cutover_backup_name=$(basename "$cutover_backup")
-printf '%s\n' "$cutover_backup_name" \
-  | grep -Eq '^icao-[0-9]{8}T[0-9]{6}Z-[0-9]+\.dump$' \
-  || { echo 'post-drain production backup name is invalid' >&2; exit 1; }
-require_root_owned_path file "$cutover_backup" 600
-require_root_owned_path file "$cutover_backup.sha256" 600
-cutover_backup_checksum_line=$(cat "$cutover_backup.sha256")
-cutover_backup_sha=${cutover_backup_checksum_line%% *}
-test "$cutover_backup_checksum_line" = "$cutover_backup_sha  $cutover_backup_name"
-case "$cutover_backup_sha" in
-  ''|*[!a-f0-9]*) echo 'post-drain production backup checksum is invalid' >&2; exit 1 ;;
-esac
-test "${#cutover_backup_sha}" -eq 64
-(
-  cd "$backup_root"
-  sha256sum -c "$cutover_backup_name.sha256"
-)
-cutover_backup_mtime=$(stat -c %Y "$cutover_backup")
-test "$cutover_backup_mtime" -ge "$drain_completed_epoch"
-cutover_backup_completed_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-printf '%s\n' "$cutover_backup_name" > "$cutover_record_dir/post-drain-backup-name"
-printf '%s\n' "$cutover_backup_sha" > "$cutover_record_dir/post-drain-backup-sha256"
+# The backup timestamp bounds the database snapshot; pg_dump does not expose
+# the exact MVCC snapshot acquisition time through the current backup interface.
+test "$drain_completed_epoch" -ge "$cutover_backup_verified_epoch"
+cutover_snapshot_age_upper_bound_seconds=$((drain_completed_epoch - cutover_backup_started_epoch))
+cutover_snapshot_age_lower_bound_seconds=$((drain_completed_epoch - cutover_backup_mtime))
+backup_verified_to_drain_seconds=$((drain_completed_epoch - cutover_backup_verified_epoch))
+printf '%s\n' "$cutover_snapshot_window_started_at" > "$cutover_record_dir/pre-drain-snapshot-window-started-at"
+printf '%s\n' "$cutover_snapshot_window_ended_at" > "$cutover_record_dir/pre-drain-snapshot-window-ended-at"
 printf '%s\n' "$drain_completed_at" > "$cutover_record_dir/drain-completed-at"
-printf '%s\n' "$cutover_backup_completed_at" > "$cutover_record_dir/post-drain-backup-completed-at"
 chmod 600 "$cutover_record_dir"/*
-# END production-migration-cutover-drain-and-backup
+# The old API may have served writes throughout backup verification. Revalidate
+# the production target and immutable ledger after drain, before migration starts.
+verify_production_target post_drain_target_verification
+verify_pre_migration_plan post_drain_plan_verification
+# END production-migration-cutover-backup-and-drain
 
 stage=production_migration_apply
 roll_forward_only=1 migration_started=1

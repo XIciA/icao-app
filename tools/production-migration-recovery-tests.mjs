@@ -176,3 +176,39 @@ test('web payment receipt allows only an identical complete API payload and its 
   assert.throws(()=>prepareRehearsalReuse(text.replace(WEB_PAY_REHEARSAL_ARCHIVE,'e'.repeat(64)),input),/binding_mismatch/);
   assert.throws(()=>prepareRehearsalReuse(text.replace('57:1:0','56:2:0'),{...input,prePlan:'56:2:0'}),/binding_mismatch/);
 });
+
+test('a newly verified complete backup is bound to its call even when restore takes over fifteen minutes',async()=>{
+  const rehearsal=await readFile(new URL('../scripts/rehearse-production-migrations.sh',import.meta.url),'utf8');
+  const begin='# BEGIN migration-rehearsal-backup-call-window';
+  const end='# END migration-rehearsal-backup-call-window';
+  const guard=rehearsal.slice(rehearsal.indexOf(begin)+begin.length,rehearsal.indexOf(end));
+  assert.ok(rehearsal.includes(begin)&&rehearsal.includes(end));
+  assert.ok(rehearsal.indexOf('backup_started_epoch=$(date +%s)')<rehearsal.indexOf('backup=$(/bin/sh'));
+  assert.ok(rehearsal.indexOf('backup_verified_epoch=$(date +%s)')>rehearsal.indexOf('backup=$(/bin/sh'));
+  for(const [started,dumped,verified,passes] of [[1000,1600,4000,true],[1000,1000,5000,true],
+    [1000,999,4000,false],[1000,4001,4000,false],[1000,1000,999,false]]) {
+    const result=spawnSync('/bin/sh',['-c',`set -eu\nbackup_started_epoch=${started}\nbackup_mtime=${dumped}\nbackup_verified_epoch=${verified}\n${guard}`],{encoding:'utf8'});
+    assert.equal(result.status===0,passes,JSON.stringify({started,dumped,verified,stderr:result.stderr}));
+  }
+});
+
+test('apply verifies fresh rehearsal backup provenance instead of treating verification time as snapshot time',()=>{
+  for(const [started,dumped,verified,passes] of [[1000,1600,4000,true],[1700,1600,4000,false],
+    [1000,1599,4000,false],[1000,1600,1599,false],[1000,1600,5001,false],['invalid',1600,4000,false]]) {
+    const result=spawnSync('/bin/sh',['-c',`set -eu
+rehearsal_reused=0
+backup_mtime=1600
+rehearsal_completed_epoch=5000
+evidence_value() {
+  case "$1" in
+    backup_snapshot_window_started_epoch) echo '${started}' ;;
+    backup_dump_completed_epoch) echo '${dumped}' ;;
+    backup_verified_epoch) echo '${verified}' ;;
+    *) exit 1 ;;
+  esac
+}
+${block('rehearsal-backup-provenance')}
+`],{encoding:'utf8'});
+    assert.equal(result.status===0,passes,JSON.stringify({started,dumped,verified,stderr:result.stderr}));
+  }
+});

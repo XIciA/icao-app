@@ -1191,7 +1191,14 @@ backup_root=/opt/icao/backups/postgres
 cutover_backup_name=icao-20260904T010203Z-42.dump
 cutover_backup_sha=${'9'.repeat(64)}
 drain_completed_at=2026-09-04T01:02:02Z
-cutover_backup_completed_at=2026-09-04T01:02:04Z
+cutover_backup_completed_at=2026-09-04T01:02:01Z
+cutover_backup_verified=1
+cutover_backup_manifest_sha=${'7'.repeat(64)}
+cutover_snapshot_window_started_at=2026-09-04T01:00:00Z
+cutover_snapshot_window_ended_at=2026-09-04T01:01:00Z
+cutover_snapshot_age_upper_bound_seconds=122
+cutover_snapshot_age_lower_bound_seconds=62
+backup_verified_to_drain_seconds=1
 old_running_image=sha256:${'8'.repeat(64)}
 old_running_release_id=previous-release
 old_api_exit_state='143 false'
@@ -1251,6 +1258,14 @@ publish_evidence succeeded
     const successful = await run('success');
     assert.equal(successful.result.status, 0, successful.result.stderr);
     assert.equal(successful.files.length, 1);
+    const published = await readFile(join(root, 'success', 'evidence', successful.files[0]), 'utf8');
+    assert.match(published, /^cutover_backup_role=pre_drain_snapshot$/mu);
+    assert.match(published, /^cutover_backup_verified=1$/mu);
+    assert.match(published, /^cutover_backup_source=reused_same_run_verified_rehearsal_backup$/mu);
+    assert.match(published, /^cutover_snapshot_age_upper_bound_seconds=122$/mu);
+    assert.match(published, /^cutover_snapshot_age_lower_bound_seconds=62$/mu);
+    assert.match(published, /^backup_verified_to_drain_seconds=1$/mu);
+    assert.match(published, /^recovery_window=post_snapshot_writes_not_in_backup;not_global_zero_rpo$/mu);
   } finally {
     await rm(root, { force: true, recursive: true });
   }
@@ -1596,13 +1611,16 @@ kill -TERM "$$"
   }
 });
 
-test('drain waits for old in-flight work and the authoritative backup is created afterward', async () => {
+test('the same-run complete verified rehearsal backup is reused before drain with no second backup', async () => {
   const source = await readFile(new URL('../scripts/apply-production-migrations.sh', import.meta.url), 'utf8');
-  const start = source.indexOf('# BEGIN production-migration-cutover-drain-and-backup');
-  const endMarker = '# END production-migration-cutover-drain-and-backup';
+  const start = source.indexOf('# BEGIN production-migration-cutover-backup-and-drain');
+  const endMarker = '# END production-migration-cutover-backup-and-drain';
   const end = source.indexOf(endMarker);
   assert.ok(start >= 0 && end > start);
-  const block = source.slice(start, end + endMarker.length);
+  const block = source.slice(start, end + endMarker.length).replace('backup_set_root=/opt/icao/backup', 'backup_set_root="$MOCK_BACKUP_SET_ROOT"');
+  assert.doesNotMatch(block, /backup_tool|backup-postgres\.sh/u);
+  const targetFunction = source.slice(source.indexOf('verify_production_target() {'), source.indexOf('\nverify_production_target\n'));
+  const planFunction = source.slice(source.indexOf('verify_pre_migration_plan() {'), source.indexOf('\nverify_pre_migration_plan\n'));
   const root = await mkdtemp(join(tmpdir(), 'icao-production-cutover-drain-'));
   try {
     const fakeBin = join(root, 'bin');
@@ -1637,6 +1655,34 @@ case "$1" in
     esac
     ;;
   exec) printf 'old-release\n' ;;
+  run)
+    phase=pre_drain
+    plan_json='{"safe":true,"appliedCount":61,"pendingCount":6,"driftCount":0}'
+    database_url=postgres://db/postgres
+    if [ "$(cat "$MOCK_STATE_FILE")" = false ]; then
+      phase=post_drain
+      plan_json="$MOCK_PLAN_JSON"
+      database_url="$MOCK_DATABASE_URL"
+    fi
+    case "$*" in
+      *migration-plan.mjs*)
+        printf '%s_plan_read\\n' "$phase" >> "$MOCK_ORDER_FILE"
+        printf '%s\\n' "$plan_json"
+        ;;
+      *)
+        for last do :; done
+        case "$last" in
+          *'new URL'*)
+            printf '%s_target_verified\\n' "$phase" >> "$MOCK_ORDER_FILE"
+            DATABASE_URL="$database_url" node -e "$last"
+            ;;
+          *)
+            ICAO_TEST_PLAN="$plan_json" node -e "const require = () => JSON.parse(process.env.ICAO_TEST_PLAN); $last"
+            ;;
+        esac
+        ;;
+    esac
+    ;;
   stop)
     printf 'old_inflight_request_completed\n' >> "$MOCK_ORDER_FILE"
     printf 'false\n' > "$MOCK_STATE_FILE"
@@ -1652,9 +1698,13 @@ exit 0
 `);
     await writeFile(backupTool, `#!/bin/sh
 set -eu
-test "$(cat "$MOCK_STATE_FILE")" = false
-test -f "$ICAO_BACKUP_MAINTENANCE_PLAN"
-printf 'backup_started_after_drain\n' >> "$MOCK_ORDER_FILE"
+test "$(cat "$MOCK_STATE_FILE")" = true
+test -z "\${ICAO_BACKUP_MAINTENANCE_PLAN:-}"
+test -z "\${ICAO_BACKUP_SCHEDULED:-}"
+printf 'backup_started_before_drain\n' >> "$MOCK_ORDER_FILE"
+if [ "\${MOCK_BACKUP_FAILURE:-0}" = 1 ]; then exit 85; fi
+# A successful return stands for the tool's complete restore and storage checks.
+printf 'backup_restore_storage_verified\\n' >> "$MOCK_ORDER_FILE"
 target="$MOCK_BACKUP_ROOT/icao-20260904T010203Z-42.dump"
 printf 'isolated fixture\n' > "$target"
 if [ "\${MOCK_STALE_BACKUP:-0}" = 1 ]; then touch -t 200001010000 "$target"; fi
@@ -1667,32 +1717,68 @@ printf '%s\n' "$target"
 set -eu
 [ "$1" = -c ]
 [ "$2" = %Y ]
-if [ "\${MOCK_STALE_BACKUP:-0}" = 1 ]; then printf '1\n'; else date +%s; fi
+if [ "\${MOCK_STALE_BACKUP:-0}" = 1 ]; then printf '1\n'; else printf '%s\n' "$MOCK_EPOCH"; fi
 `);
+    await writeFile(join(fakeBin, 'date'), `#!/bin/sh
+if [ "$1" = -u ] && [ "\${2:-}" = -d ]; then
+  python3 -c 'import datetime,sys; print(datetime.datetime.fromtimestamp(int(sys.argv[1][1:]),datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))' "$3"
+elif [ "$1" = +%s ]; then printf '%s\\n' "$MOCK_EPOCH"
+else exec /bin/date "$@"; fi
+`);
+    await chmod(join(fakeBin, 'date'), 0o700);
     await chmod(join(fakeBin, 'docker'), 0o700);
     await chmod(join(fakeBin, 'curl'), 0o700);
     await chmod(join(fakeBin, 'stat'), 0o700);
     await chmod(backupTool, 0o700);
-    const run = ({ exitState = '143 false', stale = 0 } = {}) => spawnSync('/bin/sh', ['-c', `
+    const run = ({ exitState = '143 false', stale = 0, backupFailure = 0, manifestFailure = 0, rehearsalAge = 0, plan = {safe:true,appliedCount:61,pendingCount:6,driftCount:0}, databaseUrl = 'postgres://db/postgres' } = {}) => spawnSync('/bin/sh', ['-c', `
 set -eu
 require_root_owned_path() { :; }
-run_trusted_python() { python3 "$@"; }
+${targetFunction}
+${planFunction}
+expected_image_release_id=fixture-release
+image=fixture-image
+work_dir="$MOCK_BACKUP_ROOT"
+expected_pre_plan=61:6:0
 source_sha=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cutover_record_dir="$MOCK_CUTOVER_RECORD_DIR"
 runtime_env="$MOCK_RUNTIME_ENV"
 runtime_compose="$MOCK_RUNTIME_COMPOSE"
-backup_tool="$MOCK_BACKUP_TOOL"
 backup_root="$MOCK_BACKUP_ROOT"
 old_api_drained=0
 old_api_drain_started=0
 rehearsal_reused=0
 stage=test
+unset ICAO_BACKUP_MAINTENANCE_PLAN ICAO_BACKUP_SCHEDULED
+/bin/sh "$MOCK_BACKUP_TOOL" >/dev/null
+backup="$MOCK_BACKUP_ROOT/icao-20260904T010203Z-42.dump"
+rehearsal_backup_started_epoch=$MOCK_EPOCH
+rehearsal_dump_completed_epoch=$MOCK_EPOCH
+rehearsal_backup_verified_epoch=$MOCK_EPOCH
+rehearsal_completed_epoch=$((MOCK_EPOCH - MOCK_REHEARSAL_AGE))
+mkdir -p "$MOCK_BACKUP_SET_ROOT/snapshot-20260904T010203Z-42/database"
+ln "$backup" "$MOCK_BACKUP_SET_ROOT/snapshot-20260904T010203Z-42/database/$(basename "$backup")"
+ln -s snapshot-20260904T010203Z-42 "$MOCK_BACKUP_SET_ROOT/latest"
+python3 -c 'import sys,json,hashlib,pathlib; p=pathlib.Path(sys.argv[1]); json.dump({"format":1,"restore_verified":True,"database_dump":p.name,"completed_epoch":int(sys.argv[3]),"files":{"database/"+p.name:{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}}},open(sys.argv[2],"w"))' "$backup" "$MOCK_BACKUP_SET_ROOT/latest/manifest.json" "$MOCK_EPOCH"
+python3 -c 'import sys,json,pathlib; p=pathlib.Path(sys.argv[1]); d=json.loads(p.read_text()); mode=sys.argv[2]; d["restore_verified"]=mode!="2"; d["files"]["database/"+d["database_dump"]]["sha256"]="0"*64 if mode=="3" else d["files"]["database/"+d["database_dump"]]["sha256"]; p.write_text(json.dumps(d)); q=p.parent/"database"/d["database_dump"]; data=q.read_bytes(); (q.unlink(),q.write_bytes(data)) if mode=="4" else None' "$MOCK_BACKUP_SET_ROOT/latest/manifest.json" "$MOCK_MANIFEST_FAILURE"
+manifest_sha=$(sha256sum "$MOCK_BACKUP_SET_ROOT/latest/manifest.json" | awk '{ print $1 }')
+if [ "$MOCK_MANIFEST_FAILURE" = 1 ]; then printf 'invalid' >> "$MOCK_BACKUP_SET_ROOT/latest/manifest.json"; fi
+evidence_value() { [ "$1" = backup_manifest_sha256 ]; printf '%s\\n' "$manifest_sha"; }
+run_trusted_python() { python3 "$@"; }
 ${block}
 printf 'drained=%s backup=%s sha=%s\n' "$old_api_drained" "$cutover_backup_name" "$cutover_backup_sha"
 `], {
       encoding: 'utf8',
       env: {
         ...process.env,
+        ICAO_BACKUP_MAINTENANCE_PLAN: '/must-be-cleared',
+        ICAO_BACKUP_SCHEDULED: '1',
+        MOCK_EPOCH: String(Math.floor(Date.now()/1000)),
+        MOCK_REHEARSAL_AGE: String(rehearsalAge),
+        MOCK_MANIFEST_FAILURE: String(manifestFailure),
+        MOCK_BACKUP_SET_ROOT: join(root, 'backup-set'),
+        MOCK_BACKUP_FAILURE: String(backupFailure),
+        MOCK_PLAN_JSON: JSON.stringify(plan),
+        MOCK_DATABASE_URL: databaseUrl,
         MOCK_BACKUP_ROOT: backupRoot,
         MOCK_BACKUP_TOOL: backupTool,
         MOCK_CUTOVER_RECORD_DIR: cutoverRecordDir,
@@ -1708,30 +1794,56 @@ printf 'drained=%s backup=%s sha=%s\n' "$old_api_drained" "$cutover_backup_name"
 
     const success = run();
     assert.equal(success.status, 0, success.stderr);
-    const maintenance = JSON.parse(await readFile(join(cutoverRecordDir, 'backup-maintenance.json'), 'utf8'));
-    assert.equal(maintenance.source_sha, 'a'.repeat(40));
-    assert.equal(maintenance.containers.length, 1);
-    assert.deepEqual(maintenance.containers[0], {name: '/icao-api', image: `sha256:${'0'.repeat(64)}`, exit_code: 143, oom_killed: false});
-    assert.ok(Number.isInteger(maintenance.drain_completed_epoch));
+    assert.match(await readFile(join(cutoverRecordDir, 'pre-drain-snapshot-window-started-at'), 'utf8'), /^\d{4}-/u);
+    assert.match(await readFile(join(cutoverRecordDir, 'pre-drain-snapshot-window-ended-at'), 'utf8'), /^\d{4}-/u);
     assert.match(success.stdout, /drained=1 backup=icao-20260904T010203Z-42.dump sha=[a-f0-9]{64}/u);
     assert.deepEqual((await readFile(orderFile, 'utf8')).trim().split('\n'), [
+      'backup_started_before_drain',
+      'backup_restore_storage_verified',
+      'pre_drain_target_verified',
+      'pre_drain_plan_read',
       'old_inflight_request_completed',
-      'backup_started_after_drain',
+      'post_drain_target_verified',
+      'post_drain_plan_read',
     ]);
 
     await rm(cutoverRecordDir, { force: true, recursive: true });
+    await rm(join(root, 'backup-set'), { force: true, recursive: true });
     await rm(join(backupRoot, 'icao-20260904T010203Z-42.dump'), { force: true });
     await rm(join(backupRoot, 'icao-20260904T010203Z-42.dump.sha256'), { force: true });
     await writeFile(stateFile, 'true\n');
     await writeFile(orderFile, '');
     const stale = run({ stale: 1 });
     assert.notEqual(stale.status, 0);
+    assert.equal((await readFile(stateFile, 'utf8')).trim(), 'true');
+    assert.doesNotMatch(await readFile(orderFile, 'utf8'), /old_inflight_request_completed/u);
 
     await rm(cutoverRecordDir, { force: true, recursive: true });
+    await rm(join(root, 'backup-set'), { force: true, recursive: true });
     await writeFile(stateFile, 'true\n');
     const forcedKill = run({ exitState: '137 false' });
     assert.notEqual(forcedKill.status, 0);
     assert.match(forcedKill.stderr, /did not complete a graceful/u);
+
+    for (const options of [{backupFailure:1}, {manifestFailure:1}, {manifestFailure:2}, {manifestFailure:3}, {manifestFailure:4}, {rehearsalAge:1801}, {databaseUrl:'postgres://wrong-target/postgres'},
+      {plan:{safe:true,appliedCount:62,pendingCount:5,driftCount:0}},
+      {plan:{safe:false,appliedCount:61,pendingCount:6,driftCount:1}}]) {
+      await rm(cutoverRecordDir, { force: true, recursive: true });
+    await rm(join(root, 'backup-set'), { force: true, recursive: true });
+      await writeFile(stateFile, 'true\n');
+      await writeFile(orderFile, '');
+      const failed = run(options);
+      assert.notEqual(failed.status, 0, JSON.stringify(options));
+      const order = await readFile(orderFile, 'utf8');
+      if (options.backupFailure || options.manifestFailure || options.rehearsalAge) {
+        assert.equal((await readFile(stateFile, 'utf8')).trim(), 'true');
+        assert.doesNotMatch(order, /old_inflight_request_completed/u);
+      } else {
+        assert.equal((await readFile(stateFile, 'utf8')).trim(), 'false');
+        assert.match(order, /old_inflight_request_completed/u);
+        assert.doesNotMatch(failed.stdout, /drained=1 backup=/u);
+      }
+    }
   } finally {
     await rm(root, { force: true, recursive: true });
   }

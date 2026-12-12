@@ -320,8 +320,12 @@ test "$actual_checksum_line" = "$expected_checksum_line"
   sha256sum -c "$(basename "$checksum")"
 )
 
+stage=production_backup
 test -x /opt/icao/runtime/backup-tools/current/backup-postgres.sh
+backup_started_epoch=$(date +%s)
+unset ICAO_BACKUP_MAINTENANCE_PLAN ICAO_BACKUP_SCHEDULED
 backup=$(/bin/sh /opt/icao/runtime/backup-tools/current/backup-postgres.sh)
+backup_verified_epoch=$(date +%s)
 test -n "$backup"
 test -f "$backup"
 backup_name=$(basename "$backup")
@@ -337,9 +341,16 @@ expected_backup_checksum_line="$backup_sha  $backup_name"
 actual_backup_checksum_line=$(cat "$backup.sha256")
 test "$actual_backup_checksum_line" = "$expected_backup_checksum_line"
 backup_mtime=$(stat -c %Y "$backup")
-backup_age=$(( $(date +%s) - backup_mtime ))
-test "$backup_age" -ge 0
-test "$backup_age" -le 900
+# BEGIN migration-rehearsal-backup-call-window
+# Full restore and archive verification can outlast the dump by many minutes.
+# Bind the artifact to this successful synchronous call, not its age afterward.
+test "$backup_mtime" -ge "$backup_started_epoch"
+test "$backup_mtime" -le "$backup_verified_epoch"
+# END migration-rehearsal-backup-call-window
+backup_manifest=/opt/icao/backup/latest/manifest.json
+test -f "$backup_manifest" && test ! -L "$backup_manifest"
+backup_manifest_sha=$(sha256sum "$backup_manifest" | awk '{ print $1 }')
+printf '%s\n' "$backup_manifest_sha" | grep -Eq '^[a-f0-9]{64}$'
 
 test -f "$runtime_env"
 install -d -m 700 "$work_dir"
@@ -813,6 +824,11 @@ test "$cleanup_verified" = 1
   printf 'archive_sha256=%s\n' "$archive_sha"
   printf 'backup_name=%s\n' "$backup_name"
   printf 'backup_sha256=%s\n' "$backup_sha"
+  printf 'backup_snapshot_window_started_epoch=%s\n' "$backup_started_epoch"
+  printf 'backup_dump_completed_epoch=%s\n' "$backup_mtime"
+  printf 'backup_verified_epoch=%s\n' "$backup_verified_epoch"
+  printf 'backup_manifest_sha256=%s\n' "$backup_manifest_sha"
+  printf 'backup_snapshot_time_precision=bounded_by_backup_start_and_dump_completion\n'
   printf 'pre_plan=%s\n' "$pre_summary"
   printf 'post_plan=%s\n' "$post_summary"
   printf 'business_rows_preserved=%s\n' "$before_business_rows"
