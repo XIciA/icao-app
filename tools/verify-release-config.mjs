@@ -424,6 +424,9 @@ for (const requiredRehearsalContract of [
   "printf 'backup_manifest_sha256=%s\\n' \"$backup_manifest_sha\"",
   'required_bytes=',
   'available_after_restore=',
+  'fingerprint_statement_timeout_ms=2700000',
+  '-c "SET statement_timeout = $fingerprint_statement_timeout_ms" -f -',
+  "printf 'fingerprint_statement_timeout_ms=%s\\n' \"$fingerprint_statement_timeout_ms\"",
   'git archive --format=tar "$SOURCE_SHA"',
   'REMOTE_CLEANUP_ARMED=1',
   'cleanup_local_resources',
@@ -630,7 +633,9 @@ for (const isolationContract of [
   'owner_identity', 'owner_exited', 'cleanup_verified=True', 'memory.events',
   'completed_clients', 'oom_killed=', 'cron.launch_active_jobs=off',
   'pg_net.database_name=postgres', 'pg_net.batch_size=0',
-  'systemd-run', 'isolated_watchdog_cgroup_not_independent', 'RuntimeMaxSec=7300',
+  'systemd-run', 'isolated_watchdog_cgroup_not_independent', 'RuntimeMaxSec=',
+  'ISOLATION_LIFETIME_SECONDS = 3 * 60 * 60', 'WATCHDOG_CLEANUP_GRACE_SECONDS = 100',
+  'DEFAULT_STATEMENT_TIMEOUT_MS = 20 * 60 * 1000',
   'temp_file_limit=1048576', '--jobs=2', '--exit-on-error',
 ]) {
   if (!isolatedPostgres.includes(isolationContract)) {

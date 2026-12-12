@@ -29,3 +29,5 @@
 `/opt/icao/maintenance/isolated-postgres/<run-id>/state.json` 留下内核限额、退出、OOM、资源及清理证据；故障日志仅存同目录 `diagnostic-*.log`，每份最多 64 KiB、最多 8 份，权限 0600。日志可能含数据库敏感信息，不可复制到聊天或 Git。验证失败、OOM、超时或无法确认清理时不得发布新恢复集。更换正式 PostgreSQL 镜像、locale 或磁盘布局后，必须先更新并实测对应资源契约，不能绕过检查。
 
 `pg_net` 为完整扩展恢复预加载，但后台 worker 固定连接独立集群空白管理库 `postgres`、batch_size=0；恢复目标始终为 `icao_*`，并保留无网络边界。`pg_cron` 的任务执行关闭。不会把正式环境全部 preload 插件无差别搬入验证进程。
+
+默认 SQL statement 超时为 20 分钟；演练 before/after 两次指纹连接各为 45 分钟，因为单个 DO 包含所有表的累计扫描。隔离任务总期限为 3 小时，超时后精确清理；watchdog 额外保留 100 秒清理余量。预算记录在 state/演练证据中，资源硬限额不变。超过预算仍失败，不跳过表、摘要或恢复验证。

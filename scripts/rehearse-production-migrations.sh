@@ -344,10 +344,14 @@ query_scalar() {
   isolated_pg psql -X -qAt -v ON_ERROR_STOP=1 -U supabase_admin -d "$database_name" -c "$sql"
 }
 
+# Each capture DO scans every preserved table; its budget covers the whole
+# batch. Only these two connections override the ordinary 20-minute default.
+fingerprint_statement_timeout_ms=2700000
 run_sql_file() {
   sql_file=$1
   isolated_pg psql -X -q -v ON_ERROR_STOP=1 -U supabase_admin -d "$database_name" \
-    -v apply_0042="$apply_0042" -v apply_0045="$apply_0045" -v apply_0050="$apply_0050" < "$sql_file"
+    -v apply_0042="$apply_0042" -v apply_0045="$apply_0045" -v apply_0050="$apply_0050" \
+    -c "SET statement_timeout = $fingerprint_statement_timeout_ms" -f - < "$sql_file"
 }
 
 stage=pre_plan
@@ -738,6 +742,7 @@ test "$cleanup_verified" = 1
   printf 'isolated_postmaster=1\n'
   printf 'isolation_evidence_sha256=%s\n' "$(sha256sum "$isolation_evidence" | awk '{print $1}')"
   printf 'cleanup_verified=%s\n' "$cleanup_verified"
+  printf 'fingerprint_statement_timeout_ms=%s\n' "$fingerprint_statement_timeout_ms"
   printf 'capacity_required_bytes=%s\n' "$required_bytes"
   printf 'completed_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$evidence_partial"

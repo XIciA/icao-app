@@ -27,6 +27,9 @@ PG_MEMORY = 3 * 1024**3
 CLIENT_MEMORY = 512 * 1024**2
 WATCH_MEMORY = 128 * 1024**2
 RESERVE = 5 * 1024**3
+DEFAULT_STATEMENT_TIMEOUT_MS = 20 * 60 * 1000
+ISOLATION_LIFETIME_SECONDS = 3 * 60 * 60
+WATCHDOG_CLEANUP_GRACE_SECONDS = 100
 LABEL = 'com.icao.isolated-postgres'
 DIAGNOSTIC_DIR = None
 DIAGNOSTIC_LIMIT = 64 * 1024
@@ -222,6 +225,7 @@ def start_watchdog(path, state):
     state['watchdog_unit'] = unit
     state['watchdog_memory_bytes'] = WATCH_MEMORY
     state['watchdog_deadline_epoch'] = state['deadline']
+    state['watchdog_runtime_max_seconds'] = ISOLATION_LIFETIME_SECONDS + WATCHDOG_CLEANUP_GRACE_SECONDS
     atomic(path, state)
     log = path.parent / 'watchdog.log'
     # A new session is not a new systemd cgroup. This distinct transient service
@@ -230,7 +234,7 @@ def start_watchdog(path, state):
              '--property=Type=exec', '--property=User=root', '--property=UMask=0077',
              '--property=MemoryMax=' + str(WATCH_MEMORY), '--property=MemorySwapMax=0',
              '--property=CPUQuota=10%', '--property=TasksMax=32',
-             '--property=RuntimeMaxSec=7300', '--property=TimeoutStopSec=30',
+             '--property=RuntimeMaxSec=' + str(state['watchdog_runtime_max_seconds']), '--property=TimeoutStopSec=30',
              '--property=Restart=on-failure', '--property=RestartSec=2',
              '--property=KillMode=control-group', '--property=OOMPolicy=stop',
              '--property=StandardOutput=append:' + str(log), '--property=StandardError=append:' + str(log),
@@ -341,9 +345,12 @@ def start_locked(roles, database, owner_pid, data_bytes, database_owner='postgre
     bootstrap = 'supabase_admin'
     original_roles = roles.read_bytes()
     restored_roles = roles_for_bootstrap(original_roles)
+    started_at = time.time()
     state = {'format': 1, 'run_id': token, 'name': name, 'image': IMAGE, 'database': database,
              'backup_dir': str(roles.parent), 'bootstrap': bootstrap, 'database_owner': database_owner, 'owner_pid': owner_pid, 'owner_start': owner_start,
-             'started_at': time.time(), 'deadline': time.time() + 7200, 'source_locale_verified': source_metadata,
+             'started_at': started_at, 'deadline': started_at + ISOLATION_LIFETIME_SECONDS,
+             'lifetime_seconds': ISOLATION_LIFETIME_SECONDS, 'default_statement_timeout_ms': DEFAULT_STATEMENT_TIMEOUT_MS,
+             'source_locale_verified': source_metadata,
              'pg_memory_bytes': PG_MEMORY, 'client_memory_bytes': CLIENT_MEMORY,
              'swap_allowed_bytes': 0, 'cpu_limit': 1, 'temp_file_limit_kib': 1048576,
              'preload_libraries': ['pg_cron', 'pg_net'], 'pg_net_worker_database': 'postgres', 'pg_net_batch_size': 0,
@@ -366,7 +373,7 @@ def start_locked(roles, database, owner_pid, data_bytes, database_owner='postgre
         if not group.isdigit(): raise RuntimeError('isolated_postgres_gid_invalid')
         gid = int(group)
         data = folder / 'pgdata'; data.mkdir(mode=0o700); os.chown(data, uid, gid)
-        launch = 'initdb -D /pgdata -U "$1" --encoding=UTF8 --locale=en_US.UTF-8 --locale-provider=icu --icu-locale=en-US --auth-local=trust --auth-host=trust >/dev/null && exec postgres -D /pgdata -h 127.0.0.1 -p 5432 -c shared_preload_libraries=pg_cron,pg_net -c pg_net.database_name=postgres -c pg_net.batch_size=0 -c cron.database_name="$2" -c cron.launch_active_jobs=off -c shared_buffers=128MB -c work_mem=8MB -c maintenance_work_mem=128MB -c max_connections=12 -c max_parallel_workers=0 -c temp_file_limit=1048576 -c statement_timeout=1200000 -c lock_timeout=10000 -c log_statement=none -c log_min_error_statement=panic'
+        launch = f'initdb -D /pgdata -U "$1" --encoding=UTF8 --locale=en_US.UTF-8 --locale-provider=icu --icu-locale=en-US --auth-local=trust --auth-host=trust >/dev/null && exec postgres -D /pgdata -h 127.0.0.1 -p 5432 -c shared_preload_libraries=pg_cron,pg_net -c pg_net.database_name=postgres -c pg_net.batch_size=0 -c cron.database_name="$2" -c cron.launch_active_jobs=off -c shared_buffers=128MB -c work_mem=8MB -c maintenance_work_mem=128MB -c max_connections=12 -c max_parallel_workers=0 -c temp_file_limit=1048576 -c statement_timeout={DEFAULT_STATEMENT_TIMEOUT_MS} -c lock_timeout=10000 -c log_statement=none -c log_min_error_statement=panic'
         command(['docker', 'run', '-d', '--name', name, '--label', f'{LABEL}={token}', '--network', 'none',
                  '--memory', str(PG_MEMORY), '--memory-swap', str(PG_MEMORY), '--cpus', '1', '--pids-limit', '128', *io_options(),
                  '--log-driver', 'local', '--log-opt', 'max-size=2m', '--log-opt', 'max-file=2',

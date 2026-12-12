@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -58,6 +58,26 @@ before(async () => {
 after(() => {
   if (started) execFileSync('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop'], { stdio: 'ignore' });
   rmSync(root, { recursive: true, force: true });
+});
+
+test('fingerprint connection budget is bounded and does not leak into ordinary queries', () => {
+  const role = psql('CREATE ROLE supabase_admin LOGIN SUPERUSER;');
+  assert.equal(role.status, 0, role.stderr);
+  const functions = source.slice(source.indexOf('query_scalar() {'), source.indexOf('stage=pre_plan\n'));
+  assert.match(functions, /fingerprint_statement_timeout_ms=2700000/u);
+  const input = join(root, 'timeout-fixture.sql');
+  writeFileSync(input, 'SHOW statement_timeout; SELECT pg_sleep(0.1);\n');
+  const script = `set -eu\ndatabase_name=postgres\napply_0042=false\napply_0045=false\napply_0050=false\n`
+    + 'isolated_pg() { "$@"; }\n' + functions
+    + '\nfingerprint_statement_timeout_ms=300\nrun_sql_file "$TIMEOUT_FIXTURE"\nquery_scalar "SHOW statement_timeout"\nquery_scalar "SELECT pg_sleep(0.1)"\n';
+  const result = spawnSync('/bin/sh', ['-c', script], { encoding: 'utf8', env: {
+    ...process.env, PGHOST: socket, PGPORT: String(port), PGOPTIONS: '-c statement_timeout=50',
+    TIMEOUT_FIXTURE: input,
+  } });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, /300ms/u);
+  assert.match(result.stdout, /50ms/u);
+  assert.match(result.stderr, /canceling statement due to statement timeout/u);
 });
 
 // Small pre-0042 fixtures execute the unmodified migration SQL, not a mock of it.

@@ -142,5 +142,22 @@ elif name != 'flock': raise AssertionError(name)
             result = subprocess.run(['/bin/sh', '-c', script], env={**self.env, 'RESTORE_TEST_DUMP': str(self.dump), 'RESTORE_TEST_FAILURE': failure}, text=True, capture_output=True)
             self.assertEqual(result.returncode == 0, not failure, result.stderr)
 
+    def test_only_two_fingerprint_connections_receive_the_bounded_batch_budget(self):
+        source = (ROOT / 'scripts/rehearse-production-migrations.sh').read_text()
+        functions = source[source.index('query_scalar() {'):source.index('stage=pre_plan\n')]
+        self.assertEqual(source.count('run_sql_file "$fingerprint_'), 2)
+        script = 'set -eu\ndatabase_name=icao_rehearsal_fixture\napply_0042=false\napply_0045=false\napply_0050=false\n'
+        script += 'isolated_pg() { python3 /fixture/isolated-postgres.py pg "$RESTORE_TEST_STATE" "$@"; }\n'
+        script += functions + '\nrun_sql_file "$RESTORE_TEST_DUMP"\nrun_sql_file "$RESTORE_TEST_DUMP"\nquery_scalar "SELECT 1"\n'
+        result = subprocess.run(['/bin/sh', '-c', script], env={**self.env, 'RESTORE_TEST_DUMP': str(self.dump)}, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.calls()
+        self.assertEqual(len(calls), 3)
+        for call in calls[:2]:
+            self.assertEqual(call[call.index('-c')+1], 'SET statement_timeout = 2700000')
+            self.assertEqual(call[-2:], ['-f', '-'])
+        self.assertEqual(calls[2][calls[2].index('-c')+1], 'SELECT 1')
+        self.assertNotIn('statement_timeout', ' '.join(calls[2]))
+
 
 if __name__ == '__main__': unittest.main()

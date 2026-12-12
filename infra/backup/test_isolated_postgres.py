@@ -148,7 +148,7 @@ class IsolationTests(unittest.TestCase):
             isolation.start_watchdog(self.path, dict(self.state))
         args = command.call_args.args[0]
         self.assertEqual(args[0], 'systemd-run')
-        for option in ['--property=Type=exec', '--property=MemorySwapMax=0', '--property=RuntimeMaxSec=7300', '--property=Restart=on-failure', '--property=KillMode=control-group']:
+        for option in ['--property=Type=exec', '--property=MemorySwapMax=0', '--property=RuntimeMaxSec=10900', '--property=Restart=on-failure', '--property=KillMode=control-group']:
             self.assertIn(option, args)
         self.assertEqual(json.loads(self.path.read_text())['watchdog_cgroup_verified'], status['ControlGroup'])
         bad = {**status, 'ControlGroup': '/system.slice/icao-postgres-backup.service/child'}
@@ -254,6 +254,11 @@ class IsolationTests(unittest.TestCase):
             self.assertIn(setting, script)
         self.assertEqual((state.parent/'hosts').read_text(), '127.0.0.1 localhost db\n')
         self.assertTrue(json.loads(state.read_text())['roles_restored'])
+        metadata = json.loads(state.read_text())
+        self.assertEqual(metadata['lifetime_seconds'], 10800)
+        self.assertEqual(metadata['deadline'] - metadata['started_at'], 10800)
+        self.assertEqual(metadata['default_statement_timeout_ms'], 1200000)
+        self.assertIn('statement_timeout=1200000', script)
 
 
 if __name__ == '__main__': unittest.main()
