@@ -357,7 +357,8 @@ export async function startVoiceSession(mode: State['mode'], billing?: VoiceBill
           update({ messages: updateConversation(state.messages, `opening-${generation}`, 'teacher', payload.opening_text) });
         }
         update({ status: 'connected', errorCause: undefined, ...(teacherAudioPending ? { phase: 'speaking', message: '正在回答' } : { phase: 'listening', message: '正在聆听' }) });
-        if (state.muted) { sessionAudio.setMuted(true); send({ type: 'input_audio_mute.commit' }); }
+        sessionAudio.setMuted(state.muted);
+        if (state.muted) send({ type: 'input_audio_mute.commit' });
         const currentContext = voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '');
         if (currentContext !== requestedContext) send({ type: 'study.context', context: currentContext });
       }

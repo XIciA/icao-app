@@ -108,12 +108,7 @@ public class IcaoVoiceAudioModule: Module {
     engine.prepare()
     try engine.start()
     // A stopped engine raises an Objective-C exception on player.play().
-    if engine.isRunning {
-      // Start the empty player timeline before accepting scheduled packets. The
-      // capture callback will flush queued output once a real render clock exists.
-      player?.play()
-      try flushOutput()
-    }
+    if engine.isRunning { try flushOutput() }
   }
 
   private func capture(_ buffer: AVAudioPCMBuffer, inputFormat: AVAudioFormat, converter: AVAudioConverter, generation: Int) {
@@ -263,7 +258,9 @@ public class IcaoVoiceAudioModule: Module {
   }
 
   private func renderedOutputFrame() -> Int64? {
-    guard let player, let time = player.lastRenderTime, let rendered = player.playerTime(forNodeTime: time) else { return nil }
+    guard let player, let time = player.lastRenderTime,
+          time.isSampleTimeValid || time.isHostTimeValid,
+          let rendered = player.playerTime(forNodeTime: time), rendered.isSampleTimeValid else { return nil }
     return rendered.sampleTime
   }
 
@@ -279,8 +276,8 @@ public class IcaoVoiceAudioModule: Module {
   }
 
   private func flushOutput() throws {
-    guard let player, let engine, engine.isRunning,
-          let renderedFrame = renderedOutputFrame() else { return }
+    guard let player, let engine,
+          let renderedFrame = prepareVoiceOutputTimeline(player: player, engine: engine) else { return }
     for packet in outputQueue.packets where packet.startFrame == nil {
       guard let buffer = AVAudioPCMBuffer(pcmFormat: Self.outputFormat, frameCapacity: AVAudioFrameCount(packet.frames)),
             let floats = buffer.floatChannelData?[0] else { throw VoiceOutputQueue.Failure.invalidPCM }
@@ -303,12 +300,14 @@ public class IcaoVoiceAudioModule: Module {
         }
       }
     }
-    if !outputQueue.packets.isEmpty && !player.isPlaying { player.play() }
   }
 
   private func clearOutput() {
     outputQueue.clear()
     player?.stop()
+    // stop resets the player clock. Restart the empty timeline now; flushOutput
+    // also prepares it before testing readiness, including muted capture callbacks.
+    if let player, let engine { _ = prepareVoiceOutputTimeline(player: player, engine: engine) }
   }
 
   private func stopAudio() {
