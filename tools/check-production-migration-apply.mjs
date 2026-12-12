@@ -147,7 +147,11 @@ for (const contract of [
   'test "$observed_old_release_id" = "$old_running_release_id"',
   "'0 false'|'143 false'",
   'old API did not complete a graceful non-OOM drain:',
-  'cutover_backup=$(/bin/sh "$backup_tool")',
+  'maintenance_plan=$cutover_record_dir/backup-maintenance.json',
+  'run_trusted_python -I - "$maintenance_plan" "$source_sha" "$old_running_image" "$old_api_exit_state" "$drain_completed_epoch"',
+  'os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600',
+  'require_root_owned_path file "$maintenance_plan" 600',
+  'cutover_backup=$(ICAO_BACKUP_MAINTENANCE_PLAN="$maintenance_plan" /bin/sh "$backup_tool")',
   'test "$cutover_backup_mtime" -ge "$drain_completed_epoch"',
   '# BEGIN production-migration-cutover-failure-policy',
   '# END production-migration-cutover-failure-policy',
@@ -257,7 +261,7 @@ if (trustedPythonRunnerStart < 0
     !== trustedPythonRunnerStart
   || applySource.lastIndexOf('# END production-migration-trusted-python-runner')
     !== trustedPythonRunnerEnd
-  || (applySource.match(/run_trusted_python -I /gu) ?? []).length !== 2
+  || (applySource.match(/run_trusted_python -I /gu) ?? []).length !== 3
   || !trustedPythonRunnerSource.includes('run_trusted_python() (')
   || !trustedPythonRunnerSource.includes('  unset \\')
   || !trustedPythonRunnerSource.includes('  exec "$trusted_python" "$@"')
