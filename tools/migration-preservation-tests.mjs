@@ -7,11 +7,16 @@ import { join } from 'node:path';
 import test, { before, after } from 'node:test';
 
 const source = readFileSync(new URL('../scripts/rehearse-production-migrations.sh', import.meta.url), 'utf8');
+const helperSql = readFileSync(new URL('../infra/backup/migration-row-fingerprint.sql', import.meta.url), 'utf8');
 const extractSql = name => {
   const start = `cat > "$${name}" <<'SQL'\n`;
   const body = source.split(start)[1]?.split('\nSQL')[0];
   assert.ok(body, `missing_actual_rehearsal_sql:${name}`);
-  return body;
+  if (name !== 'fingerprint_before_sql') return body;
+  const append = source.split(`cat >> "$${name}" <<'SQL'\n`)[1]?.split('\nSQL')[0];
+  assert.ok(append, 'missing_actual_capture_append');
+  assert.ok(source.includes('cat "$work_dir/infra/backup/migration-row-fingerprint.sql" >> "$fingerprint_before_sql"'));
+  return `${body}\n${helperSql}\n${append}`;
 };
 const beforeSql = extractSql('fingerprint_before_sql');
 const afterSql = extractSql('fingerprint_after_sql');
