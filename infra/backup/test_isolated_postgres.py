@@ -1,6 +1,9 @@
 """Exercise the real isolation helper's Docker/process contracts without a daemon."""
 import importlib.util
 import json
+import os
+import shlex
+import select
 from pathlib import Path
 import subprocess
 import tempfile
@@ -41,6 +44,79 @@ class IsolationTests(unittest.TestCase):
                 'HostConfig': {'NetworkMode': 'container:' + self.state['name'] if client else 'none',
                                'Memory': isolation.PG_MEMORY, 'MemorySwap': isolation.PG_MEMORY,
                                'NanoCpus': 1000000000, 'PortBindings': {}}}
+
+    def test_pg_closes_control_stdin_for_createdb_and_sql_commands(self):
+        for args in [['createdb', 'fixture'], ['psql', '-c', 'SELECT 1'],
+                     ['psql', '--command=SELECT 1'], ['psql', '-cSELECT 1'],
+                     ['psql', '-f', '/private/query.sql'], ['psql', '-Atc', 'SELECT 1'],
+                     ['psql', '-c', '--file=-'], ['psql', '--command', '--file=-'],
+                     ['psql', '--command=--file=-'], ['psql', '-c--file=-'],
+                     ['psql', '-f', '-c'], ['psql', '--dbname', '--file=-', '-c', 'SELECT 1']]:
+            with self.subTest(args=args), patch.object(isolation, 'command') as command:
+                isolation.pg(self.path, args)
+                self.assertNotIn('-i', command.call_args.args[0][:4])
+                self.assertEqual(command.call_args.kwargs['stdin'], subprocess.DEVNULL)
+
+    def test_pg_preserves_default_sql_explicit_input_and_file_dash_with_command(self):
+        for args in [['psql'], ['psql', '-X', '-qAt'], ['psql', '-f', '-'],
+                     ['psql', '-c', 'SET statement_timeout=2700000', '-f', '-'],
+                     ['psql', '--command=SET statement_timeout=2700000', '--file=-'],
+                     ['psql', '-f-'], ['psql', '-qf-']]:
+            with self.subTest(args=args), patch.object(isolation, 'command') as command:
+                isolation.pg(self.path, args)
+                self.assertIn('-i', command.call_args.args[0][:4])
+                self.assertNotIn('stdin', command.call_args.kwargs)
+        with tempfile.TemporaryFile() as source, patch.object(isolation, 'command') as command:
+            isolation.pg(self.path, ['psql', '-c', 'SELECT 1'], stdin=source)
+            self.assertIs(command.call_args.kwargs['stdin'], source)
+            self.assertIn('-i', command.call_args.args[0][:4])
+        with patch.object(isolation, 'command') as command:
+            isolation.pg(self.path, ['psql'], input=b'SELECT 1;')
+            self.assertEqual(command.call_args.kwargs['input'], b'SELECT 1;')
+
+    def test_real_sh_s_tail_survives_pg_and_explicit_sql_stream_is_delivered(self):
+        # Run the actual pg()/command() and a child process that eagerly drains
+        # stdin like Docker -i. This catches the silent exit-0 lost-tail failure.
+        docker = self.base / 'docker'
+        captured = self.base / 'stdin.txt'
+        docker.write_text('#!' + sys.executable + '\nimport pathlib,sys\n'
+                          + 'pathlib.Path(' + repr(str(captured)) + ').write_bytes(sys.stdin.buffer.read())\n')
+        docker.chmod(0o700)
+        child = self.base / 'child.py'
+        child.write_text('import importlib.util,sys\n'
+                         + 's=importlib.util.spec_from_file_location("helper",' + repr(str(Path(isolation.__file__).resolve())) + ')\n'
+                         + 'm=importlib.util.module_from_spec(s);s.loader.exec_module(m)\n'
+                         + 'm.load=lambda p:{"name":"fixture","cleaned":False}\n'
+                         + 'print("CHILD_READY",flush=True)\n'
+                         + 'm.pg("fixture",sys.argv[1:])\n')
+        env = {**os.environ, 'PATH': str(self.base) + os.pathsep + os.environ['PATH']}
+        for args in [['createdb', 'fixture'], ['psql', '-c', 'SELECT 1']]:
+            prefix = 'printf "BEFORE\n"\n' + shlex.join([sys.executable, str(child), *args]) + '\n'
+            proc = subprocess.Popen(['/bin/sh', '-s'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, env=env)
+            try:
+                proc.stdin.write(prefix.encode()); proc.stdin.flush()
+                output = b''
+                while b'CHILD_READY\n' not in output:
+                    self.assertTrue(select.select([proc.stdout], [], [], 10)[0], 'child readiness timeout')
+                    block = os.read(proc.stdout.fileno(), 4096)
+                    self.assertTrue(block, 'child exited before readiness')
+                    output += block
+                proc.stdin.write(b'printf "AFTER\\n"\n'); proc.stdin.close(); proc.stdin = None
+                tail, error = proc.communicate(timeout=10); output += tail
+                self.assertEqual(proc.returncode, 0, error)
+                self.assertEqual(output, b'BEFORE\nCHILD_READY\nAFTER\n')
+            finally:
+                if proc.poll() is None: proc.kill(); proc.wait(timeout=10)
+                for stream in (proc.stdin, proc.stdout, proc.stderr):
+                    if stream is not None: stream.close()
+            self.assertEqual(captured.read_bytes(), b'')
+        for args in [['psql'], ['psql', '-c', 'SET statement_timeout=2700000', '-f', '-']]:
+            script = shlex.join([sys.executable, str(child), *args]) + " <<'SQL'\nSELECT 42;\nSQL\nprintf 'AFTER\n'\n"
+            result = subprocess.run(['/bin/sh', '-s'], input=script, text=True, capture_output=True, env=env, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, 'CHILD_READY\nAFTER\n')
+            self.assertEqual(captured.read_bytes(), b'SELECT 42;\n')
 
     def test_only_verified_clean_history_can_use_a_previous_immutable_image(self):
         original_lstat = Path.lstat
@@ -292,7 +368,7 @@ class IsolationTests(unittest.TestCase):
         calls = []
         def command(args, **kwargs):
             calls.append(args)
-            if 'psql' in args and 'stdin' in kwargs:
+            if 'psql' in args and hasattr(kwargs.get('stdin'), 'read'):
                 self.assertEqual(kwargs['stdin'].read(), isolation.roles_for_bootstrap(roles.read_bytes()))
             if args[:3] == ['docker', 'image', 'inspect']: value = isolation.IMAGE
             elif '--entrypoint' in args and args[args.index('--entrypoint')+1] == 'id': value = '100'

@@ -256,7 +256,9 @@ test -x /opt/icao/runtime/backup-tools/current/backup-postgres.sh
 test -f /opt/icao/runtime/backup-tools/current/isolated-postgres.py
 backup_started_epoch=$(date +%s)
 unset ICAO_BACKUP_MAINTENANCE_PLAN ICAO_BACKUP_SCHEDULED
-backup=$(/bin/sh /opt/icao/runtime/backup-tools/current/backup-postgres.sh)
+# Backups read files/databases, never the SSH sh -s control stream. This also
+# isolates older installed helpers whose docker exec -i inherited stdin.
+backup=$(/bin/sh /opt/icao/runtime/backup-tools/current/backup-postgres.sh </dev/null)
 backup_verified_epoch=$(date +%s)
 test -n "$backup"
 test -f "$backup"
