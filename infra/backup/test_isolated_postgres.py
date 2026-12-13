@@ -36,7 +36,7 @@ class IsolationTests(unittest.TestCase):
     def item(self, client=False, oom=False):
         name = self.state['name'] + ('-client-abcd' if client else '')
         return {'Name': '/' + name, 'Id': 'clientid' if client else 'pgid', 'Image': isolation.IMAGE,
-                'State': {'OOMKilled': oom, 'ExitCode': 137 if oom else 0, 'Pid': 456},
+                'State': {'Running': not oom, 'OOMKilled': oom, 'ExitCode': 137 if oom else 0, 'Pid': 456},
                 'Config': {'Labels': {isolation.LABEL: self.state['run_id']}},
                 'HostConfig': {'NetworkMode': 'container:' + self.state['name'] if client else 'none',
                                'Memory': isolation.PG_MEMORY, 'MemorySwap': isolation.PG_MEMORY,
@@ -130,6 +130,73 @@ class IsolationTests(unittest.TestCase):
         with patch.object(isolation, 'inspect_owned', return_value=[self.item()]), patch.object(isolation, 'resource_evidence', return_value={}), patch.object(isolation, 'command', side_effect=RuntimeError('docker failed')):
             with self.assertRaisesRegex(RuntimeError, 'docker failed'): isolation.stop(self.path)
         self.assertFalse(json.loads(self.path.read_text())['cleaned'])
+
+    def test_normal_pg_completion_fast_stops_then_verifies_exit_before_nonforced_removal(self):
+        running = self.item()
+        exited = self.item(); exited['State']['Running'] = False
+        with patch.object(isolation, 'inspect_owned', side_effect=[[running], [exited], []]), patch.object(isolation, 'resource_evidence', return_value={'memory.events':'oom 0\noom_kill 0\n'}), patch.object(isolation, 'command') as calls:
+            result = isolation.stop(self.path)
+        self.assertEqual([c.args[0] for c in calls.call_args_list], [
+            ['docker', 'stop', '--signal', 'SIGINT', '--timeout', '45', 'pgid'], ['docker', 'rm', 'pgid']])
+        self.assertEqual([c.kwargs['timeout'] for c in calls.call_args_list], [55, 15])
+        self.assertTrue(result['cleanup_verified'])
+        self.assertFalse(result['database_shutdown_unclean'])
+        self.assertEqual(result['container_exit_states'][0]['exitCode'], 0)
+        self.assertNotIn('cleanup_first_failure', result)
+
+    def test_already_exited_pg_is_removed_without_another_signal(self):
+        exited = self.item(); exited['State']['Running'] = False
+        with patch.object(isolation, 'inspect_owned', side_effect=[[exited], []]), patch.object(isolation, 'resource_evidence', return_value={}), patch.object(isolation, 'command') as calls:
+            isolation.stop(self.path)
+        calls.assert_called_once_with(['docker', 'rm', 'pgid'], stdout=subprocess.DEVNULL, timeout=15)
+
+    def test_successful_stop_command_does_not_prove_the_container_exited(self):
+        (self.folder/'pgdata').mkdir()
+        with patch.object(isolation, 'inspect_owned', return_value=[self.item()]), patch.object(isolation, 'resource_evidence', return_value={}), patch.object(isolation, 'command') as calls:
+            with self.assertRaisesRegex(RuntimeError, 'shutdown_not_verified'):
+                isolation.stop(self.path)
+        self.assertEqual(calls.call_count, 1)
+        value = json.loads(self.path.read_text())
+        self.assertFalse(value['cleaned']); self.assertFalse(value['cleanup_verified'])
+        self.assertTrue((self.folder/'pgdata').exists())
+        self.assertEqual(value['cleanup_first_failure']['phase'], 'stop_database')
+
+    def test_watchdog_success_preserves_initial_normal_cleanup_failure_and_oom_evidence(self):
+        exited = self.item(); exited['State']['Running'] = False
+        usage = {'memory.events': 'oom 1\noom_kill 1\n'}
+        failure = 'could not kill container: did not receive an exit event'
+        with patch.object(isolation, 'inspect_owned', return_value=[exited]), patch.object(isolation, 'resource_evidence', return_value=usage), patch.object(isolation, 'command', side_effect=RuntimeError(failure)):
+            with self.assertRaisesRegex(RuntimeError, 'exit event'): isolation.stop(self.path)
+        first = json.loads(self.path.read_text())['cleanup_first_failure']
+        with patch.object(isolation, 'inspect_owned', side_effect=[[exited], []]), patch.object(isolation, 'resource_evidence', return_value={'cgroupMetricsUnavailable': True}), patch.object(isolation, 'command'):
+            result = isolation.stop(self.path, 'owner_exited')
+        self.assertTrue(result['cleaned']); self.assertTrue(result['cleanup_verified'])
+        self.assertEqual(result['cleanup_reason'], 'owner_exited')
+        self.assertEqual(result['cleanup_requested_reason'], 'normal')
+        self.assertEqual(result['cleanup_first_failure'], first)
+        self.assertEqual(first['error'], failure)
+        self.assertEqual(result['cleanup_initial_resources'], usage)
+        self.assertTrue(result['oom_killed'])
+
+    def test_kill_fallback_exit_is_not_reported_as_normal_pg_shutdown(self):
+        exited = self.item(); exited['State'].update(Running=False, ExitCode=137)
+        with patch.object(isolation, 'inspect_owned', side_effect=[[self.item()], [exited], []]), patch.object(isolation, 'resource_evidence', return_value={}), patch.object(isolation, 'command'):
+            result = isolation.stop(self.path)
+        self.assertTrue(result['cleanup_verified']); self.assertTrue(result['database_shutdown_unclean'])
+        with patch.object(isolation.sys, 'argv', ['helper', 'stop', str(self.path)]), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'aborted_or_oom'): isolation.main()
+
+    def test_prior_cleanup_failure_cannot_become_a_successful_normal_cli_result(self):
+        value = {**self.state, 'cleaned': True, 'cleanup_reason': 'normal', 'cleanup_verified': True,
+                 'oom_killed': False, 'resources_observed': {}, 'cleanup_first_failure': {'reason':'normal','error':'docker failed'}}
+        with patch.object(isolation.sys, 'argv', ['helper', 'stop', str(self.path)]), patch.object(isolation, 'stop', return_value=value), patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'aborted_or_oom'): isolation.main()
+
+    def test_command_timeout_keeps_sensitive_arguments_out_of_reported_error(self):
+        with self.assertRaisesRegex(RuntimeError, 'command timed out:') as failure:
+            isolation.command([sys.executable, '-c', "import time;time.sleep(3)", 'sensitive-role-fixture'], timeout=0.1)
+        self.assertNotIn('sensitive-role-fixture', str(failure.exception))
+        self.assertIn('private_diagnostic=', str(failure.exception))
 
     def test_watchdog_cancels_on_owner_reuse_timeout_or_reserve_failure(self):
         for owner, now, capacity_error, reason in [('newpid', 100, None, 'owner_exited'), ('42', 201, None, 'lifetime_exceeded'), ('42', 100, RuntimeError('isolated_postgres_disk_reserve'), 'isolated_postgres_disk_reserve')]:
