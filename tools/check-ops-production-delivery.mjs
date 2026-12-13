@@ -69,6 +69,11 @@ if (gatewayScopeTest.status !== 0) {
   throw new Error(`ops_gateway_scope:${gatewayScopeTest.stderr || gatewayScopeTest.stdout}`);
 }
 
+const diskBudgetTest = spawnSync('python3', ['infra/ops/test_build_disk_budget.py'], { encoding: 'utf8' });
+if (diskBudgetTest.status !== 0) {
+  throw new Error(`ops_build_disk_budget:${diskBudgetTest.stderr || diskBudgetTest.stdout}`);
+}
+
 const rollbackStateTest = spawnSync('/bin/sh', [
   'infra/ops/release-state.sh',
   'self-test',

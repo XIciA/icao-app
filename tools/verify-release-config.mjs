@@ -187,6 +187,7 @@ const clientTableGrantRevocation = (await Promise.all(accessMigrationJournal.ent
 const postgresBackup = await readFile('infra/backup/backup-postgres.sh', 'utf8');
 const productionBackup = await readFile('infra/backup/backup-production.py', 'utf8');
 const isolatedRestore = await readFile('infra/backup/restore-isolated.sh', 'utf8');
+const isolatedPostgres = await readFile('infra/backup/isolated-postgres.py', 'utf8');
 const postgresBackupService = await readFile('infra/backup/icao-postgres-backup.service', 'utf8');
 const postgresReplicaService = await readFile('infra/backup/icao-postgres-replica.service', 'utf8');
 const storageReplicaService = await readFile('infra/backup/icao-storage-replica.service', 'utf8');
@@ -378,28 +379,23 @@ for (const requiredRehearsalContract of [
   'icao-production-migration-rehearsal.lock',
   'database_created=0',
   'database_created=1',
-  'PGPASSWORD=$POSTGRES_PASSWORD',
-  'export POSTGRES_PASSWORD PGPASSWORD',
-  'createdb -h db',
-  '--owner=postgres "$RESTORE_DB_NAME"',
+  'isolated-postgres.py',
+  'isolation_state=$(python3',
+  '--owner-pid "$$" --data-bytes',
+  'python3 "$isolation_helper" restore',
+  'row_text_expression',
+  'migration-row-fingerprint.sql',
+  'isolated_postmaster=1',
+  'isolation_evidence_sha256=',
   'pg_get_userbyid(datdba)',
-  "has_database_privilege('\\''postgres'\\'', datname, '\\''CONNECT'\\'')",
-  "has_database_privilege('\\''postgres'\\'', datname, '\\''CREATE'\\'')",
-  "has_database_privilege('\\''postgres'\\'', datname, '\\''TEMPORARY'\\'')",
-  "nspname = '\\''drizzle'\\''",
+  "has_database_privilege('postgres', datname, 'CONNECT')",
+  "has_database_privilege('postgres', datname, 'CREATE')",
+  "has_database_privilege('postgres', datname, 'TEMPORARY')",
+  "nspname = 'drizzle'",
   "test \"$database_contract\" = 'postgres|t|t|t|postgres'",
   'isolated_database_contract=',
   'drop_created_database',
-  'database_drop_attempt=1',
-  'while [ "$database_drop_attempt" -le 3 ]',
-  'printf "%s\\n" "select count(*) from pg_database where datname = :',
-  '-U postgres --maintenance-db=postgres --if-exists --force "$RESTORE_DB_NAME"',
-  'could not remove isolated rehearsal database after 3 attempts:',
-  'if ! existing=$(docker run',
-  'if ! remaining=$(docker run',
-  'if [ "$remaining" != 0 ]',
   'isolated_database_removed=1',
-  'pg_restore -h db',
   'migration-plan.mjs --json',
   'migration-plan.mjs --require-current',
   'scripts/migrate.mjs',
@@ -409,7 +405,6 @@ for (const requiredRehearsalContract of [
   'table_fingerprints_after',
   'preexisting_tables_fingerprinted=',
   'preexisting_fingerprint_mismatches=',
-  'jsonb_object_agg',
   'unvalidated_constraints=',
   'device_digest_columns=',
   'expected_checksum_line=',
@@ -429,9 +424,10 @@ for (const requiredRehearsalContract of [
   "printf 'backup_manifest_sha256=%s\\n' \"$backup_manifest_sha\"",
   'required_bytes=',
   'available_after_restore=',
+  'fingerprint_statement_timeout_ms=2700000',
+  '-c "SET statement_timeout = $fingerprint_statement_timeout_ms" -f -',
+  "printf 'fingerprint_statement_timeout_ms=%s\\n' \"$fingerprint_statement_timeout_ms\"",
   'git archive --format=tar "$SOURCE_SHA"',
-  'orphan_databases=',
-  'remaining_orphans=',
   'REMOTE_CLEANUP_ARMED=1',
   'cleanup_local_resources',
   'cleanup_rehearsal_image',
@@ -465,12 +461,13 @@ const rehearsalImageCleanupFunction = migrationRehearsal.slice(
 );
 if (
   migrationRehearsal.includes('dropdb -h db -U supabase_admin postgres')
-  || !migrationRehearsal.includes('createdb -h db -U supabase_admin --maintenance-db=postgres --owner=postgres "$RESTORE_DB_NAME"')
+  || migrationRehearsal.includes('createdb -h db')
+  || migrationRehearsal.includes('orphan_databases=')
   || rehearsalDropStart < 0
   || rehearsalDropEnd < 0
   || rehearsalDropFunction.includes('-U supabase_admin')
-  || !rehearsalDropFunction.includes('-e RESTORE_DB_NAME="$database_name"')
-  || !rehearsalDropFunction.includes('--if-exists --force "$RESTORE_DB_NAME"')
+  || !rehearsalDropFunction.includes('python3 "$isolation_helper" stop "$isolation_state"')
+  || !rehearsalDropFunction.includes('test -s "$isolation_evidence"')
   || /psql[^\n]*-v db_name="\$RESTORE_DB_NAME"[^\n]*-c/u.test(migrationRehearsal)
   || /drop_created_database[^\n]*(?:>\s*\/dev\/null|2>&1)/u.test(migrationRehearsal)
   || rehearsalImageCleanupStart < 0
@@ -479,7 +476,7 @@ if (
   || !rehearsalImageCleanupFunction.includes('docker image inspect "$image"')
   || !rehearsalImageCleanupFunction.includes('docker image rm "$image"')
   || rehearsalImageCleanupFunction.includes('docker image inspect "$image" >/dev/null 2>&1')
-  || migrationRehearsal.indexOf('database_created=1') < migrationRehearsal.indexOf('createdb -h db')
+  || migrationRehearsal.indexOf('database_created=1') < migrationRehearsal.indexOf('isolation_state=$(python3')
   || !migrationRehearsal.includes('case "$database_name" in')
   || migrationRehearsal.indexOf('drop_created_database\n') > migrationRehearsal.indexOf("printf 'isolated_database_removed=1")
   || migrationRehearsal.indexOf('cleanup_verified=1') > migrationRehearsal.indexOf("printf 'cleanup_verified=%s\\n'")
@@ -588,7 +585,7 @@ for (const requiredBackupContract of [
   'systemd-analyze verify',
   'sha256sum -c',
   'restore-isolated.sh',
-  'docker exec supabase-db printenv POSTGRES_PASSWORD',
+  'isolated-postgres.py',
   'ICAO_BACKUP_EXPECT_USER_DATA:-1',
   'preflight_restore_verified',
   'archive_sha256=',
@@ -613,28 +610,51 @@ if (!isolatedRestore.includes('isolated_restore_ok')) {
 }
 for (const restoreContract of [
   'flock -n 9',
-  'RESTORE_DB_NAME',
-  'created=0',
-  'created=1',
-  'trap cleanup_restore_database EXIT',
+  'state=',
+  'trap cleanup EXIT',
+  'python3 "$helper" start',
+  'python3 "$helper" restore',
+  'python3 "$helper" stop',
+  '--owner-pid "$$"',
   'business_rows=',
   'select count(*) from auth.users',
   'select count(*) from drizzle.__drizzle_migrations',
-  '-e PGPASSWORD',
+  'independent_postmaster=1',
 ]) {
   if (!isolatedRestore.includes(restoreContract)) {
-    throw new Error(`The isolated restore contract is incomplete: ${restoreContract}`);
+    throw new Error(`The independent restore contract is incomplete: ${restoreContract}`);
   }
 }
-if (isolatedRestore.includes('-e PGPASSWORD=')) {
-  throw new Error('The isolated restore must not expose the database password in docker arguments.');
+for (const isolationContract of [
+  "'--network', 'none'", "f'container:{value[\"name\"]}'",
+  "'--memory-swap', str(PG_MEMORY)", "'--memory-swap', str(CLIENT_MEMORY)",
+  "'--cpus', '1'", 'IO_LIMITS', 'verify_resources(state)',
+  'isolated_postgres_kernel_limits_not_applied', 'isolated_postgres_cgroup_v2_required',
+  'owner_identity', 'owner_exited', 'cleanup_verified=True', 'memory.events',
+  'completed_clients', 'oom_killed=', 'cron.launch_active_jobs=off',
+  'pg_net.database_name=postgres', 'pg_net.batch_size=0',
+  'systemd-run', 'isolated_watchdog_cgroup_not_independent', 'RuntimeMaxSec=',
+  'ISOLATION_LIFETIME_SECONDS = 3 * 60 * 60', 'WATCHDOG_CLEANUP_GRACE_SECONDS = 100',
+  'DEFAULT_STATEMENT_TIMEOUT_MS = 20 * 60 * 1000',
+  'temp_file_limit=1048576', '--jobs=2', '--exit-on-error',
+]) {
+  if (!isolatedPostgres.includes(isolationContract)) {
+    throw new Error(`The resource isolation contract is incomplete: ${isolationContract}`);
+  }
 }
-if (!isolatedRestore.includes('concurrent writes to the live database cannot invalidate') || isolatedRestore.includes('SOURCE_CARD_STATES')) {
+for (const source of [isolatedRestore, isolatedPostgres, migrationRehearsal]) {
+  if (source.includes('--network supabase_default') || source.includes('printenv POSTGRES_PASSWORD')
+      || source.includes('--no-owner') || source.includes('--no-acl')) {
+    throw new Error('Recovery verification must not share the production failure domain, import its password or omit ownership/ACL checks.');
+  }
+}
+if (isolatedRestore.includes('SOURCE_CARD_STATES')) {
   throw new Error('The isolated restore evidence must not compare a dump with later live counts.');
 }
-if (isolatedRestore.indexOf('created=1') > isolatedRestore.indexOf('trap cleanup_restore_database EXIT')) {
-  throw new Error('The isolated restore cleanup must only be armed after creating its unique database.');
+if (isolatedRestore.indexOf('trap cleanup EXIT') > isolatedRestore.indexOf('state=$(python3')) {
+  throw new Error('Cleanup must be armed before the independent cluster starts.');
 }
+
 if (
   !postgresBackup.includes('exec python3 "$tool_dir/backup-production.py"')
   || !productionBackup.includes('fcntl.LOCK_EX | fcntl.LOCK_NB')
