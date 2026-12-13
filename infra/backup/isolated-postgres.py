@@ -5,6 +5,7 @@ Only read-only source image/locale metadata is queried. Restore and SQL checks
 use no production credentials, data directory, network or postmaster. Callers
 retain their complete restore and preservation assertions.
 """
+import getopt
 import argparse
 import fcntl
 import hashlib
@@ -346,6 +347,28 @@ def stop(path, reason='normal'):
             raise
 
 
+def psql_reads_stdin(args):
+    # PostgreSQL 17 psql options: consume option operands before deciding where
+    # SQL comes from. getopt also handles clusters such as -Atc and -qf-.
+    value_options = ['command', 'dbname', 'file', 'set', 'variable', 'log-file', 'output',
+                     'field-separator', 'pset', 'record-separator', 'table-attr', 'host', 'port', 'username']
+    flag_options = ['list', 'version', 'help', 'no-psqlrc', 'single-transaction', 'echo-all',
+                    'echo-errors', 'echo-queries', 'echo-hidden', 'no-readline', 'quiet', 'single-step',
+                    'single-line', 'no-align', 'csv', 'html', 'tuples-only', 'expanded',
+                    'field-separator-zero', 'record-separator-zero', 'no-password', 'password']
+    try:
+        options, _ = getopt.gnu_getopt(args, 'aAbc:d:eEf:F:h:HlL:no:p:P:qR:sStT:U:v:VwWxXz01?',
+                                      [name + '=' for name in value_options] + flag_options)
+    except getopt.GetoptError:
+        # Invalid/new option shapes must never expose the SSH control stream;
+        # psql still reports its own argument error (or help/version output).
+        return False
+    commands = [value for option, value in options if option in ('-c', '--command')]
+    files = [value for option, value in options if option in ('-f', '--file')]
+    exiting = any(option in ('-l', '--list', '-V', '--version', '-?', '--help') for option, _ in options)
+    return not exiting and ('-' in files or (not commands and not files))
+
+
 def pg(path, args, **kwargs):
     value = load(path)
     if value.get('cleaned'):
@@ -353,7 +376,16 @@ def pg(path, args, **kwargs):
     # Do not depend on the service image's default socket or PGHOST environment.
     if not args or args[0] not in ('psql', 'createdb'):
         raise RuntimeError('isolated_postgres_sql_command_invalid')
-    return command(['docker', 'exec', '-i', value['name'], args[0], '-h', '127.0.0.1', '-p', '5432', *args[1:]], **kwargs)
+    # docker exec -i eagerly drains its stdin, even when createdb or psql -c
+    # never reads it. Under SSH sh -s that stdin is the remaining release script.
+    # Keep the stream only for explicit input, psql's default SQL input, or -f -
+    # (including the fingerprint call that combines -c SET with -f -).
+    explicit_input = kwargs.get('stdin') not in (None, subprocess.DEVNULL) or kwargs.get('input') is not None
+    reads_stdin = explicit_input or (args[0] == 'psql' and psql_reads_stdin(args[1:]))
+    if not reads_stdin:
+        kwargs['stdin'] = subprocess.DEVNULL
+    interactive = ['-i'] if reads_stdin else []
+    return command(['docker', 'exec', *interactive, value['name'], args[0], '-h', '127.0.0.1', '-p', '5432', *args[1:]], **kwargs)
 
 
 def roles_for_bootstrap(original):
