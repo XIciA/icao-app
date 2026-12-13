@@ -30,6 +30,8 @@ RESERVE = 5 * 1024**3
 DEFAULT_STATEMENT_TIMEOUT_MS = 20 * 60 * 1000
 ISOLATION_LIFETIME_SECONDS = 3 * 60 * 60
 WATCHDOG_CLEANUP_GRACE_SECONDS = 100
+PG_FAST_STOP_SECONDS = 45
+REMOVE_TIMEOUT_SECONDS = 15
 LABEL = 'com.icao.isolated-postgres'
 DIAGNOSTIC_DIR = None
 DIAGNOSTIC_LIMIT = 64 * 1024
@@ -115,7 +117,12 @@ def command(args, **kwargs):
     # Spool errors to a private anonymous file so large restore diagnostics cannot
     # grow Python's heap. Persist only a bounded tail, never SQL/passwords to stdout.
     with tempfile.TemporaryFile(dir=DIAGNOSTIC_DIR) as stderr:
-        result = subprocess.run(args, stderr=stderr, **kwargs)
+        try:
+            result = subprocess.run(args, stderr=stderr, **kwargs)
+        except subprocess.TimeoutExpired:
+            path = diagnostic(stderr, 'command-timeout')
+            location = f' private_diagnostic={path}' if path else ''
+            raise RuntimeError(f'isolation command timed out: {args[0]}{location}') from None
         if result.returncode:
             path = diagnostic(stderr, 'command')
             location = f' private_diagnostic={path}' if path else ''
@@ -254,6 +261,28 @@ def start_watchdog(path, state):
     atomic(path, state)
 
 
+def remove_owned(value, item, reason):
+    """Normal PG completion uses fast shutdown before an ordinary removal.
+
+    Docker rm -f can time out waiting for the exit event of the throttled PG
+    container. SIGINT lets the postmaster reap children and checkpoint first.
+    Emergency cleanup still force-removes exact owned running containers.
+    """
+    is_database = item['Name'].lstrip('/') == value['name']
+    if reason == 'normal' and is_database and item['State'].get('Running'):
+        command(['docker', 'stop', '--signal', 'SIGINT', '--timeout', str(PG_FAST_STOP_SECONDS), item['Id']],
+                stdout=subprocess.DEVNULL, timeout=PG_FAST_STOP_SECONDS + 10)
+        matching = [current for current in inspect_owned(value) if current['Id'] == item['Id']]
+        if len(matching) != 1 or matching[0]['State'].get('Running') is not False:
+            raise RuntimeError('isolated_postgres_shutdown_not_verified')
+        item = matching[0]
+    # Do not ask Docker to kill an already-exited container again.
+    force = ['-f'] if item['State'].get('Running') else []
+    command(['docker', 'rm', *force, item['Id']], stdout=subprocess.DEVNULL, timeout=REMOVE_TIMEOUT_SECONDS)
+    return {'name': item['Name'], 'image': item['Image'],
+            'oomKilled': item['State'].get('OOMKilled', False), 'exitCode': item['State'].get('ExitCode')}
+
+
 def stop(path, reason='normal'):
     path = Path(path)
     value = load(path)
@@ -262,33 +291,59 @@ def stop(path, reason='normal'):
         value = load(path)
         if value.get('cleaned'):
             return value
-        items = inspect_owned(value)
-        usage = resource_evidence(value)
-        if any(item['Name'].lstrip('/') == value['name'] for item in items):
-            try:
-                capture_database_log(value)
-            except (OSError, subprocess.TimeoutExpired):
-                value['database_log_capture_failed'] = True
-        states = value.get('completed_clients', []) + [{'name': item['Name'], 'image': item['Image'], 'oomKilled': item['State'].get('OOMKilled', False),
-                   'exitCode': item['State'].get('ExitCode')} for item in items]
-        # Clients first. Killing this independent postmaster cannot crash production PG.
-        for item in sorted(items, key=lambda item: item['Name'].lstrip('/') == value['name']):
-            command(['docker', 'rm', '-f', item['Id']], stdout=subprocess.DEVNULL)
-        if inspect_owned(value):
-            raise RuntimeError('isolated_postgres_cleanup_not_empty')
-        for name in ('pgdata', 'roles.sql', 'hosts'):
-            target = path.parent / name
-            if target.is_symlink():
-                raise RuntimeError('isolated_postgres_cleanup_symlink')
-            if target.is_dir():
-                shutil.rmtree(target)
-            else:
-                target.unlink(missing_ok=True)
-        watchdog_cleanup = stop_watchdog(value)
-        value.update(watchdog_cleanup=watchdog_cleanup, cleaned=True, cleanup_reason=reason, stopped_at=time.time(), container_exit_states=states,
-                     oom_killed=any(item['oomKilled'] for item in states) or memory_oom(usage), resources_observed=usage, cleanup_verified=True)
-        atomic(path, value)
-        return value
+        phase = 'inspect'
+        try:
+            items = inspect_owned(value)
+            usage = resource_evidence(value)
+            # Persist the first attempt before Docker can fail or the owner exit.
+            # A later watchdog cleanup must not erase its cause or OOM evidence.
+            value.setdefault('cleanup_requested_reason', reason)
+            value.setdefault('cleanup_started_at', time.time())
+            value.setdefault('cleanup_initial_resources', usage)
+            initial_states = [{'name': item['Name'], 'image': item['Image'],
+                               'oomKilled': item['State'].get('OOMKilled', False),
+                               'exitCode': item['State'].get('ExitCode')} for item in items]
+            value.setdefault('cleanup_initial_states', initial_states)
+            atomic(path, value)
+            if any(item['Name'].lstrip('/') == value['name'] for item in items):
+                try:
+                    capture_database_log(value)
+                except (OSError, subprocess.TimeoutExpired):
+                    value['database_log_capture_failed'] = True
+            states = list(value.get('completed_clients', []))
+            # Clients first; exact owned PG only. No production name/prefix sweep.
+            for item in sorted(items, key=lambda item: item['Name'].lstrip('/') == value['name']):
+                phase = 'stop_database' if item['Name'].lstrip('/') == value['name'] else 'remove_client'
+                states.append(remove_owned(value, item, reason))
+            phase = 'verify_containers_removed'
+            if inspect_owned(value):
+                raise RuntimeError('isolated_postgres_cleanup_not_empty')
+            phase = 'remove_private_files'
+            for name in ('pgdata', 'roles.sql', 'hosts'):
+                target = path.parent / name
+                if target.is_symlink():
+                    raise RuntimeError('isolated_postgres_cleanup_symlink')
+                if target.is_dir():
+                    shutil.rmtree(target)
+                else:
+                    target.unlink(missing_ok=True)
+            phase = 'stop_watchdog'
+            watchdog_cleanup = stop_watchdog(value)
+            all_states = states + value['cleanup_initial_states']
+            value.update(watchdog_cleanup=watchdog_cleanup, cleaned=True, cleanup_reason=reason, stopped_at=time.time(),
+                         container_exit_states=states, resources_observed=usage, cleanup_verified=True,
+                         oom_killed=any(item['oomKilled'] for item in all_states) or memory_oom(usage)
+                                    or memory_oom(value['cleanup_initial_resources']),
+                         database_shutdown_unclean=any(item['name'].lstrip('/') == value['name']
+                                                       and item['exitCode'] != 0 for item in states))
+            atomic(path, value)
+            return value
+        except Exception as error:
+            value.setdefault('cleanup_first_failure', {'at': time.time(), 'reason': reason,
+                             'phase': phase, 'errorType': type(error).__name__, 'error': str(error)})
+            value['cleanup_verified'] = False
+            atomic(path, value)
+            raise
 
 
 def pg(path, args, **kwargs):
@@ -567,6 +622,7 @@ def main():
         value = stop(args[0])
         print(json.dumps(value))
         if (value.get('cleanup_reason') != 'normal' or value.get('cleanup_verified') is not True or value.get('oom_killed')
+                or value.get('cleanup_first_failure') or value.get('database_shutdown_unclean')
                 or value.get('resources_observed', {}).get('cgroupMetricsUnavailable')):
             raise RuntimeError('isolated_postgres_aborted_or_oom')
     elif mode == 'pg':
