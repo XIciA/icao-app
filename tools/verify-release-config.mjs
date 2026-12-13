@@ -411,7 +411,7 @@ for (const requiredRehearsalContract of [
   'actual_checksum_line=',
   'expected_backup_checksum_line=',
   'actual_backup_checksum_line=',
-  'backup=$(/bin/sh /opt/icao/runtime/backup-tools/current/backup-postgres.sh)',
+  'backup=$(/bin/sh /opt/icao/runtime/backup-tools/current/backup-postgres.sh </dev/null)',
   'backup_started_epoch=$(date +%s)',
   'unset ICAO_BACKUP_MAINTENANCE_PLAN ICAO_BACKUP_SCHEDULED',
   'backup_verified_epoch=$(date +%s)',
