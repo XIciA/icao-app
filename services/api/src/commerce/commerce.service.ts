@@ -12,7 +12,9 @@ import type {
   VerifyAppleTransactionResponse,
 } from '@icao/contracts';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { createHmac } from 'node:crypto';
+import type { OpsMembershipStatus } from '@icao/contracts/commerce-rules';
+import { readClock } from './membership-clock';
+import { createHash, createHmac } from 'node:crypto';
 
 import { API_CONFIG, type ApiConfig } from '../config';
 import { DatabaseService } from '../database/database.service';
@@ -26,6 +28,7 @@ import {
   contentEnvironmentSessionGrants,
   membershipEntitlementSegments,
   opsEntitlementAdjustments,
+  opsAuditEvents,
 } from '../database/schema';
 import {
   APPLE_STORE_VERIFIER,
@@ -77,10 +80,6 @@ function sameDate(left: Date, right: Date) {
   return left.getTime() === right.getTime();
 }
 
-function laterDate(left: Date, right: Date) {
-  return left > right ? left : right;
-}
-
 function normalizeAppleOrderStatus(value: string | undefined) {
   if (value === undefined) return 'missing' as const;
   if (value === 'verified' || value === 'refunded' || value === 'revoked') return value;
@@ -125,6 +124,7 @@ export class CommerceService {
       environment: CommerceEnvironment;
       expectedBefore: CommerceEntitlementSummary;
       membershipDays: number;
+      membershipRevision?: string;
       previewId: string;
       reason: string;
       staffId: string;
@@ -147,6 +147,10 @@ export class CommerceService {
       || before.aiPoints.available !== input.expectedBefore.aiPoints.available
       || before.aiPoints.nextGrantAt !== input.expectedBefore.aiPoints.nextGrantAt
     ) throw new ConflictException('ops_entitlement_preview_stale');
+    if (input.membershipDays > 0 && input.membershipRevision &&
+        (await this.membershipStatus(transaction, input.accountId, input.environment, input.appliedAt)).revision !== input.membershipRevision) {
+      throw new ConflictException('ops_entitlement_preview_stale');
+    }
     const [adjustment] = await transaction.insert(opsEntitlementAdjustments).values({
       previewId: input.previewId,
       staffId: input.staffId,
@@ -1143,6 +1147,128 @@ export class CommerceService {
     });
   }
 
+  private async membershipPlan(transaction: CommerceTransaction, accountId: string, environment: CommerceEnvironment) {
+    const clock = await readClock(transaction, accountId, environment);
+    const orders = await transaction.select()
+      .from(commerceOrders)
+      .where(and(
+        eq(commerceOrders.environment, environment),
+        eq(commerceOrders.accountId, accountId),
+        eq(commerceOrders.status, 'verified'),
+      ))
+      .orderBy(
+        asc(commerceOrders.membershipEffectiveAt),
+        asc(commerceOrders.purchasedAt),
+        asc(commerceOrders.id),
+      );
+    const adjustments = await transaction.select()
+      .from(opsEntitlementAdjustments)
+      .where(and(
+        eq(opsEntitlementAdjustments.environment, environment),
+        eq(opsEntitlementAdjustments.accountId, accountId),
+        sql`${opsEntitlementAdjustments.membershipDays} > 0`,
+      ));
+    const sources = [
+      ...orders.map((order) => ({
+        type: 'order' as const,
+        id: order.id,
+        effectiveAt: order.membershipEffectiveAt,
+        createdAt: order.purchasedAt,
+        contributionMs: order.membershipContributionMs,
+        order,
+      })),
+      ...adjustments.map((adjustment) => ({
+        type: 'adjustment' as const,
+        id: adjustment.id,
+        effectiveAt: adjustment.appliedAt,
+        createdAt: adjustment.createdAt,
+        contributionMs: adjustment.membershipDays * DAY_MS,
+        adjustment,
+      })),
+    ].sort((left, right) => (
+      left.effectiveAt.getTime() - right.effectiveAt.getTime()
+      || left.createdAt.getTime() - right.createdAt.getTime()
+      || left.id.localeCompare(right.id)
+    ));
+
+    let cursor: Date | undefined;
+    const windows = sources.map(source => {
+      const range = clock.window(source.effectiveAt, source.contributionMs, cursor);
+      cursor = range.endsAt;
+      return { source, ...range };
+    });
+    return { clock, windows, end: windows.at(-1)?.endsAt };
+  }
+
+  private async membershipStatus(tx: CommerceTransaction, accountId: string, environment: CommerceEnvironment, now: Date) {
+    const { clock, windows, end } = await this.membershipPlan(tx, accountId, environment);
+    const pause = clock.pending;
+    const sources = new Set(windows.filter(w => +w.endsAt > (pause?.at ?? +now))
+      .map(w => w.source.type === 'adjustment' ? '后台发放' : w.source.order.channel === 'apple_app_store' ? '苹果购买' : w.source.order.channel === 'wechat_pay' ? '微信购买' : '订单购买'));
+    const active = !pause && windows.some(w => w.startsAt <= now && w.endsAt > now);
+    const revision = createHash('sha256').update(JSON.stringify([clock.sequence, ...windows.map(w =>
+      [w.source.id, +w.startsAt, +w.endsAt])])).digest('hex');
+    return {
+      active, revision, sources: [...sources], pausedAt: pause ? new Date(pause.at).toISOString() : null,
+      reason: pause?.reason ?? null, serverTime: now.toISOString(),
+      expiresAt: !pause && end ? end.toISOString() : null,
+      remainingMs: Math.max(0, (end?.getTime() ?? 0) - (pause?.at ?? +now)),
+    };
+  }
+
+  async adminBalance(accountId: string, environment: CommerceEnvironment) {
+    return this.database.db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`account:${accountId}`},0))`);
+      const now = new Date();
+      const allowance = await this.allowance.prepare(tx, accountId, environment, now);
+      const membership = await this.membershipStatus(tx, accountId, environment, now);
+      return { allowance, membership };
+    });
+  }
+
+  async adminMembership(accountId: string, environment: CommerceEnvironment): Promise<OpsMembershipStatus> {
+    return this.database.db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`account:${accountId}`},0))`);
+      return this.membershipStatus(tx, accountId, environment, new Date());
+    });
+  }
+
+  async changeMembership(input: {
+    accountId: string; environment: CommerceEnvironment; action: 'pause' | 'resume';
+    revision: string; reason: string; staffId: string; requestId: string;
+  }) {
+    const { accountId, environment, action } = input;
+    return this.database.db.transaction(async tx => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`account:${accountId}`},0))`);
+      await this.assertAccountActive(tx, accountId);
+      const now = new Date();
+      const before = await this.membershipStatus(tx, accountId, environment, now);
+      if (before.revision !== input.revision || (action === 'pause' ? !before.active : !before.pausedAt)) {
+        throw new ConflictException('ops_entitlement_preview_stale');
+      }
+      const pending = await tx.execute(sql`select 1 from ai_point_reservations where account_id=${accountId}::uuid
+        and environment=${environment} and status='reserved' limit 1`);
+      if (pending.length) throw new ConflictException('allowance_request_in_progress');
+      const afterState = {
+        pausedAt: action === 'pause' ? now.toISOString() : null, remainingMs: before.remainingMs,
+        expiresAt: action === 'resume' && before.remainingMs ? new Date(+now + before.remainingMs).toISOString() : null,
+      };
+      await tx.insert(opsAuditEvents).values({
+        actorStaffId: input.staffId, actorRole: 'admin', requestId: input.requestId,
+        targetType: 'account', targetId: accountId, action: 'ops.entitlement.' + action,
+        reason: input.reason, createdAt: now, beforeState: before, afterState,
+        metadata: { environment, remainingMs: before.remainingMs },
+      });
+      await this.rebuildMembership(tx, accountId, environment, now);
+      const result = await this.entitlementInTransaction(tx, accountId, environment, now);
+      if (result.membership.active !== (action === 'resume' && before.remainingMs > 0) ||
+        (result.membership.active && result.membership.expiresAt !== afterState.expiresAt)) {
+        throw new ConflictException('ops_entitlement_preview_stale');
+      }
+      return afterState;
+    });
+  }
+
   private async rebuildMembership(
     transaction: CommerceTransaction,
     accountId: string,
@@ -1174,25 +1300,7 @@ export class CommerceService {
       eq(membershipEntitlementSegments.status, 'active'),
     ));
 
-    const orders = await transaction.select()
-      .from(commerceOrders)
-      .where(and(
-        eq(commerceOrders.environment, environment),
-        eq(commerceOrders.accountId, accountId),
-        eq(commerceOrders.status, 'verified'),
-      ))
-      .orderBy(
-        asc(commerceOrders.membershipEffectiveAt),
-        asc(commerceOrders.purchasedAt),
-        asc(commerceOrders.id),
-      );
-    const adjustments = await transaction.select()
-      .from(opsEntitlementAdjustments)
-      .where(and(
-        eq(opsEntitlementAdjustments.environment, environment),
-        eq(opsEntitlementAdjustments.accountId, accountId),
-        sql`${opsEntitlementAdjustments.membershipDays} > 0`,
-      ));
+    const { clock, windows } = await this.membershipPlan(transaction, accountId, environment);
     const existingBatches = await transaction.select()
       .from(aiPointBatches)
       .where(and(
@@ -1206,35 +1314,9 @@ export class CommerceService {
         .map((batch) => [`${batch.sourceOrderId}:${batch.ordinal}`, batch]),
     );
 
-    const sources = [
-      ...orders.map((order) => ({
-        type: 'order' as const,
-        id: order.id,
-        effectiveAt: order.membershipEffectiveAt,
-        createdAt: order.purchasedAt,
-        contributionMs: order.membershipContributionMs,
-        order,
-      })),
-      ...adjustments.map((adjustment) => ({
-        type: 'adjustment' as const,
-        id: adjustment.id,
-        effectiveAt: adjustment.appliedAt,
-        createdAt: adjustment.createdAt,
-        contributionMs: adjustment.membershipDays * DAY_MS,
-        adjustment,
-      })),
-    ].sort((left, right) => (
-      left.effectiveAt.getTime() - right.effectiveAt.getTime()
-      || left.createdAt.getTime() - right.createdAt.getTime()
-      || left.id.localeCompare(right.id)
-    ));
-
-    let cursor: Date | undefined;
-    for (const source of sources) {
-      const startsAt = cursor
-        ? laterDate(cursor, source.effectiveAt)
-        : source.effectiveAt;
-      const endsAt = new Date(startsAt.getTime() + source.contributionMs);
+    for (const { source, startsAt, endsAt: projectedEnd } of windows) {
+      const endsAt = clock.pending ? new Date(Math.min(+projectedEnd, clock.pending.at)) : projectedEnd;
+      if (startsAt >= endsAt) continue;
       const [segment] = await transaction.insert(membershipEntitlementSegments).values({
         environment,
         accountId,
@@ -1248,17 +1330,15 @@ export class CommerceService {
       }).returning({ id: membershipEntitlementSegments.id });
       if (!segment) throw new Error('membership_segment_insert_failed');
       if (source.type === 'adjustment') {
-        cursor = endsAt;
         continue;
       }
       const order = source.order;
       if (order.aiUsageRuleVersionId) {
-        cursor = endsAt;
         continue;
       }
       const product = requireMembershipProductByKey(order.productKey);
       for (const [ordinal, batchDefinition] of product.aiPointBatches.entries()) {
-        const scheduledAt = new Date(startsAt.getTime() + (batchDefinition.offsetDays * DAY_MS));
+        const scheduledAt = clock.window(startsAt, batchDefinition.offsetDays * DAY_MS).endsAt;
         if (scheduledAt >= endsAt) continue;
         const batchKey = `${order.id}:${ordinal}`;
         const existingBatch = batchByOrderOrdinal.get(batchKey);
@@ -1318,7 +1398,6 @@ export class CommerceService {
           });
         }
       }
-      cursor = endsAt;
     }
   }
 
