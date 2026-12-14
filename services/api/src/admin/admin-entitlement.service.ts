@@ -43,6 +43,9 @@ export class AdminEntitlementService {
     }
     const entitlements = await this.commerce.currentEntitlement(input.accountId);
     const before = entitlements[input.environment];
+    const status = input.membershipDays > 0
+      ? await this.commerce.adminMembership(input.accountId, input.environment) : null;
+    const frozenMsAfter = status?.pausedAt ? status.remainingMs + input.membershipDays * DAY_MS : undefined;
     const baseMembershipEnd = before.membership.expiresAt
       ? new Date(before.membership.expiresAt)
       : now;
@@ -50,7 +53,7 @@ export class AdminEntitlementService {
     const after: CommerceEntitlementSummary = {
       ...before,
       serverTime: now.toISOString(),
-      membership: input.membershipDays > 0 ? {
+      membership: input.membershipDays > 0 && frozenMsAfter === undefined ? {
         active: true,
         expiresAt: new Date(
           predictedStart.getTime() + input.membershipDays * DAY_MS,
@@ -70,7 +73,7 @@ export class AdminEntitlementService {
         changeType: 'grant_review_entitlement',
         targetAccountId: input.accountId,
         requestPayload: input,
-        beforeState: before,
+        beforeState: { ...before, membershipRevision: status?.revision },
         afterState: after,
         confirmationHash: this.confirmationHash(confirmationToken),
         expiresAt,
@@ -92,6 +95,7 @@ export class AdminEntitlementService {
       return created;
     });
     return {
+      ...(frozenMsAfter !== undefined ? { frozenMsAfter } : {}),
       previewId: preview.id,
       confirmationToken,
       expiresAt: expiresAt.toISOString(),
@@ -141,6 +145,7 @@ export class AdminEntitlementService {
           previewId,
           staffId: staff.id,
           appliedAt,
+          membershipRevision: expectedBefore.data.membershipRevision,
           expectedBefore: expectedBefore.data,
         },
       );

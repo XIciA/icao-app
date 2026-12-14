@@ -76,6 +76,7 @@ export function FeedbackPage() {
     setReplyText('');setSaveError('');replyKey.current=undefined;
     setDetail(undefined); setDetailError(undefined);
     if (!selected) return;
+    if(window.innerWidth<=900) document.documentElement.scrollTop=0;
     const controller = new AbortController();
     void opsApi<OpsFeedbackDetail>(`/v1/admin/feedback/${selected}`, { signal: controller.signal })
       .then((data) => { if (!controller.signal.aborted) {setDetail(data);setReplyStatus(data.status ?? 'received');} })
@@ -93,13 +94,27 @@ export function FeedbackPage() {
       });
       if(!mounted.current)return;
       setDetail(updated);setReplyText('');replyKey.current=undefined;
-      setItems(old=>old.map(item=>item.ticketNumber===updated.ticketNumber?{...item,status:updated.status}:item));
+      setItems(old=>old.map(item=>item.ticketNumber===updated.ticketNumber?{...item,status:updated.status}:item).filter(item=>!statusFilter||item.status===statusFilter));
     } catch { if(mounted.current)setSaveError('未能保存，请重试。'); }
     finally {if(mounted.current)setSaving(false);}
   }
+  function canLeave(){return !replyText.trim()||window.confirm('放弃尚未发送的回复？')}
   return <section className="feedback-page">
-    {selected ? <>
-      <button disabled={saving} className="link-button" onClick={() => {setSelected(undefined);void load();}}>返回反馈列表</button>
+    <h1>用户反馈</h1>
+    <div className={selected?'tickets open':'tickets'}><div className="ticket-list">
+
+      <label>反馈来源<select disabled={busy||saving} value={sourceFilter} onChange={event => { if(!canLeave()||event.target.value===sourceFilter)return;setSelected(undefined);setSourceFilter(event.target.value); setItems([]); setNextCursor(null); setLoaded(false); }}><option value="">全部来源</option>{Object.entries(sources).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <div className="feedback-filters">{[['','全部'],...Object.entries(statuses)].map(([value,label])=><button key={value} disabled={busy||saving} aria-pressed={statusFilter===value} onClick={()=>{if(statusFilter===value||!canLeave())return;setSelected(undefined);setStatusFilter(value ?? '');setItems([]);setNextCursor(null);setLoaded(false);}}>{label}</button>)}</div>
+      {error && <p className="notice error" role="alert">{error} <button disabled={busy||saving} onClick={() => void load(loaded ? nextCursor ?? undefined : undefined)}>重试</button></p>}
+      <div className="result-list">{items.map((item) => <button className="result-card feedback-row" key={item.ticketNumber} disabled={saving} aria-pressed={selected===item.ticketNumber} onClick={() => {if(selected!==item.ticketNumber&&canLeave())setSelected(item.ticketNumber)}}>
+        <span><strong>{categoryLabel[item.category] ?? item.category} · {sources[item.source] ?? '意见反馈'}</strong><span>{item.summary}</span>{item.source === 'exam_report' && (item.examDate || item.examCenter) && <small>{[item.examDate, item.examCenter].filter(Boolean).join(' · ')}</small>}<small>{item.ticketNumber} · {date(item.createdAt)}</small></span><span className={'state-pill '+(item.status==='received'?'hold':item.status==='resolved'?'ok':'')}>{statuses[item.status]??'待处理'} ›</span>
+      </button>)}</div>
+      {!busy && loaded && items.length === 0 && <p className="empty-state">暂无反馈。</p>}
+      {busy && <p aria-live="polite">正在载入…</p>}
+      {nextCursor && <button className="primary feedback-more" disabled={busy||saving} onClick={() => void load(nextCursor)}>查看更早的反馈</button>}
+</div>
+    {selected && <div className="ticket-pane">
+      <button disabled={saving} className="link-button" onClick={() => {if(canLeave())setSelected(undefined);}}>返回反馈列表</button>
       <h1>反馈详情</h1>
       {detailError && <p role="alert" className="notice error">{detailError} <button onClick={() => setAttempt((value) => value + 1)}>重试</button></p>}
       {!detail && !detailError && <p aria-live="polite">正在载入…</p>}
@@ -127,17 +142,7 @@ export function FeedbackPage() {
             {detail.question.bankChecksum && <small className="checksum">{detail.question.bankChecksum}</small>}</dd></>}
         </dl>
       </article>}
-    </> : <>
-      <h1>用户反馈</h1>
-      <label>反馈来源<select disabled={busy} value={sourceFilter} onChange={event => { setSourceFilter(event.target.value); setItems([]); setNextCursor(null); setLoaded(false); }}><option value="">全部来源</option>{Object.entries(sources).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <div className="feedback-filters">{[['','全部'],...Object.entries(statuses)].map(([value,label])=><button key={value} disabled={busy} aria-pressed={statusFilter===value} onClick={()=>{setStatusFilter(value ?? '');setItems([]);setNextCursor(null);setLoaded(false);}}>{label}</button>)}</div>
-      {error && <p className="notice error" role="alert">{error} <button disabled={busy} onClick={() => void load(loaded ? nextCursor ?? undefined : undefined)}>重试</button></p>}
-      <div className="result-list">{items.map((item) => <button className="result-card feedback-row" key={item.ticketNumber} onClick={() => setSelected(item.ticketNumber)}>
-        <span><strong>{categoryLabel[item.category] ?? item.category} · {sources[item.source] ?? '意见反馈'}</strong><span>{item.summary}</span>{item.source === 'exam_report' && (item.examDate || item.examCenter) && <small>{[item.examDate, item.examCenter].filter(Boolean).join(' · ')}</small>}<small>{item.ticketNumber} · {date(item.createdAt)}</small></span><span>{statuses[item.status]??'待处理'} ›</span>
-      </button>)}</div>
-      {!busy && loaded && items.length === 0 && <p className="muted">暂无反馈。</p>}
-      {busy && <p aria-live="polite">正在载入…</p>}
-      {nextCursor && <button className="primary feedback-more" disabled={busy} onClick={() => void load(nextCursor)}>查看更早的反馈</button>}
-    </>}
+    </div>}
+    </div>
   </section>;
 }

@@ -58,11 +58,11 @@ export class AdminReportsController {
   async account(@Param('id') id: string, @Query('environment') environment: string, @Req() request: OpsAuthenticatedRequest) {
     if (!z.uuid().safeParse(id).success || !['production', 'sandbox'].includes(environment)) throw new BadRequestException('invalid_account');
     await this.record(request, 'ops.allowance.read');
-    const allowance = await this.commerce.allowanceForAdmin(id, environment as 'production' | 'sandbox');
+    const {allowance, membership} = await this.commerce.adminBalance(id.toLowerCase(), environment as 'production' | 'sandbox');
     const history = await this.database.db.execute(sql`select applied_at, membership_days, ai_points, reason
       from ops_entitlement_adjustments where account_id = ${id}::uuid and environment = ${environment}
       order by applied_at desc limit 100`);
     return { requestId: request.id, data: { allowance: allowance.summary, available: allowance.available,
-      total: allowance.total, history } };
+      total: allowance.total, history, membership } };
   }
 }

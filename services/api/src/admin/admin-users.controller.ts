@@ -1,5 +1,7 @@
 import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
+import type { OpsMembershipChange } from '@icao/contracts/commerce-rules';
+import { opsReasonSchema } from './admin.schemas';
 import { z } from 'zod';
 import { DatabaseService } from '../database/database.service';
 import { CommerceService } from '../commerce/commerce.service';
@@ -9,7 +11,7 @@ import { AdminAuditService } from './admin-audit.service';
 import { AdminGlobalResetService, resetRequestSchema } from './admin-global-reset.service';
 import type { OpsAuthenticatedRequest } from './admin.types';
 const filterSchema = z.object({ environment:z.enum(['production','sandbox']).default('production'),query:z.string().trim().max(100).default(''),
-  membership:z.enum(['all','active','expired','none']).default('all'),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(20),sort:z.enum(['newest','oldest']).default('newest') });
+  membership:z.enum(['all','active','paused','expired','none']).default('all'),page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(20),sort:z.enum(['newest','oldest']).default('newest') });
 const envSchema = z.enum(['production','sandbox']);
 
 @Controller('v1/admin/users')
@@ -24,6 +26,9 @@ export class AdminUsersController {
     const rows=await this.database.db.execute(sql`
       with users as (
         select a.id as account_id,a.status,a.created_at,
+          coalesce((select e.action='ops.entitlement.pause' from ops_audit_events e
+            where e.target_type='account' and e.target_id=a.id::text and e.metadata->>'environment'=${q.environment}
+              and e.action in ('ops.entitlement.pause','ops.entitlement.resume') order by e.sequence desc limit 1),false) as paused,
           (select d.payload->>'displayName' from user_documents d where d.user_id=a.id and d.document_key='account_profile') as display_name,
           (select nullif(u.phone,'') from account_identities i join auth.users u on u.id=i.auth_user_id where i.account_id=a.id and i.provider='phone' order by i.last_used_at desc limit 1) as phone,
           (select max(s.ends_at) from membership_entitlement_segments s where s.account_id=a.id and s.environment=${q.environment} and s.status='active') as membership_expires_at,
@@ -32,7 +37,7 @@ export class AdminUsersController {
         from accounts a
       ), filtered as (select * from users u where
         (${q.query}='' or u.account_id::text=${q.query} or u.phone like ${'%'+q.query+'%'} or strpos(lower(coalesce(u.display_name,'')),lower(${q.query}))>0 or exists(select 1 from commerce_orders o where o.account_id=u.account_id and o.environment=${q.environment} and (o.id::text=${q.query} or o.external_order_id=${q.query})))
-        and (${q.membership}='all' or (${q.membership}='active' and member_active) or (${q.membership}='expired' and not member_active and membership_expires_at is not null) or (${q.membership}='none' and membership_expires_at is null)))
+        and (${q.membership}='all' or (${q.membership}='paused' and paused) or (not paused and ((${q.membership}='active' and member_active) or (${q.membership}='expired' and not member_active and membership_expires_at is not null) or (${q.membership}='none' and membership_expires_at is null)))))
       select coalesce(jsonb_agg(page),'[]'::jsonb) as rows,(select count(*)::int from filtered) as total from (
         select * from filtered order by ${q.sort==='oldest'?sql`created_at asc,account_id asc`:sql`created_at desc,account_id desc`} limit ${q.limit} offset ${(q.page-1)*q.limit}
       ) page`);
@@ -50,11 +55,26 @@ export class AdminUsersController {
     const page=z.coerce.number().int().min(1).safeParse(pageRaw??1);if(!page.success)throw new BadRequestException('invalid_page');
     if(env&&!envSchema.safeParse(env).success)throw new BadRequestException('invalid_environment');
     const rows=await this.database.db.execute(sql`select sequence,action,target_id,reason,before_state,after_state,metadata,created_at,actor_staff_id from ops_audit_events
-      where action in ('ops.ai_rules.publish','ops.entitlement.execute','ops.allowance.reset','ops.allowances.reset.execute')
+      where action in ('ops.ai_rules.publish','ops.entitlement.pause','ops.entitlement.resume','ops.entitlement.execute','ops.allowance.reset','ops.allowances.reset.execute')
         and (${account??''}='' or target_id=${account??''})
         and (${env??''}='' or action='ops.ai_rules.publish' or metadata->>'environment'=${env??''} or before_state->>'environment'=${env??''})
       order by sequence desc limit 51 offset ${(page.data-1)*50}`);
     await this.record(req,'ops.operations.read',account);return {requestId:req.id,data:{rows:rows.slice(0,50),hasMore:rows.length>50}};
+  }
+  @Post(':id/membership')
+  async membership(@Param('id') id:string, @Body() body:OpsMembershipChange, @Req() req:OpsAuthenticatedRequest) {
+    const parsed = z.object({
+      environment: envSchema, reason: opsReasonSchema, revision: z.string().regex(/^[0-9a-f]{64}$/),
+      action: z.enum(['pause','resume']), confirmation: z.enum(['确认暂停','确认恢复']),
+    }).strict().safeParse(body);
+    if (!z.uuid().safeParse(id).success || !parsed.success ||
+      parsed.data.confirmation !== (parsed.data.action === 'pause' ? '确认暂停' : '确认恢复')) {
+      throw new BadRequestException('invalid_membership_confirmation');
+    }
+    const data = await this.commerce.changeMembership({
+      ...parsed.data, accountId: id.toLowerCase(), staffId: req.opsStaff!.id, requestId: req.id,
+    });
+    return {requestId:req.id, data};
   }
   @Get(':id/detail')
   async detail(@Param('id') id:string,@Query('environment') env:string,@Req() req:OpsAuthenticatedRequest){

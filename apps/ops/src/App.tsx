@@ -82,7 +82,7 @@ export function App({ renderAiRules }: { renderAiRules?: (props: AiRulesPageProp
   function mayLeave() { return !dirty || window.confirm('有尚未保存的修改，确定放弃吗？'); }
   function changePage(next: typeof page) {
     if (next === page || !mayLeave()) return;
-    setDirty(false); setPage(next); setError(undefined);
+    setDirty(false); document.documentElement.scrollTop=0; setPage(next); setError(undefined);
   }
   async function logout() {
     if (!mayLeave()) return;
@@ -93,17 +93,27 @@ export function App({ renderAiRules }: { renderAiRules?: (props: AiRulesPageProp
   }
   if (!session && location.port === '4173') return <main className="login-shell"><section className="login-card"><h1>听你五个 · 管理后台</h1><p>{connecting ? '正在连接真实服务器…' : '连接暂不可用，请重新打开桌面的后台入口。'}</p><button onClick={()=>location.reload()}>重新连接</button></section></main>;
   if (!session) return <Login onLogin={setSession} />;
+  const groups = [
+    ['用户与教学', [['entitlements','用户权益'],['teaching','飞猪教学'],['feedback','用户反馈']]],
+    ['内容管理', [['vocabulary','词库管理'],['content','内容发布']]],
+    ['数据与质量', [['operations','运营数据'],['clicks','点击统计'],['stability','稳定性看板']]],
+    ['AI 管理', [['usage','AI 用量与费用'],['ai','AI 规则设置']]],
+  ] as const;
+  const visible = (key: typeof page) => session.staff.role==='admin' || !['teaching','operations','stability','vocabulary'].includes(key);
   return <main className="ops-shell">
     <header className="ops-header">
-      <div className="ops-brand">听你五个 · 管理后台</div>
+      <div className="ops-brand"><img src={appBrandLogo} alt="" />听你五个<span>管理后台</span></div>
       <nav aria-label="管理功能" className="ops-tabs">
-        {session.staff.role==='admin'&&<button onClick={()=>changePage('teaching')}>飞猪教学</button>}
-        {session.staff.role === 'admin' && <button className={page === 'operations' ? 'active' : ''} aria-current={page === 'operations' ? 'page' : undefined} onClick={() => changePage('operations')}>运营数据</button>}
-        {session.staff.role === 'admin' && <button className={page === 'stability' ? 'active' : ''} aria-current={page === 'stability' ? 'page' : undefined} onClick={() => changePage('stability')}>稳定性看板</button>}
-        <button className={page === 'feedback' ? 'active' : ''} aria-current={page === 'feedback' ? 'page' : undefined} onClick={() => changePage('feedback')}>用户反馈</button>
-        {session.staff.role === 'admin' && <button className={page==='vocabulary'?'active':''} onClick={()=>changePage('vocabulary')}>词库管理</button>}
-        {(['content','clicks','usage','ai','entitlements'] as const).map(key=><button key={key} className={page===key?'active':''} onClick={()=>changePage(key)}>{key==='content'?'内容发布':key==='clicks'?'点击统计':key==='usage'?'AI 用量与费用':key==='ai'?'AI 规则设置':'用户权益'}</button>)}
+        {groups.map(([title,items])=>items.some(([key])=>visible(key))&&<div key={title}>
+          <small>{title}</small>
+          {items.map(([key,label])=>visible(key)&&<button key={key} className={page===key?'active':''}
+            aria-current={page===key?'page':undefined} onClick={()=>changePage(key)}>{label}</button>)}
+        </div>)}
       </nav>
+      <select className="ops-picker" aria-label="管理功能" value={page} onChange={e=>changePage(e.target.value as typeof page)}>
+        {groups.map(([title,items])=><optgroup key={title} label={title}>{items.map(([key,label])=>
+          visible(key)&&<option key={key} value={key}>{label}</option>)}</optgroup>)}
+      </select>
       <div className="ops-session"><span>{teachingTestWorkspace?"独立测试数据":local ? "本地连接 · 正式数据" : session.staff.email}</span>{!local && !teachingTestWorkspace && <button className="link-button" onClick={() => void logout()}>退出</button>}</div>
     </header>
     <div className="ops-content"><ErrorNotice error={error} />

@@ -20,7 +20,7 @@ export const opsStaffActionSchema = z.object({ reason: opsReasonSchema }).strict
 
 export const opsGrantPreviewSchema = z.object({
   aiMode: z.enum(["gift", "refill"]).optional(),
-  accountId: z.uuid(),
+  accountId: z.uuid().toLowerCase(),
   environment: z.enum(['sandbox', 'production']),
   membershipDays: z.number().int().min(0).max(366),
   aiPoints: z.number().int().min(0).max(1_000_000),
@@ -34,6 +34,7 @@ export const opsGrantExecuteSchema = z.object({
 }).strict();
 
 export const opsEntitlementStateSchema = z.object({
+  membershipRevision: z.string().optional(),
   environment: z.enum(['sandbox', 'production']),
   serverTime: z.iso.datetime(),
   membership: z.object({

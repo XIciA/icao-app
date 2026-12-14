@@ -80,13 +80,13 @@ describe('minimal ops feedback experience', () => {
     await act(async () => { root.render(createElement(App)); });
     await click(element.querySelector('.feedback-row'));
     expect(mocks.response.mock.calls[0][0]).toBe(`/v1/admin/feedback/${item.ticketNumber}/attachments/image-id`);
-    expect(element.querySelector('img').getAttribute('src')).toBe(imageUrl);
+    expect(element.querySelector('.feedback-image img').getAttribute('src')).toBe(imageUrl);
     await click(button('返回反馈列表'));
     expect(revokeObjectURL).toHaveBeenCalledWith(imageUrl);
   });
   it('shows focused business entries including content publishing and opens full feedback without exposing contact on the list', async () => {
     await act(async () => { root.render(createElement(App)); });
-    expect(Array.from(element.querySelectorAll('nav button')).map((value) => value.textContent)).toEqual(['飞猪教学', '运营数据', '稳定性看板', '用户反馈', '词库管理', '内容发布', '点击统计', 'AI 用量与费用', 'AI 规则设置', '用户权益']);
+    expect(Array.from(element.querySelectorAll('nav button')).map((value) => value.textContent)).toEqual(['用户权益', '飞猪教学', '用户反馈', '词库管理', '内容发布', '运营数据', '点击统计', '稳定性看板', 'AI 用量与费用', 'AI 规则设置']);
     expect(element.textContent).toContain('反馈摘要'); expect(element.textContent).not.toContain('contact@example.test');
     await click(element.querySelector('.feedback-row'));
     expect(element.textContent).toContain('反馈全文与所有说明'); expect(element.textContent).toContain('contact@example.test');
