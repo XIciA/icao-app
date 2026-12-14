@@ -65,3 +65,14 @@ it('never auto-downloads test builds or an untrusted manifest URL', async () => 
   expect(assign).not.toHaveBeenCalled();
   expect(view.queryByText('下载安卓 APK')).toBeNull();
 });
+
+it.each([3596176, 3596188])('only links a newer Android test build manually (%i)', async build => {
+  const url = apk.replace('official.apk', 'test.apk');
+  jest.mocked(fetch).mockResolvedValueOnce({ ok: true, json: async () => ({ schemaVersion: 1, releases: [
+    release, { ...release, channel: 'android-test', build, url, version: '1.3.4' },
+  ] }) } as Response);
+  const view = await render(<AppDownloadScreen />);
+  await waitFor(() => expect(assign).toHaveBeenCalledWith(apk));
+  expect(assign).toHaveBeenCalledTimes(1);
+  expect(Boolean(view.queryByLabelText(url))).toBe(build > release.build);
+});
