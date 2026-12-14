@@ -186,10 +186,12 @@ describe('StudyAudioPlayer.web', () => {
   });
 
   it('publishes first-frame readiness once and releases the lease on pause', async () => {
+    const onPlayed = jest.fn();
     const onReady = jest.fn();
     const screen = await render(
       <StudyAudioPlayer
         label="Sentence68"
+        onPlayed={onPlayed}
         onReady={onReady}
         playbackKey="sentence-68"
         uri="https://audio.example.test/068.mp3"
@@ -199,9 +201,11 @@ describe('StudyAudioPlayer.web', () => {
 
     await fireEvent.press(screen.getByLabelText('播放'));
     await flushPromises();
+    expect(onPlayed).not.toHaveBeenCalled();
     await act(async () => audio.emit('playing'));
     await act(async () => audio.emit('playing'));
 
+    expect(onPlayed).toHaveBeenCalledTimes(1);
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText('暂停')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('暂停'));

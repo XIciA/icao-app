@@ -57,6 +57,7 @@ type StudyAudioPlayerProps = {
   blockedExternalGesture?: GestureType;
   dismissControlsRequest?: number;
   pauseRequest?: number;
+  onPlayed?: () => void;
   onPlaybackStart?: () => void;
   onManualPlay?: () => void;
   onReady?: () => void;
@@ -144,6 +145,7 @@ export function StudyAudioPlayer({
   blockedExternalGesture,
   dismissControlsRequest = 0,
   pauseRequest = 0,
+  onPlayed,
   onPlaybackStart,
   onManualPlay,
   onReady,
@@ -172,11 +174,13 @@ export function StudyAudioPlayer({
   const webAudioUnlockedRef = useRef(false);
   const readyNotifiedKeyRef = useRef<string | undefined>(undefined);
   const onPlaybackStartRef = useRef(onPlaybackStart);
+  const onPlayedRef = useRef(onPlayed);
   const onReadyRef = useRef(onReady);
   const onSeekInteractionChangeRef = useRef(onSeekInteractionChange);
   const integrated = variant === 'integrated-recording';
 
   onPlaybackStartRef.current = onPlaybackStart;
+  onPlayedRef.current = onPlayed;
   onReadyRef.current = onReady;
   onSeekInteractionChangeRef.current = onSeekInteractionChange;
 
@@ -246,6 +250,7 @@ export function StudyAudioPlayer({
     setPhase('playing');
     if (readyNotifiedKeyRef.current === playbackKey) return;
     readyNotifiedKeyRef.current = playbackKey;
+    onPlayedRef.current?.();
     onReadyRef.current?.();
     emitAudioDiagnostic({
       code: 'study_web_first_frame',

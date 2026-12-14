@@ -90,7 +90,6 @@ function TeachingWorkspace() {
   const dossier = dashboard.dossiers?.find(d => d.studentId === dashboard.profile!.userId);
   return <Screen scroll header={<TopBar title="飞猪 ICAO" onBack={back} right={<Pressable accessibilityRole="button" accessibilityLabel="刷新课程" disabled={loading} style={styles.refresh} onPress={() => void refresh().catch((error) => Alert.alert('未能刷新', teachingUserMessage(error, '请稍后重试。')))}>{loading ? <ActivityIndicator color={colors.primary} size="small" /> : <RefreshCw size={19} color={colors.mutedForeground} />}</Pressable>} />} contentStyle={styles.page}>
     <View style={styles.summary}><AppText variant="sectionTitle">{teacher ? dashboard.profile!.name : dossier?.course || '飞猪课程'}</AppText><AppText color={colors.mutedForeground}>{teacher ? `${dashboard.relations.length} 位学生` : `${dossier?.teacherName || dashboard.relations[0]?.name || '待分配教师'} · 已上 ${(dossier?.historicalLessons ?? 0) + (dossier?.completedLessons ?? 0)} 课时${dossier?.historicalLessonsPending?'（历史待补）':''}${dossier?.graduated ? ' · 已结课' : ''}`}</AppText></View>
-    {dashboard.profile?.reviewReply ? <Button size="sm" variant="outline" onPress={() => open('account')}>查看审核回复</Button> : null}
     <TeachingCalendar dashboard={dashboard} compact onOpen={() => open('schedule')} onLesson={item => open('schedule', '', { itemId: item.id })} />
     <Card style={styles.shortcuts}>
       {teacher ? <>
@@ -155,7 +154,7 @@ function AccountView({ dashboard, onBack, onApply, onOpen }: { dashboard: Teachi
       <Button disabled={busy} onPress={() => void submit()}>{busy ? '正在提交' : '提交申请'}</Button>
     </> : <Card style={styles.account}>
       <FeizhuIcon size={40} /><AppText variant="sectionTitle">{profile.name}</AppText><AppText>{profile.role === 'teacher' ? '飞猪教师' : '飞猪学员'} · {profile.status === 'approved' ? '已开通' : profile.status === 'rejected' ? '申请未通过' : '审核中'}</AppText><AppText color={colors.mutedForeground}>{profile.phone}</AppText>
-      {profile.reviewReply && profile.status !== 'pending' ? <AppText>审核回复：{profile.reviewReply}</AppText> : null}
+      {profile.reviewReply && profile.status === 'rejected' ? <AppText>审核回复：{profile.reviewReply}</AppText> : null}
       {profile.accessSuspended ? <AppText>教学权限已暂停，请联系管理员恢复。已有学习记录会保留。</AppText> : profile.status === 'approved' ? <Button onPress={onOpen}>进入{profile.role === 'teacher' ? '我的教学' : '我的课程'}</Button> : profile.status === 'rejected' ? <>{!profile.reviewReply ? <AppText>{profile.rejectionReason}</AppText> : null}<Button onPress={() => setEditing(true)}>修改申请</Button></> : <Button variant="outline" onPress={() => void refreshTeachingDashboardStrict().catch((error) => Alert.alert('刷新未完成', teachingUserMessage(error, '请稍后重试')))}>刷新审核状态</Button>}
     </Card>}
   </Screen>;

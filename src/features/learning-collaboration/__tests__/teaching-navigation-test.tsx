@@ -127,13 +127,16 @@ it.each(['teacher', 'student'] as const)('opens specialist training from the %s 
   await fireEvent.press(screen.getByRole('button', { name: '专项训练' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith('/content/training');
 });
-it('shows the persisted approval reply from the teaching home', async () => {
-  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, reviewReply: '已开通教师，请进入教学。' } };
+it.each(['teacher', 'student'] as const)('only displays rejected replies to a %s', async role => {
+  const profile = { ...teacherDashboard.profile!, role, reviewReply: '审核说明' };
+  mockDashboard = { ...teacherDashboard, profile };
   const screen = await render(<TeachingScreen />);
-  await fireEvent.press(screen.getByRole('button', { name: '查看审核回复' }));
-  await screen.rerender(<TeachingScreen />);
-  expect(screen.getByText('审核回复：已开通教师，请进入教学。')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: '进入我的教学' }));
-  await screen.rerender(<TeachingScreen />);
-  expect(screen.getByRole('button', { name: '填写课程单' })).toBeTruthy();
+  expect(screen.queryByText('查看审核回复')).toBeNull();
+  mockHistory = [{ view: 'account' }];
+  for (const status of ['rejected', 'pending', 'approved'] as const) {
+    mockDashboard = { ...teacherDashboard, profile: { ...profile, status } };
+    await screen.rerender(<TeachingScreen />);
+    expect(Boolean(screen.queryByText('审核回复：审核说明'))).toBe(status === 'rejected');
+  }
+  expect(screen.getByRole('button', { name: role === 'teacher' ? '进入我的教学' : '进入我的课程' })).toBeTruthy();
 });

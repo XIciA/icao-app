@@ -5,15 +5,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
-import { canonicalVocabularyJson, vocabularyLivePayload, validateVocabularyLiveContent, validateVocabularyPolicyTransition } from '@icao/contracts/vocabulary-live';
+import { normalizeVocabularyPronunciation, canonicalVocabularyJson, vocabularyLivePayload, validateVocabularyLiveContent, validateVocabularyPolicyTransition } from '@icao/contracts/vocabulary-live';
 
 export function readVocabularyImport(path) {
   const content=vocabularyLivePayload(validateVocabularyLiveContent(JSON.parse(readFileSync(path,'utf8'))));
   const checksum=createHash('sha256').update(canonicalVocabularyJson(content)).digest('hex');
-  const audioPaths=[...new Set(content.dataset.books.flatMap(book=>book.words.flatMap(word=>[word.pronunciationText,word.example].map(text=>{
-    const normalized=text.replace(/\//g,' or ').replace(/[()（）]/g,' ').replace(/\s+/g,' ').trim();
-    return `/pronunciation-assets/${createHash('sha256').update(normalized).digest('hex')}.mp3`;
-  }))))];
+  const audioPaths = [...new Set(content.dataset.books.flatMap(book => book.words.flatMap(word => [
+    word.pronunciationText || word.word, word.example,
+    ...(word.learningContent?.examples ?? []).filter(example => example.source.kind === 'question-bank').map(example => example.text),
+  ].filter(Boolean).map(text =>
+    `/pronunciation-assets/${createHash('sha256').update(normalizeVocabularyPronunciation(text)).digest('hex')}.mp3`))))];
   return {content,checksum,audioPaths,summary:{version:content.version,checksum,words:content.dataset.books.reduce((n,book)=>n+book.words.length,0),books:Object.fromEntries(content.dataset.books.map(book=>[book.id,book.words.length])),retiredIds:Object.keys(content.policy.retiredIds).length,audioPaths:audioPaths.length}};
 }
 export async function vocabularyImportPlan(tx,candidate) {

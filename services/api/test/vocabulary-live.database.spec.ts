@@ -125,7 +125,12 @@ it('imports the reviewed immutable baseline idempotently with exact hash, comple
   const environment={DATABASE_URL:testDatabaseUrl,NODE_ENV:'test',VOCABULARY_PUBLISH_CONFIRM:candidate.checksum,VOCABULARY_EXPECTED_BASE:'empty',VOCABULARY_PUBLISH_REASON:'isolated vocabulary import test'};
   const plan=await importVocabulary('plan',path,environment);expect(plan.baseVersion).toBeNull();expect(plan.missingAudio).toEqual([]);
   await expect(importVocabulary('publish',path,{...environment,VOCABULARY_PUBLISH_CONFIRM:'incorrect'})).rejects.toThrow('vocabulary_publish_checksum_confirmation_required');
-  const firstPath=candidate.audioPaths[0]!;
+  expect(new Set(candidate.audioPaths)).toEqual(new Set(vocabularyAudioPaths(candidate.content)));
+  const legacy = structuredClone(candidate.content);
+  for (const book of legacy.dataset.books) for (const word of book.words) delete word.learningContent;
+  const legacyPaths = new Set(vocabularyAudioPaths(legacy));
+  const firstPath = candidate.audioPaths.find(path => !legacyPaths.has(path))!;
+  expect(firstPath).toBeDefined();
   await database.update(schema.resourceObjects).set({status:'superseded'}).where(eq(schema.resourceObjects.sourcePath,firstPath));
   await expect(importVocabulary('publish',path,environment)).rejects.toThrow('vocabulary_audio_incomplete');
   await database.update(schema.resourceObjects).set({status:'ready'}).where(eq(schema.resourceObjects.sourcePath,firstPath));

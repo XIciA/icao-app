@@ -30,7 +30,7 @@
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "microphone=(self), camera=(), geolocation=()" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cloud.readyoufife.com; media-src 'self' blob: https://cloud.readyoufife.com; connect-src 'self' blob: https://api.readyoufife.com https://cloud.readyoufife.com wss://cloud.readyoufife.com; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cloud.readyoufife.com; media-src 'self' blob: https://cloud.readyoufife.com; connect-src 'self' blob: https://api.readyoufife.com https://cloud.readyoufife.com wss://api.readyoufife.com wss://cloud.readyoufife.com; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" }
       ]
     },
     {
