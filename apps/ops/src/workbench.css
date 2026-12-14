@@ -1,0 +1,182 @@
+/* Shared desktop shell. Keep nested tab bars independent of main navigation. */
+.ops-shell {
+  --line:rgba(17,22,31,.10); --ink:#11161f; --secondary:#5d636f; --blue:#1f5ed9;
+  --tint:rgba(31,94,217,.075); --paper:#fbfaf7; --soft:#f4f2ec;
+  display:grid;grid-template-columns:218px minmax(0,1fr);align-items:start;
+  font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums;
+}
+.ops-shell>.ops-header,.ops-shell:has(.teaching-page)>.ops-header {
+  top:0;height:100dvh;overflow:auto;flex-flow:column nowrap;align-items:stretch;
+  justify-content:flex-start;background:white;border:0;border-right:1px solid var(--line);
+  padding:20px 14px;gap:22px;
+}
+.ops-header .ops-brand{display:flex;align-items:center;gap:8px;font-size:17px;padding:0 4px}
+.ops-brand img{width:32px;height:32px;border-radius:10px}
+.ops-brand span{color:var(--secondary);font:500 12px system-ui}
+.ops-header .ops-tabs{padding:0;overflow:visible;background:transparent;flex-direction:column;flex-wrap:nowrap;gap:18px}
+.ops-header .ops-tabs small{display:block;font-size:12px;color:var(--secondary);padding:0 13px 5px;letter-spacing:.06em}
+.ops-header .ops-tabs button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 13px;min-height:44px;color:var(--ink);border-radius:10px}
+.ops-header .ops-tabs button:hover{background:var(--soft)}
+.ops-header .ops-tabs button.active{background:var(--tint);color:var(--blue)}
+.ops-header .ops-tabs button::before{content:"";height:16px;width:3px;border-radius:4px;background:transparent}
+.ops-header .ops-tabs button.active::before{background:currentColor}
+.ops-header .ops-session{margin-top:auto;border-top:1px solid var(--line);padding:14px 5px 0;flex-wrap:wrap;align-items:center;overflow-wrap:anywhere}
+.ops-session .link-button{border:1px solid var(--line);border-radius:10px;padding:5px 12px;text-decoration:none}
+.ops-picker{display:none}
+.ops-shell .ops-content,.ops-shell .ops-content:has(.teaching-page){
+  width:100%;min-width:0;max-width:1540px;margin:0 auto;padding:28px clamp(20px,2.5vw,44px) 64px
+}
+.ops-content>section,.ops-content .teaching-page>header,.ops-content .rights-editor{padding-top:0;margin-top:0}
+.ops-content :is(h1,.teaching-page>header h1){font-size:25px;line-height:1.35;margin:0 0 6px}
+.ops-content h2{font-size:18px}
+.ops-content p{overflow-wrap:anywhere}
+.ops-content .muted{font-size:13px;margin-block:6px}
+.ops-content :is(input:not([type=checkbox],[type=radio]),select,textarea){border-radius:10px;max-width:100%;min-width:0;font:inherit;background-color:white}
+.ops-content :is(.rules-heading,.rules-actions,.cw-heading,.stability-heading,.cw-filters){gap:10px;flex-wrap:wrap}
+.ops-content .rules-actions{margin-top:16px}
+.ops-content button:where(:not(.primary,.danger,.danger-button,.link-button,.result-card,.cw-order,.vocab-word-detail,.feedback-row,.selected,[aria-pressed=true],.active,.stability-meter)){
+  border:1px solid var(--line);background-color:white;border-radius:10px;color:#303642;padding:8px 13px
+}
+.ops-content button{font-size:14px;line-height:1.45;min-height:40px;transition:border-color .14s,background-color .14s}
+.ops-content button:not(:disabled):hover{border-color:var(--blue)}
+.ops-content button:not(.primary,.danger,.danger-button,.selected):hover:enabled{color:var(--blue);background-color:var(--tint)}
+.ops-shell :is(summary,button):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ops-content .primary{border-radius:10px;padding:9px 16px;font-weight:600}
+.ops-content .primary:hover:enabled{background:#184cba}
+.ops-content :is(.rules-fields,.form-stack,.form-grid,.metric-grid,.report-filters){margin-block:16px;gap:12px;min-inline-size:0}
+.ops-content .report-filters{padding:16px;border:1px solid var(--line);border-radius:16px;background:white;align-items:end}
+.ops-content .report-filters :is(select,input,button){min-height:42px;max-width:100%;padding:9px 12px}
+.ops-content .report-filters label{gap:5px;min-width:130px;flex:1 1 136px;color:var(--secondary)}
+.ops-content .report-filters label:first-child:has(input:not([type=date])){flex:2 1 236px}
+.ops-content :is(.rules-table-scroll,.teaching-table-scroll,.vocab-table-wrap){max-width:100%;background:white;border:1px solid var(--line);border-radius:13px;overflow:auto}
+.ops-content :is(.rules-table,.teaching-page table){background:white;border:0;margin:0;font-size:13.5px;line-height:1.55}
+.ops-content :is(.rules-table,.teaching-page table,.vocab-table-wrap) th{background:#f6f5f1;color:var(--secondary);font-weight:600;font-size:13px;white-space:nowrap;padding:12px}
+.ops-content :is(.rules-table,.teaching-page table) td{vertical-align:middle;padding:12px;line-height:1.55}
+.ops-content :is(.rules-table,.teaching-page table) tr:last-child td{border-bottom:none}
+.ops-content tbody tr:hover{background:#f8faff}
+.ops-content .rules-table summary{color:var(--blue);cursor:pointer;font-size:12px}
+.ops-content .users-table{min-width:825px;table-layout:fixed}
+.users-table th:first-child{width:18%}.users-table th:nth-child(4){width:20%}.users-table th:last-child{width:108px}
+.users-table td small{display:block;color:var(--secondary);font-size:12px;margin-top:4px;white-space:normal}
+.users-table td:last-child,.users-table th:last-child{position:sticky;right:0;background:white;text-align:right}
+.users-table th:last-child{background:#f6f5f1}
+.ops-content .users-table button.quiet-action{background:var(--tint);color:var(--blue);border-color:transparent;white-space:nowrap}
+.ops-content .state-pill{display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:13px;padding:3px 10px;border-radius:20px;color:var(--secondary);background:var(--soft);white-space:nowrap}
+.state-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.ops-content .state-pill.ok{color:#10754e;background:#eaf8f1}
+.ops-content .state-pill.hold,.ops-content button.pause-action{color:#905705;background:#fff6e6}
+.ops-content .user-drawer{width:min(900px,96vw);padding:24px;background:var(--paper);color:var(--ink);overflow-wrap:anywhere}
+.user-drawer>.rules-heading p{margin:3px 0}
+.ops-content .detail-tabs{margin:14px 0 18px;padding:0;gap:4px}
+.ops-content .detail-tabs button,.ops-content .teaching-nav button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--secondary);padding:10px 12px}
+.ops-content .detail-tabs button.selected,.ops-content .teaching-nav button[aria-pressed=true]{border-bottom-color:var(--blue);font-weight:600;color:var(--blue);background:none}
+.rights-summary,.rights-editor fieldset.rules-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rights-editor .entitlement-reason{grid-column:1/-1}
+.rights-editor .rules-group h2{margin:0}
+.rights-editor .rules-group strong{font-size:16px}
+.rights-editor .rules-group label{margin-top:12px}
+.rights-editor .rules-group select{min-height:44px}
+.rights-editor .pause-confirm{margin-top:16px;border-color:#b77610}
+.ops-content .rights-editor .rules-group button+button{margin-left:6px}
+.ops-content :is(.rules-group,.metric,.vocab-editor,.cw-list,.cw-detail,.cw-form,.stability-panel,.feedback-detail,.result-card,.operations-chart){border-radius:16px;box-shadow:none}
+.ops-content :is(.rules-group,.vocab-editor,.stability-panel,.cw-detail,.cw-form,.feedback-detail){padding:18px}
+.ops-content :is(.teaching-alert-empty,.empty-state){padding:32px 14px;text-align:center;color:var(--secondary)}
+.ops-content :is(.teaching-alert-empty,.empty-state)::before{content:"";display:block;width:28px;height:20px;margin:0 auto 12px;border-radius:6px;border:2px solid #bac3d3;background:linear-gradient(#e3e8f1,#e3e8f1) center/14px 2px no-repeat}
+/* Teaching: align the filters and promote actionable counts. */
+.ops-content .teaching-page{max-width:none}
+.ops-content .teaching-page>header{padding-bottom:4px}
+.ops-content .teaching-page .teaching-nav{margin:4px 0 18px;gap:4px;padding-bottom:0}
+.ops-content .teaching-page .teaching-stats{gap:0;background:white;border:1px solid var(--line);border-radius:16px;margin-bottom:16px;overflow:hidden}
+.ops-content .teaching-page .teaching-stats button{border:0;border-radius:0;border-right:1px solid var(--line);gap:4px;padding:12px 18px}
+.ops-content .teaching-page .teaching-stats strong{font-size:24px}
+.ops-content .teaching-page .teaching-filters :is(input,select){width:auto;min-width:150px;min-height:42px}
+.ops-content .teaching-page .teaching-filters input{flex:1 1 225px}
+.ops-content .teaching-page .teaching-students{min-width:900px}
+.ops-content .teaching-students th:last-child{width:108px}
+.ops-content .teaching-students td:last-child button{color:var(--blue)}
+.ops-content .teaching-alert-card{border-left:3px solid #b77610}
+/* Feedback: retain the queue, attachments, linked questions and reply form. */
+.tickets.open{display:grid;grid-template-columns:minmax(295px,34%) minmax(0,1fr);gap:20px}
+.ticket-list,.ticket-pane{min-width:0;padding-top:12px}
+.ticket-list>label{max-width:280px}
+.ops-content .feedback-filters{margin:14px 0;gap:4px}
+.ops-content .feedback-filters button{border:none;background:none;padding:6px 10px;min-height:36px}
+.ops-content .feedback-filters button[aria-pressed=true]{background:var(--tint);color:var(--blue);font-weight:600}
+.ops-content .feedback-row{padding:14px 16px;gap:12px;min-height:0;width:100%;text-align:left}
+.ops-content .feedback-row[aria-pressed=true]{background:var(--tint);border-color:var(--blue)}
+.ops-content .feedback-row>span:first-child{display:grid;gap:5px}
+.ops-content .feedback-row small{color:var(--secondary)}
+.ops-content .feedback-row>span:last-child{flex:none}
+.tickets.open .feedback-row{flex-wrap:wrap}
+.tickets.open .result-list{max-height:calc(100dvh - 260px);overflow:auto}
+.ticket-pane h1{font-size:18px;margin:12px 0 0}
+.ops-content .feedback-detail{margin-top:12px}
+.feedback-detail .feedback-description{margin:14px 0}
+.ops-content .feedback-detail dl{grid-template-columns:92px minmax(0,1fr)}
+/* Metrics and reports */
+.ops-content .operations-data>h2,.ops-content .stability-page h2{margin:20px 0 10px}
+.ops-content .metric,.ops-content .operations-channel-grid button{padding:15px 18px;gap:6px}
+.ops-content .metric strong{font-size:24px}
+.ops-content .operations-charts{gap:14px}
+.ops-content .operations-chart{margin:8px 0;padding:16px}
+.ops-content .stability-grid{gap:14px}
+.ops-content .stability-panel h2{margin-top:0}
+.ops-content .stability-warning,.ops-content .stability-freshness .old{color:#905705;background:#fff6e6;padding:8px 12px;border-radius:10px}
+.ops-content .report-note{margin:8px 0;font-size:13px;color:var(--secondary)}
+.ops-content .report-page .rules-heading{margin:12px 0}
+.report-page .rules-heading>div{display:flex;gap:8px;flex-wrap:wrap}
+.report-total{font-weight:550;margin:0}
+.click-share{display:block;min-width:112px;padding-bottom:6px;white-space:nowrap;background:linear-gradient(var(--blue),var(--blue)) no-repeat left bottom}
+.report-page .rules-table td:last-child{min-width:130px}
+.report-page .rules-table td{min-width:84px}
+.report-page .rules-table td:first-child{min-width:135px}
+.report-page .rules-table td:nth-child(2){white-space:normal;min-width:120px}
+/* Editors */
+.ops-content .vocab-layout{gap:16px;margin-top:16px}
+.ops-content .vocab-toolbar{margin:14px 0;flex-wrap:wrap}
+.ops-content .vocab-toolbar input{flex:1 1 200px}
+.ops-content .vocab-toolbar select{width:auto}
+.ops-content .vocab-list .result-card,.ops-content .vocab-bulk-list .result-card{padding:12px 14px;border-radius:10px}
+.ops-content .vocab-mode-actions{margin-top:0}
+.ops-content .vocab-mode-actions button.active{background:var(--tint);color:var(--blue);border-color:transparent}
+.ops-content .vocab-editor h2{margin-top:0}
+.ops-content .cw-page .cw-order{padding:16px 20px;gap:12px;border-radius:0}
+.ops-content .cw-order-main{gap:5px}
+.ops-content .cw-flow,.ops-content .cw-tabs,.ops-content .cw-filters{margin:16px 0}
+.ops-content .cw-status.ready{color:#905705;background:#fff6e6}
+.ops-content .rules-costs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.ops-content .rules-cost-row{grid-template-columns:minmax(118px,1.2fr) 1fr;padding:10px 0;gap:14px}
+.ops-content .rules-cost-row p{font-size:13px}
+.ops-content .rules-group select{padding:9px 12px}
+@media(max-width:1100px){
+  .ops-shell{grid-template-columns:1fr}
+  .ops-shell>.ops-header,.ops-shell:has(.teaching-page)>.ops-header{height:auto;position:static;flex-flow:row wrap;padding:12px 18px;align-items:center;border-bottom:1px solid var(--line);gap:12px}
+  .ops-header .ops-tabs{display:none}
+  .ops-picker{display:block;width:auto;max-width:100%}
+  .ops-header .ops-session{padding:0;border:none;margin:0 0 0 auto;align-items:center}
+  .ops-shell .ops-content,.ops-shell .ops-content:has(.teaching-page){padding-top:20px}
+}
+@media(max-width:900px){
+  .ops-content .rules-costs,.tickets.open{grid-template-columns:minmax(0,1fr)}
+  .tickets.open .ticket-list{display:none}
+  .ops-content .teaching-nav button:last-child{margin-left:0}
+}
+@media(max-width:700px){
+  .rights-summary,.rights-editor fieldset.rules-fields{grid-template-columns:minmax(0,1fr)}
+  .ops-shell .ops-content,.ops-shell .ops-content:has(.teaching-page){padding:16px 12px 40px}
+  .ops-content .user-drawer{padding:14px;width:100vw;max-width:100vw}
+  .ops-content .rules-cost-row{grid-template-columns:1fr;gap:0}
+  .ops-content .report-filters{padding:12px;gap:8px}
+  .ops-content .report-filters label{min-width:100px;flex:1 1 120px}
+  .ops-content :is(.rules-group,.cw-form,.cw-detail,.feedback-detail,.stability-panel,.vocab-editor){padding:13px}
+  .ops-content .feedback-row{flex-wrap:wrap}
+  .ops-content .teaching-page .teaching-filters select{flex:1;min-width:120px}
+  .ops-content .teaching-page .teaching-stats button{padding:10px 12px}
+  .ops-content .rules-table td{white-space:normal;min-width:85px}
+  .ops-content .cw-page .cw-order{flex-wrap:wrap}
+  .ops-content .rules-heading>div,.ops-content .stability-controls,.ops-content .cw-heading>div{min-width:0;max-width:100%;flex-wrap:wrap}
+  .ops-content .teaching-nav button,.ops-content .detail-tabs button{padding-inline:7px}
+  .ops-content .rules-history dl{grid-template-columns:1fr}
+  .ops-content .teaching-page .actions select{max-width:100%}
+}
+@media(pointer:coarse){.ops-shell .ops-content button{min-height:44px}}

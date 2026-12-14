@@ -5,6 +5,7 @@ import type { AiAllowanceSummary, AiUsageRuleValues } from '@icao/contracts/comm
 import {
   accounts, aiAllowanceAccounts, aiPointBatches, aiPointLedgerEntries, commerceOrders, membershipEntitlementSegments,
 } from '../database/schema';
+import { readClock } from './membership-clock';
 import { allowancePeriod, remainingPercent } from './ai-allowance-domain';
 import { AiUsageRulesService, type CommerceTransaction, ruleValues } from './ai-usage-rules.service';
 import type { CommerceEnvironment } from './product-catalog';
@@ -135,7 +136,10 @@ export class AiAllowanceService {
       if (owner?.reason === 'trial_already_claimed') reason = owner.reason;
     }
     const bonus = legacy.filter((batch) => batch.sourceReference.startsWith('ops-gift:'));
-    const purchasedLegacy = legacy.filter((batch) => !batch.sourceReference.startsWith('ops-gift:') && !batch.sourceReference.startsWith('ops-refill:'));
+    const pauseLegacy = !active && legacy.some(batch => batch.sourceType === 'membership')
+      && (await readClock(transaction, accountId, environment)).pending;
+    const purchasedLegacy = legacy.filter((batch) => !(pauseLegacy && batch.sourceType === 'membership')
+      && !batch.sourceReference.startsWith('ops-gift:') && !batch.sourceReference.startsWith('ops-refill:'));
     const bonusAvailable = bonus.reduce((sum, batch) => sum + batch.grantedPoints - batch.consumedPoints - batch.reservedPoints, 0);
     const bonusExpiry = bonus.filter((b) => b.grantedPoints > b.consumedPoints + b.reservedPoints && b.expiresAt)
       .map((b) => b.expiresAt!.toISOString()).sort()[0] ?? null;

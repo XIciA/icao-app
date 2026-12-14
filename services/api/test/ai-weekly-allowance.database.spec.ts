@@ -2,7 +2,7 @@ import { VoiceBillingService } from '../src/voice-study/voice-billing.service';
 import { AdminGlobalResetService } from '../src/admin/admin-global-reset.service';
 import { AdminUsersController } from '../src/admin/admin-users.controller';
 import type { AdminAuditService } from '../src/admin/admin-audit.service';
-import type { CommerceService } from '../src/commerce/commerce.service';
+import { CommerceService } from '../src/commerce/commerce.service';
 import type { DatabaseService } from '../src/database/database.service';
 import type { OpsApiConfig } from '../src/config';
 import { randomUUID } from 'node:crypto';
@@ -504,3 +504,54 @@ it('serializes duplicate realtime debits and rolls back a debit cancelled during
   expect(rows).toHaveLength(1); expect(rows[0]?.points).toBe(1);
   expect(rows[0]?.resultPayload).toMatchObject({ durationMs: 3000, pointsPerMinute: 20, pricingRuleVersion: INITIAL_AI_RULE_ID });
 });
+
+it('pauses and resumes exact time under the account lock, preserving purchases and weekly consumption',()=>scenario(async tx=>{
+  vi.useFakeTimers({toFake:['Date']});
+  try {
+    vi.setSystemTime(day(1));
+    const owner=await account(tx);
+    await member(tx,owner);
+    await member(tx,owner,NOW,day(7),INITIAL_AI_RULE_ID,'sandbox');
+    await consume(tx,owner,day(1));
+    const [admin]=await tx.insert(schema.opsStaffAccounts).values({
+      email:randomUUID()+'@test.invalid',role:'admin',passwordHash:'fixture',totpSecretCiphertext:'fixture',
+      totpSecretIv:'fixture',totpSecretTag:'fixture',totpConfirmedAt:NOW,
+    }).returning();
+    const db={db:tx} as unknown as DatabaseService;
+    const service=new CommerceService({},db,{} as ConstructorParameters<typeof CommerceService>[2]);
+    const get=()=>service.adminMembership(owner,'production');
+    const change=(action:'pause'|'resume',revision:string)=>service.changeMembership({
+      action,revision,staffId:admin!.id,requestId:randomUUID(),reason:'用户主动申请',accountId:owner,environment:'production',
+    });
+    const start=await get();
+    expect(start.active).toBe(true);
+    await change('pause',start.revision);
+    const paused=await get();
+    expect(paused.remainingMs).toBe(92*86400000);
+    expect((await service.allowanceForAdmin(owner,'production')).summary.mode).not.toBe('weekly');
+    expect((await service.allowanceForAdmin(owner,'sandbox')).summary.mode).toBe('weekly');
+    await expect(change('pause',start.revision)).rejects.toThrow('ops_entitlement_preview_stale');
+    vi.setSystemTime(new Date(+day(3)+12345));
+    expect((await get()).remainingMs).toEqual(paused.remainingMs);
+    const payment={accountId:owner,transactionId:randomUUID(),productKey:'membership_7d_v1',
+      durationDays:7,ruleVersionId:INITIAL_AI_RULE_ID,paidAt:day(2)};
+    await service.fulfillWechatPayment(tx,payment);
+    expect((await get()).remainingMs).toBe(99*86400000);
+    expect((await service.allowanceForAdmin(owner,'production')).summary.mode).not.toBe('weekly');
+    await service.refundWechatPayment(tx,{...payment,refundId:randomUUID(),refundedAt:day(3)});
+    expect((await get()).remainingMs).toEqual(paused.remainingMs);
+    await service.fulfillWechatPayment(tx,{...payment,transactionId:randomUUID()});
+    await expect(change('resume',paused.revision)).rejects.toThrow('ops_entitlement_preview_stale');
+    const extended=await get();
+    expect(extended.remainingMs).toBe(99*86400000);
+    await change('resume',extended.revision);
+    const restored=await get();
+    expect(restored.expiresAt).toBe(new Date(+day(102)+12345).toISOString());
+    expect((await service.allowanceForAdmin(owner,'production')).available).toBe(495);
+    await change('pause',restored.revision);
+    await expect(change('resume',extended.revision)).rejects.toThrow('ops_entitlement_preview_stale');
+    expect((await get()).remainingMs).toBe(extended.remainingMs);
+    const events=await tx.select().from(schema.opsAuditEvents).where(eq(schema.opsAuditEvents.targetId,owner));
+    expect(events.map(e=>e.action).sort()).toEqual(['ops.entitlement.pause','ops.entitlement.pause','ops.entitlement.resume']);
+  } finally {vi.useRealTimers();}
+}));

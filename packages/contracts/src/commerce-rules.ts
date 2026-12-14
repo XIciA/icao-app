@@ -105,4 +105,23 @@ export type AiOperationLookup =
 
 /** Local admin extends the existing audited grant contract without changing the Web contract entry. */
 export type LocalOpsGrantRequest = import('./index').OpsEntitlementGrantRequest & { aiMode?: 'gift' | 'refill' };
-export type LocalOpsGrantPreview = Omit<import('./index').OpsEntitlementGrantPreview, 'change'> & { change: Omit<LocalOpsGrantRequest, 'reason'> };
+export type LocalOpsGrantPreview = { frozenMsAfter?: number } & Omit<import('./index').OpsEntitlementGrantPreview, 'change'> & { change: Omit<LocalOpsGrantRequest, 'reason'> };
+
+/** Admin only. Existing clients continue to read projected access windows. */
+export type OpsMembershipStatus = {
+  sources: string[];
+  revision: string;
+  serverTime: string;
+  active: boolean;
+  expiresAt: string | null;
+  pausedAt: string | null;
+  remainingMs: number;
+  reason: string | null;
+};
+export type OpsMembershipChange = {
+  action: 'pause' | 'resume';
+  environment: 'production' | 'sandbox';
+  revision: string;
+  reason: string;
+  confirmation: '确认暂停' | '确认恢复';
+};
