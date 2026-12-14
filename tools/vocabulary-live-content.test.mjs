@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { readVocabularyImport } from '../services/api/scripts/import-vocabulary-live.mjs';
+import { normalizeVocabularyPronunciation } from '../packages/contracts/src/vocabulary-live.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -123,4 +127,16 @@ test('does not attach dictionary homonyms to a different aviation meaning',()=>{
   const word=find(from);assert.ok(word);
   assert.equal(word.learningContent.derivatives.some(item=>item.word===to),false,`${from} should not teach the unrelated ${to} meaning`);
  }
+});
+
+test('publication requires all question-bank audio used by the offline books', () => {
+  const candidate = readVocabularyImport(fileURLToPath(new URL('../content/vocabulary/live/release.json', import.meta.url)));
+  const paths = new Set(candidate.audioPaths);
+  for (const word of words) {
+    for (const example of word.learningContent?.examples ?? []) {
+      if (example.source.kind !== 'question-bank') continue;
+      const hash = createHash('sha256').update(normalizeVocabularyPronunciation(example.text)).digest('hex');
+      assert.ok(paths.has(`/pronunciation-assets/${hash}.mp3`), word.id);
+    }
+  }
 });

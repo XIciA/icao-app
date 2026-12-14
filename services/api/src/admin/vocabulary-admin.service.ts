@@ -17,7 +17,12 @@ export function pronunciationPath(text: string) {
   const normalized = normalizeVocabularyPronunciation(text);
   return `/pronunciation-assets/${createHash('sha256').update(normalized).digest('hex')}.mp3`;
 }
-export const vocabularyAudioPaths = (content: VocabularyLiveContent) => [...new Set(content.dataset.books.flatMap(book => book.words.flatMap(word => [pronunciationPath(word.pronunciationText ?? word.word), pronunciationPath(word.example)])))];
+export const vocabularyAudioPaths = (content: VocabularyLiveContent) => [...new Set(
+  content.dataset.books.flatMap(book => book.words.flatMap(word => [
+    word.pronunciationText || word.word, word.example,
+    ...(word.learningContent?.examples ?? []).filter(example => example.source.kind === 'question-bank').map(example => example.text),
+  ].filter(Boolean).map(pronunciationPath))),
+)];
 
 /** Only exact English fields from the published banks count, matching the batch compiler's scope. */
 export function liveWordFrequency(word: VocabularyWord, banks: { bankId: string; version: number; checksum: string; payload: unknown }[]) {

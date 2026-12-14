@@ -14,7 +14,7 @@ import { ChevronRight, type LucideIcon } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useStudyCatalog } from '@/features/question-bank/hooks/useStudyCatalog.native';
+import { usePublicStudyCatalog, useStudyCatalog } from '@/features/question-bank/hooks/useStudyCatalog.native';
 
 import { colors, spacing } from '@/theme';
 
@@ -49,13 +49,17 @@ export function TabPlaceholderScreen(props: Props) {
 function GuestQuestionBankHome(props: Props) {
   const login = useLoginEntry();
   const status = publicAccountStatus(useAuth());
+  const catalog = usePublicStudyCatalog(status === 'guest');
+  const entries = props.entries.map(entry => ({
+    ...entry, meta: catalog.find(bank => bank.id === entry.slug)?.summary ?? entry.meta,
+  }));
   const router = useRouter();
   const headerLeading = <Pressable accessibilityRole="button" accessibilityLabel={accountEntryLabel(status)} hitSlop={6}
     disabled={status === 'restoring'} style={styles.accountEntry}
     onPress={() => login('/account/profile')}><ProfileAvatar size={40} uri={null} />
     {status !== 'guest' ? <AppText variant="caption" style={styles.accountEntryText}>{accountEntryLabel(status)}</AppText> : null}
   </Pressable>;
-  return <QuestionBankHome {...props} headerLeading={headerLeading} guest
+  return <QuestionBankHome {...props} headerLeading={headerLeading} entries={entries} guest
     onEntryPress={(entry) => router.push({ pathname: '/question-bank/[bankId]', params: { bankId: entry.slug } })} />;
 }
 

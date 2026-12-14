@@ -39,6 +39,7 @@ export function AppDownloadScreen({ onBack }: { onBack?: () => void } = {}) {
   const router = useRouter();
   const { isMobile } = useWebLayout();
   const usePublishedRelease = isEdgeOneProductionWeb();
+  const [preview, setPreview] = useState<AppUpdate>();
   const [release, setRelease] = useState<AppUpdate>();
   const [downloadState, setDownloadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
@@ -56,6 +57,7 @@ export function AppDownloadScreen({ onBack }: { onBack?: () => void } = {}) {
         const published = newerAppUpdate(releases, 'android-apk', '0.0.0', '0');
         if (active) {
           setRelease(published);
+          setPreview(published ? newerAppUpdate(releases, 'android-test', published.version, String(published.build)) : undefined);
           setDownloadState('ready');
         }
       })
@@ -122,6 +124,12 @@ export function AppDownloadScreen({ onBack }: { onBack?: () => void } = {}) {
               </Pressable>
             </Link> : failedDownload ? <Button onPress={() => setAttempt((value) => value + 1)} variant="secondary" size="lg">重新获取下载链接</Button> : <Button disabled accessibilityState={{ disabled: true }} variant="secondary" size="lg" style={styles.comingSoon}>{loadingDownload ? '正在获取下载链接' : '敬请期待'}</Button>}
             <AppText style={styles.hint}>{androidUrl ? autoDownloadRequested ? '已尝试开始下载。如未开始，请点击上方“下载安卓 APK”；下载后按系统提示安装。' : '下载后打开安装包，按系统提示安装' : loadingDownload ? '正在查询已发布版本' : failedDownload ? '下载信息加载失败，请重试' : '安卓版暂未开放下载'}</AppText>
+            {preview && <Link href={preview.url as Href} asChild>
+              <Pressable accessibilityRole="link" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+                <AppText variant="button" color={colors.primary}>下载安卓测试版 {preview.version}</AppText>
+                <AppText style={styles.hint}>可与正式版同时安装，使用手机号登录正式账号</AppText>
+              </Pressable>
+            </Link>}
           </Card>
         </View>
         <AppText style={styles.footer}>听你五个 · 航空英语学习助手</AppText>
