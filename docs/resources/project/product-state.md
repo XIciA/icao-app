@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026-12-14 晚间已发布管理后台、后台 API 和产品 API。十个工作台更新布局，管理员可以在用户详情的权益设置里暂停或恢复会员。[发布记录](../../records/releases/20261214-ops-membership-pause.md)
+
 2026-12-14 正式交付：1.3.3（3596187）已通过 Apple 审核并在中国区 App Store 上架；正式API、产品Web、官网Android及Ops/教学后台已更新并完成各自发布核验。用户免除真机验收，但未记录真机通过；iOS 和安卓正式更新清单均为 1.3.3。[本轮发布记录](../../records/releases/20261214-audio-reliability-1.3.3.md)。
 
 2026-12-10 测试 Web 补充：录音回放、共学隐私设置、三个学习开关与答疑分流已通过 PR #444 交付；用户本轮反馈的连续高亮已由 PR #451 修复并同步到原本机工作台 48327／后台 8301。当前本项交付网页 `f06103237d`，测试 API 保留主线 `testing-dbfcdb2ccadb`；自动检查及实际浏览器回归通过，用户体验待验收。未更新 TestFlight，正式环境不变。[交付与验证边界](../../workstreams/recording-collaboration-preview/delivery.md)。
@@ -40,11 +42,11 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 | iOS TestFlight | **1.3.3 / 3596187**，源码 `ebd0f330`；12月14日01:16 Apple `VALID / IN_BETA_TESTING`，既有内部“测试”组可用 | 正式production环境送审候选，已提交App Store正式审核；用户免除本轮真机验收，不记录真机通过。[记录](../../records/releases/20261214-audio-reliability-1.3.3.md) |
 | EdgeOne 产品 Web | 源码 `ebd0f330`，deployment `dpf69833jzxt`，12月14日已上线 | 02:40正式首页、下载页HTML和主JS逐字节匹配本次制品，正式API可达；宣传站未动。[记录](../../records/releases/20261214-audio-reliability-1.3.3.md) |
 | 宣传站 | 11 月 28 日上线 ICAO 4 复考包过班和冲刺班更新，源码 `58cf780f` | 包过班 6999 元／无限课时，冲刺班 3600 元／12 节课＋1 次模拟测试。两个入口的跳转、卡片和详情均通过桌面与手机尺寸复查。[本轮发布记录](../../records/releases/20261128-promo-icao4-retake-course-alignment.md)／[基础班发布记录](../../records/releases/20261128-promo-icao4-retake-foundation.md) |
-| ECS API | `production-migration-46b3b5617cee`，源码 `46b3b561`，12月14日02:32原发布入口完成 | 备份/独立演练及正式增量迁移通过，账本67:0:0；公网健康、普通AI和无用户发言开场探针通过，正式用户数据保留。[记录](../../records/releases/20261214-audio-reliability-1.3.3.md) |
+| ECS API | `api-5a02376dc1a4`，源码 `5a02376d`，12 月 14 日，标签 `release/api/20261214-5a02376d` | 暂停、恢复和后续交易共用会员时长计算。无新迁移，账本保持 `67:0:0`，内容 v38 保留。公网就绪检查通过。[发布记录](../../records/releases/20261214-ops-membership-pause.md) |
 | 题库 | 正式 OPI、陆空通话仍 v29；OPI v30 已导入为不激活测试候选 | 237→223 话题、443 卡迁移；2365 卡内容/ID、最全/精选/冲刺及免费范围、图片题保持。无用户表改写，正式 active 仍 v29；本轮新 Web 与 iOS 候选按已有请求头使用 v30 预览，其他题库版本不变；目录及旧数据体验待用户验收。[记录](../../records/2026-11-02-opi-directory-v30.md) |
 | 基础监控 | 10 月 22 日部署 `74d1d5d4`，五分钟采集 CPU、内存、磁盘及服务状态，余额缓存读取正常 | 自动定时运行验证通过，告警仅留服务器；部署后磁盘可用约 14 GiB，未删除回滚与备份。[记录](../../records/20261022-stability-dashboard.md) |
-| 运营后台 | `ops-46b3b5617cee`，源码 `46b3b561`，12月14日03:02:16原入口完成部署；标签 `release/ops/20261214-46b3b561` | 本机/公网健康、TLS及普通App API隔离通过；管理员就绪仅只读核实，未新增staff身份或导入教学名单。[本轮记录](../../records/releases/20261214-audio-reliability-1.3.3.md) |
-| 独立测试 API／词库 | 当前已核实测试 API 为 `testing-d1ee12e28011`，继续使用独立测试环境 | 此项仅确认服务版本；词库、本地网页和用户体验结论仍以各自交付证据为准。[教学交付](../../workstreams/feizhu-courses/web-delivery.md)／[AI交付](../../workstreams/next-round-2026-11-26/implementation-plan.md)。 |
+| 运营后台 | `ops-5a02376dc1a4`，源码 `5a02376d`，12 月 14 日，标签 `release/ops/20261214-5a02376d` | 十个工作台统一布局，用户权益可暂停和恢复。公网资源、TLS、服务隔离和历史记录标识核验通过，用户体验待验。[发布记录](../../records/releases/20261214-ops-membership-pause.md) |
+| 独立测试 API／词库 | 测试 API `testing-4484910b7b20`，独立数据库 | 会员权益场景在测试事务中验证并回滚。词库和本地网页沿用各自交付记录。[发布记录](../../records/releases/20261214-ops-membership-pause.md) |
 | 本地测试 Web | 专用入口 `http://127.0.0.1:48327`、教学后台 `http://127.0.0.1:8301`；干净 develop `b9e4cc2298`，PR #428／#429 已整合 | 直接提问、师生未读小点、消息展示层次及三类管理员预警；删除作业截止与逾期。原 64 身份／65 档案／30 条记录核对保留，AI 报告已优化层次和阅读宽度，发音／流利度使用文字初评；旧报告可主动更新，原音继续回放。真实表格导入及明确标注的预警演示身份见[教学交付](../../workstreams/feizhu-courses/web-delivery.md)。用户最终体验待验，未更新移动包或正式服务。 |
 
 ## 当前关注与下一步
