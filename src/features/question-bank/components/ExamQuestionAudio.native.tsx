@@ -11,10 +11,10 @@ import { emitAudioDiagnostic } from '@/platform/audio/audio-diagnostics';
 import { observeAudioInterruption } from '../../../../modules/icao-audio-interruption/src';
 
 type Phase = 'loading' | 'playing' | 'paused' | 'ended' | 'error';
-type Props = { resourceError?: string; resourceUnavailable?: boolean; replay?: { ledger: SentenceReplayLedger; group: string; item: string; blocked: boolean }; exam?: boolean; autoPlay?: boolean; questionId?: string; uri?: string; text?: string; label: string; resolving?: boolean; onRetry?: () => void; pauseRequest: number; onPlaybackStart?: () => void; practiceControls?: ReactNode };
+type Props = { resourceError?: string; resourceUnavailable?: boolean; replay?: { ledger: SentenceReplayLedger; group: string; item: string; blocked: boolean }; exam?: boolean; autoPlay?: boolean; questionId?: string; uri?: string; text?: string; label: string; resolving?: boolean; onRetry?: () => void; pauseRequest: number; onPlayed?: () => void; onPlaybackStart?: () => void; practiceControls?: ReactNode };
 
 /** Exam presentation of the shared study audio owner. No user transport controls. */
-export function ExamQuestionAudio({ resourceError, resourceUnavailable, replay, exam = true, autoPlay = true, questionId, uri: providedUri, text, label, resolving: providedResolving, onRetry: retryProvided, pauseRequest, onPlaybackStart, practiceControls }: Props) {
+export function ExamQuestionAudio({ resourceError, resourceUnavailable, replay, exam = true, autoPlay = true, questionId, uri: providedUri, text, label, resolving: providedResolving, onRetry: retryProvided, pauseRequest, onPlayed, onPlaybackStart, practiceControls }: Props) {
   const replayRef = useRef(replay); replayRef.current = replay;
   const replayPending = useRef(false);
   const replayStarting = useRef(false);
@@ -45,6 +45,7 @@ export function ExamQuestionAudio({ resourceError, resourceUnavailable, replay, 
   const eligibleForInterruption = useRef(false);
   const systemInterrupted = useRef(false);
   const awaitingReplay = useRef(false);
+  const played = useRef(false);
   const callbacks = useRef({ uri, text, resolving, onPlaybackStart });
   callbacks.current = { uri, text, resolving, onPlaybackStart };
   const operations = useRef({ play: (_restart = false) => {}, pause: () => {} });
@@ -160,6 +161,11 @@ export function ExamQuestionAudio({ resourceError, resourceUnavailable, replay, 
     if (resolving || !uri || status === sourceReplacedStatus.current) return;
     if (uri && wantPlay.current && status !== sourceReplacedStatus.current && status.isLoaded && status.playbackState !== 'error') operations.current.play();
     if (Platform.OS === 'web' && status.playing && phaseRef.current === 'loading') update('playing');
+    if (!exam && !played.current && lease.current && status.playbackState !== 'error'
+        && ((status.playing && status.currentTime > 0) || status.didJustFinish)) {
+      played.current = true;
+      onPlayed?.();
+    }
     if ((status.playing || status.didJustFinish) && replayPending.current && replayRef.current) {
       const current = replayRef.current;
       consumeSentenceReplay(current.ledger, current.group, current.item);
@@ -171,7 +177,7 @@ export function ExamQuestionAudio({ resourceError, resourceUnavailable, replay, 
     if (uri && status.playbackState === 'error' && phaseRef.current !== 'error') { operations.current.pause(); eligibleForInterruption.current = false; fail('exam_media_load_failed'); }
   // The player status drives readiness; transports are stable per item.
    
-  }, [player, status, uri, resolving, release, fail, update]);
+  }, [player, status, uri, resolving, release, fail, update, exam, onPlayed]);
   useEffect(() => { if (!uri && text?.trim() && wantPlay.current && !resolving) operations.current.play(); }, [uri, text, resolving, loadAttempt]);
   useEffect(() => {
     // Signed URL resolution has its own timeout and retry path. The

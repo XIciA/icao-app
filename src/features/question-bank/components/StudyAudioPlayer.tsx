@@ -43,6 +43,7 @@ export function StudyAudioPlayer({
   blockedExternalGesture,
   dismissControlsRequest = 0,
   pauseRequest = 0,
+  onPlayed,
   onPlaybackStart,
   onManualPlay,
   onReady,
@@ -66,6 +67,7 @@ export function StudyAudioPlayer({
   blockedExternalGesture?: GestureType;
   dismissControlsRequest?: number;
   pauseRequest?: number;
+  onPlayed?: () => void;
   onPlaybackStart?: () => void;
   onManualPlay?: () => void;
   onReady?: () => void;
@@ -90,6 +92,7 @@ export function StudyAudioPlayer({
   const resumeAfterScrubRef = useRef(false);
   const audioLease = useRef<AudioLease | undefined>(undefined);
   const playGeneration = useRef(0);
+  const playedKey = useRef<string | undefined>(undefined);
   const readyNotifiedKeyRef = useRef<string | undefined>(undefined);
   const webAudioUnlockedRef = useRef(false);
   const webStartGenerationRef = useRef(0);
@@ -232,6 +235,7 @@ export function StudyAudioPlayer({
     void trySeekPlayer(0);
     statusAtSourceReplacementRef.current = undefined;
     readyNotifiedKeyRef.current = undefined;
+    playedKey.current = undefined;
     if (!uri) return;
     statusAtSourceReplacementRef.current = latestStatusRef.current;
     if (!tryReplacePlayer(uri)) {
@@ -339,6 +343,15 @@ export function StudyAudioPlayer({
     tryPausePlayer();
     void releaseAudioLease();
   }, [cancelWebStartAttempt, loadTimeout.timedOut, releaseAudioLease, tryPausePlayer]);
+
+  // Loading, seeking and requesting playback alone must never advance progress.
+  useEffect(() => {
+    if (!uri || !audioLease.current || playedKey.current === playbackKey ||
+        status === statusAtSourceReplacementRef.current || status.playbackState === 'error') return;
+    if (!(status.playing && status.currentTime > 0) && !status.didJustFinish) return;
+    playedKey.current = playbackKey;
+    onPlayed?.();
+  }, [onPlayed, playbackKey, status, uri]);
 
   useEffect(() => {
     if (status.didJustFinish) {

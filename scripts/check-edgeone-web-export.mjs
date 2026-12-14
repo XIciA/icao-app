@@ -19,7 +19,15 @@ const javascript = (await Promise.all(
   outputFiles.filter((path) => path.endsWith('.js')).map((path) => readFile(path, 'utf8')),
 )).join('\n');
 
+const csp = uploadConfig.headers.flatMap(rule => rule.headers).find(header => header.key === 'Content-Security-Policy')?.value;
+if (!csp?.split(';').find(rule => rule.trim().startsWith('connect-src '))?.split(/\s+/).includes('wss://api.readyoufife.com')) {
+  throw new Error('edgeone_voice_socket_blocked');
+}
+if (!(await readFile(join(output, 'voice-capture-v1.js'), 'utf8')).includes("registerProcessor('icao-voice-capture'")) {
+  throw new Error('edgeone_voice_capture_missing');
+}
 const required = [
+  '/voice-capture-v1.js',
   'https://api.readyoufife.com',
   'https://cloud.readyoufife.com',
   'edgeone-production',

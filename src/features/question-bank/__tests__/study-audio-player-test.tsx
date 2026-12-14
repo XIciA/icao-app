@@ -102,6 +102,24 @@ describe('StudyAudioPlayer', () => {
     await waitFor(() => expect(mockPlayer.play).toHaveBeenCalledTimes(1));
   });
 
+  it.each(['android', 'ios'] as const)('counts actual playback once and ignores stale status on %s', async platform => {
+    setTestPlatform(platform);
+    const played = jest.fn();
+    const player = (id = 'one') => <StudyAudioPlayer label={id} playbackKey={id} uri={`https://example.test/${id}.mp3`} autoPlayRequest={1} onPlayed={played} />;
+    const screen = await render(player());
+    mockStatus = { ...mockStatus, isBuffering: false, isLoaded: true, playbackState: 'readyToPlay' };
+    await screen.rerender(player());
+    await waitFor(() => expect(mockPlayer.play).toHaveBeenCalled());
+    expect(played).not.toHaveBeenCalled();
+    mockStatus = { ...mockStatus, playing: true, currentTime: 0.25 };
+    await screen.rerender(player());
+    expect(played).toHaveBeenCalledTimes(1);
+    mockStatus = { ...mockStatus, currentTime: 0.5 };
+    await screen.rerender(player());
+    await screen.rerender(player('two'));
+    expect(played).toHaveBeenCalledTimes(1);
+  });
+
   it('requires a first Web gesture, then restores navigation autoplay after playback advances', async () => {
     setTestPlatform('web');
     mockStatus = { ...initialMockStatus(), isBuffering: false, isLoaded: true, playbackState: 'readyToPlay' };
