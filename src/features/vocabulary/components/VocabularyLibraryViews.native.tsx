@@ -1,298 +1,287 @@
-import { primaryOriginalExampleFor } from '../original-examples';
-import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
-import { VocabularyOrderSelector } from './VocabularyOrderSelector';
-import type { VocabularyStudyOrder } from '../study-order';
-import { GuideScrollView } from '@/features/usage-guide/GuideScrollView';
-import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
-import {
-  BarChart3,
-  ChevronDown,
-  ChevronRight,
-  List,
-  Play,
-  RotateCcw,
-  Search,
-  Star,
-  Volume2,
-} from '@/components/ui/icons';
-import { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/navigation/TopBar';
-import { AppText, Button, Card, Screen, Tag } from '@/components/ui';
-import { colors, radii, spacing } from '@/theme';
-
-import { speakVocabularyWithFeedback } from '../speech';
-import type {
-  VocabularyBook,
-  VocabularyBookStats,
-  VocabularyState,
-  VocabularyTestResult,
-  VocabularyWord,
-  VocabularyWordStatus,
-} from '../types';
-import { isWordFavorite } from '../favorites';
-import { progressFor } from '../progress-store';
+import { AppText, Button, Screen } from '@/components/ui';
+import { ChevronDown, ChevronRight, Play, Search, Star, Volume2, Zap } from '@/components/ui/icons';
+import { Artwork } from '@/components/visual/Artwork';
+import { ServiceIcon } from '@/components/visual/ServiceIcon';
+import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
+import { CatalogSearch } from '@/features/question-bank/components/CatalogRows';
+import { CatalogAction } from '@/features/question-bank/components/CatalogActions';
+import { GuideAnchor } from '@/features/usage-guide/GuideBindings';
+import { GuideScrollView } from '@/features/usage-guide/GuideScrollView';
 import { vocabularyBookDescription } from '../book-description';
-import { VocabularyBookCard } from './VocabularyBookCard';
+import { isWordFavorite } from '../favorites';
+import { originalExamplesFor } from '../original-examples';
+import { progressFor } from '../progress-store';
+import { speakVocabularyWithFeedback } from '../speech';
+import { orderVocabularyWords, type VocabularyStudyOrder } from '../study-order';
+import type { VocabularyBook, VocabularyBookStats, VocabularyState, VocabularyTestResult, VocabularyWord, VocabularyWordStatus } from '../types';
+import { filterVocabularyWords, toggleVocabularyStatus } from '../word-filters';
+import { bookArtwork, VocabularyBookCard } from './VocabularyBookCard';
 import { VocabularyFrequency } from './VocabularyFrequency';
 import { VocabularyLearningDetails } from './VocabularyLearningDetails';
+import { orders, VocabularyOrderSelector } from './VocabularyOrderSelector';
 import { VocabularyProgress } from './VocabularyProgress';
-import { filterVocabularyWords, toggleVocabularyStatus } from '../word-filters';
 
-const statusLabels: Record<VocabularyWordStatus, string> = {
-  new: '未学',
-  known: '认识',
-  vague: '模糊',
-  forgot: '忘记',
-  wrong: '记错',
-};
+const labels = { new:'未学', known:'认识', vague:'模糊', forgot:'忘记', wrong:'记错' };
+const statusColors = {new:'#8e8e93',known:'#248a3d',vague:'#b77610',forgot:'#c8101c',wrong:'#c8101c'};
+const filters = ['all','new','known','vague','forgot','wrong','favorite'] as const;
+const captions = { ...labels, all:'全部', favorite:'收藏' };
 
-const statusTones: Record<VocabularyWordStatus, 'muted' | 'primary' | 'accent' | 'destructive'> = {
-  new: 'muted',
-  known: 'primary',
-  vague: 'accent',
-  forgot: 'accent',
-  wrong: 'destructive',
-};
+function searchText(text: string, query: string, title = false) {
+  const at = query ? text.toLocaleLowerCase().indexOf(query) : -1;
+  if (at < 0) return text;
+  const prefix = at > 12 && !title ? '…' + text.slice(at - 8, at) : text.slice(0, at);
+  return <>{prefix}<AppText style={[title ? styles.word : styles.description, styles.match]}>
+    {text.slice(at, at + query.length)}
+  </AppText>{text.slice(at + query.length)}</>;
+}
 
-export function VocabularyBooksView({
-  order,
-  onOrderChange,
-  books,
-  selected,
-  statsByBook,
-  offline = false,
-  lastTest,
-  onToggle,
-  onDetail,
-  onStart,
-  onTest,
-}: {
-  order?: VocabularyStudyOrder;
-  onOrderChange?: (order: VocabularyStudyOrder) => void;
-  books: VocabularyBook[];
-  selected: Set<string>;
-  state: VocabularyState;
-  statsByBook: Record<string, VocabularyBookStats>;
-  warning?: string;
-  offline?: boolean;
-  lastTest?: VocabularyTestResult;
-  onToggle: (id: VocabularyBook['id']) => void;
-  onDetail: (id: VocabularyBook['id']) => void;
-  onStart: () => void;
-  onTest: () => void;
+export function VocabularyBooksView({ books, statsByBook, offline = false, lastTest, onDetail, onStart, onTest }: {
+  books: VocabularyBook[]; statsByBook: Record<string, VocabularyBookStats>; offline?: boolean; lastTest?: VocabularyTestResult;
+  onDetail: (id: VocabularyBook['id']) => void; onStart: (book: VocabularyBook) => void; onTest: () => void;
 }) {
-  const insets = useSafeAreaInsets();
-  const guide = useGuide();
-  return (
-    <Screen contentStyle={styles.zero} header={<TopBar title="单词学习" actionWidth={80} right={<OfflineBadge offline={offline} />} />}>
-      <GuideScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false} style={styles.grow}>
-
-
-
-        <Pressable accessibilityLabel="开始30题词汇测评" onPress={onTest}>
-          <Card style={styles.assessmentCard}>
-            <View style={styles.assessmentIcon}><BarChart3 color={colors.primary} size={24} /></View>
-            <View style={styles.grow}>
-              <View style={styles.rowBetween}>
-                <AppText variant="cardTitle">30 题词汇测评</AppText>
-                <ChevronRight color={colors.primary} size={18} />
-              </View>
-              <AppText variant="caption">每题 10 秒 · 约 5 分钟</AppText>
-              {lastTest ? <AppText color={colors.primary} variant="caption">上次结果：{lastTest.verdict} · {lastTest.totalRate}%</AppText> : null}
-            </View>
-          </Card>
+  return <Screen contentStyle={styles.zero} header={<TopBar title="单词学习" right={<OfflineBadge offline={offline} />} />}>
+    <GuideScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
+      <View>
+        <AppText accessibilityRole="header" style={[styles.title,styles.bookHeading]}>航空词书</AppText>
+        {books.map((book, index) => <View key={book.id}>
+          {index === 0 && <GuideAnchor id="vocab-book" />}
+          <VocabularyBookCard book={book} stats={statsByBook[book.id]} first={!index}
+            onStudy={() => onStart(book)} onDetail={() => onDetail(book.id)} />
+        </View>)}
+      </View>
+      <View style={styles.group}>
+        <AppText accessibilityRole="header" style={styles.title}>词汇测评</AppText>
+        <Pressable accessibilityLabel="开始30题词汇测评" accessibilityRole="button" onPress={onTest} style={styles.assessment}>
+          <ServiceIcon icon={Zap} size={36} color="#007aff" />
+          <View style={styles.copy}>
+            <AppText style={styles.word}>30 题词汇测评</AppText>
+            <AppText style={styles.meta}>10 秒自适应速测{lastTest ? ' · 上次 ' + lastTest.verdict + ' · ' + lastTest.totalRate + '%' : ''}</AppText>
+          </View>
+          <ChevronRight color="#c7c7cc" size={16} />
         </Pressable>
-
-        <View style={styles.stack}>
-          {books.map((book, index) => {
-            const active = selected.has(book.id);
-            const stats = statsByBook[book.id] ?? { total: book.words.length, learned: 0, known: 0, vague: 0, forgot: 0, wrong: 0, favorite: 0 };
-            return (
-              <View key={book.id}>{index === 0 ? <GuideAnchor id="vocab-book" /> : null}
-                <VocabularyBookCard book={book} stats={stats} selected={active}
-                  onToggle={() => onToggle(book.id)}
-                  onDetail={() => onDetail(book.id)} />
-              </View>
-            );
-          })}
-        </View>
-      </GuideScrollView>
-      <View style={[styles.sticky, { paddingBottom: Math.max(insets.bottom, spacing[4]) }]}>
-        {onOrderChange ? <VocabularyOrderSelector value={order ?? 'frequency'} onChange={onOrderChange} /> : null}
-        <Button disabled={!selected.size} leading={<Play color={colors.primaryForeground} size={16} />} guideId="vocab-start" onPress={() => { onStart(); guide?.event('vocab-start'); }} size="lg">开始学习</Button>
       </View>
-    </Screen>
-  );
+    </GuideScrollView>
+  </Screen>;
 }
 
-export function VocabularyBookDetailView({
-  offline = false,
-  order,
-  onOrderChange,
-  book,
-  stats,
-  onBack,
-  onStudy,
-  onReset,
-  onList,
-}: {
-  offline?: boolean;
-  order?: VocabularyStudyOrder;
-  onOrderChange?: (order: VocabularyStudyOrder) => void;
-  book: VocabularyBook;
-  stats: VocabularyBookStats;
-  onBack: () => void;
-  onStudy: () => void;
-  onReset: () => Promise<unknown> | unknown;
-  onList: () => void;
-}) {
-  const items = [
-    ['单词总数', stats.total, colors.foreground],
-    ['认识', stats.known, colors.primary],
-    ['模糊', stats.vague, colors.accent],
-    ['忘记', stats.forgot, colors.accent],
-    ['记错', stats.wrong, colors.destructive],
-    ['收藏', stats.favorite, colors.foreground],
-  ] as const;
-  const confirmReset = () => Alert.alert('重新学习这本词书？', '会把本词书的学习状态恢复为“未学”，收藏不会删除。', [
-    { text: '取消', style: 'cancel' },
-    { text: '确认重置', style: 'destructive', onPress: () => { void onReset(); } },
-  ]);
-  return (
-    <Screen scroll contentStyle={styles.zero} header={<TopBar title="单词学习" onBack={onBack} actionWidth={80} right={<OfflineBadge offline={offline} />} />}>
-      <View style={styles.page}>
-        <Card style={styles.detailCard}>
-          <AppText variant="pageTitle">{book.name}</AppText>
-          <AppText style={styles.description}>{vocabularyBookDescription(book)}</AppText>
-          <View style={styles.rowBetween}><AppText variant="caption">学习进度</AppText><AppText variant="caption">{stats.learned} / {stats.total}</AppText></View>
-          <VocabularyProgress value={stats.total ? stats.learned / stats.total : 0} />
-        </Card>
-        <View style={styles.stats}>
-          {items.map(([label, value, color]) => <Card key={label} style={styles.stat}><AppText variant="caption">{label}</AppText><AppText color={color} style={styles.statValue} variant="pageTitle">{value}</AppText></Card>)}
-        </View>
-        {onOrderChange ? <VocabularyOrderSelector value={order ?? 'frequency'} onChange={onOrderChange} /> : null}
-        <Button leading={<Play color={colors.primaryForeground} size={16} />} onPress={onStudy} size="lg">{stats.learned ? '继续学习' : '开始学习'}</Button>
-        <Button leading={<List color={colors.foreground} size={16} />} onPress={onList} size="lg" variant="outline">查看单词列表</Button>
-        <Button leading={<RotateCcw color={colors.destructive} size={16} />} onPress={confirmReset} size="lg" variant="ghost">重新学习</Button>
-      </View>
-    </Screen>
-  );
-}
+type ListProps = {
+  offline?: boolean; book: VocabularyBook; state: VocabularyState; onBack: () => void; initialWordId?: string;
+  onToggleFavorite: (word: VocabularyWord) => Promise<unknown> | unknown; onStart: (words: VocabularyWord[]) => void;
+  stats?: VocabularyBookStats; order?: VocabularyStudyOrder; onOrderChange?: (value: VocabularyStudyOrder) => void;
+  onReset?: () => Promise<unknown> | unknown;
+};
 
-export function VocabularyWordListView({
-  offline = false,
-  book,
-  state,
-  onBack,
-  onToggleFavorite,
-  onStart,
-}: {
-  offline?: boolean;
-  book: VocabularyBook;
-  state: VocabularyState;
-  onBack: () => void;
-  onToggleFavorite: (word: VocabularyWord) => Promise<unknown> | unknown;
-  onStart: (words: VocabularyWord[]) => void;
-}) {
+export function VocabularyWordListView({offline = false, book, state, initialWordId, onBack, onToggleFavorite, onStart,
+  stats, order, onOrderChange, onReset}: ListProps) {
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState('');
-  const [statuses, setStatuses] = useState<VocabularyWordStatus[]>([]);
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [expanded, setExpanded] = useState<string>();
-  const visible = useMemo(() => filterVocabularyWords(book.words, state, { statuses, favoritesOnly, query }), [book.words, statuses, favoritesOnly, query, state]);
-  const isSelected = (key: 'all' | 'favorite' | VocabularyWordStatus) => key === 'all' ? statuses.length === 0 : key === 'favorite' ? favoritesOnly : statuses.includes(key);
-  const toggleFilter = (key: 'all' | 'favorite' | VocabularyWordStatus) => {
+  const wide = useWindowDimensions().width >= 740;
+  const [searching,setSearching] = useState(false);
+  const [menu,setMenu] = useState(false);
+  const [focusId,setFocusId] = useState(initialWordId);
+  const [query,setQuery] = useState(() => book.words.find(word => word.id === initialWordId)?.word ?? '');
+  const [statuses,setStatuses] = useState<VocabularyWordStatus[]>([]);
+  const [favoritesOnly,setFavoritesOnly] = useState(false);
+  const [expanded,setExpanded] = useState(initialWordId);
+  const list = useRef<FlatList<VocabularyWord>>(null);
+  const ordered = useMemo(() => {
+    if (!order) return book.words;
+    // Keep the same visible order while expanding, filtering or toggling a favorite.
+    return orderVocabularyWords(book.words, order);
+  }, [book.words, order]);
+  const visible = useMemo(() => filterVocabularyWords(focusId ? ordered.filter(word => word.id === focusId) : ordered,
+    state, { statuses, favoritesOnly, query }), [ordered, focusId, state, statuses, favoritesOnly, query]);
+  const filtered = statuses.length > 0 || favoritesOnly || Boolean(query.trim());
+  const needle = searching ? query.trim().toLocaleLowerCase() : '';
+  const selected = (key: typeof filters[number]) => key === 'all' ? statuses.length === 0 : key === 'favorite' ? favoritesOnly : statuses.includes(key);
+  const toggleFilter = (key: typeof filters[number]) => {
     if (key === 'all') setStatuses([]);
     else if (key === 'favorite') setFavoritesOnly(value => !value);
     else setStatuses(value => toggleVocabularyStatus(value, key));
   };
-  const filters = [['all', '全部'], ['new', '未学'], ['known', '认识'], ['vague', '模糊'], ['forgot', '忘记'], ['wrong', '记错'], ['favorite', '收藏']] as const;
-
-  return (
-    <Screen keyboard contentStyle={styles.zero} header={<TopBar title={book.name} onBack={onBack} actionWidth={80} right={<OfflineBadge offline={offline} />} />}>
-      <View style={styles.listHeader}>
-        <View style={styles.search}>
-          <Search color={colors.mutedForeground} size={17} />
-          <TextInput accessibilityLabel="搜索单词、释义或例句" autoCapitalize="none" onChangeText={setQuery} placeholder="搜索单词、释义或例句" placeholderTextColor={colors.mutedForeground} style={styles.input} value={query} />
+  const confirmReset = () => Alert.alert('重新学习这本词书？', '会把本词书的学习状态恢复为“未学”，收藏不会删除。', [
+    { text: '取消', style: 'cancel' },
+    { text: '确认重置', style: 'destructive', onPress: () => { void onReset?.(); } },
+  ]);
+  const distribution = stats && [
+    { title:'认识', value:stats.known, statuses:['known'] },
+    { title:'模糊', value:stats.vague, statuses:['vague'] },
+    { title:'忘记/记错', value:stats.forgot + stats.wrong, statuses:['forgot','wrong'] },
+    { title:'收藏', value:stats.favorite, statuses:[] },
+  ] as {title:string; value:number; statuses:VocabularyWordStatus[]}[];
+  const activeCell = distribution?.findIndex(item => item.statuses.length
+    ? !favoritesOnly && statuses.length === item.statuses.length && statuses.every(s => item.statuses.includes(s))
+    : favoritesOnly && !statuses.length);
+  const art = bookArtwork[book.id];
+  const ratio = stats?.total ? stats.learned / stats.total : 0;
+  const top = <TopBar title={stats ? '' : book.name} onBack={onBack} right={stats
+    ? <CatalogAction label="词书设置" active={menu} onPress={() => setMenu(true)}>
+      <View style={styles.inline}>{[0,1,2].map(id => <View key={id} style={styles.dot} />)}</View>
+    </CatalogAction> : <OfflineBadge offline={offline} />} />;
+  const header = <View style={styles.listHead}>
+    {stats && distribution && !searching && <View style={styles.overview}>
+      <View style={styles.hero}>
+        <Artwork id={art.id} style={[styles.cover, wide && styles.wideCover]} />
+        <View style={styles.copy}>
+          <View style={styles.between}><AppText style={styles.kicker}>{art.tag}词书 · {stats.total} 词</AppText><OfflineBadge offline={offline} /></View>
+          <AppText style={styles.name}>{book.name}</AppText>
+          <AppText style={styles.description}>{vocabularyBookDescription(book)}</AppText>
+          <View style={styles.between}><AppText style={styles.meta}>已学 {stats.learned} / {stats.total} 词</AppText>
+            <AppText style={styles.pct}>{Math.round(ratio*100)}%</AppText></View>
+          <VocabularyProgress value={ratio} />
         </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.filters}>{filters.map(([key, label]) => <Pressable accessibilityLabel={`筛选${label}`} key={key} accessibilityRole="checkbox" aria-checked={isSelected(key)} accessibilityState={{ checked: isSelected(key) }} onPress={() => toggleFilter(key)} style={[styles.filter, isSelected(key) ? styles.filterActive : null]}><AppText color={isSelected(key) ? colors.primaryForeground : colors.mutedForeground} variant="button">{label}</AppText></Pressable>)}</View>
-        </ScrollView>
-        <AppText variant="caption">共 {visible.length} 条</AppText>
       </View>
-      <FlatList
-        contentContainerStyle={styles.listContent}
-        data={visible}
-        keyExtractor={(word) => word.id}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<View style={styles.empty}><Search color={colors.mutedForeground} size={24} /><AppText style={styles.center}>没有符合条件的单词</AppText></View>}
-        renderItem={({ item: word }) => {
-          const open = expanded === word.id;
-          const progress = progressFor(word.id, state);
-          const favorite = isWordFavorite({ word: word.word, wordId: word.id }, state);
-          return (
-            <Card style={styles.wordRow}>
-              <Pressable accessibilityLabel={`${open ? '收起' : '展开'}${word.word}`} onPress={() => setExpanded(open ? undefined : word.id)} style={styles.wordMain}>
-                <View style={styles.grow}>
-                  <View style={styles.inline}><AppText variant="sectionTitle">{word.word}</AppText><Tag tone={statusTones[progress.status]}>{statusLabels[progress.status]}</Tag></View>
-                  {!open ? <AppText numberOfLines={2} variant="caption">{word.meaning}</AppText> : null}
+      <Button style={styles.cta} leading={<Play size={14} color="#fff" fill="#fff" />} guideId="vocab-start"
+        disabled={!book.words.length} onPress={() => onStart(book.words)}>{stats.learned ? '继续学习' : '开始学习'}</Button>
+      <View style={styles.distribution}>
+        <View style={styles.between}>
+          <AppText style={styles.widgetTitle}>掌握分布</AppText>
+          {order && <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel="切换学习顺序" style={styles.orderTrigger} onPress={()=>setMenu(true)}>
+            <AppText style={styles.kicker}>{orders[order]}</AppText><ChevronDown size={13} color="#007aff" />
+          </Pressable>}
+        </View>
+        <View style={styles.cells}>
+          {distribution.map((item,index) => {
+            const active = activeCell === index;
+            return <Pressable accessibilityRole="button" accessibilityLabel={item.title + ' ' + item.value} accessibilityState={{selected:active}}
+              key={item.title} style={[styles.cell, active && styles.on]} onPress={() => {
+                setStatuses(active ? [] : item.statuses); setFavoritesOnly(!active && !item.statuses.length);
+              }}>
+              {!!index && !active && activeCell !== index - 1 && <View style={styles.cellRule} />}
+              <AppText style={[styles.stat,active && styles.selected]}>{item.value}</AppText>
+              <AppText style={[styles.statName,active && styles.selected]}>{item.title}</AppText>
+            </Pressable>;
+          })}
+        </View>
+      </View>
+    </View>}
+    {!searching && <View style={[styles.between,styles.listSection]}>
+      <View style={styles.sectionLabel}><AppText accessibilityRole="header" style={styles.title}>词表</AppText>
+        <AppText style={styles.meta}>{filtered ? '筛选' : '共'} {visible.length} 词</AppText></View>
+      {stats && filtered && !!visible.length && <Pressable accessibilityRole="button" style={styles.mini} onPress={()=>onStart([...visible])}>
+        <Play color="#007aff" fill="#007aff" size={11} /><AppText style={styles.kicker}>学习这 {visible.length} 词</AppText>
+      </Pressable>}
+    </View>}
+    <View style={styles.search}>
+      <CatalogSearch title={book.name} value={query} onChange={text => {setFocusId(undefined);setQuery(text);}}
+        active={searching} onActive={active => {setSearching(active);list.current?.scrollToOffset({offset:0,animated:false});}} />
+    </View>
+    <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+      {filters.map(key => <Pressable accessibilityLabel={'筛选' + captions[key]} key={key} accessibilityRole="checkbox"
+        accessibilityState={{checked:selected(key)}} onPress={()=>toggleFilter(key)} style={[styles.filter, selected(key) && styles.filterActive]}>
+        <AppText style={[styles.filterText, selected(key) && styles.white]}>{captions[key]}</AppText>
+      </Pressable>)}
+    </ScrollView>
+  </View>;
+  return <Screen keyboard contentStyle={styles.zero} header={searching ? undefined : top}>
+    <FlatList ref={list} style={styles.list} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
+      data={visible} keyExtractor={word=>word.id} ListHeaderComponent={header}
+      ListEmptyComponent={<View style={styles.empty}><Search color="#8e8e93" size={24} /><AppText>没有符合条件的单词</AppText></View>}
+      renderItem={({item:word}) => {
+        const open = expanded === word.id;
+        const status = progressFor(word.id,state).status;
+        const favorite = isWordFavorite({word:word.word,wordId:word.id},state);
+        const examples = originalExamplesFor(word);
+        const contains = (text: string) => text.toLocaleLowerCase().includes(needle);
+        const exampleHit = needle && !contains(word.word) && !contains(word.meaning)
+          ? examples.find(row => contains(row.text) || contains(row.translation)) : undefined;
+        const example = exampleHit ?? examples[0];
+        const snippet = exampleHit && (contains(exampleHit.text) ? exampleHit.text : exampleHit.translation);
+        return <View style={styles.row}>
+          <View style={styles.inline}>
+            <Pressable accessibilityRole="button" accessibilityLabel={(open?'收起':'展开')+word.word}
+              accessibilityState={{expanded:open}} onPress={()=>setExpanded(open ? undefined : word.id)} style={styles.wordMain}>
+              <View style={styles.copy}>
+                <View style={styles.inline}>
+                  <AppText style={styles.word}>{searchText(word.word, needle, true)}</AppText>
+                  <View style={[styles.pill,{backgroundColor:statusColors[status]+'16'}]}>
+                    <AppText style={styles.pillText} color={statusColors[status]}>{labels[status]}</AppText>
+                  </View>
                 </View>
-                <Pressable accessibilityLabel={favorite ? '取消收藏' : '收藏'} hitSlop={8} onPress={(event) => { event.stopPropagation(); void onToggleFavorite(word); }}>
-                  <Star color={favorite ? colors.accent : colors.mutedForeground} fill={favorite ? colors.accent : 'transparent'} size={19} />
-                </Pressable>
-                <ChevronDown color={colors.mutedForeground} size={17} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
+                <AppText style={styles.description} numberOfLines={1}>{searchText(word.meaning, needle)}</AppText>
+                {snippet && <AppText style={styles.description} numberOfLines={1}>{searchText(snippet, needle)}</AppText>}
+              </View>
+              <ChevronDown size={15} color="#c7c7cc" style={{transform:[{rotate:open?'180deg':'0deg'}]}} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={favorite?'取消收藏':'收藏单词'} hitSlop={4} onPress={()=>void onToggleFavorite(word)} style={styles.star}>
+              <Star size={17} color={favorite?'#e08e00':'#c7c7cc'} fill={favorite?'#e08e00':'transparent'} />
+            </Pressable>
+          </View>
+          {open && <View style={styles.drawer}>
+            <View style={styles.between}>
+              <Pressable accessibilityRole="button" accessibilityLabel={'播放'+word.word+(example?'及原文例句':'发音')}
+                style={styles.mini} onPress={()=>void speakVocabularyWithFeedback(word.pronunciationText ?? word.word,example?.text)}>
+                <Volume2 color="#007aff" size={15} /><AppText style={styles.kicker}>播放发音</AppText>
               </Pressable>
-              {open ? (
-                <View style={styles.wordDetail}>
-                  <View style={styles.rowBetween}><AppText style={styles.wordMeaning} variant="cardTitle">{word.meaning}</AppText><Pressable accessibilityLabel={`播放${word.word}${primaryOriginalExampleFor(word) ? '及原文例句' : '发音'}`} onPress={() => { void speakVocabularyWithFeedback(word.pronunciationText ?? word.word, primaryOriginalExampleFor(word)?.text); }} style={styles.sound}><Volume2 color={colors.primary} size={18} /></Pressable></View>
-                  {word.relatedExpressions?.length ? <AppText variant="caption">相关表达：{word.relatedExpressions.join('、')}</AppText> : null}
-                  <VocabularyFrequency word={word} /><VocabularyLearningDetails word={word} />
-                </View>
-              ) : null}
-            </Card>
-          );
-        }}
-      />
-      <View style={[styles.sticky, { paddingBottom: Math.max(insets.bottom, spacing[4]) }]}>
-        <Button disabled={!visible.length} leading={<Play color={colors.primaryForeground} size={16} />} onPress={() => onStart([...visible])} size="lg">学习当前 {visible.length} 词</Button>
-      </View>
-    </Screen>
-  );
+              <VocabularyFrequency word={word} compact />
+            </View>
+            <AppText style={styles.word}>{word.meaning}</AppText>
+            <VocabularyLearningDetails word={word} />
+          </View>}
+        </View>;
+      }} />
+    {(!stats || (searching && filtered)) && <View style={[styles.dock,{paddingBottom:Math.max(16,insets.bottom)}]}>
+      <Button style={styles.cta} disabled={!visible.length} onPress={() => onStart([...visible])}>学习当前 {visible.length} 词</Button>
+    </View>}
+    {menu && onOrderChange && order && <VocabularyOrderSelector value={order} onChange={onOrderChange} onClose={()=>setMenu(false)} onReset={confirmReset} />}
+  </Screen>;
 }
 
 const styles = StyleSheet.create({
-  zero: { paddingHorizontal: 0 },
-  grow: { flex: 1 },
-  page: { gap: spacing[4], padding: spacing[4], paddingBottom: spacing[6] },
-  center: { textAlign: 'center' },
-  stack: { gap: spacing[3] },
-  warning: { alignItems: 'center', backgroundColor: 'rgba(183,118,16,0.10)', borderRadius: radii.lg, flexDirection: 'row', gap: spacing[2], padding: spacing[3] },
-  warningText: { flex: 1 },
-  assessmentCard: { alignItems: 'center', borderColor: colors.primary20, flexDirection: 'row', gap: spacing[3], padding: spacing[4], borderRadius: radii.xl },
-  assessmentIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.lg, height: 42, justifyContent: 'center', width: 42 },
-  rowBetween: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], justifyContent: 'space-between' },
-  description: { color: colors.mutedForeground, lineHeight: 22 },
-  sticky: { backgroundColor: colors.background72, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, gap: spacing[2], paddingHorizontal: spacing[5], paddingTop: spacing[3] },
-  detailCard: { gap: spacing[3], padding: spacing[5] },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] },
-  stat: { gap: spacing[1], width: '48%' },
-  statValue: { fontSize: 26 },
-  listHeader: { gap: spacing[3], padding: spacing[5], paddingBottom: spacing[3] },
-  search: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[2], paddingHorizontal: spacing[4] },
-  input: { color: colors.foreground, flex: 1, fontSize: 14, height: 46 },
-  filters: { flexDirection: 'row', gap: spacing[2] },
-  filter: { borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, paddingHorizontal: spacing[4], paddingVertical: spacing[2] },
-  filterActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  listContent: { gap: spacing[3], paddingHorizontal: spacing[5], paddingBottom: spacing[5] },
-  wordRow: { overflow: 'hidden', padding: 0 },
-  wordMain: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], padding: spacing[4] },
-  inline: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  wordDetail: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, gap: spacing[3], padding: spacing[4] },
-  wordMeaning: { flex: 1 },
-  exampleBox: { backgroundColor: colors.secondary, borderRadius: radii.lg, gap: spacing[1], padding: spacing[3] },
-  sound: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 38, justifyContent: 'center', width: 38 },
-  empty: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.xl, borderStyle: 'dashed', borderWidth: 1, gap: spacing[3], padding: spacing[8] },
+  zero:{paddingHorizontal:0,backgroundColor:'#fff'},
+  match:{color:'#007aff',fontWeight:'600'},
+  page:{alignSelf:'center',width:'100%',maxWidth:776,paddingHorizontal:18,paddingTop:6,paddingBottom:38,gap:26},
+  title:{fontSize:21,lineHeight:28,letterSpacing:-.42,fontWeight:'700'},
+  group:{gap:10},
+  bookHeading:{marginBottom:10},
+  assessment:{flexDirection:'row',alignItems:'center',backgroundColor:'#f5f5f7',borderRadius:20,gap:13,padding:15},
+  copy:{flex:1,minWidth:0,gap:4},
+  word:{fontSize:16.5,lineHeight:21,fontWeight:'600',letterSpacing:-.25,flexShrink:1},
+  meta:{fontSize:13,lineHeight:18,fontWeight:'500',color:'#8e8e93'},
+  dot:{width:3.5,height:3.5,borderRadius:2,backgroundColor:'#1d1d1f'},
+  inline:{flexDirection:'row',alignItems:'center',gap:4},
+  between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+  list:{alignSelf:'center',width:'100%',maxWidth:776},
+  content:{paddingHorizontal:18,paddingBottom:44},
+  listSection:{minHeight:30},
+  sectionLabel:{flexDirection:'row',alignItems:'baseline',gap:8},
+  listHead:{gap:11,paddingTop:6,paddingBottom:8},
+  overview:{gap:18,paddingBottom:11},
+  hero:{flexDirection:'row',alignItems:'center',gap:18,paddingVertical:2},
+  cover:{width:96,height:122,borderRadius:18,backgroundColor:'#dfe8ef',boxShadow:'0 12px 28px rgba(15,23,42,.14)'},
+  wideCover:{width:112,height:142},
+  kicker:{fontSize:12.5,lineHeight:18,color:'#007aff',fontWeight:'600'},
+  name:{fontSize:24,lineHeight:29,letterSpacing:-.6,fontWeight:'700'},
+  description:{fontSize:13.5,lineHeight:19.5,color:'#6e6e73'},
+  pct:{fontSize:13,lineHeight:18,fontWeight:'600'},
+  cta:{minHeight:48,borderRadius:14,backgroundColor:'#007aff',borderColor:'#007aff'},
+  distribution:{backgroundColor:'#f5f5f7',borderRadius:20,padding:14,paddingBottom:12,gap:11},
+  widgetTitle:{fontWeight:'600',fontSize:13,lineHeight:18,color:'#6e6e73'},
+  orderTrigger:{flexDirection:'row',alignItems:'center',gap:3,paddingVertical:2,paddingHorizontal:6,borderRadius:12},
+  cells:{flexDirection:'row'},
+  cellRule:{position:'absolute',left:0,top:'20%',bottom:'20%',width:0.5,backgroundColor:'rgba(60,60,67,.14)'},
+  cell:{paddingHorizontal:4,alignItems:'center',flex:1,borderRadius:12,paddingVertical:7,gap:3},
+  on:{backgroundColor:'rgba(0,122,255,.11)'},
+  stat:{fontSize:19,lineHeight:23,fontWeight:'700',fontVariant:['tabular-nums']},
+  statName:{fontSize:11.5,lineHeight:15,fontWeight:'500',color:'#6e6e73'},
+  selected:{color:'#007aff'},
+  search:{marginHorizontal:-18,marginBottom:-10},
+  filters:{gap:7,paddingVertical:1,flexDirection:'row'},
+  filter:{minHeight:31,paddingHorizontal:13,borderRadius:999,backgroundColor:'#f5f5f7',justifyContent:'center'},
+  filterActive:{backgroundColor:'#007aff'},
+  filterText:{color:'#3a3a3c',fontSize:13,fontWeight:'600'},
+  white:{color:'#fff'},
+  mini:{gap:5,flexDirection:'row',alignItems:'center',backgroundColor:'rgba(0,122,255,.1)',paddingHorizontal:12,minHeight:32,borderRadius:999},
+  row:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:'rgba(60,60,67,.12)'},
+  wordMain:{flex:1,paddingVertical:13,gap:10,paddingRight:4,flexDirection:'row',alignItems:'center'},
+  pill:{borderRadius:6,paddingHorizontal:6,paddingVertical:2},
+  pillText:{fontSize:11,lineHeight:15,fontWeight:'600'},
+  star:{width:38,height:38,alignItems:'center',justifyContent:'center'},
+  drawer:{gap:10,paddingBottom:16},
+  empty:{gap:12,padding:32,alignItems:'center'},
+  dock:{alignSelf:'center',width:'100%',maxWidth:776,paddingHorizontal:18,paddingTop:12},
 });

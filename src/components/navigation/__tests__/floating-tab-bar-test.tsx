@@ -55,7 +55,8 @@ describe('<FloatingTabBar />', () => {
     const screen = await render(<FloatingTabBar {...props} />);
 
     expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual(['题库', '发现', '我的']);
-    expect(screen.getByLabelText('题库').props.accessibilityState).toEqual({});
+    expect(screen.getByLabelText('题库').props.accessibilityState).toEqual({ selected: false });
+    expect(screen.getByRole('button', {name:'全局搜索'})).toBeTruthy();
     expect(screen.getByLabelText('发现').props.accessibilityState).toEqual({ selected: true });
     expect(interpolate).toHaveBeenCalledTimes(3);
   });

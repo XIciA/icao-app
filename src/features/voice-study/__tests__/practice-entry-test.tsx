@@ -1,9 +1,10 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { useFocusEffect } from 'expo-router';
 import { PracticeScreen } from '../practice/PracticeScreen';
-import { startVoiceSession, stopVoiceSession } from '../voice-session';
+import { prepareVoiceSessionAudio, startVoiceSession, stopVoiceSession } from '../voice-session';
 import { hasAiConsent, acceptAiConsent } from '@/features/ai/ai-client.native';
 import * as api from '../practice/client';
-import { examQuestions } from '../practice/catalog';
+import { examQuestions, practiceSelection } from '../practice/catalog';
 
 let mockDataEnvironment = 'testing';
 const mockPolicyRequest = jest.fn();
@@ -23,7 +24,11 @@ jest.mock('../practice/PracticeRoundWidget', () => ({ PracticeRoundWidget: ({ on
 jest.mock('../practice/PracticeRecorder', () => ({ PracticeRecorder: () => null }));
 jest.mock('../practice/PracticeReportView', () => ({ PracticeReportView: () => null }));
 jest.mock('../practice/PracticeSummary', () => ({ PracticeSummary: () => null }));
-jest.mock('../practice/catalog', () => ({ EXAM_DRAW_CANCELLED: 'exam_draw_cancelled', examQuestions: jest.fn(), practiceScope: jest.fn() }));
+jest.mock('@/components/navigation/useLocalBack', () => ({ useLocalBack: jest.fn() }));
+jest.mock('@/features/profile/AiAllowanceCard.native', () => ({ AiAllowanceCard: () => null }));
+jest.mock('../practice/catalog', () => ({
+  practiceCategories: () => [{ id: 'weather', name: '气象' }, { id: 'systems', name: '飞机系统' }],
+  practiceSelection: jest.fn(), EXAM_DRAW_CANCELLED: 'exam_draw_cancelled', examQuestions: jest.fn(), practiceScope: jest.fn() }));
 jest.mock('../practice/PracticeChooser', () => ({ PracticeChooser: ({ onAdd }: { onAdd: (q: unknown[]) => Promise<void> }) => {
   const { Button } = jest.requireActual('@/components/ui');
   return <Button onPress={() => { void onAdd([{ id: 'selected', text: 'Selected question?', kind: 'practice', category: 'OPI' }]); }}>加入题目</Button>;
@@ -109,8 +114,9 @@ it('returns from the finished report to one-tap practice without a router back a
  mockVoice.status='connected';await screen.rerender(<PracticeScreen />);
  await fireEvent.press(screen.getByLabelText('结束本轮'));
  await waitFor(()=>expect(screen.getByText('对练报告')).toBeTruthy());
+ mockVoice.status='idle';
  await fireEvent.press(screen.getByLabelText('返回'));
- await waitFor(()=>expect(screen.getByText('AI 对练')).toBeTruthy());
+ await waitFor(()=>expect(screen.getByText('开始自由练习')).toBeTruthy());
  expect(mockRouter.back).not.toHaveBeenCalled();expect(mockRouter.replace).not.toHaveBeenCalled();
 });
 
@@ -212,6 +218,40 @@ it('requires the current formal rate to be displayed and accepted even with prev
   expect(startVoiceSession).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText('同意并开始'));
   await waitFor(() => expect(startVoiceSession).toHaveBeenCalledWith('practice', expect.objectContaining({ metered: true, pointsPerMinute: 30 })));
+});
+it('does not carry a pending paid consent into a different learner session', async () => {
+  mockDataEnvironment = 'production';
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  await waitFor(() => expect(screen.getByText(/实时对练 30 点／分钟/)).toBeTruthy());
+  let prepared!: () => void;
+  jest.mocked(prepareVoiceSessionAudio).mockImplementationOnce(() => new Promise<void>(resolve => { prepared = resolve; }));
+  await fireEvent.press(screen.getByText('同意并开始'));
+  await waitFor(() => expect(prepared).toBeDefined());
+  mockOwner.generation += 1;
+  await screen.rerender(<PracticeScreen />);
+  await act(async () => { prepared(); });
+  expect(acceptAiConsent).not.toHaveBeenCalled();
+  expect(api.createPracticeReport).not.toHaveBeenCalled();
+  expect(startVoiceSession).not.toHaveBeenCalled();
+});
+it('does not activate a paid microphone when the route loses focus while preparing a conversation', async () => {
+  mockDataEnvironment = 'production';
+  const screen = await ready();
+  const blur = jest.mocked(useFocusEffect).mock.calls.at(-1)![0]();
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  await waitFor(() => expect(screen.getByText(/实时对练 30 点／分钟/)).toBeTruthy());
+  let save!: () => void;
+  jest.mocked(api.savePracticeReport).mockImplementationOnce(report =>
+    new Promise(resolve => { save = () => resolve({ ...report, revision: report.revision + 1 }); }));
+  await fireEvent.press(screen.getByText('同意并开始'));
+  await waitFor(() => expect(save).toBeDefined());
+  if (typeof blur !== 'function') throw new Error('missing voice focus cleanup');
+  blur();
+  await act(async () => { save(); });
+  expect(acceptAiConsent).toHaveBeenCalledTimes(1);
+  expect(stopVoiceSession).toHaveBeenCalled();
+  expect(startVoiceSession).not.toHaveBeenCalled();
 });
 it('does not start a formal paid call when its rate cannot be loaded', async () => {
   mockDataEnvironment = 'production'; mockPolicyRequest.mockRejectedValue(new Error('offline'));
@@ -389,4 +429,22 @@ it('exposes login, membership, and manual retry CTAs when voice session preserve
   await fireEvent.press(s4.getByText('重试'));
   await waitFor(() => expect(startVoiceSession).toHaveBeenCalledTimes(1));
   await s4.unmount();
+});
+
+
+it('selects multiple OPI topics exclusively from free chat and starts a list from the selected topics', async () => {
+  const questions = ['weather', 'systems'].map(id => ({ id, text: id, kind: 'practice' as const, category: id }));
+  jest.mocked(practiceSelection).mockResolvedValueOnce(questions);
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('气象'));
+  await fireEvent.press(screen.getByLabelText('飞机系统'));
+  expect(screen.getByText(/已选 2 项/)).toBeTruthy();
+  await fireEvent.press(screen.getByText('自由聊'));
+  expect(screen.queryByText(/已选 2 项/)).toBeNull();
+  await fireEvent.press(screen.getByLabelText('气象'));
+  await fireEvent.press(screen.getByLabelText('飞机系统'));
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  await waitFor(() => expect(startVoiceSession).toHaveBeenCalledTimes(1));
+  expect(practiceSelection).toHaveBeenCalledWith(['weather', 'systems']);
+  expect(api.createPracticeReport).toHaveBeenCalledWith('icao4', 'list', questions);
 });

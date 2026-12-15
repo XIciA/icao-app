@@ -46,6 +46,21 @@ beforeEach(() => {
   mockLoad.mockResolvedValue(mockPrivate); mockResolve.mockResolvedValue('https://example.test/audio');
 });
 
+it('waits for the current guest directory before requesting an audio URL', async () => {
+  account();
+  const load = deferred<typeof mockPublic>();
+  mockLoad.mockReturnValue(load.promise);
+  const view = await render(tree()); await flush();
+  await act(() => mockValue.activateSession()); await flush();
+  expect(mockValue.selectionReady).toBe(false);
+  expect(mockValue.loading).toBe(true);
+  expect(mockResolve).not.toHaveBeenCalled();
+  await act(async () => load.resolve(mockPublic)); await flush();
+  expect(mockValue.selectionReady).toBe(true);
+  expect(mockResolve).toHaveBeenCalledTimes(1);
+  await view.unmount();
+});
+
 it('clears member A content synchronously on logout and keeps it cleared when B is offline', async () => {
   const view = await render(tree()); await flush();
   await act(() => mockValue.activateSession()); await flush();

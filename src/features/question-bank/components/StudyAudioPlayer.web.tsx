@@ -12,12 +12,11 @@ import {
   emitAudioDiagnostic,
   type AudioLease,
 } from '@/platform/audio';
-import { colors, fonts, radii, shadows, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
+import { SPEED_MENU_WIDTH, SPEED_MENU_HEIGHT, studyAudioStyles as styles } from './study-audio-styles';
 import { AudioTimeline } from './AudioTimeline';
 
 const speeds = [0.75, 1, 1.25, 1.5];
-const SPEED_MENU_WIDTH = 112;
-const SPEED_MENU_HEIGHT = 176;
 export const WEB_AUDIO_FIRST_FRAME_TIMEOUT_MS = 20_000;
 
 type WebPlaybackPhase =
@@ -749,7 +748,7 @@ export function StudyAudioPlayer({
             </View>
           ) : (
             <View style={styles.integratedTimeline}>
-              <AudioTimeline
+              <AudioTimeline study
                 blockedExternalGesture={blockedExternalGesture}
                 disabled={!canSeek}
                 duration={displayDuration}
@@ -780,9 +779,9 @@ export function StudyAudioPlayer({
                 {waitingForFirstFrame ? (
                   <ActivityIndicator color={colors.primaryForeground} size="small" />
                 ) : playing ? (
-                  <Pause color={colors.primaryForeground} fill={colors.primaryForeground} size={18} />
+                  <Pause color={colors.primaryForeground} fill="none" size={18} />
                 ) : (
-                  <Play color={colors.primaryForeground} fill={colors.primaryForeground} size={18} style={styles.playIcon} />
+                  <Play color={colors.primaryForeground} fill="none" size={18} style={styles.playIcon} />
                 )}
               </Pressable>
             </View>
@@ -837,13 +836,13 @@ export function StudyAudioPlayer({
                 {waitingForFirstFrame ? (
                   <ActivityIndicator color={colors.primaryForeground} size="small" />
                 ) : playing ? (
-                  <Pause color={colors.primaryForeground} fill={colors.primaryForeground} size={18} />
+                  <Pause color={colors.primaryForeground} fill="none" size={18} />
                 ) : (
-                  <Play color={colors.primaryForeground} fill={colors.primaryForeground} size={18} style={styles.playIcon} />
+                  <Play color={colors.primaryForeground} fill="none" size={18} style={styles.playIcon} />
                 )}
               </Pressable>
               <View style={styles.timeline}>
-                <AudioTimeline
+                <AudioTimeline study
                   blockedExternalGesture={blockedExternalGesture}
                   disabled={!canSeek}
                   duration={displayDuration}
@@ -901,40 +900,3 @@ export function StudyAudioPlayer({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { alignSelf: 'stretch' },
-  integratedRoot: { backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, gap: spacing[4], padding: 0 },
-  integratedHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
-  integratedLabelRow: { flex: 1, marginBottom: 0, minWidth: 0 },
-  integratedLabel: { flex: 1 },
-  integratedTimeline: { minHeight: 52 },
-  integratedControls: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
-  sideControl: { alignItems: 'center', gap: spacing[1], width: 44 },
-  integratedPlay: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: radii.full, height: 44, justifyContent: 'center', width: 44 },
-  practiceControls: { flex: 1, minWidth: 0 },
-  integratedStatus: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2.5], minHeight: 52, paddingVertical: spacing[1] },
-  labelRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[1.5], marginBottom: spacing[2] },
-  label: { flex: 1, fontFamily: fonts.serifSemibold },
-  tagDots: { alignItems: 'center', flexDirection: 'row', paddingRight: 2 },
-  tagDot: { borderColor: colors.card, borderRadius: radii.full, borderWidth: 2, height: 13, width: 13 },
-  tagDotOverlap: { marginLeft: -5 },
-  playerRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
-  play: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: radii.full, height: 42, justifyContent: 'center', width: 42 },
-  playIcon: { marginLeft: 2 },
-  timeline: { flex: 1 },
-  speed: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, paddingHorizontal: spacing[2.5], paddingVertical: spacing[1.5] },
-  integratedSpeed: { minWidth: 52 },
-  speedText: { color: colors.foreground, fontFamily: fonts.monoRegular },
-  modalLayer: { flex: 1 },
-  speedMenu: { backgroundColor: colors.card80, borderColor: colors.border, borderRadius: radii.xl, borderWidth: 1, padding: spacing[1], position: 'absolute', width: SPEED_MENU_WIDTH, ...shadows.modal },
-  speedOption: { alignItems: 'center', borderRadius: radii.lg, flexDirection: 'row', justifyContent: 'space-between', minHeight: 40, paddingHorizontal: spacing[3] },
-  speedOptionSelected: { backgroundColor: colors.primary06 },
-  speedOptionText: { fontFamily: fonts.monoRegular },
-  error: { alignItems: 'flex-start', backgroundColor: 'rgba(219,43,51,0.08)', borderColor: 'rgba(219,43,51,0.25)', borderRadius: radii.xl, borderWidth: 1, flexDirection: 'row', gap: spacing[2.5], padding: spacing[3] },
-  generated: { alignItems: 'flex-start', backgroundColor: colors.primary06, borderColor: colors.primary20, borderRadius: radii.xl, borderWidth: 1, flexDirection: 'row', gap: spacing[2.5], padding: spacing[3] },
-  errorCopy: { flex: 1 },
-  retry: { alignItems: 'center', flexDirection: 'row', gap: spacing[1], padding: spacing[1] },
-  controlDisabled: { opacity: 0.42 },
-  pressed: { opacity: 0.75, transform: [{ scale: 0.95 }] },
-});

@@ -192,3 +192,28 @@ it('loads an externalized review before opening its annotation list', async () =
   expect(loadLearningRecordReview).toHaveBeenLastCalledWith(summary);
   expect(screen.queryByText('本次没有标注题目')).toBeNull();
 });
+
+
+it('filters all attempts to a wrong answer and restores the filter after reviewing that question', async () => {
+  const dataset = data.find(bank => bank.id === 'listening') as QuestionBankDataset;
+  const category = dataset.categories[0], topic = category.topics[0];
+  const items = topic.cards.slice(0, 2).map(card => ({ id: card.id, dataset, category, topic, card }));
+  const state = { visited: true, completed: true, note: '', updatedAt: '2026-10-25' };
+  const saved = { ...record, studyReview: captureStudyReview(items, {
+    [items[0].id]: { ...state, selectedChoiceIndex: items[0].card.correctChoiceIndex },
+    [items[1].id]: { ...state, selectedChoiceIndex: (items[1].card.correctChoiceIndex! + 1) % 3 },
+  }, {}) };
+  jest.mocked(loadLearningRecordReview).mockResolvedValue(saved);
+  const screen = await render(<StudyReport record={saved} noteCount={0} interaction="choices" onReturn={jest.fn()} />);
+  await fireEvent.press(screen.getByLabelText('查看本次全部回顾'));
+  expect(screen.getByText('全部 (2)')).toBeTruthy();
+  expect(screen.getByText('正确')).toBeTruthy();
+  await fireEvent.press(screen.getByText('错题 (1)'));
+  expect(screen.queryByText('正确')).toBeNull();
+  await fireEvent.press(screen.getByText('错题'));
+  await waitFor(() => expect(screen.getByText('返回错题回顾')).toBeTruthy());
+  expect(mockOpenedPackage?.items.map(item => item.id)).toEqual([items[1].id]);
+  await fireEvent.press(screen.getByText('返回错题回顾'));
+  expect(screen.getByText('错题列表')).toBeTruthy();
+  expect(screen.queryByText('正确')).toBeNull();
+});

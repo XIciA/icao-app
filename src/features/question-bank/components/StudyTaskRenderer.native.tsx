@@ -18,6 +18,7 @@ export function StudyTaskRenderer({
   sessionId,
   selectedChoiceIndex,
   revealed,
+  showTranslation = true,
   choiceReadOnly = false,
   recording,
   onChoose,
@@ -43,6 +44,7 @@ export function StudyTaskRenderer({
   sessionId: string;
   selectedChoiceIndex?: number;
   revealed: boolean;
+  showTranslation?: boolean;
   choiceReadOnly?: boolean;
   recording?: RecordingAsset;
   onChoose: (index: number) => void;
@@ -62,6 +64,7 @@ export function StudyTaskRenderer({
   if (behavior.taskKind === 'choices') {
     return card.choices?.length ? (
       <ChoiceList
+        examMode={examMode}
         highlightMode={highlightMode}
         renderChoiceText={renderChoiceText}
         choices={card.choices}
@@ -74,7 +77,7 @@ export function StudyTaskRenderer({
         readOnly={readOnly || choiceReadOnly}
         selectedChoiceIndex={selectedChoiceIndex}
         showResult={revealed && (selectedChoiceIndex !== undefined || choiceReadOnly)}
-        showTranslations={revealed}
+        showTranslations={revealed && showTranslation}
       />
     ) : null;
   }

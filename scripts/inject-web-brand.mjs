@@ -26,7 +26,7 @@ await writeFile(join(output, 'favicon.ico'), ico);
 await writeFile(join(output, 'apple-touch-icon.png'), await readFile(join(output, `${base}/logo-180.png`)));
 await writeFile(join(output, `${base}/site.webmanifest`), JSON.stringify({
   name: '听你五个', short_name: '听你五个', start_url: '/', display: 'browser',
-  background_color: '#FBFAF7', theme_color: '#FBFAF7',
+  background_color: manifest.cng.splash.backgroundColor, theme_color: manifest.cng.splash.backgroundColor,
   icons: [192, 512].map(size => ({ src: `${base}/logo-${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose: 'any' })),
 }));
 const index = join(output, 'index.html');

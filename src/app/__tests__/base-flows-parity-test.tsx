@@ -402,7 +402,8 @@ describe('base flow parity screens', () => {
     const screen = await render(withSafeArea(<AccountScreen />));
     expect(screen.queryByText(`听你五个 · ${APP_DISPLAY_VERSION}`)).toBeNull();
     expect(screen.queryByText('蜀ICP备2026045996号-1A')).toBeNull();
-    expect(screen.getByText('其他')).toBeTruthy();
+    expect(screen.getByText('关于与帮助')).toBeTruthy();
+    expect(screen.getByText('使用指南')).toBeTruthy();
     await fireEvent.press(screen.getByText('关于听你五个'));
     expect(mockRouterPush).toHaveBeenCalledWith('/info/about');
   });

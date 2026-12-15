@@ -1,10 +1,11 @@
+import { TeachingGroup, TeachingRow, TeachingSegments, teachingStyles } from './TeachingControls';
 import { teachingTimeLabel, type TeachingDashboard, type TeachingItem } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, Button, Card, Screen } from '@/components/ui';
-import { ChevronRight, MessageCircle, Plus } from '@/components/ui/icons';
+import { MessageCircle, Plus } from '@/components/ui/icons';
 import { runLearningSync } from '@/features/sync/learning-sync.native';
 import { colors, spacing } from '@/theme';
 import { collaborationRequest, captureCollaborationOwner } from './client';
@@ -14,14 +15,15 @@ import { AudioMessageComposer } from './AudioMessageComposer';
 import { TeachingMessageEntry } from './TeachingMessageEntry';
 import { TeachingEmptyState } from './TeachingEmptyState';
 import { TeachingStatus } from './TeachingStatus';
-import { TeachingUnreadDot, useTeachingRead } from './TeachingUnread';
+import { useTeachingRead } from './TeachingUnread';
 
 export function TeachingQuestions({ dashboard, onBack, onRefresh }: { dashboard: TeachingDashboard; onBack: () => void; onRefresh: () => Promise<void> }) {
   const [selected, setSelected] = useState<string>(), [creating, setCreating] = useState(false), [history, setHistory] = useState(false);
   const [onlyPending, setOnlyPending] = useState(false);
   const id = useRef(Crypto.randomUUID());
   const teacher = dashboard.profile?.role === 'teacher';
-  const items = dashboard.items.filter(row => row.kind === 'question' && (!onlyPending || row.status === 'pending')).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const allQuestions = dashboard.items.filter(row => row.kind === 'question' && row.status !== 'void');
+  const items = allQuestions.filter(row => !onlyPending || row.status === 'pending').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const current = dashboard.items.find(row => row.kind === 'question' && row.id === selected);
   useTeachingRead(!creating ? current : undefined);
   const name = (userId: string) => dashboard.profile?.userId === userId ? dashboard.profile.name : dashboard.relations.find(r => teacher ? r.studentId === userId : r.teacherId === userId)?.name;
@@ -60,13 +62,25 @@ export function TeachingQuestions({ dashboard, onBack, onRefresh }: { dashboard:
         }} /></View>
       </Card>
     </> : <>
-      <View style={styles.filters}><Button size="sm" variant={!onlyPending ? 'primary' : 'outline'} onPress={() => setOnlyPending(false)}>全部</Button><Button size="sm" variant={onlyPending ? 'primary' : 'outline'} onPress={() => setOnlyPending(true)}>待回答</Button><View style={styles.spacer} /><Button size="sm" variant="outline" onPress={() => { void onRefresh().catch(error => Alert.alert('未能刷新', error instanceof Error ? error.message : '请稍后重试。')); }}>刷新</Button></View>
-      {items.length ? items.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`${item.title}${item.unread ? '，有新内容' : ''}`} onPress={() => { id.current = Crypto.randomUUID(); setSelected(item.id); setHistory(false); }}><Card style={styles.row}><View style={styles.copy}><AppText variant="cardTitle" numberOfLines={2}>{item.title}</AppText>{item.data.question || (item.data.messages?.length ?? 0) > 1 ? <AppText numberOfLines={2}>{item.data.messages?.at(-1)?.text || '语音提问／回复'}</AppText> : null}<AppText variant="caption" color={colors.mutedForeground}>{teacher ? `${name(item.studentId) ?? '学生'} · ` : ''}{teachingTimeLabel(item.updatedAt)}</AppText></View><TeachingUnreadDot unread={item.unread} /><TeachingStatus label={item.status === 'replied' ? '已完成' : '待回答'} tone={item.status === 'replied' ? 'completed' : 'pending'} /><ChevronRight size={18} color={colors.mutedForeground} /></Card></Pressable>) : <TeachingEmptyState title={onlyPending ? '暂无待答疑问题' : '暂无提问'} icon={MessageCircle} />}
+      <View style={styles.filters}>
+        <View style={styles.spacer}>
+          <TeachingSegments choices={[{ label: '全部', value: '', count: allQuestions.length }, { label: '待回答', value: 'pending', count: allQuestions.filter(q => q.status === 'pending').length }]}
+            selected={onlyPending ? 'pending' : ''} onSelect={value => setOnlyPending(value === 'pending')}/>
+        </View>
+        <Button size="sm" variant="ghost" onPress={() => { void onRefresh().catch(error => Alert.alert('未能刷新', error instanceof Error ? error.message : '请稍后重试。')); }}>刷新</Button>
+      </View>
+      <TeachingGroup heading={onlyPending ? '待回答问题' : teacher ? '全部答疑待办' : '我的全部提问'} summary={`${items.length} 条`}>
+        {items.length ? items.map((item, index) => <TeachingRow key={item.id} first={!index}
+          title={item.title} detail={[teacher ? name(item.studentId) ?? '学生' : '', teachingTimeLabel(item.updatedAt), item.data.messages?.at(-1)?.text || (item.data.messages?.length ? '语音消息' : '')].filter(Boolean).join(' · ')}
+          unread={item.unread} status={<TeachingStatus label={item.status === 'replied' ? '已完成' : '待回答'} tone={item.status === 'replied' ? 'completed' : 'pending'} />}
+          onPress={() => { id.current = Crypto.randomUUID(); setSelected(item.id); setHistory(false); }}/>
+        ) : <TeachingEmptyState embedded title={onlyPending ? '暂无待答疑问题' : '暂无提问'} icon={MessageCircle} />}
+      </TeachingGroup>
     </>}
   </Screen>;
 }
 const styles = StyleSheet.create({
-  page: { gap: spacing[5], paddingVertical: spacing[5] }, section: { gap: spacing[3] },
+  page: teachingStyles.page, section: teachingStyles.section,
   row: { flexDirection: 'row', gap: spacing[3], alignItems: 'center' }, copy: { flex: 1, gap: spacing[2] },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], alignItems: 'center' }, spacer: { flex: 1 },
   message: { paddingVertical: spacing[3], borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },

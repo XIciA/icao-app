@@ -1,9 +1,9 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { Avatar } from '@/components/account/account-ui';
-import { SoftGlow } from '@/components/visual/SoftGlow';
-import { UserRound } from '@/components/ui/icons';
+import { ProfileLayout, ServiceRow } from '@/features/profile/ProfileLayout';
+import { Crown, Download, MessageCircle, Settings, UserRound } from '@/components/ui/icons';
 import { colors, spacing } from '@/theme';
 import { useLoginEntry } from './use-login-entry';
 import { useAuth } from './AuthProvider';
@@ -25,7 +25,7 @@ export function GuestProfileScreen() {
     catch { setError('检查未完成，请稍后重试。'); }
     finally { retrying.current = false; setBusy(false); }
   }
-  if (status !== 'guest') return <Screen background={<SoftGlow intensity={0.8} size={320} style={styles.glow} />} scroll bottomInset contentStyle={styles.screen}>
+  if (status !== 'guest') return <Screen scroll bottomInset contentStyle={styles.screen}>
     <AppText variant="pageTitle">我的</AppText>
     <Card style={styles.card}>
       <Avatar icon={UserRound} size={60} />
@@ -43,23 +43,31 @@ export function GuestProfileScreen() {
       <Button variant="ghost" onPress={() => router.push('/(tabs)')}>浏览题库</Button>
     </Card>
   </Screen>;
-  return <Screen background={<SoftGlow intensity={0.8} size={320} style={styles.glow} />} scroll bottomInset contentStyle={styles.guestScreen}>
-    <View style={styles.invitation}>
-      <Image accessibilityIgnoresInvertColors accessible={false} source={require('../../../assets/illustrations/guest-learning-bookmark.png')} style={styles.illustration} resizeMode="contain" />
-      <AppText variant="pageTitle" style={styles.title}>{'让每一次学习，\n都有记录'}</AppText>
-      <AppText variant="caption" style={styles.caption}>{'登录后，同步学习进度、\n收藏与标注。'}</AppText>
-      <Button size="lg" style={styles.loginButton} onPress={() => login('/(tabs)/profile')}>登录 / 注册</Button>
-    </View>
-  </Screen>;
+  return <ProfileLayout identity={
+    <View style={styles.guestCard}>
+      <View style={styles.guestHead}>
+        <View style={styles.avatar}><UserRound size={24} color="#6e6e73" /></View>
+        <View style={styles.copy}><AppText style={styles.name}>登录听你五个</AppText>
+          <AppText style={styles.sub}>同步学习进度、单词收藏与教学空间</AppText>
+        </View>
+      </View>
+      <Button style={styles.loginButton} onPress={() => login('/(tabs)/profile')}>登录 / 注册</Button>
+    </View>}>
+    <ServiceRow first icon={Crown} tone="gold" label="会员权益" detail="了解方案" onPress={() => router.push('/account/membership')} />
+    {Platform.OS === 'web'
+      ? <ServiceRow icon={Download} tone="blue" label="下载 App" onPress={() => router.push('/download')} />
+      : <ServiceRow icon={Download} tone="cyan" label="下载管理" onPress={() => login('/account/downloads')} />}
+    <ServiceRow icon={MessageCircle} tone="orange" label="反馈中心" onPress={() => login('/info/feedback?center=1&compose=1&source=exam_report')} />
+    <ServiceRow icon={Settings} tone="slate" label="设置" onPress={() => login('/account/settings')} />
+  </ProfileLayout>;
 }
 const styles = StyleSheet.create({
-  glow: { left: -170, top: -180 },
   screen: { gap: spacing[4], paddingTop: spacing[3] },
   card: { alignItems: 'center', gap: spacing[4], paddingVertical: spacing[6] },
   caption: { color: colors.mutedForeground, textAlign: 'center' },
-  guestScreen: { flexGrow: 1, justifyContent: 'center', paddingTop: spacing[8] },
-  invitation: { alignItems: 'center', gap: spacing[5], paddingBottom: spacing[6] },
-  illustration: { width: 190, height: 200, marginBottom: spacing[2] },
-  title: { textAlign: 'center' },
-  loginButton: { alignSelf: 'center', width: '100%', maxWidth: 320, marginTop: spacing[1] },
+  guestCard:{backgroundColor:'#f5f5f7',borderRadius:20,padding:18,paddingTop:20,gap:16},
+  guestHead:{flexDirection:'row',gap:14,alignItems:'center'},
+  avatar:{width:60,height:60,borderRadius:30,alignItems:'center',justifyContent:'center',backgroundColor:'white'},
+  copy:{flex:1,gap:4},name:{fontSize:20,lineHeight:25,fontWeight:'600',letterSpacing:-.44},
+  sub:{fontSize:13.5,color:'#6e6e73',lineHeight:19},loginButton:{minHeight:44,borderRadius:22},
 });

@@ -1,23 +1,23 @@
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { ArrowLeft, Eye, EyeOff, Check } from '@/components/ui/icons';
+import { TopBar } from '@/components/navigation/TopBar';
+import { Eye, EyeOff, Check } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
-import { AppText, TextField, Screen } from '@/components/ui';
+import { AppText, Screen } from '@/components/ui';
 import { colors, fonts, radii, spacing } from '@/theme';
 
 // Shared implementation behind the explicit iOS and Android entry points.
 
-export function AuthShell({ children, showBack = true, onBack }: { children: React.ReactNode; showBack?: boolean; onBack?: () => void }) {
+export function AuthShell({ children, showBack = true, onBack, title }: { children: React.ReactNode; title?: string; showBack?: boolean; onBack?: () => void }) {
   return (
-    <Screen keyboard scroll contentStyle={styles.screen}>
-      {showBack ? <AuthTopBar onBack={onBack} /> : null}
+    <Screen keyboard scroll header={showBack ? <AuthTopBar onBack={onBack} title={title}/> : undefined} contentStyle={styles.screen}>
       {children}
     </Screen>
   );
 }
 
-export function AuthTopBar({ onBack }: { onBack?: () => void } = {}) {
+export function AuthTopBar({ onBack, title }: { onBack?: () => void; title?: string } = {}) {
   const router = useRouter();
   const handleBack = () => {
     if (onBack) { onBack(); return; }
@@ -29,67 +29,45 @@ export function AuthTopBar({ onBack }: { onBack?: () => void } = {}) {
     else router.replace('/auth/login');
   };
 
-  return (
-    <Pressable accessibilityLabel="返回" hitSlop={10} onPress={handleBack} style={styles.back}>
-      <ArrowLeft color={colors.foreground} size={19} />
-    </Pressable>
-  );
+  return <TopBar title={title ?? ''} onBack={handleBack}/>;
 }
 
-export function AuthHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+export function AuthHeading({ title, subtitle, icon }: { title: string; subtitle?: string; icon?: React.ReactNode }) {
   return (
     <View style={styles.heading}>
-      <AppText variant="pageTitle">{title}</AppText>
-      {subtitle ? <AppText variant="caption">{subtitle}</AppText> : null}
+      {icon}
+      <AppText accessibilityRole="header" style={styles.headingTitle}>{title}</AppText>
+      {subtitle ? <AppText style={styles.subtitle}>{subtitle}</AppText> : null}
     </View>
   );
 }
 
 export function AuthField({
-  label, value, onChangeText, placeholder, icon: Icon, prefix, keyboardType, maxLength, autoCapitalize
-}: {
-  label: string; value: string; onChangeText: (v: string) => void; placeholder?: string;
-  icon?: any; prefix?: string; keyboardType?: any; maxLength?: number; autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
-}) {
-  return (
-    <View style={styles.authField}>
-      <AppText variant="button">{label}</AppText>
-      <View style={styles.authInputWrapper}>
-        {prefix ? <AppText variant="caption">{prefix}</AppText> : null}
-        {Icon && !prefix ? <Icon color={colors.mutedForeground} size={20} /> : null}
-        <TextInput
-          autoCapitalize={autoCapitalize}
-          keyboardType={keyboardType}
-          maxLength={maxLength}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.mutedForeground}
-          style={styles.rawInput}
-          value={value}
-        />
-      </View>
+  label, icon: Icon, prefix, trailing, onFocus, onBlur, ...input
+}: TextInputProps & { label: string; icon?: typeof Eye; prefix?: string; trailing?: React.ReactNode }) {
+  const [focused, setFocused] = useState(false);
+  return <View style={styles.authField}>
+    <AppText style={styles.label} color={focused ? colors.primary : '#8e8e93'}>{label}</AppText>
+    <View style={styles.authInputWrapper}>
+      {prefix ? <AppText style={styles.prefix}>{prefix}</AppText> : null}
+      {Icon && !prefix ? <Icon color={colors.mutedForeground} size={20} /> : null}
+      <TextInput accessibilityLabel={label} placeholderTextColor="#8e8e93" {...input}
+        onFocus={event => { setFocused(true); onFocus?.(event); }} onBlur={event => { setFocused(false); onBlur?.(event); }}
+        style={[styles.rawInput, input.style]} />
+      {trailing}
     </View>
-  );
+  </View>;
 }
 
 export function PasswordField({
   label, value, onChangeText, placeholder
 }: { label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; }) {
   const [visible, setVisible] = useState(false);
-  return (
-    <TextField
-      label={label}
-      onChangeText={onChangeText}
-      placeholder={placeholder}
-      secureTextEntry={!visible}
-      trailing={
-        <Pressable hitSlop={10} onPress={() => setVisible(!visible)}>
-          {visible ? <EyeOff color={colors.mutedForeground} size={17} /> : <Eye color={colors.mutedForeground} size={17} />}
-        </Pressable>
-      }
-      value={value}
-    />
-  );
+  return <AuthField label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} secureTextEntry={!visible}
+    trailing={<Pressable accessibilityRole="button" accessibilityLabel={visible ? '隐藏密码' : '显示密码'} hitSlop={10} onPress={() => setVisible(!visible)}>
+      {visible ? <EyeOff color={colors.mutedForeground} size={17} /> : <Eye color={colors.mutedForeground} size={17} />}
+    </Pressable>}
+  />;
 }
 
 export function CodeField({ value, onChangeText }: { value: string; onChangeText: (v: string) => void; }) {
@@ -174,22 +152,25 @@ export function Divider({ label }: { label: string }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: spacing[5], position: 'relative', width: '100%', maxWidth: 520, alignSelf: 'center' },
-  back: { alignItems: 'center', height: 42, justifyContent: 'center', marginLeft: -spacing[2], marginTop: spacing[1], width: 42 },
-  heading: { gap: spacing[1.5], marginTop: spacing[1] },
-  authField: { gap: spacing[2] },
-  authInputWrapper: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.input, borderRadius: radii.md, borderWidth: 1, flexDirection: 'row', gap: spacing[2], minHeight: 48, paddingHorizontal: spacing[3.5] },
-  rawInput: { color: colors.foreground, flex: 1, fontFamily: fonts.sansRegular, fontSize: 14, paddingVertical: spacing[3] },
+  screen: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 48, width: '100%', maxWidth: 456, alignSelf: 'center', gap:18 },
+  heading: { gap: 8, paddingTop: 10, paddingBottom: 4, alignItems: 'center' },
+  headingTitle: { fontSize: 22, lineHeight: 28, fontWeight: '700', textAlign: 'center' },
+  subtitle: { fontSize: 14, lineHeight: 20, color: '#6e6e73', textAlign: 'center' },
+  authField: { gap: 3, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 12, borderRadius: 20, backgroundColor: '#f5f5f7' },
+  authInputWrapper: { alignItems: 'center', flexDirection: 'row', gap: 10, minHeight: 24 },
+  label: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  prefix: { fontSize: 15, lineHeight: 20 },
+  rawInput: { color: colors.foreground, flex: 1, minWidth: 0, fontFamily: fonts.sansRegular, fontSize: 15.5, paddingTop: 2, paddingBottom: 0, paddingHorizontal: 0 },
   codeField: { position: 'relative' },
-  codeBoxes: { flexDirection: 'row', gap: spacing[2] },
-  codeBox: { alignItems: 'center', aspectRatio: 1, backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.md, borderWidth: 1, flex: 1, justifyContent: 'center' },
-  codeBoxActive: { borderColor: colors.primary, borderWidth: 2 },
-  codeDigit: { fontFamily: fonts.monoRegular, fontSize: 20 },
+  codeBoxes: { flexDirection: 'row', gap: 8 },
+  codeBox: { alignItems: 'center', height: 54, backgroundColor: '#f5f5f7', borderColor: 'transparent', borderRadius: 14, borderWidth: 1.5, flex: 1, justifyContent: 'center' },
+  codeBoxActive: { borderColor: colors.primary, backgroundColor:'#fff', boxShadow: '0 2px 8px rgba(0,122,255,0.10)' },
+  codeDigit: { fontSize: 23, fontVariant: ['tabular-nums'], fontWeight: '700', lineHeight: 28 },
   codeInput: { bottom: 0, height: 1, left: 0, opacity: 0.01, position: 'absolute', width: 1 },
   checkControl: { alignItems: 'center', flexDirection: 'row', gap: spacing[1.5], flexWrap: 'wrap' },
   checkInner: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
   checkbox: { alignItems: 'center', borderColor: colors.input, borderRadius: radii.sm, borderWidth: 1, height: 18, justifyContent: 'center', width: 18 },
   checkboxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
-  divider: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], marginVertical: spacing[6] },
+  divider: { alignItems: 'center', flexDirection: 'row', gap: 12 },
   line: { backgroundColor: colors.border, flex: 1, height: 1 },
 });

@@ -56,7 +56,7 @@ function withNativeBrandAssets(config, platform) {
         await fs.mkdir(path.dirname(splashPath), { recursive: true });
         await fs.writeFile(splashPath, await fs.readFile(path.join(projectRoot, 'assets/images/startup-brand.png')));
         await setSplashImageDrawablesAsync(result,
-          { image: splashPath, backgroundColor: '#FBFAF7', resizeMode: 'contain', imageWidth: 216 },
+          { image: splashPath, backgroundColor: require('../assets/native-brand-manifest.json').cng.splash.backgroundColor, resizeMode: 'contain', imageWidth: 216 },
           projectRoot, 216);
       }
       return result;

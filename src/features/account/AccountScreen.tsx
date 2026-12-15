@@ -1,14 +1,24 @@
+import { AiAllowanceCard } from '@/features/profile/AiAllowanceCard.native';
+import { StudyPreferencesSheet } from '@/features/profile/StudyPreferencesSheet.native';
+import { StudyStatisticsScreen } from '@/features/profile/StudyStatistics.native';
+import { AutoTranscriptionSetting } from '@/features/ai/AutoTranscriptionSetting';
+import { readStudyDisplayPreferences, saveStudyDisplayPreferences, studyDisplayPreferenceOwner } from '@/features/question-bank/platform/study-display-preferences';
+import { APP_DISPLAY_VERSION } from '@/config/app-version';
+import { useProfile } from './profile-store.native';
+import { examGoal } from './profile-model';
 import { CommunityPrivacySetting } from '@/features/learning-collaboration/CommunityPrivacySetting';
 import { DownloadManagementScreen } from '@/features/question-bank/downloads/DownloadManagementScreen';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { DEFAULT_TENCENT_ASR_MODEL, maskChinaMobile, normalizeChinaMobile } from '@icao/contracts';
+import { maskChinaMobile, normalizeChinaMobile } from '@icao/contracts';
 import { useLocalSearchParams } from 'expo-router';
-import { AlertTriangle, ChevronRight, Cloud, FileText, Info, LogOut, Shield, Trash2, UserRound } from '@/components/ui/icons';
+import { RecordIcon } from '@/components/visual/ServiceIcon';
+import { AlertTriangle, ChevronRight, Download, Target, FileText, Info, LogOut, Shield, Trash2, UserRound } from '@/components/ui/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Switch } from '@/components/ui/Switch';
 import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
-import { AuthField, CodeField, PasswordField } from '@/components/auth/auth-ui';
+import { AuthField, CodeField, PasswordField } from '@/components/auth/auth-ui-native';
 import { AppText, BottomSheet, Button, Card, Screen, TextField } from '@/components/ui';
 import { useAuth, type AccountDeletionAuthentication } from '@/features/auth/AuthProvider';
 import { isValidPhonePassword, PHONE_PASSWORD_MIN_LENGTH, PHONE_PASSWORD_MAX_LENGTH, type PhoneBindingChallenge } from '@/features/auth/auth-service';
@@ -24,8 +34,8 @@ import { WECHAT_LOGIN_ENABLED } from '@/features/auth/wechat-release-capability'
 import { phoneOtpChallenge, phoneOtpServerNow, type PersistedPhoneOtpChallenge } from '@/features/auth/phone-otp-challenge-store';
 import { clearLearningData, deleteAllAiResults } from './privacy-self-service.native';
 
-type AccountSlug = 'downloads' | 'profile' | 'edit-profile' | 'membership' | 'settings' | 'privacy' | 'sync' | 'security' | 'bind-phone' | 'password' | 'delete-account';
-const pages: AccountSlug[] = ['downloads', 'profile', 'edit-profile', 'membership', 'settings', 'privacy', 'sync', 'security', 'bind-phone', 'password', 'delete-account'];
+type AccountSlug = 'study-stats' | 'ai-quota' | 'downloads' | 'profile' | 'edit-profile' | 'membership' | 'settings' | 'privacy' | 'sync' | 'security' | 'bind-phone' | 'password' | 'delete-account';
+const pages: AccountSlug[] = ['study-stats', 'ai-quota', 'downloads', 'profile', 'edit-profile', 'membership', 'settings', 'privacy', 'sync', 'security', 'bind-phone', 'password', 'delete-account'];
 
 export function AccountScreen() {
   const { slug } = useLocalSearchParams<{ slug: AccountSlug }>();
@@ -33,11 +43,17 @@ export function AccountScreen() {
 }
 
 function AccountContent() {
+  const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: AccountSlug }>();
   const page: AccountSlug = pages.includes(slug) ? slug : 'profile';
   if (page === 'profile' || page === 'edit-profile') return <AccountProfilePage />;
   if (page === 'downloads' && Platform.OS !== 'web') return <DownloadManagementScreen />;
   if (page === 'membership') return <MembershipRoutePage />;
+  if (page === 'study-stats') return <StudyStatisticsScreen />;
+  if (page === 'ai-quota') return <Page title="AI 使用额度"><View style={styles.content}>
+    <AiAllowanceCard />
+    <Section title="会员"><Row first icon={Shield} label="会员权益" onPress={() => router.push('/account/membership')} /></Section>
+  </View></Page>;
   if (page === 'settings') return <SettingsPage />;
   if (page === 'privacy') return <PrivacyPage />;
   if (page === 'sync') return <SettingsPage />;
@@ -49,10 +65,41 @@ function AccountContent() {
 }
 
 function Page({ title, children, scroll = true }: { title: string; children: React.ReactNode; scroll?: boolean }) {
-  return <Screen contentStyle={styles.screen} scroll={scroll} header={<TopBar title={title} />}>{children}</Screen>;
+  return <Screen canvas="#f2f2f7" contentStyle={styles.screen} scroll={scroll} header={<TopBar title={title} />}>{children}</Screen>;
+}
+
+function AutoPlayRow() {
+  const owner = studyDisplayPreferenceOwner();
+  const [enabled, setEnabled] = useState<boolean>();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    void readStudyDisplayPreferences(owner).then(value => {
+      if (active) { setEnabled(value.autoPlay); setError(false); }
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [owner, attempt]);
+  async function change(autoPlay: boolean) {
+    if (!owner || saving) return;
+    setSaving(true); setError(false);
+    try {
+      const current = await readStudyDisplayPreferences(owner);
+      await saveStudyDisplayPreferences({...current, autoPlay}, owner);
+      if (owner === studyDisplayPreferenceOwner()) setEnabled(autoPlay);
+    } catch { setError(true); }
+    finally { setSaving(false); }
+  }
+  return <>
+    <Row first label="切题后自动播放音频" trailing={<Switch accessibilityLabel="切题后自动播放音频" disabled={!owner || saving || enabled === undefined} value={enabled ?? false} onValueChange={value => void change(value)} />} />
+    {error && <Button variant="ghost" onPress={() => setAttempt(n=>n+1)}>设置读取或保存失败，重新读取</Button>}
+  </>;
 }
 
 function SettingsPage() {
+  const profile = useProfile();
+  const [editing, setEditing] = useState<string>();
   const router = useRouter();
   const auth = useAuth();
   const [confirm, setConfirm] = useState(false);
@@ -94,16 +141,22 @@ function SettingsPage() {
   return (
     <Page title="设置">
       <View style={styles.content}>
-        <Section title="账号">
-          <Row first icon={Shield} label="账号安全" onPress={() => router.push('/account/security')} />
-          <Row icon={Shield} label="隐私与数据" onPress={() => router.push('/account/privacy')} />
+        <Section title="账号与学习">
+          <Row first icon={Shield} hint="登录方式、手机号与密码" label="账号安全" onPress={() => router.push('/account/security')} />
+          <Row icon={Target} tint="#30b0c7" label="备考目标" value={examGoal(profile.target).label} onPress={() => setEditing(auth.account?.accountId)} />
+          {Platform.OS !== 'web' && <Row icon={Download} tint="#5856d6" label="下载管理" onPress={() => router.push('/account/downloads')} />}
         </Section>
-        <Section title="AI">
-          <Row first hint="当前由服务端统一使用通用英语模型" icon={Cloud} label="腾讯 ASR 模型" value={DEFAULT_TENCENT_ASR_MODEL} />
+        <StudyPreferencesSheet visible={!!editing && editing === auth.account?.accountId} accountId={auth.account?.accountId} profile={profile} onClose={() => setEditing(undefined)} />
+        <Section title="通用与隐私">
+          <AutoPlayRow key={auth.account?.accountId} />
+          <View style={styles.preference}><AutoTranscriptionSetting key={auth.account?.accountId} /></View>
+          <Row label="隐私与数据" hint="共学匿名设置、AI 授权与清除数据" onPress={() => router.push('/account/privacy')} />
         </Section>
-        <Section title="其他">
+        <Section title="关于与帮助">
+          <Row first label="使用指南" onPress={() => router.push('/info/guide')} />
+          <Row label="反馈与记录" onPress={() => router.push('/info/feedback?center=1&compose=1')} />
+          <Row label="关于听你五个" value={`版本 ${APP_DISPLAY_VERSION}`} onPress={() => router.push('/info/about')} />
           <ContactRow />
-          <Row icon={Info} label="关于听你五个" onPress={() => router.push('/info/about')} />
         </Section>
         {signOutError ? <AppText color={colors.destructive} variant="caption">{signOutError}</AppText> : null}
         <Button disabled={!auth.session || signingOut} loading={signingOut} leading={<LogOut color={colors.destructive} size={16} />} onPress={() => void prepareLogout()} variant="outline">退出登录</Button>
@@ -719,9 +772,30 @@ function DeleteAccountPage() {
 }
 
 function Choice({ label, options, value, onChange, compact = false }: { label: string; options: string[]; value: string; onChange: (value: string) => void; compact?: boolean }) { return <View style={styles.choice}><AppText variant="button">{label}</AppText><View style={styles.choiceRow}>{options.map((option) => <Pressable key={option} onPress={() => onChange(option)} style={[styles.choiceButton, value === option && styles.choiceSelected]}><AppText color={value === option ? colors.primary : colors.mutedForeground} variant={compact ? 'micro' : 'caption'}>{option}</AppText></Pressable>)}</View></View>; }
-function Section({ title, children }: { title: string; children: React.ReactNode }) { return <View style={styles.section}><AppText variant="caption">{title}</AppText><Card style={styles.rows}>{children}</Card></View>; }
-function Row({ icon: Icon, label, hint, value, onPress, first = false, danger = false, trailing }: { icon: typeof UserRound; label: string; hint?: string; value?: string; onPress?: () => void; first?: boolean; danger?: boolean; trailing?: React.ReactNode }) { const content = <View style={[styles.row, !first && styles.rowBorder]}><View style={[styles.rowIcon, danger && styles.rowIconDanger]}><Icon color={danger ? colors.destructive : colors.primary} size={16} /></View><View style={styles.flex}><AppText color={danger ? colors.destructive : colors.foreground} variant="button">{label}</AppText>{hint ? <AppText variant="micro">{hint}</AppText> : null}</View>{value ? <AppText variant="caption">{value}</AppText> : null}{trailing}{onPress ? <ChevronRight color={colors.mutedForeground} size={16} /> : null}</View>; return onPress ? <Pressable onPress={onPress}>{content}</Pressable> : content; }
+function Section({ title, children }: { title: string; children: React.ReactNode }) { return <View style={styles.section}><AppText style={styles.groupTitle}>{title}</AppText><View style={styles.rows}>{children}</View></View>; }
+function Row({ icon, tint = colors.primary, label, hint, value, onPress, first = false, danger = false, trailing }: {
+  icon?: typeof UserRound; tint?: string; label: string; hint?: string; value?: string;
+  onPress?: () => void; first?: boolean; danger?: boolean; trailing?: React.ReactNode;
+}) {
+  const content = <View style={[styles.row, !first && styles.rowBorder]}>
+    {icon && <RecordIcon icon={icon} color={danger ? colors.destructive : tint} />}
+    <View style={styles.flex}>
+      <AppText color={danger ? colors.destructive : colors.foreground} style={styles.rowTitle}>{label}</AppText>
+      {hint ? <AppText style={styles.rowHint}>{hint}</AppText> : null}
+    </View>
+    {value ? <AppText style={styles.rowValue}>{value}</AppText> : null}
+    {trailing}
+    {onPress ? <ChevronRight color="#c7c7cc" size={16} /> : null}
+  </View>;
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{content}</Pressable> : content;
+}
 
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 0 }, content: { gap: spacing[5], padding: spacing[5] }, profileHero: { alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[5], paddingTop: spacing[5] }, avatar: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 74, justifyContent: 'center', overflow: 'hidden', position: 'relative', width: 74 }, avatarSmall: { height: 58, width: 58 }, avatarImage: { borderRadius: radii.full, height: 74, width: 74 }, avatarSmallImage: { height: 58, width: 58 }, editBadge: { alignItems: 'center', backgroundColor: colors.primary, borderColor: colors.card, borderRadius: radii.full, borderWidth: 2, bottom: 0, height: 20, justifyContent: 'center', position: 'absolute', right: 0, width: 20, zIndex: 2 }, avatarEdit: { alignItems: 'center', gap: spacing[2], paddingTop: spacing[5] }, form: { gap: spacing[4], padding: spacing[5] }, formNoPad: { gap: spacing[4] }, passwordForm: { gap: spacing[4], padding: spacing[5] }, passwordIntro: { gap: spacing[2] }, textarea: { minHeight: 72, textAlignVertical: 'top' }, center: { textAlign: 'center' }, section: { gap: spacing[2] }, rows: { padding: 0 }, row: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], minHeight: 58, paddingHorizontal: spacing[3] }, rowBorder: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth }, rowIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 34, justifyContent: 'center', width: 34 }, rowIconDanger: { backgroundColor: 'rgba(219,43,51,0.08)' }, flex: { flex: 1 }, choice: { gap: spacing[2] }, choiceRow: { flexDirection: 'row', gap: spacing[2] }, choiceButton: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.input, borderRadius: radii.md, borderWidth: 1, flex: 1, justifyContent: 'center', minHeight: 40, paddingHorizontal: spacing[1] }, choiceSelected: { backgroundColor: colors.primary10, borderColor: colors.primary }, modelSheet: { gap: spacing[4] }, modelOptions: { gap: spacing[2] }, modelOption: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.lg, borderWidth: 1, flexDirection: 'row', gap: spacing[3], minHeight: 68, padding: spacing[3] }, modelOptionSelected: { backgroundColor: colors.primary10, borderColor: colors.primary }, syncCard: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[3] }, syncIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 44, justifyContent: 'center', width: 44 }, current: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] }, softIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 40, justifyContent: 'center', width: 40 }, delete: { gap: spacing[3], padding: spacing[5] }, dangerHero: { alignItems: 'center', gap: spacing[2] }, dangerIcon: { alignItems: 'center', backgroundColor: 'rgba(219,43,51,0.10)', borderRadius: radii.full, height: 62, justifyContent: 'center', width: 62 }, risks: { backgroundColor: 'rgba(219,43,51,0.04)', borderColor: 'rgba(219,43,51,0.22)', gap: spacing[3] }, risk: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2] }, riskDot: { alignItems: 'center', backgroundColor: 'rgba(219,43,51,0.10)', borderRadius: radii.full, height: 18, justifyContent: 'center', width: 18 }, consent: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] }, checkbox: { alignItems: 'center', borderColor: colors.input, borderRadius: radii.sm, borderWidth: 1, height: 18, justifyContent: 'center', width: 18 }, checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary }, sheet: { alignItems: 'center', gap: spacing[3], paddingBottom: spacing[3] }, overlay: { backgroundColor: colors.overlay, flex: 1, justifyContent: 'flex-end' }, logout: { alignItems: 'stretch', backgroundColor: colors.card, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, gap: spacing[3], padding: spacing[5], paddingBottom: spacing[8] }, handle: { alignSelf: 'center', backgroundColor: colors.border, borderRadius: radii.full, height: 4, marginBottom: spacing[1], width: 40 },
+  preference: { paddingHorizontal: 16, borderTopWidth: .5, borderTopColor: 'rgba(60,60,67,.11)' },
+  groupTitle: { marginLeft: 14, fontSize: 13, fontWeight: '500', lineHeight: 18, color: '#6e6e73' },
+  screen: { paddingHorizontal: 0, maxWidth: 696, alignSelf:'center', width:'100%',paddingBottom:52 }, content: { gap: 16, paddingHorizontal:18, paddingTop:10 }, profileHero: { alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[5], paddingTop: spacing[5] }, avatar: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 74, justifyContent: 'center', overflow: 'hidden', position: 'relative', width: 74 }, avatarSmall: { height: 58, width: 58 }, avatarImage: { borderRadius: radii.full, height: 74, width: 74 }, avatarSmallImage: { height: 58, width: 58 }, editBadge: { alignItems: 'center', backgroundColor: colors.primary, borderColor: colors.card, borderRadius: radii.full, borderWidth: 2, bottom: 0, height: 20, justifyContent: 'center', position: 'absolute', right: 0, width: 20, zIndex: 2 }, avatarEdit: { alignItems: 'center', gap: spacing[2], paddingTop: spacing[5] }, form: { gap: spacing[4], padding: spacing[5] }, formNoPad: { gap: spacing[4] }, passwordForm: { gap: spacing[4], padding: spacing[5] }, passwordIntro: { gap: spacing[2] }, textarea: { minHeight: 72, textAlignVertical: 'top' }, center: { textAlign: 'center' }, section: { gap: spacing[2] }, rows: { padding: 0, borderRadius:20,backgroundColor:'#fff',overflow:'hidden' }, row: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], minHeight: 52,paddingVertical:12,paddingHorizontal:16 }, rowBorder: { borderTopColor: 'rgba(60,60,67,.11)', borderTopWidth:.5 },
+  rowTitle: { fontSize: 16, lineHeight: 21, fontWeight: '500' },
+  rowHint: { fontSize: 12.5, lineHeight: 17, color: '#6e6e73' },
+  rowValue: { fontSize: 14, lineHeight: 19, color: '#8e8e93', maxWidth: '43%' },
+  flex: { flex: 1 }, choice: { gap: spacing[2] }, choiceRow: { flexDirection: 'row', gap: spacing[2] }, choiceButton: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.input, borderRadius: radii.md, borderWidth: 1, flex: 1, justifyContent: 'center', minHeight: 40, paddingHorizontal: spacing[1] }, choiceSelected: { backgroundColor: colors.primary10, borderColor: colors.primary }, modelSheet: { gap: spacing[4] }, modelOptions: { gap: spacing[2] }, modelOption: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.lg, borderWidth: 1, flexDirection: 'row', gap: spacing[3], minHeight: 68, padding: spacing[3] }, modelOptionSelected: { backgroundColor: colors.primary10, borderColor: colors.primary }, syncCard: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[3] }, syncIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 44, justifyContent: 'center', width: 44 }, current: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] }, softIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 40, justifyContent: 'center', width: 40 }, delete: { gap: spacing[3], padding: spacing[5] }, dangerHero: { alignItems: 'center', gap: spacing[2] }, dangerIcon: { alignItems: 'center', backgroundColor: 'rgba(219,43,51,0.10)', borderRadius: radii.full, height: 62, justifyContent: 'center', width: 62 }, risks: { backgroundColor: 'rgba(219,43,51,0.04)', borderColor: 'rgba(219,43,51,0.22)', gap: spacing[3] }, risk: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2] }, riskDot: { alignItems: 'center', backgroundColor: 'rgba(219,43,51,0.10)', borderRadius: radii.full, height: 18, justifyContent: 'center', width: 18 }, consent: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] }, checkbox: { alignItems: 'center', borderColor: colors.input, borderRadius: radii.sm, borderWidth: 1, height: 18, justifyContent: 'center', width: 18 }, checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary }, sheet: { alignItems: 'center', gap: spacing[3], paddingBottom: spacing[3] }, overlay: { backgroundColor: colors.overlay, flex: 1, justifyContent: 'flex-end' }, logout: { alignItems: 'stretch', backgroundColor: colors.card, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, gap: spacing[3], padding: spacing[5], paddingBottom: spacing[8] }, handle: { alignSelf: 'center', backgroundColor: colors.border, borderRadius: radii.full, height: 4, marginBottom: spacing[1], width: 40 },
 });

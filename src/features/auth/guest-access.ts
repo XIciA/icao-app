@@ -1,5 +1,5 @@
 /** Discovery browsing is public; mock practice and hotspot study mount only their member gate. */
-const publicPaths = new Set(['/', '/discover', '/profile', '/download', '/content/courses', '/content/vocab', '/content/radio', '/content/hotspot', '/content/resources', '/content/mock-exam', '/account/membership', '/info/about', '/info/agreement', '/info/privacy', '/info/services']);
+const publicPaths = new Set(['/', '/search', '/discover', '/profile', '/download', '/content/courses', '/content/vocab', '/content/radio', '/content/hotspot', '/content/resources', '/content/mock-exam', '/account/membership', '/info/about', '/info/agreement', '/info/privacy', '/info/services']);
 
 export function normalizedAppPath(path: string) {
   const pathname = path.split(/[?#]/u)[0].replace(/^\/\(tabs\)(?=\/|$)/u, '') || '/';
@@ -12,7 +12,7 @@ export function isGuestPublicPath(path: string) {
 }
 
 export function isPublicStackScreen(name: string, params?: object) {
-  if (['index', '(tabs)', 'auth/[slug]', 'download'].includes(name)) return true;
+  if (['index', '(tabs)', 'auth/[slug]', 'download', 'search'].includes(name)) return true;
   if (['question-bank/[bankId]/index', 'question-bank/[bankId]/study/[categoryId]/[topicId]'].includes(name)) return true;
   if (name === 'content/[slug]' && ['courses', 'vocab', 'radio', 'hotspot', 'resources', 'mock-exam'].includes(String((params as { slug?: unknown } | undefined)?.slug))) return true;
   if (['content/hotspot/[briefId]', 'content/hotspot/[briefId]/study', 'content/resources/[articleSlug]'].includes(name)) return true;
@@ -38,7 +38,9 @@ export function destinationWithQuery(pathname: string, params: Record<string, st
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     // Expo exposes path parameters alongside search parameters.
-    if (['slug', 'bankId', 'categoryId', 'topicId', 'briefId', 'articleSlug'].includes(key)) continue;
+    if (['slug', 'briefId', 'articleSlug'].includes(key)) continue;
+    // These are route segments on study pages but filters on mock and listening links.
+    if (pathname.startsWith('/question-bank/') && ['bankId', 'categoryId', 'topicId'].includes(key)) continue;
     if (key.startsWith('__') || value === undefined) continue;
     for (const item of Array.isArray(value) ? value : [value]) query.append(key, item);
   }

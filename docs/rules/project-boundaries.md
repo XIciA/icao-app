@@ -45,7 +45,7 @@
 ## 专项约束入口
 
 - 分支、正式代码来源、提交、发布与清理：[仓库管理规则](repository-and-github-management.md)。
-- 视觉身份和核心交互：[UI 风格规范](ui-style-guide.md)。
+- 自 2.0 起，唯一视觉标准为 Apple 视觉工作台终稿（`tools/visual-lab/DESIGN_SYSTEM.md` 与同版工作台实际页面、组件和素材）。[交接位置与定稿状态](../workstreams/apple-ui-redesign/migration-2.0.md#视觉交接)。
 - 最终验收环境、必要验证和交付状态：[交付与验收规则](delivery-and-acceptance.md)。
 - 录音资产、职责边界和防回归：[录音维护原则](recording.md)。
 

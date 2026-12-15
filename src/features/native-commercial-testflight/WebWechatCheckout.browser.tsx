@@ -8,7 +8,8 @@ import { AppText, BottomSheet, Button } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getAuthService } from '@/features/auth/auth-service';
 import { ApiClientError, apiRequestWithAccessToken } from '@/platform/api-client';
-import { colors, radii, spacing } from '@/theme';
+import { PlanDuration, planStyles } from './MembershipPresentation';
+import { colors, spacing } from '@/theme';
 import { listMembershipProducts } from './membership-products.native';
 import { useCommerceRuntime } from './CommerceRuntimeProvider';
 
@@ -155,8 +156,8 @@ function AccountCheckout({ userId }: { userId: string }) {
           return <Pressable key={product.productKey} accessibilityRole="radio" accessibilityLabel={product.title}
             accessibilityState={{ checked: chosen, disabled: blocked }} disabled={blocked || Boolean(retry.current && retry.current.productKey !== product.productKey)}
             onPress={() => setSelectedKey(product.productKey)} style={[styles.plan, chosen && styles.selectedPlan]}>
-            <AppText color={chosen ? colors.primary : colors.foreground} variant="button">{product.durationDays}天</AppText>
-            <AppText color={chosen ? colors.primary : colors.foreground} variant="cardTitle">¥{(product.amountFen / 100).toFixed(2)}</AppText>
+            <PlanDuration days={product.durationDays} selected={chosen} />
+            <AppText color={chosen ? colors.primary : colors.foreground} style={styles.price} adjustsFontSizeToFit numberOfLines={1}>¥{(product.amountFen / 100).toFixed(2)}</AppText>
             {original != null && original * 100 > product.amountFen ? <AppText variant="caption" color={colors.mutedForeground} style={styles.originalPrice}>¥{original}</AppText> : null}
           </Pressable>;
         })}
@@ -199,7 +200,5 @@ export function WebWechatCheckout() {
 }
 const styles = StyleSheet.create({
   card: { gap: spacing[4] }, qr: { alignSelf: 'center' }, center: { textAlign: 'center' },
-  plans: { flexDirection: 'row', gap: spacing[2] },
-  plan: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[2], paddingHorizontal: spacing[1], paddingVertical: spacing[4], borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  selectedPlan: { backgroundColor: colors.primary08, borderColor: colors.primary }, originalPrice: { textDecorationLine: 'line-through' },
+  ...planStyles,
 });

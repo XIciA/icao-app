@@ -25,6 +25,8 @@ export function AudioTimeline({
   onScrubStart,
   position,
   showLabels = true,
+  study = false,
+  radio = false,
   step,
   testID = 'audio-timeline',
 }: {
@@ -39,6 +41,8 @@ export function AudioTimeline({
   onScrubStart?: () => void;
   position: number;
   showLabels?: boolean;
+  study?: boolean;
+  radio?: boolean;
   step?: number;
   testID?: string;
 }) {
@@ -192,13 +196,13 @@ export function AudioTimeline({
           testID={testID}
         >
           <View style={styles.trackBase} />
-          <Animated.View style={[styles.fill, fillStyle]} />
-          <Animated.View style={[styles.thumb, thumbStyle]} />
+          <Animated.View style={[styles.fill, radio && styles.radioFill, fillStyle]} />
+          <Animated.View style={[styles.thumb, study && styles.studyThumb, radio && styles.radioThumb, thumbStyle]} />
         </Animated.View>
       </GestureDetector>
-      {showLabels ? <View style={styles.timeRow}>
-        <AppText style={styles.time} variant="micro">{formatValue(displayPosition)}</AppText>
-        <AppText style={styles.time} variant="micro">{formatValue(duration)}</AppText>
+      {showLabels ? <View style={[styles.timeRow, (study || radio) && styles.studyTimeRow]}>
+        <AppText style={study || radio ? styles.studyTime : styles.time} variant="micro">{formatValue(displayPosition)}</AppText>
+        <AppText style={study || radio ? styles.studyTime : styles.time} variant="micro">{formatValue(duration)}</AppText>
       </View> : null}
     </View>
   );
@@ -211,6 +215,12 @@ const styles = StyleSheet.create({
   fill: { backgroundColor: colors.primary, borderRadius: radii.full, height: 4, left: 0, position: 'absolute' },
   thumb: { backgroundColor: colors.card, borderColor: colors.primary, borderRadius: radii.full, borderWidth: 2, height: THUMB_SIZE, left: 0, position: 'absolute', width: THUMB_SIZE },
   disabled: { opacity: 0.45 },
+  // Keep the 44 pt gesture surface while compacting the labels in the study player.
+  radioFill: { backgroundColor: '#1d1d1f' },
+  radioThumb: { backgroundColor: '#1d1d1f', borderColor: '#1d1d1f' },
+  studyThumb: { backgroundColor: colors.primary },
+  studyTimeRow: { marginTop: -14 },
+  studyTime: { fontVariant: ['tabular-nums'], fontSize: 11.5, lineHeight: 14, color: '#8E8E93' },
   timeRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -spacing[1] },
   time: { color: colors.mutedForeground, fontFamily: fonts.monoRegular },
 });

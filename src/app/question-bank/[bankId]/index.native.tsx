@@ -14,7 +14,7 @@ import type { QuestionBankId } from '@/features/question-bank/types';
 export default function QuestionBankCatalogRoute() { return <GuestLearningBoundary><QuestionBankCatalogRouteBody /></GuestLearningBoundary>; }
 
 function QuestionBankCatalogRouteBody() {
-  const { bankId } = useLocalSearchParams<{ bankId: QuestionBankId }>();
+  const { bankId, categoryId, scene } = useLocalSearchParams<{ bankId: QuestionBankId; categoryId?: string; scene?: string }>();
   const state = useQuestionBank(bankId);
   const router = useRouter();
   const login = useLoginEntry();
@@ -43,5 +43,5 @@ function QuestionBankCatalogRouteBody() {
       </Screen>
     );
   }
-  return <QuestionBankCatalog dataset={state.data} warning={state.warning} onRetry={state.retry} />;
+  return <QuestionBankCatalog key={JSON.stringify([bankId, categoryId, scene])} initialCategoryId={categoryId} initialScene={scene} dataset={state.data} warning={state.warning} onRetry={state.retry} />;
 }

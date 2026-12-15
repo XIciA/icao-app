@@ -24,12 +24,14 @@ it('prioritizes listening results while retaining current, learned, unlearned an
  const screen=await render(tree(['correct','incorrect',undefined,undefined]));
  expect(screen.getByLabelText('第 1 题').props.accessibilityHint).toBe('答对，1 种标签');
  expect(StyleSheet.flatten(screen.getByLabelText('第 1 题').props.style)).toMatchObject({backgroundColor:colors.answerCorrectBackground,borderColor:colors.primary});
- expect(StyleSheet.flatten(screen.getByText('1').props.style).color).toBe(colors.answerCorrect);
+ expect(StyleSheet.flatten(screen.getByText('1').props.style).color).toBe(colors.primary);
  expect(screen.getByLabelText('第 2 题').props.accessibilityHint).toBe('答错');
  expect(StyleSheet.flatten(screen.getByText('2').props.style).color).toBe(colors.destructive);
  expect(screen.getByLabelText('第 3 题').props.accessibilityHint).toBe('已学习');
  expect(screen.getByLabelText('第 4 题').props.accessibilityHint).toBe('未学习');
  await screen.rerender(tree(['incorrect','correct',undefined,undefined]));
  expect(screen.getByLabelText('第 1 题').props.accessibilityHint).toBe('答错，1 种标签');
+ expect(StyleSheet.flatten(screen.getByText('1').props.style).color).toBe(colors.primary);
+ expect(StyleSheet.flatten(screen.getByText('2').props.style).color).toBe(colors.answerCorrect);
  expect(screen.getByText('已学习 3')).toBeTruthy();
 });

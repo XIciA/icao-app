@@ -1,6 +1,7 @@
 import type { QuestionBankDataset } from '@/features/question-bank/types';
 import type { PracticeQuestion } from '@icao/contracts/voice-practice';
 import {
+  getEmbeddedQuestionBanks,
   loadQuestionBank,
   questionBankRepository,
 } from '@/features/question-bank/data/repository.native';
@@ -144,4 +145,37 @@ export async function practiceScope(categoryId: string, topicId?: string) {
   ))
     result.push(...(await practiceTopic(categoryId, topic.id, dataset)));
   return result;
+}
+
+
+// Labels come from the shipped bank. Draw against one current authorized release,
+// resolving only the chosen topics so selecting eight categories never fetches the entire bank.
+export function practiceCategories() {
+  return getEmbeddedQuestionBanks().find(bank => bank.id === 'opi')?.categories.map(({ id, name }) => ({ id, name })) ?? [];
+}
+
+export async function practiceSelection(categoryIds: readonly string[], random = Math.random) {
+  const assertOwner = captureCollaborationOwner();
+  const dataset = await practiceDirectory();
+  assertOwner();
+  return Promise.all([...new Set(categoryIds)].map(async id => {
+    const category = dataset.categories.find(candidate => candidate.id === id);
+    if (!category) throw new Error('OPI 分类已更新，请重新选择');
+    const weights = category.topics.map(topic => mockExamTopicCardCount(dataset, topic));
+    let denied: unknown;
+    for (let index = weightedIndex(weights, random); index >= 0; index = weightedIndex(weights, random)) {
+      weights[index] = 0;
+      try {
+        const choices = await practiceTopic(id, category.topics[index].id, dataset);
+        assertOwner();
+        if (choices.length > 0) return choices[Math.floor(random() * choices.length)];
+      } catch (error) {
+        assertOwner();
+        if (!isConfirmedMembershipError(error)) throw error;
+        denied = error;
+      }
+    }
+    if (denied) throw denied;
+    throw new Error('「' + category.name + '」暂无可用题目，请调整话题后重试');
+  }));
 }

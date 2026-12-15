@@ -202,6 +202,8 @@ export type QuestionBankStudyPackage = {
   readOnlySnapshot?: ReadOnlyStudySnapshot;
   sentenceReplay?: import('../mock-exam/sentence-replay').SentenceReplayLedger;
   initialItemId?: string;
+  /** Ordinary practice spanning multiple topics may reuse their per-card visit times. */
+  resumePractice?: boolean;
   id: string;
   startedAt: string;
   items: QuestionBankStudyItem[];

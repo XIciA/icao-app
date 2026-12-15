@@ -1,5 +1,7 @@
 import { classifyRequestError, type ClassifiedRequestError } from '@/platform/request-error';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { GestureDetector as MockGestureDetector, State, type GestureType } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { Alert, Platform, Text as MockText, View as MockView } from 'react-native';
 import { QuestionBankStudyScreen } from '../components/QuestionBankStudyScreen.native';
 import { sqliteLearningStore } from '../platform/learning-store.native';
@@ -29,13 +31,25 @@ jest.mock('../annotations/use-question-annotations-with-save.native', () => ({ u
 jest.mock('../platform/network-service', () => ({ getConnectivity: async () => 'online', subscribeConnectivity: () => () => {} }));
 jest.mock('@/features/vocabulary/progress-store', () => ({ useWordFavorites: () => ({ isFavorite: () => false, toggleFavorite: mockToggleFavorite }) }));
 jest.mock('../static-word-lookup/repository', () => ({ hasStaticWordLookup: () => true, findStaticWordLookup: (word: string) => ({ word }) }));
-jest.mock('../components/ExamQuestionAudio.native', () => ({ ExamQuestionAudio: ({ practiceControls }: { practiceControls?: React.ReactNode }) => <MockView><MockText>自动播放题目</MockText>{practiceControls}</MockView> }));
+function MockPlaybackEvents({ onPlaybackStart, onPlayed }: { onPlaybackStart?: () => void; onPlayed?: () => void }) {
+  return <MockView>
+    <MockText onPress={onPlaybackStart}>请求播放原音</MockText>
+    <MockText onPress={onPlayed}>原音已实际播放</MockText>
+  </MockView>;
+}
+jest.mock('../components/ExamQuestionAudio.native', () => ({ ExamQuestionAudio: ({ practiceControls, ...events }: { practiceControls?: React.ReactNode; onPlayed?: () => void; onPlaybackStart?: () => void }) => <MockView><MockText>自动播放题目</MockText><MockPlaybackEvents {...events} />{practiceControls}</MockView> }));
 jest.mock('../components/ExamSpeakingPractice.native', () => ({ ExamSpeakingPractice: () => <MockText>口语作答</MockText> }));
 jest.mock('../components/StudyCardStack', () => ({ StudyCardStack: ({ primary, transcript, workbench, revealed }: { primary: React.ReactNode; transcript: React.ReactNode; workbench: React.ReactNode; revealed: boolean }) => <MockView>{primary}{revealed ? <>{transcript}{workbench}</> : null}</MockView> }));
-jest.mock('../components/StudyAudioPlayer', () => ({ StudyAudioPlayer: () => null }));
+jest.mock('../components/StudyAudioPlayer', () => ({ StudyAudioPlayer: MockPlaybackEvents }));
 jest.mock('../components/ImageQuestionCard', () => ({ ImageQuestionCard: ({ imageAlt }: { imageAlt: string }) => <MockText>{imageAlt}</MockText> }));
 jest.mock('../components/SpeakingPracticePanel', () => ({ SpeakingPracticePanel: () => null }));
-jest.mock('../components/StudyWorkbench.native', () => ({ StudyWorkbench: () => <MockText>AI工作台</MockText> }));
+jest.mock('../components/StudyWorkbench.native', () => ({
+  StudyWorkbench: ({ activeTab, swipeGesture }: { activeTab: string; swipeGesture: GestureType }) => (
+    <MockGestureDetector gesture={swipeGesture}>
+      <MockView><MockText>AI工作台</MockText><MockText testID="active-workbench-tab">{activeTab}</MockText></MockView>
+    </MockGestureDetector>
+  ),
+}));
 jest.mock('../platform/learning-store.native', () => ({ migrateLegacyCardState: (state: unknown) => state, sqliteLearningStore: { getTopicStates: jest.fn(async () => ({})), addRecord: jest.fn(async () => undefined), saveCardState: jest.fn(async () => undefined) } }));
 jest.mock('../recording/recording-repository', () => ({ recordingRepository: { cleanupSession: jest.fn(), discard: jest.fn(), retainSessionForLogin: jest.fn(), releaseSessionFromLogin: jest.fn() } }));
 function paper(mixed = true): QuestionBankStudyPackage {
@@ -52,7 +66,7 @@ it('preserves the exam on save failure and permits leaving only after explicit c
   const screen = await render(<QuestionBankStudyScreen studyPackage={paper()} onReturn={onReturn} />);
   await waitFor(() => expect(screen.getByText('自动播放题目')).toBeTruthy());
   expect(screen.queryByText('仍然返回')).toBeNull();
-  await fireEvent.press(screen.getByText('结束'));
+  await fireEvent.press(screen.getByText('交卷'));
   await waitFor(() => expect(screen.getByText('学习报告保存失败，请重试。')).toBeTruthy());
   expect(onReturn).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText('仍然返回'));
@@ -63,6 +77,26 @@ it('preserves the exam on save failure and permits leaving only after explicit c
   expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1);
   alert.mockRestore();
 });
+it('keeps mock answers intact on cancelled back, then saves an early exit once', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  try {
+    const screen = await render(<QuestionBankStudyScreen studyPackage={paper()} onReturn={() => {}} returnLabel="返回模拟练习" />);
+    await waitFor(() => expect(screen.getByText('自动播放题目')).toBeTruthy());
+    expect(screen.getByText('第 1 / 21 题')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('返回模拟练习'));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('退出本次模拟练习？', expect.any(String), expect.any(Array)));
+    expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('下一题'));
+    await fireEvent.press(screen.getByLabelText('返回模拟练习'));
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(2));
+    await act(async () => { alert.mock.calls[1][2]?.find(button => button.text === '确认退出')?.onPress?.(); });
+    await waitFor(() => expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(sqliteLearningStore.addRecord).mock.calls[0][0].reason).toBe('abort');
+  } finally {
+    alert.mockRestore();
+  }
+});
+
 it('runs sequentially with no answer/tool/previous controls, shows listening score, then ends into the same record', async () => {
   const screen = await render(<QuestionBankStudyScreen studyPackage={paper()} onReturn={() => {}} />);
   await waitFor(() => expect(screen.getByText('自动播放题目')).toBeTruthy());
@@ -73,17 +107,21 @@ it('runs sequentially with no answer/tool/previous controls, shows listening sco
   expect(screen.getByText('0 / 50')).toBeTruthy(); expect(screen.getByText('2 级')).toBeTruthy(); expect(screen.queryByText('查看本次记录')).toBeNull();
   await fireEvent.press(screen.getByText('进入下一板块'));
   await waitFor(() => expect(screen.getByText('口语作答')).toBeTruthy());
-  await fireEvent.press(screen.getByText('结束'));
+  await fireEvent.press(screen.getByText('交卷'));
   await waitFor(() => expect(screen.getByText('本次模拟考试已结束')).toBeTruthy());
-  expect(screen.getByText('未完成')).toBeTruthy(); expect(screen.getByText('0 / 50')).toBeTruthy(); expect(screen.getByText('本次学习记录')).toBeTruthy();
+  expect(screen.queryByText('未完成')).toBeNull(); expect(screen.getByText('0 / 50')).toBeTruthy(); expect(screen.getByText('本次学习记录')).toBeTruthy();
   const calls = jest.mocked(sqliteLearningStore.addRecord).mock.calls;
   expect(calls).toHaveLength(2); expect(calls[0][0].id).toBe(calls[1][0].id);
+  expect(calls[1][0].reason).toBe('complete');
 });
-it('uses the listening result itself as the final screen for a listening-only exam', async () => {
+it.each(['提交听力', '交卷'])('uses the submitted listening score as the final screen via %s on the last question', async (button) => {
   const screen = await render(<QuestionBankStudyScreen studyPackage={paper(false)} onReturn={() => {}} />);
   await waitFor(() => expect(screen.getByText('自动播放题目')).toBeTruthy());
   for (let index = 0; index < 19; index += 1) await act(async () => { await fireEvent.press(screen.getByLabelText('下一题')); });
-  await fireEvent.press(screen.getByLabelText('提交听力'));
+  await fireEvent.press(button === '交卷' ? screen.getByText(button) : screen.getByLabelText(button));
+  const saved = jest.mocked(sqliteLearningStore.addRecord).mock.calls.at(-1)![0];
+  expect(saved.reason).toBe('complete');
+  expect(saved.mockExam?.listeningResult?.correctCount).toBe(0);
   await waitFor(() => expect(screen.getByText('听力成绩')).toBeTruthy());
   expect(screen.queryByText('进入下一板块')).toBeNull(); expect(screen.getByText('本次学习记录')).toBeTruthy(); expect(screen.queryByText('已结束')).toBeNull();
 });
@@ -95,7 +133,7 @@ it('keeps the source picture visible beside its OPI question without creating an
   const screen = await render(<QuestionBankStudyScreen studyPackage={input} onReturn={() => {}} />);
   await waitFor(() => expect(screen.getByText('OPI 场景图片')).toBeTruthy());
   expect(screen.queryByText('上一题')).toBeNull();
-  await fireEvent.press(screen.getByText('结束'));
+  await fireEvent.press(screen.getByText('交卷'));
   const saved = jest.mocked(sqliteLearningStore.addRecord).mock.calls.at(-1)![0];
   expect(saved.totalCount).toBe(1); expect(saved.studyReview?.items[0].materials?.[0].id).toBe('picture');
 });
@@ -149,6 +187,91 @@ it('history uses ordinary listening choices, lookup and favorites without creati
   expect(mockToggleFavorite).toHaveBeenCalledWith({ word: 'deviation' });
   expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
 });
+describe('900 句学习页原音播放进度', () => {
+  const dataset = data.find(bank => bank.id === 'sentences900') as QuestionBankDataset;
+  const category = dataset.categories[0];
+  const topic = { ...category.topics[0], cards: category.topics[0].cards.slice(0, 2) };
+  const card = topic.cards[0];
+  const completions = () => jest.mocked(sqliteLearningStore.saveCardState).mock.calls
+    .filter(([topicId, cardId, state, bankId]) => bankId === 'sentences900' && topicId === topic.id && cardId === card.id && state.completed);
+
+  it('marks one completion only on actual playback, without an answer, recording or grade', async () => {
+    const screen = await render(<QuestionBankStudyScreen category={category} dataset={dataset} topic={topic} />);
+    await waitFor(() => expect(screen.getByText('请求播放原音')).toBeTruthy());
+    expect(screen.queryByText('AI工作台')).toBeNull();
+    expect(completions()).toHaveLength(0);
+    await fireEvent.press(screen.getByText('请求播放原音'));
+    expect(completions()).toHaveLength(0);
+    await fireEvent.press(screen.getByText('原音已实际播放'));
+    await waitFor(() => expect(completions()).toHaveLength(1));
+    await fireEvent.press(screen.getByText('请求播放原音'));
+    await fireEvent.press(screen.getByText('原音已实际播放'));
+    expect(completions()).toHaveLength(1);
+    expect(completions()[0][2].recorded).not.toBe(true);
+    expect(screen.queryByText('AI工作台')).toBeNull();
+    await fireEvent.press(screen.getByTestId('study-footer-finish'));
+    await waitFor(() => expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(sqliteLearningStore.addRecord).mock.calls[0][0]).toMatchObject({
+      studiedCount: 1, answeredCount: 0, correctCount: 0,
+    });
+  });
+
+  it.each(['readonly', 'history', 'exam'] as const)('does not award playback progress in %s', async (mode) => {
+    const studyPackage = paper(false);
+    studyPackage.items = [{ id: card.id, dataset, category, topic, card }];
+    if (mode === 'exam') studyPackage.record.mockExam!.moduleIds = ['sentences900'];
+    else {
+      studyPackage.record = { bankId: dataset.id, bankTitle: dataset.title, categoryTitle: category.name, topicTitle: topic.name, recordType: 'session' };
+      if (mode === 'readonly') studyPackage.readOnlySnapshot = {
+        states: {}, answers: {}, annotations: { version: 2, legacyImported: true, tagDefinitions: [], highlightDefinitions: [], entries: {} },
+      };
+      else {
+        mockEntitlement.snapshot.membership.active = true;
+        studyPackage.progressMode = 'persistent';
+        studyPackage.studyReviewRecord = {
+          ...studyPackage.record, id: 'history-900', createdAt: studyPackage.startedAt, totalCount: 1, completedCount: 0,
+          correctCount: 0, durationSeconds: 10, reason: 'complete', studyReview: captureStudyReview(studyPackage.items, {}, {}),
+        };
+      }
+    }
+    const screen = await render(<QuestionBankStudyScreen studyPackage={studyPackage} onReturn={() => {}} />);
+    await waitFor(() => expect(screen.getByText('原音已实际播放')).toBeTruthy());
+    await fireEvent.press(screen.getByText('请求播放原音'));
+    await fireEvent.press(screen.getByText('原音已实际播放'));
+    expect(sqliteLearningStore.saveCardState).not.toHaveBeenCalled();
+    expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
+    if (mode === 'exam') {
+      await fireEvent.press(screen.getByText('交卷'));
+      const record = jest.mocked(sqliteLearningStore.addRecord).mock.calls[0][0];
+      expect(record.answeredCount).toBe(0);
+      expect(record.studyReview?.states[card.id]?.completed).not.toBe(true);
+    }
+  });
+});
+
+it('wraps only the inner workbench on swipes in either direction without changing the question', async () => {
+  const input = paper(false);
+  const dataset = data.find(bank => bank.id === 'sentences900') as QuestionBankDataset;
+  const category = dataset.categories[0], topic = category.topics[0];
+  input.items = topic.cards.slice(0, 2).map(card => ({ id: card.id, dataset, category, topic, card }));
+  input.record = { ...input.record, recordType: 'session', mockExam: undefined };
+  const screen = await render(<QuestionBankStudyScreen studyPackage={input} onReturn={() => {}} />);
+  await waitFor(() => expect(screen.getByLabelText('显示答案')).toBeTruthy());
+  await fireEvent.press(screen.getByLabelText('显示答案'));
+  const swipe = (translationX: number) => act(() => fireGestureHandler(getByGestureTestId('study-workbench-swipe'), [
+    { state: State.BEGAN, translationX: 0, velocityX: 0 },
+    { state: State.ACTIVE, translationX: translationX / 2, velocityX: 0 },
+    { state: State.END, translationX, velocityX: 0 },
+  ]));
+  expect(screen.getByTestId('active-workbench-tab')).toHaveTextContent('mine');
+  await swipe(80);
+  expect(screen.getByTestId('active-workbench-tab')).toHaveTextContent('notes');
+  await swipe(-80);
+  expect(screen.getByTestId('active-workbench-tab')).toHaveTextContent('mine');
+  expect(mockAnnotationFlush).not.toHaveBeenCalled();
+  expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
+});
+
 it('closes an existing lookup sheet when the screen enters an exam', async () => {
   const input = paper(false);
   const first = input.items[0];

@@ -9,6 +9,8 @@ import {
 import type { LearningReviewSource } from '@icao/contracts/learning-ai';
 import type { AiOperationLookup } from '@icao/contracts/commerce-rules';
 import { autoTranscriptionEnabled } from '@/features/ai/auto-transcription.native';
+import { StudyCardPager } from './StudyCardPager';
+import { studyMaterial, studySurface } from './study-material';
 import { LearningAnalysisView } from './LearningAnalysisView';
 import { randomUUID } from 'expo-crypto';
 import { usePathname } from 'expo-router';
@@ -220,8 +222,8 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const [autoSaveError, setAutoSaveError] = useState<string>();
   const [consented, setConsented] = useState(false);
   const [consentKind, setConsentKind] = useState<AiConsentKind>();
-  const [answerInputHeight, setAnswerInputHeight] = useState(92);
-  const [noteInputHeight, setNoteInputHeight] = useState(92);
+  const [answerInputHeight, setAnswerInputHeight] = useState(68);
+  const [noteInputHeight, setNoteInputHeight] = useState(68);
   const [saveRevision, setSaveRevision] = useState(0);
   const activeRequest = useRef<AbortController | undefined>(undefined);
   const transcribeOperationId = useRef<string | undefined>(undefined);
@@ -362,8 +364,8 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
     transcribeOperationId.current = undefined;
     reviewOperationId.current = undefined;
     completePendingConsent();
-    setAnswerInputHeight(92);
-    setNoteInputHeight(92);
+    setAnswerInputHeight(68);
+    setNoteInputHeight(68);
     dirty.current = false;
   }, [cardKey, sessionId]);
 
@@ -675,7 +677,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
         {editing && activeTab === 'notes' ? <GuideAnchor id="sentence-note" /> : null}
         <View style={styles.header} testID="study-workbench-header">
           <View style={styles.headerTitle}>
-            {activeTab === 'mine' ? <MessageSquareText color={colors.mutedForeground} size={15} testID="study-workbench-title-icon-mine" /> : activeTab === 'reference' ? <BookOpenCheck color={colors.mutedForeground} size={15} testID="study-workbench-title-icon-reference" /> : <NotebookPen color={colors.mutedForeground} size={15} testID="study-workbench-title-icon-notes" />}
+            {activeTab === 'mine' ? <MessageSquareText color={colors.primary} size={16} testID="study-workbench-title-icon-mine" /> : activeTab === 'reference' ? <BookOpenCheck color={colors.primary} size={16} testID="study-workbench-title-icon-reference" /> : <NotebookPen color={colors.primary} size={16} testID="study-workbench-title-icon-notes" />}
             <AppText numberOfLines={1} style={styles.headerTitleText} variant="button">{title}</AppText>
           </View>
           {editableTab ? <View style={styles.headerActions}>
@@ -689,7 +691,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
               style={({ pressed }) => [styles.editAction, pressed && !editDisabled ? styles.pressed : null, editDisabled ? styles.headerActionDisabled : null]}
               testID="study-workbench-primary-action"
             >
-              {!editing ? <GuideAnchor id="sentence-note" /> : null}<AppText color={editDisabled ? colors.mutedForeground : colors.primary} variant="caption">{editing ? '完成' : '编辑'}</AppText>
+              {!editing ? <GuideAnchor id="sentence-note" /> : null}<AppText color={colors.primary} style={styles.actionLabel}>{editing ? '完成' : '编辑'}</AppText>
             </Pressable>
             {showReviewAction ? <Pressable
               accessibilityLabel={reviewLabel}
@@ -701,7 +703,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
               style={({ pressed }) => [styles.reviewAction, pressed && !reviewDisabled ? styles.pressed : null, reviewDisabled ? styles.headerActionDisabled : null]}
               testID="study-workbench-review-action"
             >
-              <GuideAnchor id="sentence-review" /><AppText color={reviewDisabled ? colors.mutedForeground : colors.primary} variant="caption">{reviewLabel}</AppText>
+              <GuideAnchor id="sentence-review" /><AppText color="#FFFFFF" style={styles.actionLabel}>{reviewLabel}</AppText>
             </Pressable> : null}
           </View> : null}
         </View>
@@ -710,7 +712,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
           {activeTab === 'mine' ? <View>
             <View style={styles.responseSection}>
               {!readOnly && Platform.OS !== 'web' && recordingUri && !consented ? <AppText variant="micro">录音默认在点击 AI评分后上传；可在设置中开启自动转写。</AppText> : null}
-              {editing ? <TextInput accessibilityLabel="我的回答" autoFocus multiline onBlur={() => { onEditingTabChange(undefined); void persistCurrent(); }} onChangeText={changeAnswer} onContentSizeChange={({ nativeEvent }) => setAnswerInputHeight(Math.max(92, Math.ceil(nativeEvent.contentSize.height)))} placeholder={busy === 'transcribe' ? '正在转写…' : '输入回答'} placeholderTextColor={colors.mutedForeground} ref={answerInputRef} scrollEnabled={false} style={[styles.input, { height: answerInputHeight }]} textAlignVertical="top" value={answerText} /> : <View accessibilityLabel="我的回答内容" style={styles.input}><AppText color={answerText ? colors.foreground : colors.mutedForeground}>{answerText || (busy ? waitingText : Platform.OS === 'web' ? '回答会显示在这里' : '录音后点击 AI评分，回答会显示在这里')}</AppText></View>}
+              {editing ? <TextInput accessibilityLabel="我的回答" autoFocus multiline onBlur={() => { onEditingTabChange(undefined); void persistCurrent(); }} onChangeText={changeAnswer} onContentSizeChange={({ nativeEvent }) => setAnswerInputHeight(Math.max(68, Math.ceil(nativeEvent.contentSize.height)))} placeholder={busy === 'transcribe' ? '正在转写…' : '输入回答'} placeholderTextColor={colors.mutedForeground} ref={answerInputRef} scrollEnabled={false} style={[styles.input, styles.bodyText, { color: colors.foreground, height: answerInputHeight }]} textAlignVertical="top" value={answerText} /> : <View accessibilityLabel="我的回答内容" style={styles.input}><AppText style={styles.bodyText} color={answerText ? colors.foreground : colors.mutedForeground}>{answerText || (busy ? waitingText : Platform.OS === 'web' ? '回答会显示在这里' : '录音后点击 AI评分，回答会显示在这里')}</AppText></View>}
               {feedback.resumeOperationId ? <AppText variant="micro">已保留上次转写。上次组合任务未扣费，再次评分按完整转写与分析任务结算。</AppText> : null}
               {needsReview && !aiReview ? <AppText variant="micro">回答已修改，请重新评分。</AppText> : null}
               {transcriptionError ? <View style={styles.aiErrorActions}>
@@ -736,22 +738,22 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
               </>}
             </View> : null}
           </View> : activeTab === 'reference' ? <View style={styles.referenceSection}>{referenceContent}</View> : <View style={styles.responseSection}>
-            {editing ? <TextInput key={`${sessionId}:${cardKey}`} accessibilityLabel="我的笔记" autoFocus multiline onBlur={() => onEditingTabChange(undefined)} onChangeText={noteDraft.change} onContentSizeChange={({ nativeEvent }) => setNoteInputHeight(Math.max(92, Math.ceil(nativeEvent.contentSize.height)))} placeholder="记录要点" placeholderTextColor={colors.mutedForeground} ref={noteInputRef} scrollEnabled={false} style={[styles.input, { height: noteInputHeight }]} textAlignVertical="top" value={noteDraft.text} /> : <View accessibilityLabel="我的笔记内容" style={styles.input}><AppText color={noteDraft.text ? colors.foreground : colors.mutedForeground}>{noteDraft.text || '记录这道题的关键词、易错点或复盘想法'}</AppText></View>}
+            {editing ? <TextInput key={`${sessionId}:${cardKey}`} accessibilityLabel="我的笔记" autoFocus multiline onBlur={() => onEditingTabChange(undefined)} onChangeText={noteDraft.change} onContentSizeChange={({ nativeEvent }) => setNoteInputHeight(Math.max(68, Math.ceil(nativeEvent.contentSize.height)))} placeholder="记录要点" placeholderTextColor={colors.mutedForeground} ref={noteInputRef} scrollEnabled={false} style={[styles.input, styles.bodyText, { color: colors.foreground, height: noteInputHeight }]} textAlignVertical="top" value={noteDraft.text} /> : <View accessibilityLabel="我的笔记内容" style={styles.input}><AppText style={styles.bodyText} color={noteDraft.text ? colors.foreground : colors.mutedForeground}>{noteDraft.text || '记录这道题的关键词、易错点或复盘想法'}</AppText></View>}
             {saveError ? <AppText accessibilityLiveRegion="assertive" color={colors.destructive} variant="micro">{saveError}</AppText> : null}
           </View>}
         </View>
 
-        <View style={styles.footer} testID="study-workbench-footer">
-          {tabs.length > 1 ? <View accessibilityLabel="学习控制台栏目" accessibilityRole="tablist" style={styles.dots}>{tabs.map((tab) => {
-            const active = tab === activeTab;
-            const label = tab === 'reference' ? referenceLabel : labels[tab];
-            return <Pressable accessibilityLabel={`切换到${label}`} accessibilityRole="tab" accessibilityState={{ selected: active }} hitSlop={8} key={tab} onPress={() => selectTab(tab)} style={styles.dotTarget} testID={`study-workbench-tab-${tab}`}><View style={[styles.dot, active ? styles.dotActive : null]} testID={`study-workbench-tab-indicator-${tab}`} /></Pressable>;
-          })}</View> : <View />}
-          <View style={styles.actions}>
+        <StudyCardPager
+          kind="workbench"
+          activeIndex={Math.max(0, tabs.indexOf(activeTab))}
+          items={tabs.map(id => ({ id, label: id === 'reference' ? referenceLabel : labels[id] }))}
+          onChange={index => selectTab(tabs[index])}
+        >
+          {showRetry || aiBusy ? <View style={styles.actions}>
             {showRetry ? <Pressable accessibilityLabel="重试保存" accessibilityRole="button" onPress={() => activeTab === 'mine' ? void persistCurrent() : onRetrySave()} style={styles.action}><AppText color={colors.destructive} variant="micro">重试</AppText></Pressable> : null}
             {aiBusy ? <Pressable accessibilityLabel="取消当前 AI 操作" accessibilityRole="button" onPress={() => activeRequest.current?.abort()} style={styles.action}><AppText color={colors.mutedForeground} variant="micro">取消</AppText></Pressable> : null}
-          </View>
-        </View>
+          </View> : null}
+        </StudyCardPager>
       </View>
       </GestureDetector>
       <AppModal animationType="fade" onRequestClose={() => completeAiConsent(false)} transparent visible={Boolean(consentKind)}>
@@ -774,19 +776,20 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
 });
 
 const styles = StyleSheet.create({
-  header: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], justifyContent: 'space-between', minHeight: 52, paddingHorizontal: spacing[4], paddingTop: spacing[4] },
-  headerTitle: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: spacing[2], minWidth: 0 },
-  headerTitleText: { flexShrink: 1 },
-  headerActions: { alignItems: 'center', flexDirection: 'row', flexShrink: 0, gap: spacing[1.5] },
-  transcribeAction: { alignItems: 'center', backgroundColor: 'transparent', borderColor: colors.primary20, borderRadius: radii.full, borderWidth: 1, justifyContent: 'center', minHeight: 36, paddingHorizontal: spacing[3] },
-  reviewAction: { alignItems: 'center', backgroundColor: 'transparent', borderColor: colors.primary20, borderRadius: radii.full, borderWidth: 1, justifyContent: 'center', minHeight: 36, paddingHorizontal: spacing[3] },
-  editAction: { alignItems: 'center', backgroundColor: 'transparent', borderColor: colors.primary20, borderRadius: radii.full, borderWidth: 1, justifyContent: 'center', minHeight: 36, paddingHorizontal: spacing[3] },
+  header: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 8 },
+  headerTitle: { ...studyMaterial.heading, flex: 1 },
+  headerTitleText: studyMaterial.headingText,
+  headerActions: { alignItems: 'center', flexDirection: 'row', flexShrink: 0, gap: 6 },
+  reviewAction: { ...studyMaterial.blueControl, alignItems: 'center', justifyContent: 'center', minHeight: 30, paddingHorizontal: 12 },
+  editAction: { alignItems: 'center', backgroundColor: 'rgba(0,122,255,0.10)', borderRadius: radii.full, justifyContent: 'center', minHeight: 30, paddingHorizontal: 12 },
+  actionLabel: { fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
   headerActionDisabled: { opacity: 0.45 },
   content: { paddingHorizontal: 0 },
-  responseSection: { gap: spacing[2], paddingHorizontal: spacing[4], paddingVertical: spacing[2] },
-  referenceSection: { paddingHorizontal: spacing[4], paddingVertical: spacing[2] },
-  input: { backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, color: colors.foreground, minHeight: 92, paddingHorizontal: 0, paddingVertical: spacing[2] },
-  aiRegion: { backgroundColor: colors.primary06, borderRadius: 0, borderWidth: 0, gap: spacing[3], paddingHorizontal: spacing[4], paddingVertical: spacing[5], width: '100%' },
+  responseSection: { gap: 8, minHeight: 88, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 12 },
+  referenceSection: { minHeight: 88, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 12 },
+  bodyText: { fontSize: 15, lineHeight: 24 },
+  input: { backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, minHeight: 68, padding: 0 },
+  aiRegion: { backgroundColor: studySurface, borderTopWidth: 0.5, borderTopColor: 'rgba(60,60,67,0.08)', gap: 10, paddingHorizontal: 18, paddingVertical: 14, width: '100%' },
   aiPrimaryText: { lineHeight: 24 },
   aiDivider: { backgroundColor: colors.primary20, height: StyleSheet.hairlineWidth, width: '100%' },
   aiExplanation: { lineHeight: 22 },
@@ -794,11 +797,6 @@ const styles = StyleSheet.create({
   aiErrorButtons: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   aiErrorCopy: { flex: 1, paddingTop: spacing[2] },
   aiRetry: { alignItems: 'center', alignSelf: 'flex-start', borderRadius: radii.full, justifyContent: 'center', minHeight: 36, paddingHorizontal: spacing[2] },
-  footer: { alignItems: 'flex-end', flexDirection: 'row', justifyContent: 'space-between', minHeight: 32, paddingBottom: spacing[1.5], paddingHorizontal: spacing[3], paddingTop: spacing[1] },
-  dots: { alignItems: 'center', backgroundColor: 'transparent', borderWidth: 0, flexDirection: 'row', height: 28 },
-  dotTarget: { alignItems: 'center', height: 28, justifyContent: 'center', width: 18 },
-  dot: { backgroundColor: colors.mutedForeground, borderRadius: radii.full, height: 4, opacity: 0.32, width: 4 },
-  dotActive: { backgroundColor: colors.primary, height: 4, opacity: 1, width: 10 },
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
   action: { alignItems: 'center', borderRadius: radii.full, justifyContent: 'center', minHeight: 44, paddingHorizontal: spacing[2.5] },
   consentOverlay: { alignItems: 'center', backgroundColor: colors.overlay, flex: 1, justifyContent: 'center', padding: spacing[5] },

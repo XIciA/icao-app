@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { normalizeStudyScope } from '@icao/contracts';
 import { AppText, BottomSheet, Button } from '@/components/ui';
-import { Check, X } from '@/components/ui/icons';
+import { X } from '@/components/ui/icons';
 import { examGoal, type UserProfile } from '@/features/account/profile-model';
 import { updateProfile } from '@/features/account/profile-store.native';
 import { STUDY_SCOPE_OPTIONS } from '@/features/question-bank/lib/study-scope-options';
-import { colors, radii, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 type Props = { visible: boolean; accountId?: string; profile: UserProfile; onClose: () => void; initialSetup?: boolean };
 export function StudyPreferencesSheet({ visible, accountId, profile, onClose, initialSetup = false }: Props) {
@@ -48,8 +48,8 @@ export function StudyPreferencesSheet({ visible, accountId, profile, onClose, in
   const close = () => { if (!pending.current) void save(true); };
   function choice(value: string, title: string, checked: boolean, onPress: () => void) {
     return <Pressable key={value} accessibilityRole="radio" accessibilityLabel={title} accessibilityState={{ checked, disabled: saving }} disabled={saving} onPress={onPress} style={({ pressed }) => [styles.option, checked && styles.selected, pressed && styles.pressed]}>
-      <AppText variant="button" color={checked ? colors.primary : colors.foreground}>{title}</AppText>
-      <View style={styles.check}>{checked ? <Check size={16} color={colors.primary} /> : null}</View>
+      <AppText variant="button" style={{ fontSize: 15, fontWeight: checked ? '600' : '500' }}>{title}</AppText>
+
     </Pressable>;
   }
   return <BottomSheet visible={visible} onClose={close} accessibilityLabel="备考设置" footer={<View style={styles.footer}>
@@ -66,16 +66,16 @@ export function StudyPreferencesSheet({ visible, accountId, profile, onClose, in
     <View style={styles.group}><AppText variant="caption">题库范围</AppText><View accessibilityRole="radiogroup" accessibilityLabel="题库范围" style={styles.options}>
       {STUDY_SCOPE_OPTIONS.map(item => choice(item.value, item.title, scope === item.value, () => { setDraft(current => ({ ...current, studyScope: item.value })); setError(false); }))}
     </View><View accessibilityLiveRegion="polite" style={styles.description}>{option.paragraphs.map(text => <AppText key={text}>{text}</AppText>)}</View></View>
+    <AppText variant="caption" color={colors.mutedForeground}>题库将展示 {examGoal(draft.target).banks.map(id => ({listening:'听力',sentences900: draft.target === 'icao4-first' ? '900 句(3/4级)' : '900 句',radiotelephony:'陆空通话',storytelling:'故事复诵',opi:'OPI'})[id]).join(' · ')}</AppText>
   </BottomSheet>;
 }
 const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3], marginBottom: spacing[4] },
   close: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   group: { gap: spacing[2], marginBottom: spacing[5] },
-  options: { flexDirection: 'row', gap: spacing[3] },
-  option: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: spacing[2], padding: spacing[3], borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, backgroundColor: colors.background },
-  selected: { borderColor: colors.primary20, backgroundColor: colors.primary06 },
-  check: { width: 16 },
-  description: { gap: spacing[2], marginTop: spacing[1] },
+  options: { flexDirection: 'row', padding: 3, gap: 3, borderRadius: 12, backgroundColor: '#e8e9ee' },
+  option: { flex: 1, minHeight: 34, alignItems: 'center', justifyContent: 'center', padding: 5, borderRadius: 9 },
+  selected: { backgroundColor: 'white', shadowColor: '#111827', shadowOpacity: .1, shadowRadius: 4, shadowOffset: {width:0,height:1} },
+  description: { gap: spacing[2], marginTop: 4, padding: 14, backgroundColor: '#f5f5f7', borderRadius: 16 },
   footer: { gap: spacing[3] }, pressed: { opacity: 0.72 },
 });

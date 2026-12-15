@@ -1,7 +1,11 @@
+import { Platform } from 'react-native';
+
+// Preserve the public type roles while rendering all interface text in the device font.
+const system = Platform.OS === 'ios' ? 'System' : 'sans-serif';
 export const fonts = {
-  sansRegular: 'Geist_400Regular',
-  sansMedium: 'Geist_500Medium',
-  sansSemibold: 'Geist_600SemiBold',
-  serifSemibold: 'NotoSerifSC_600SemiBold',
-  monoRegular: 'GeistMono_400Regular',
+  sansRegular: system,
+  sansMedium: Platform.OS === 'android' ? 'sans-serif-medium' : system,
+  sansSemibold: Platform.OS === 'android' ? 'sans-serif-medium' : system,
+  serifSemibold: system,
+  monoRegular: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
 } as const;

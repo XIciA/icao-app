@@ -3,18 +3,21 @@ import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
-import { hotspotCenters } from '@icao/contracts/app-content';
+import { ReadingGrid } from '@/components/visual/ReadingGrid';
+import { Artwork } from '@/components/visual/Artwork';
+import { hotspotCenters, hotspotSources, selectHotspotSource } from '@icao/contracts/app-content';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ChevronRight, MapPin } from '@/components/ui/icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ChevronRight } from '@/components/ui/icons';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
-import { AppText, Button, Card, Screen, Tag } from '@/components/ui';
+import { AppText, Button, Screen } from '@/components/ui';
 import { classifyRequestError, formatInlineRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { colors, spacing } from '@/theme';
 
+import { hotspotArt } from './hotspot-art';
 import { loadHotspotBriefs, refreshHotspotDirectory } from './repository.native';
 
 function HotspotListLoginState({ actionLabel }: { actionLabel?: string }) {
@@ -29,6 +32,7 @@ export function HotspotListScreen() {
 function HotspotListContent() {
   const router = useRouter();
   const guide = useGuide();
+  const [selection, setSelection] = useState('all');
   const [briefs, setBriefs] = useState(loadHotspotBriefs);
   const [loading, setLoading] = useState(true);
   const [warning, setWarning] = useState(false);
@@ -76,54 +80,76 @@ function HotspotListContent() {
   }
   if (!briefs.length) return <Screen><CenteredState kind="empty" /></Screen>;
 
+  const selectable = (brief: typeof briefs[number]) => hotspotSources(brief)
+    .filter(source => source.kind === 'feedback').flatMap(hotspotCenters);
+  const centers = [...new Set(briefs.flatMap(selectable))];
+  const selected = centers.includes(selection) ? selection : 'all';
+  const visible = selected === 'all' ? briefs : briefs.filter(brief => selectable(brief).includes(selected));
   const inlineWarning = warning
     ? formatInlineRequestError(warningError, '暂时无法更新热点，正在显示本机已有内容，可能缺少最新考点。请联网后重试。')
     : '';
 
   return (
-    <Screen contentStyle={styles.screen} scroll header={<TopBar title="OPI 热点" />}>
+    <Screen contentStyle={styles.screen} scroll header={<TopBar title="OPI 考情热点" />}>
       <View style={styles.list}>
         {warning ? <View><AppText>{inlineWarning || '暂时无法更新热点，正在显示本机已有内容，可能缺少最新考点。请联网后重试。'}</AppText><Button variant="outline" onPress={() => setAttempt(n => n + 1)}>重新加载热点</Button></View> : null}
-        {briefs.map((brief) => {
-          const totalQuestions = brief.topics.reduce((sum, t) => sum + t.cardIds.length, 0);
-
-          return (
-            <Card key={brief.id} style={styles.card}>
-              <Pressable
-                accessibilityLabel={`打开 ${brief.title}`}
-                onPress={() => { guide?.event('hotspot-topic'); router.push({
-                  pathname: '/content/hotspot/[briefId]',
-                  params: { briefId: brief.id },
-                }); }}
-                style={({ pressed }) => [styles.cardPressable, pressed ? styles.pressed : null]}
-              >
-                <GuideAnchor id="hotspot-topic" /><View style={styles.cardTop}>
-                  <View style={styles.cardInfo}>
-                    <AppText style={styles.briefTitle} variant="cardTitle">{brief.title}</AppText>
-                    <View style={styles.tagsRow}>
-                      {hotspotCenters(brief).map((center) => <Tag key={center}><MapPin size={11} /> {center}</Tag>)}
-                    </View>
-                    <AppText variant="caption">{hotspotCenters(brief).length ? `${hotspotCenters(brief).length} 个考点` : '全部考点'} · {totalQuestions} 道题</AppText>
-                  </View>
-                  <ChevronRight color={colors.mutedForeground} size={18} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
+          {['all', ...centers].map(center => <Pressable key={center} accessibilityRole="button"
+            accessibilityState={{selected: selected === center}} onPress={() => setSelection(center)}
+            style={[styles.chip, selected === center && styles.selected]}>
+            <AppText style={styles.chipText} color={selected === center ? colors.card : colors.foreground}>
+              {center === 'all' ? '全部考点' : center}
+            </AppText>
+          </Pressable>)}
+        </ScrollView>
+        <ReadingGrid gap={13}>
+          {visible.map((brief, index) => {
+            const source = selectHotspotSource(brief, selected);
+            const total = source.topics.reduce((sum, item) => sum + item.cardIds.length, 0);
+            const scope = selected === 'all' ? hotspotCenters(brief).join(' · ') || '全部考点' : selected;
+            return <Pressable key={brief.id} accessibilityRole="button" accessibilityLabel={`打开 ${brief.title}`}
+              onPress={() => {
+                guide?.event('hotspot-topic');
+                router.push({ pathname: '/content/hotspot/[briefId]',
+                  params: { briefId: brief.id, ...(selected !== 'all' ? { center: selected } : {}) } });
+              }} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+              {index === 0 && <GuideAnchor id="hotspot-topic" />}
+              <View style={styles.top}>
+                <View style={styles.copy}>
+                  <AppText style={styles.kicker} color={colors.primary}>{scope} · {brief.date}</AppText>
+                  <AppText style={styles.title}>{brief.title}</AppText>
+                  <AppText numberOfLines={2} color={colors.mutedForeground} style={styles.summary}>
+                    {source.topics.map(topic => topic.topicTitle).join(' · ')}
+                  </AppText>
                 </View>
-              </Pressable>
-            </Card>
-          );
-        })}
+                <Artwork id={hotspotArt(source)} style={styles.thumb} />
+              </View>
+              <View style={styles.footer}>
+                <AppText variant="caption">{total} 道关联题库真题</AppText>
+                <ChevronRight color={colors.tertiary} size={15} />
+              </View>
+            </Pressable>;
+          })}
+        </ReadingGrid>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 0 },
-  list: { paddingTop: spacing[4], gap: spacing[3], paddingBottom: spacing[8], paddingHorizontal: spacing[4] },
-  card: { overflow: 'hidden', padding: 0 },
-  cardPressable: { padding: spacing[4] },
-  pressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
-  cardTop: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
-  cardInfo: { flex: 1, gap: spacing[1.5] },
-  briefTitle: { fontSize: 16 },
-  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1.5] },
+  screen: { alignSelf: 'center', width: '100%', maxWidth: 976 },
+  list: { paddingTop: spacing[3], gap: 18, paddingBottom: spacing[8] },
+  rail: { gap: 8, paddingTop: 2, paddingBottom: 4 },
+  chip: { backgroundColor: colors.secondary, borderRadius: 17, paddingHorizontal: 14, height: 34, justifyContent: 'center' },
+  selected: { backgroundColor: colors.foreground },
+  chipText: { fontSize: 13.5, fontWeight: '600' },
+  card: { flexGrow: 1, backgroundColor: colors.secondary, borderRadius: 22, padding: 16, gap: 12, justifyContent: 'space-between' },
+  pressed: { backgroundColor: '#EDEDF2' },
+  top: { flexDirection: 'row', gap: 14 },
+  copy: { flex: 1, gap: 5 },
+  kicker: { fontSize: 12, fontWeight: '600', lineHeight: 15 },
+  title: { fontSize: 16.5, fontWeight: '600', lineHeight: 22, letterSpacing: -0.25 },
+  summary: { fontSize: 13.5, lineHeight: 20 },
+  thumb: { width: 84, height: 84, borderRadius: 15 },
+  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 0.5, borderColor: colors.border, paddingTop: 10 },
 });

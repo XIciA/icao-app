@@ -3,7 +3,7 @@ import { clampRadioInterval, RADIO_INTERVAL_MAX_SECONDS, RADIO_INTERVAL_PRESETS 
 describe('shared radio interval configuration', () => {
   it('keeps the interval limits and presets in one platform-neutral source', () => {
     expect(RADIO_INTERVAL_MAX_SECONDS).toBe(30);
-    expect(RADIO_INTERVAL_PRESETS).toEqual([0, 3, 5, 10, 15, 30]);
+    expect(RADIO_INTERVAL_PRESETS).toEqual([0, 2, 5, 8, 15]);
   });
 
   it.each([

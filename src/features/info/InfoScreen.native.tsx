@@ -74,10 +74,11 @@ function Page({
   children: React.ReactNode;
   scroll?: boolean;
 }) {
-  return <Screen scroll={scroll} keyboard contentStyle={styles.screen} header={<TopBar title={title} />}>{children}</Screen>;
+  return <Screen canvas="#f2f2f7" scroll={scroll} keyboard contentStyle={styles.screen} header={<TopBar title={title} />}>{children}</Screen>;
 }
 
 type FeedbackParams = {
+  center?: string;
   source?: FeedbackSource;
   sourceRoute?: string;
   feature?: FeedbackDiagnosticFeature;
@@ -94,7 +95,9 @@ function FeedbackPage() {
   const router = useRouter();
   const navigation = useNavigation();
   const params = useLocalSearchParams<FeedbackParams>();
-  const kind = feedbackKind(params.source);
+  const center = params.center === '1' && params.source !== 'study' && !params.feature;
+  const [tab, setTab] = useState(params.source === 'exam_report' ? 0 : 1);
+  const kind = center ? tab === 0 ? 'exam_report' : 'opinion' : feedbackKind(params.source);
   const source: FeedbackSource = kind !== 'opinion' ? kind : params.source === 'study' ? 'study' : 'profile';
   const diagnosticCorrelationId = typeof params.correlationId === 'string' && params.correlationId.length > 0
     ? params.correlationId
@@ -102,7 +105,7 @@ function FeedbackPage() {
   const diagnosticFeature: FeedbackDiagnosticFeature | undefined = diagnosticCorrelationId && (params.feature === 'recording' || params.feature === 'ai')
     ? params.feature
     : undefined;
-  const initialCategory: FeedbackCategory = diagnosticFeature
+  const initialCategory: FeedbackCategory = center && tab === 2 ? 'content_correction' : diagnosticFeature
     ? 'other'
     : kind === 'exam_report' ? 'opi' : kind === 'opi_hotspot' ? 'opi' : source === 'study' ? 'content_correction' : 'feature_suggestion';
   const initialDescription = diagnosticFeature === 'recording'
@@ -286,8 +289,17 @@ function FeedbackPage() {
   }
 
   return (
-    <Page title={kind === 'opinion' ? '提交反馈' : feedbackTitle(kind)}>
+    <Page title={center ? '反馈中心' : kind === 'opinion' ? '提交反馈' : feedbackTitle(kind)}>
       <View style={styles.feedback}>
+        {center && <View style={styles.tabs}>
+          {['考情反馈','意见反馈','题目纠错'].map((label,i) => <Pressable key={label} disabled={submitting} accessibilityRole="tab" accessibilityState={{ selected:tab === i }} style={[styles.tab,tab === i && styles.activeTab]} onPress={() => {
+            if (tab === i || submitting) return;
+            if (!dirty) { setTab(i); return; }
+            Alert.alert('放弃本次反馈？','切换后未提交的内容不会保留。',[
+              {text:'继续填写',style:'cancel'}, {text:'放弃',style:'destructive',onPress:() => setTab(i)},
+            ]);
+          }}><AppText variant="button">{label}</AppText></Pressable>)}
+        </View>}
         {question ? (
           <View style={styles.context}>
             <AppText color={colors.primary} variant="button">已关联当前题目</AppText>
@@ -305,7 +317,7 @@ function FeedbackPage() {
             </View>
           </View>
         ) : null}
-        {kind === 'opi_hotspot' ? <AppText variant="caption">OPI 热点 · 提交后由团队整理审核</AppText> : <Choice disabled={submitting} options={kind === 'exam_report' ? examFeedbackOptions : CATEGORY_OPTIONS} value={category} onChange={setCategory} />}
+        {center && tab === 2 ? <AppText variant="caption">请注明题库、题号或题目原文。也可以在学习页纠错，自动关联题目。</AppText> : kind === 'opi_hotspot' ? <AppText variant="caption">OPI 热点 · 提交后由团队整理审核</AppText> : <Choice disabled={submitting} options={kind === 'exam_report' ? examFeedbackOptions : CATEGORY_OPTIONS} value={category} onChange={setCategory} />}
         {kind === 'exam_report' && <>
           <FeedbackDateField value={examDate} onChange={setExamDate} disabled={submitting} />
           <TextField label="考点名称" accessibilityLabel="考点名称" value={examCenter} onChangeText={setExamCenter} maxLength={100} editable={!submitting} />
@@ -317,7 +329,7 @@ function FeedbackPage() {
           maxLength={500}
           multiline
           onChangeText={setDescription}
-          placeholder={kind === 'opi_hotspot' ? '请描述你收集到的 OPI 热点题目或线索。' : kind === 'exam_report' ? '请描述相关题型的考情。' : source === 'study' ? '请描述题目中需要纠正的内容。' : '请详细描述你的建议或遇到的问题。'}
+          placeholder={kind === 'opi_hotspot' ? '请描述你收集到的 OPI 热点题目或线索。' : kind === 'exam_report' ? '请描述相关题型的考情。' : source === 'study' || (center && tab === 2) ? '请描述题目中需要纠正的内容。' : '请详细描述你的建议或遇到的问题。'}
           style={styles.textarea}
           value={description}
         />
@@ -366,6 +378,7 @@ function FeedbackPage() {
         <Button disabled={description.trim().length < 5 || submitting} onPress={() => void submit()} size="lg" testID="feedback-submit">
           {submitting ? '正在提交…' : '提交反馈'}
         </Button>
+        {center && <Button variant="outline" disabled={submitting} onPress={() => router.push({pathname:'/info/[slug]',params:{slug:'feedback',source:kind === 'exam_report' ? 'exam_report' : 'profile'}})}>查看历史反馈记录</Button>}
       </View>
     </Page>
   );
@@ -399,9 +412,9 @@ function LegalPage({ page }: { page: 'agreement' | 'privacy' | 'services' }) {
     return () => { active = false; };
   }, [documentId]);
   return (
-    <Page title={page === 'services' ? '第三方服务清单' : isAgreement ? '用户协议' : '隐私政策'}>
+    <Screen scroll contentStyle={styles.legal} header={<TopBar title={page === 'services' ? '第三方服务清单' : isAgreement ? '用户协议' : '隐私政策'} />} >
       <LegalDocumentBody document={document} />
-    </Page>
+    </Screen>
   );
 }
 
@@ -438,7 +451,11 @@ function Choice({
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 0 },
+  legal: { paddingHorizontal: 0, width: '100%', alignSelf: 'center', maxWidth: 696, paddingBottom: 56 },
+  tabs:{flexDirection:'row',backgroundColor:'rgba(118,118,128,.12)',borderRadius:12,padding:3,gap:3},
+  tab:{flex:1,alignItems:'center',justifyContent:'center',minHeight:34,borderRadius:9},
+  activeTab:{backgroundColor:'#fff'},
+  screen: { paddingHorizontal: 0, alignSelf: 'center', width: '100%', maxWidth: 696 },
   content: { gap: spacing[5], padding: spacing[4] },
   section: { gap: spacing[2] },
   rows: { padding: 0 },
@@ -447,16 +464,16 @@ const styles = StyleSheet.create({
   menuIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 34, justifyContent: 'center', width: 34 },
   flex: { flex: 1 },
   row: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
-  feedback: { gap: spacing[4], padding: spacing[5] },
+  feedback: { gap: 16, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 48 },
   context: { backgroundColor: colors.primary06, borderColor: colors.primary, borderRadius: radii.md, borderWidth: 1, gap: spacing[1], padding: spacing[3] },
   diagnosticNotice: { alignItems: 'flex-start', backgroundColor: colors.primary06, borderColor: colors.primary20, borderRadius: radii.md, borderWidth: 1, flexDirection: 'row', gap: spacing[2.5], padding: spacing[3] },
   choice: { gap: spacing[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  chip: { backgroundColor: colors.secondary, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
+  chip: { backgroundColor: '#fff', borderRadius: radii.full, paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
   chipSelected: { backgroundColor: colors.primary10, borderColor: colors.primary },
   textarea: { fontSize: 16, lineHeight: 24, minHeight: 112, textAlignVertical: 'top' },
   count: { marginTop: -spacing[3], textAlign: 'right' },
-  uploadGroup: { gap: spacing[2] },
+  uploadGroup: { gap: 12, borderRadius: 20, backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 12 },
   imageHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   imageList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   upload: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.md, borderStyle: 'dashed', borderWidth: 1, gap: spacing[1], height: 78, justifyContent: 'center', width: 78 },

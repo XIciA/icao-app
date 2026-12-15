@@ -21,6 +21,13 @@ describe('guest access boundary', () => {
     expect(destinationWithQuery('/question-bank/listening/study/main/topic', {
       bankId: 'listening', categoryId: 'main', topicId: 'topic', cardId: 'card 2', mode: 'practice',
     })).toBe('/question-bank/listening/study/main/topic?cardId=card+2&mode=practice');
+    expect(destinationWithQuery('/content/mock-exam', { slug: 'mock-exam', bankId: 'listening' }))
+      .toBe('/content/mock-exam?bankId=listening');
+    expect(destinationWithQuery('/content/radio', { slug: 'radio', bankId: 'opi', queue: '1' }))
+      .toBe('/content/radio?bankId=opi&queue=1');
+    expect(destinationWithQuery('/content/voice-study', { history: '1' })).toBe('/content/voice-study?history=1');
+    expect(isGuestPublicPath('/search?q=runway')).toBe(true);
+    expect(isPublicStackScreen('search')).toBe(true);
   });
   it.each(['https://example.com', '//example.com', '/\\example.com', '/auth/login', '/legal/privacy'])('rejects unsafe or looping saved targets %s', target => {
     expect(safeAppDestination(target)).toBeUndefined();

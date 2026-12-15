@@ -1,35 +1,40 @@
 import type { AppContentLegalDocument } from '@icao/contracts/app-content';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Card } from '@/components/ui';
-import { colors, radii, spacing } from '@/theme';
+import { AppText } from '@/components/ui';
+import { colors } from '@/theme';
 
 /** Renders the supplied immutable document, without fetching or replacing its version. */
 export function LegalDocumentBody({ document }: { document: AppContentLegalDocument }) {
   return (
     <View style={styles.legal}>
-      <AppText variant="pageTitle">{document.title}</AppText>
-      <AppText variant="micro">版本 {document.version} · 生效于 {document.effectiveAt}</AppText>
-      <Card style={styles.intro}><AppText>{document.intro}</AppText></Card>
+      <View style={styles.heading}>
+        <AppText accessibilityRole="header" style={styles.title}>{document.title}</AppText>
+        <AppText style={styles.metadata}>版本 {document.version} · 生效于 {document.effectiveAt}</AppText>
+      </View>
+      <AppText style={styles.prose}>{document.intro}</AppText>
       {document.sections.map(({ title, body }, index) => (
         <View key={`${index}-${title}`} style={styles.clause}>
           <View style={styles.clauseTitle}>
-            <View style={styles.number}><AppText color={colors.primary} variant="micro">{index + 1}</AppText></View>
-            <AppText style={styles.title} variant="button">{title}</AppText>
+            <AppText style={styles.number}>{index + 1}.</AppText>
+            <AppText accessibilityRole="header" style={styles.subtitle}>{title}</AppText>
           </View>
-          <AppText style={styles.clauseBody}>{body}</AppText>
+          <AppText style={[styles.prose, styles.clauseBody]}>{body}</AppText>
         </View>
       ))}
-      <AppText style={styles.center} variant="micro">云启航科（成都）科技有限公司 · {document.id === 'agreement' ? 'legal' : 'privacy'}@yunqihangke.com</AppText>
+      <AppText style={[styles.metadata, styles.center]}>云启航科（成都）科技有限公司 · {document.id === 'agreement' ? 'legal' : 'privacy'}@yunqihangke.com</AppText>
     </View>
   );
 }
 const styles = StyleSheet.create({
-  legal: { gap: spacing[4], padding: spacing[5] },
-  intro: { backgroundColor: colors.secondary },
-  clause: { gap: spacing[2] },
-  clauseTitle: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
-  number: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.sm, height: 22, justifyContent: 'center', width: 22 },
-  title: { flex: 1 },
-  clauseBody: { paddingLeft: spacing[8] },
+  legal: { gap: 16, padding: 18, width: '100%', maxWidth: 696, alignSelf: 'center' },
+  heading: { gap: 6, paddingBottom: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -.44 },
+  metadata: { fontSize: 13, lineHeight: 19.5, color: '#8e8e93' },
+  prose: { fontSize: 15.5, lineHeight: 27, color: '#1d1d1f' },
+  clause: { gap: 8 },
+  clauseTitle: { alignItems: 'flex-start', flexDirection: 'row', gap: 6 },
+  number: { fontWeight: '600', fontSize: 16, lineHeight: 23 },
+  subtitle: { flex: 1, fontWeight: '600', fontSize: 16, lineHeight: 23 },
+  clauseBody: { color: '#3a3a3c' },
   center: { textAlign: 'center' },
 });

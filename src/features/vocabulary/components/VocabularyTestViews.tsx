@@ -1,4 +1,4 @@
-import { ArrowLeft, BarChart3, Check, Clock3, RotateCcw, Volume2, X } from '@/components/ui/icons';
+import { ChevronLeft, BarChart3, Check, Clock3, RotateCcw, Volume2 } from '@/components/ui/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +17,7 @@ import {
   type VocabularyTestQuestion,
 } from '../test-engine';
 import type { VocabularyBook, VocabularyTestAnswer, VocabularyTestResult } from '../types';
+import { VocabularyLearningDetails } from './VocabularyLearningDetails';
 import { VocabularyProgress } from './VocabularyProgress';
 
 export function VocabularyTestIntroView({ lastTest, onBack, onStart }: { lastTest?: VocabularyTestResult; onBack: () => void; onStart: () => void }) {
@@ -46,6 +47,7 @@ function Rule({ number, title, description }: { number: string; title: string; d
 export function VocabularyTestRunner({ books, onExit, onFinish }: { books: VocabularyBook[]; onExit: () => void; onFinish: (result: VocabularyTestResult) => void }) {
   const insets = useSafeAreaInsets();
   const [words] = useState(() => toVocabularyTestWords(books));
+  const [content] = useState(() => new Map(books.flatMap(book => book.words).map(word => [word.id, word])));
   const [answers, setAnswers] = useState<VocabularyTestAnswer[]>([]);
   const [question, setQuestion] = useState<VocabularyTestQuestion | undefined>(() => selectVocabularyQuestion({ words, answers: [], usedIds: new Set(), mode: 'normal', questionNo: 1 }));
   const [seconds, setSeconds] = useState(VOCABULARY_TEST_SECONDS);
@@ -128,49 +130,101 @@ export function VocabularyTestRunner({ books, onExit, onFinish }: { books: Vocab
     onExit();
   };
 
+  const source = content.get(question.word.id);
   return (
     <Screen contentStyle={styles.zero}>
       <View style={styles.testTopBar}>
-        <Pressable accessibilityLabel="返回" accessibilityRole="button" hitSlop={8} onPress={exit} style={styles.iconButton}><ArrowLeft color={colors.foreground} size={21} /></Pressable>
-        <View style={styles.topCenter}><AppText variant="button">{questionNo} / {VOCABULARY_TEST_TOTAL}</AppText><Tag tone="muted">{phaseLabel}</Tag></View>
-        <View accessibilityLabel={`剩余${seconds}秒`} style={[styles.timer, seconds <= 3 ? styles.timerUrgent : null]}><Clock3 color={seconds <= 3 ? colors.destructive : colors.primary} size={15} /><AppText color={seconds <= 3 ? colors.destructive : colors.primary} variant="button">{seconds}</AppText></View>
-      </View>
-      <View style={styles.progressWrap}><VocabularyProgress value={questionNo / VOCABULARY_TEST_TOTAL} /></View>
-      <ScrollView contentContainerStyle={styles.runnerContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.testWordArea}>
-          <AppText style={styles.testHint} variant="caption">你认识这个词或短语吗？</AppText>
-          <AppText accessibilityRole="header" style={styles.testWord} variant="pageTitle">{question.word.word}</AppText>
-          <Pressable accessibilityLabel={`播放${question.word.word}发音`} onPress={() => { void speakVocabularyWithFeedback(question.word.word); }} style={styles.sound}><Volume2 color={colors.primary} size={20} /></Pressable>
-          {revealed ? (
-            <Card style={styles.answerCard}>
-              <View style={[styles.answerHeading, chosenCorrect ? styles.answerKnown : styles.answerUnknown]}><View style={styles.answerIcon}>{chosenCorrect ? <Check color={colors.primary} size={18} /> : <X color={colors.destructive} size={18} />}</View><AppText color={chosenCorrect ? colors.primary : colors.destructive} variant="button">{chosenCorrect ? '认识' : '不认识'}</AppText></View>
-              <AppText style={styles.testMeaning} variant="sectionTitle">{question.word.meaning}</AppText>
-              {chosenCorrect ? <Button variant="outline" onPress={reviseAsUnknown} style={styles.reviseButton}><AppText color={colors.destructive} variant="button">改为不认识</AppText></Button> : null}
-            </Card>
-          ) : <AppText style={styles.center} variant="caption">不要猜太久，按第一反应作答</AppText>}
+        <Pressable accessibilityLabel="返回" accessibilityRole="button" hitSlop={8} onPress={exit} style={styles.iconButton}>
+          <ChevronLeft color={colors.foreground} size={21} />
+        </Pressable>
+        <View style={styles.topCenter}>
+          <AppText variant="button">{questionNo} / {VOCABULARY_TEST_TOTAL}</AppText><Tag tone="primary">{phaseLabel}</Tag>
         </View>
+        <View accessibilityLabel={'剩余'+seconds+'秒'} style={[styles.timer, seconds <= 3 && !revealed && styles.timerUrgent]}>
+          <Clock3 color={seconds <= 3 && !revealed ? colors.destructive : colors.foreground} size={13} />
+          <AppText color={revealed ? '#8e8e93' : seconds <= 3 ? colors.destructive : colors.foreground} variant="button">{seconds}s</AppText>
+        </View>
+      </View>
+      <VocabularyProgress thin value={questionNo / VOCABULARY_TEST_TOTAL} />
+      <ScrollView key={question.word.id} contentContainerStyle={styles.runnerContent} showsVerticalScrollIndicator={false}>
+        <View style={[styles.testWordArea,revealed && styles.compact]}>
+          <AppText accessibilityRole="header" style={styles.testWord} variant="pageTitle">{question.word.word}</AppText>
+          <Pressable accessibilityRole="button" accessibilityLabel={'播放'+question.word.word+'发音'} hitSlop={5}
+            onPress={() => void speakVocabularyWithFeedback(source?.pronunciationText ?? question.word.word)} style={styles.sound}>
+            <Volume2 color="#007aff" size={15} /><AppText color="#007aff" variant="caption">播放发音</AppText>
+          </Pressable>
+        </View>
+        {revealed ? (
+          <View style={styles.answerCard}>
+            <View style={styles.rowBetween}><AppText variant="caption">释义</AppText>
+              <Tag tone={chosenCorrect?'primary':'destructive'}>{chosenCorrect ? '认识' : '不认识'}</Tag>
+            </View>
+            <AppText style={styles.testMeaning}>{question.word.meaning}</AppText>
+            {source && <VocabularyLearningDetails word={source} examplesOnly />}
+            {chosenCorrect && <Pressable accessibilityRole="button" accessibilityLabel="改为不认识" onPress={reviseAsUnknown} style={styles.reviseButton}>
+              <AppText color={colors.destructive} variant="button">其实不认识，改为不认识</AppText>
+            </Pressable>}
+          </View>
+        ) : <AppText style={styles.center} variant="caption">快速判断是否掌握该词释义</AppText>}
       </ScrollView>
       <View style={[styles.testActions, { paddingBottom: Math.max(insets.bottom, spacing[4]) }]}>
-        {revealed ? <Button onPress={next} size="lg">{answers.length >= VOCABULARY_TEST_TOTAL ? '查看测评结果' : '下一题'}</Button> : <View style={styles.answerButtons}><Button onPress={() => submit(false)} size="lg" style={styles.flexButton} variant="outline">不认识</Button><Button onPress={() => submit(true)} size="lg" style={styles.flexButton}>认识</Button></View>}
+        {revealed ? <Button style={styles.cta} onPress={next}>{answers.length >= VOCABULARY_TEST_TOTAL ? '查看测评结果' : '下一题'}</Button>
+          : <View style={styles.answerButtons}>
+            <Button onPress={() => submit(false)} style={[styles.flexButton,styles.soft]} variant="outline">不认识</Button>
+            <Button onPress={() => submit(true)} style={[styles.flexButton,styles.cta]}>认识</Button>
+          </View>}
       </View>
     </Screen>
   );
 }
 
-export function VocabularyTestResultView({ result, onBack, onRestart }: { result: VocabularyTestResult; onBack: () => void; onRestart: () => void }) {
+export function VocabularyTestResultView({ result, onBack, onRestart, onReview }: {
+  result: VocabularyTestResult; onBack: () => void; onRestart: () => void; onReview?: () => void;
+}) {
   const wrong = result.answers.filter((answer) => !answer.correct);
   return (
     <Screen scroll contentStyle={styles.zero} header={<TopBar title="测评结果" onBack={onBack} />}>
-      <View style={styles.page}>
-        <View style={styles.resultHero}><AppText color={colors.primary} style={styles.score} variant="pageTitle">{result.totalRate}%</AppText><AppText variant="caption">答对 {result.correct} / {result.total}</AppText><AppText variant="sectionTitle" color={colors.primary} style={styles.verdict}>{result.verdict}</AppText></View>
-        <Card style={styles.resultCard}><AppText variant="cardTitle">结果判断</AppText><AppText>{result.judgment}</AppText></Card>
-        <Card style={styles.resultCard}><AppText variant="cardTitle">学习建议</AppText><AppText>{result.suggestion}</AppText></Card>
-        <View style={styles.levelGrid}>{([3, 4, 5] as const).map((level) => { const stat = result.levelStats[level]; return <Card key={level} style={styles.levelCard}><AppText variant="caption">{level} 级词汇</AppText><AppText color={colors.primary} variant="sectionTitle">{stat.rate === null ? '—' : `${stat.rate}%`}</AppText><AppText variant="micro">{stat.correct} / {stat.total}</AppText></Card>; })}</View>
-        <View style={styles.sectionHeading}><AppText variant="sectionTitle">本次错词</AppText><AppText variant="caption">{wrong.length} 词</AppText></View>
-        {wrong.length ? <View style={styles.wrongList}>{wrong.map((answer) => <Card key={answer.wordId} style={styles.wrongCard}><View style={styles.grow}><AppText variant="cardTitle">{answer.word}</AppText><AppText variant="caption">{answer.meaning}</AppText></View><Pressable accessibilityLabel={`播放${answer.word}发音`} onPress={() => { void speakVocabularyWithFeedback(answer.word); }} style={styles.smallSound}><Volume2 color={colors.primary} size={16} /></Pressable></Card>)}</View> : <Card style={styles.perfectCard}><Check color={colors.primary} size={20} /><AppText>本次没有错词，继续保持。</AppText></Card>}
-        <View style={styles.notice}><AppText variant="caption">本结果仅用于安排词汇学习，不是正式 ICAO 等级结论。</AppText></View>
-        <Button leading={<RotateCcw color={colors.primaryForeground} size={17} />} onPress={onRestart} size="lg">重新测评</Button>
-        <Button onPress={onBack} size="lg" variant="outline">返回单词学习</Button>
+      <View style={styles.report}>
+        <View style={styles.column}>
+          <View style={styles.resultCard}>
+            <View style={styles.rowBetween}>
+              <View><AppText variant="caption">总识别率</AppText>
+                <AppText style={styles.score} variant="pageTitle">{result.totalRate}%</AppText>
+              </View>
+              <Tag tone="primary">{result.verdict}</Tag>
+            </View>
+            <VocabularyProgress value={result.totalRate/100} />
+            <AppText variant="caption">答对 {result.correct} / {result.total} 题</AppText>
+            <AppText>{result.judgment}</AppText><AppText>{result.suggestion}</AppText>
+          </View>
+          <View style={styles.resultCard}>
+            <AppText variant="cardTitle">分项掌握率</AppText>
+            {([3,4,5] as const).map(level => {
+              const stat = result.levelStats[level];
+              return <View key={level} style={styles.bar}>
+                <View style={styles.rowBetween}>
+                  <AppText>ICAO {level} 级词汇 · {stat.correct} / {stat.total}</AppText>
+                  <AppText variant="button">{stat.rate === null ? '—' : stat.rate+'%'}</AppText>
+                </View>
+                <VocabularyProgress value={(stat.rate ?? 0)/100} />
+              </View>;
+            })}
+          </View>
+          <AppText variant="caption">本结果仅用于安排词汇学习，不是正式 ICAO 等级结论。</AppText>
+        </View>
+        <View style={styles.column}>
+          <AppText variant="sectionTitle">本次错词 ({wrong.length})</AppText>
+          {wrong.length ? <View>{wrong.map(answer => <View key={answer.wordId} style={styles.wrongCard}>
+            <View style={styles.grow}><AppText variant="cardTitle">{answer.word}</AppText><AppText variant="caption">{answer.meaning}</AppText></View>
+            <Pressable accessibilityRole="button" accessibilityLabel={'播放'+answer.word+'发音'}
+              onPress={() => void speakVocabularyWithFeedback(answer.word)} style={styles.smallSound}>
+              <Volume2 color="#007aff" size={16} />
+            </Pressable>
+          </View>)}</View> : <View style={styles.perfectCard}><Check color="#248a3d" size={20} /><AppText>本次没有错词，继续保持。</AppText></View>}
+          {!!wrong.length && onReview && <Button style={styles.cta} onPress={onReview}>复习本次错词</Button>}
+          <Button leading={<RotateCcw color={colors.foreground} size={17} />} variant="outline" style={styles.soft} onPress={onRestart}>重新测评</Button>
+          <Button onPress={onBack} variant="ghost">返回单词学习</Button>
+        </View>
       </View>
     </Screen>
   );
@@ -179,7 +233,15 @@ export function VocabularyTestResultView({ result, onBack, onRestart }: { result
 const styles = StyleSheet.create({
   zero: { paddingHorizontal: 0 },
   grow: { flex: 1 },
-  page: { gap: spacing[4], padding: spacing[5], paddingBottom: spacing[8] },
+  page: {alignSelf:'center',width:'100%',maxWidth:776,gap:16,padding:18,paddingBottom:36},
+  report:{alignSelf:'center',width:'100%',maxWidth:976,flexDirection:'row',flexWrap:'wrap',padding:18,paddingBottom:36,gap:22},
+  column:{flexGrow:1,flexBasis:365,minWidth:0,gap:16},
+  resultCard:{backgroundColor:'#f5f5f7',borderRadius:24,padding:20,gap:12},
+  score:{fontSize:47,fontWeight:'700',lineHeight:54},
+  bar:{gap:6},
+  wrongCard:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:13,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:'rgba(60,60,67,.12)'},
+  smallSound:{alignItems:'center',backgroundColor:'rgba(0,122,255,.10)',borderRadius:18,height:36,justifyContent:'center',width:36},
+  perfectCard:{alignItems:'center',flexDirection:'row',gap:12},
   hero: { alignItems: 'center', alignSelf: 'center', backgroundColor: colors.primary10, borderRadius: radii.xxl, height: 72, justifyContent: 'center', marginTop: spacing[4], width: 72 },
   heading: { alignItems: 'center', gap: spacing[2] },
   center: { textAlign: 'center' },
@@ -189,36 +251,22 @@ const styles = StyleSheet.create({
   notice: { backgroundColor: colors.secondary, borderRadius: radii.lg, padding: spacing[3] },
   lastResult: { gap: spacing[2] },
   rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  testTopBar: { alignItems: 'center', borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', justifyContent: 'space-between', minHeight: 58, paddingHorizontal: spacing[3] },
-  iconButton: { alignItems: 'center', borderRadius: radii.full, height: 40, justifyContent: 'center', width: 40 },
-  topCenter: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
-  timer: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, flexDirection: 'row', gap: spacing[1], height: 36, justifyContent: 'center', width: 58 },
-  timerUrgent: { backgroundColor: 'rgba(219,43,51,0.10)' },
-  progressWrap: { paddingHorizontal: spacing[5], paddingTop: spacing[3] },
-  runnerContent: { flexGrow: 1, padding: spacing[5] },
-  testWordArea: { alignItems: 'center', flex: 1, gap: spacing[4], justifyContent: 'center', minHeight: 440 },
-  testHint: { marginBottom: spacing[1] },
-  testWord: { fontSize: 36, lineHeight: 46, textAlign: 'center' },
-  sound: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 44, justifyContent: 'center', width: 44 },
-  answerCard: { alignItems: 'center', gap: spacing[4], maxWidth: 520, padding: spacing[5], width: '100%' },
-  answerHeading: { alignItems: 'center', flexDirection: 'row', gap: spacing[1], borderRadius: radii.full, paddingHorizontal: spacing[3], paddingVertical: spacing[1] },
-  reviseButton: { borderColor: colors.destructive, backgroundColor: `${colors.destructive}1A`, alignSelf: 'center' },
-  answerIcon: { alignItems: 'center', borderRadius: radii.full, height: 32, justifyContent: 'center', width: 32 },
-  answerKnown: { backgroundColor: colors.primary10 },
-  answerUnknown: { backgroundColor: `${colors.destructive}1A` },
-  testMeaning: { lineHeight: 30, textAlign: 'center' },
-  testActions: { backgroundColor: colors.background72, borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing[4], paddingTop: spacing[3] },
-  answerButtons: { flexDirection: 'row', gap: spacing[3] },
-  flexButton: { flex: 1 },
-  resultHero: { alignItems: 'center', gap: spacing[2], paddingVertical: spacing[5] },
-  verdict: { alignSelf: 'center', textAlign: 'center', fontSize: 24, lineHeight: 32 },
-  score: { fontSize: 50, lineHeight: 58 },
-  resultCard: { gap: spacing[2], padding: spacing[5] },
-  levelGrid: { flexDirection: 'row', gap: spacing[2] },
-  levelCard: { alignItems: 'center', flex: 1, gap: spacing[1], paddingHorizontal: spacing[2] },
-  sectionHeading: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing[2] },
-  wrongList: { gap: spacing[2] },
-  wrongCard: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
-  smallSound: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 36, justifyContent: 'center', width: 36 },
-  perfectCard: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
+  testTopBar:{alignItems:'center',flexDirection:'row',justifyContent:'space-between',minHeight:56,paddingHorizontal:14},
+  iconButton:{alignItems:'center',borderRadius:20,height:40,justifyContent:'center',width:40,backgroundColor:'#fff',boxShadow:'0 6px 28px rgba(15,23,42,.10), 0 0.5px 1px rgba(15,23,42,.14)'},
+  topCenter:{alignItems:'center',flexDirection:'row',gap:7},
+  timer:{alignItems:'center',backgroundColor:'#f5f5f7',borderRadius:15,flexDirection:'row',gap:4,minHeight:30,justifyContent:'center',paddingHorizontal:10},
+  timerUrgent:{backgroundColor:'rgba(215,0,21,.10)'},
+  runnerContent:{alignSelf:'center',width:'100%',maxWidth:776,paddingHorizontal:18,paddingTop:12,paddingBottom:24,gap:16},
+  testWordArea:{alignItems:'center',paddingTop:52,paddingBottom:14,gap:12},
+  compact:{paddingTop:10,paddingBottom:2},
+  testWord:{fontSize:31,fontWeight:'700',letterSpacing:-.85,lineHeight:undefined,textAlign:'center'},
+  sound:{alignItems:'center',backgroundColor:'rgba(0,122,255,.1)',borderRadius:18,minHeight:36,justifyContent:'center',gap:7,paddingHorizontal:15,flexDirection:'row'},
+  answerCard:{gap:12,paddingTop:14,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:'rgba(60,60,67,.12)'},
+  reviseButton:{alignSelf:'center',minHeight:44,justifyContent:'center'},
+  testMeaning:{fontSize:20,lineHeight:28,fontWeight:'600'},
+  testActions:{backgroundColor:'rgba(255,255,255,.96)',borderTopColor:'rgba(60,60,67,.09)',borderTopWidth:StyleSheet.hairlineWidth,paddingHorizontal:18,paddingTop:10,alignSelf:'center',width:'100%',maxWidth:776},
+  answerButtons:{flexDirection:'row',gap:10},
+  flexButton:{flex:1},
+  cta:{backgroundColor:'#007aff',borderRadius:15,minHeight:50,borderWidth:0},
+  soft:{backgroundColor:'#f5f5f7',borderRadius:15,minHeight:50,borderWidth:0},
 });

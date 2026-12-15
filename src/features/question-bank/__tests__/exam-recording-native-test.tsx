@@ -6,7 +6,7 @@ jest.mock('../recording/use-speaking-recording-controller', () => ({ SpeakingRec
 it('keeps the existing recording controller, permits rerecording, and never mounts playback controls', async () => {
   const props = { cardId: 'card', sessionId: 'session', onClear: jest.fn(), onRecorded: jest.fn(), onRecordingIntent: jest.fn() };
   const screen = await render(<ExamSpeakingPractice {...props} />);
-  expect(screen.getByText('开始录音')).toBeTruthy();
+  expect(screen.getByText('开始口述作答')).toBeTruthy();
   mockController.asset = { id: 'recording', cardId: 'card', sessionId: 'session', uri: 'file:///temporary.m4a', durationMillis: 2100, byteSize: 20000, mimeType: 'audio/mp4', format: 'm4a', storageKind: 'native-file', createdAt: '2026-09-09T00:00:00Z' };
   await screen.rerender(<ExamSpeakingPractice {...props} />);
   await fireEvent(screen.getByLabelText('点击重新录音'), 'press');
@@ -19,5 +19,5 @@ it('keeps the existing recording controller, permits rerecording, and never moun
   mockController.phase = 'ready';
   await screen.rerender(<ExamSpeakingPractice {...props} />);
   expect(mockController.pressIn).toHaveBeenCalledTimes(1); expect(props.onRecordingIntent).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText(/回放|回听|播放|暂停/u)).toBeNull(); expect(screen.getByText('点击重录')).toBeTruthy();
+  expect(screen.queryByText(/回放|回听|播放|暂停/u)).toBeNull(); expect(screen.getByText('已录音 · 点击重录')).toBeTruthy();
 });

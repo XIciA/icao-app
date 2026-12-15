@@ -3,7 +3,7 @@ import type { QuestionBankTextCard, QuestionBankTopic } from '../types';
 import { SENTENCE_SCENARIOS, filterSentenceScenarios, sentenceScenario } from '../lib/sentence-scenarios';
 export type ExportBrowseMode = 'level' | 'scene';
 export type ExportSentence={level:string;card:QuestionBankTextCard;annotation?:QuestionAnnotationEntry;learned:boolean};
-export type ExportOptions={browseMode?:ExportBrowseMode;scenes?:string[];levels:string[];filter:'all'|'learned'|'annotated';tagIds:string[];translation:boolean;highlights:boolean;tags:boolean;notes:boolean};
+export type ExportOptions={browseMode?:ExportBrowseMode;scenes?:string[];levels:string[];filter:'all'|'learned'|'annotated';tagIds:string[];translation:boolean;chineseOnly?:boolean;highlights:boolean;tags:boolean;notes:boolean};
 /** Hydrating a topic must never widen the caller's exam scope. */
 export function scopedExportCards(summary: QuestionBankTopic, topic: QuestionBankTopic) {
   const allowed = new Set(summary.scopeCardIds?.all ?? summary.cards.map(card => card.id));

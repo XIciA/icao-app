@@ -28,10 +28,10 @@ export function PressableCard({ elevated = true, style, ...props }: PressablePro
 
 const styles = StyleSheet.create({
   base: {
-    backgroundColor: colors.card80,
+    backgroundColor: colors.secondary,
     borderColor: colors.border,
-    borderRadius: radii.xxl,
-    borderWidth: 1,
+    borderRadius: radii.lg,
+    borderWidth: 0,
     padding: spacing[4],
   },
   pressable: { minHeight: 80 },

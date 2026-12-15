@@ -2,7 +2,7 @@ import { requestContentCredentials } from './content-credential-client.native';
 import { getConnectivity } from '../platform/network-service';
 import { Platform } from 'react-native';
 import { orderQuestionBanks } from '../lib/bank-order';
-import { commerceContentAccessSnapshot } from '@/features/native-commercial-testflight/commerce-entitlement-events';
+import { commerceContentAccessSnapshot, getCommerceEntitlementSnapshot } from '@/features/native-commercial-testflight/commerce-entitlement-events';
 import { naturalDatasetTitles, naturalTopicTitles } from '../lib/question-titles';
 import { sameContentRelease, withContentRelease, type ContentReleaseReference } from './content-version.native';
 import publicData from './question-bank-public.json';
@@ -91,13 +91,30 @@ function cacheKey(accountId: string, environment: string, id: QuestionBankId) {
   return `${CATALOG_CACHE_PREFIX}${accountId}.${environment}.${id}`;
 }
 
-async function readCachedCatalog(accountId: string | undefined, environment: string, id: QuestionBankId) {
+function currentMembership(accountId: string, environment: string) {
+  const entitlement = getCommerceEntitlementSnapshot();
+  if (!entitlement) return undefined;
+  if (entitlement.accountId !== accountId || entitlement.environment !== environment) return false;
+  return entitlement.snapshot?.membership.active;
+}
+
+async function readCachedCatalog(accountId: string | undefined, environment: string, id: QuestionBankId): Promise<(CachedRelease & { revalidate?: boolean }) | undefined> {
   if (!accountId) return undefined;
   const value = await Storage.getItem(cacheKey(accountId, environment, id));
   if (!value) return undefined;
   try {
     const cached = JSON.parse(value) as CachedRelease;
-    return cached.dataset?.id === id ? cached : undefined;
+    if (cached.dataset?.id !== id) return undefined;
+    const access = cached.dataset.access;
+    if (!access?.membershipActive) return cached;
+    // The directory contains public cards and names only. Keep its release and
+    // offline routing, but never use an old membership flag after a downgrade.
+    const verified = currentMembership(accountId, environment);
+    const unexpired = Boolean(access.membershipExpiresAt && Date.parse(access.membershipExpiresAt) > Date.now());
+    if (access.environment === environment && (verified ?? unexpired)) return cached;
+    return { ...cached, revalidate: true, dataset: {
+      ...cached.dataset, access: { ...access, membershipActive: false },
+    } };
   } catch {
     return undefined;
   }
@@ -135,7 +152,7 @@ const remoteQuestionBankSource = {
     const hasRadioDirectory = cached?.dataset.categories?.every(category => category.topics.every(topic => Array.isArray(topic.radioEntries)));
     const headers = {
       [COMMERCE_ENVIRONMENT_HEADER]: environment,
-      ...(cached && hasRadioDirectory ? { 'if-none-match': `"${cached.checksum}.${CONTENT_ACCESS_POLICY_VERSION}.${FREE_CONTENT_SELECTION_VERSION}.${QUESTION_BANK_CATALOG_VERSION}.${accessState}"` } : {}),
+      ...(cached && !cached.revalidate && hasRadioDirectory ? { 'if-none-match': `"${cached.checksum}.${CONTENT_ACCESS_POLICY_VERSION}.${FREE_CONTENT_SELECTION_VERSION}.${QUESTION_BANK_CATALOG_VERSION}.${accessState}"` } : {}),
     };
     const response = await apiFetch(`/v1/question-banks/${encodeURIComponent(id)}`, { headers, signal });
     assertContentContextCurrent(context);
@@ -175,7 +192,7 @@ const remoteQuestionBankSource = {
     // Local persistence is optional for an online read. A device/keychain read
     // failure must not prevent the separately authorized server request.
     const readLocal = async () => {
-      if (!accountId) return undefined;
+      if (!accountId || currentMembership(accountId, environment) === false) return undefined;
       try { return await readMemberTopicCache(accountId, scope); }
       catch { assertContentContextCurrent(context); return undefined; }
     };

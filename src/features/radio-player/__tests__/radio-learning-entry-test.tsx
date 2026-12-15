@@ -1,4 +1,3 @@
-jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: 'radio-learning-entry-test' } }) }));
 import { GuideBindingContext } from '@/features/usage-guide/GuideBindings';
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -6,6 +5,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { RadioTrack } from '../types';
 import { RadioPlayerScreen } from '@/features/content/RadioPlayerScreen.native';
 
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: 'radio-learning-entry-test' } }) }));
+let mockParams: { bankId?: string; queue?: string; play?: string } = {};
+let mockSelectionReady = true;
+let mockPlaying = true;
+const mockSelectBank = jest.fn();
+const mockPlay = jest.fn();
 const mockPause = jest.fn();
 const mockPush = jest.fn();
 const mockSetIntervalSeconds = jest.fn();
@@ -33,7 +38,7 @@ const mockTrack = {
 let mockDirectoryTracks: RadioTrack[] = [mockTrack as RadioTrack];
 const mockSelectTrack = jest.fn();
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: mockPush }) }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ back: jest.fn(), push: mockPush }) }));
 jest.mock('lucide-react-native', () => {
   const { View: MockView } = jest.requireActual('react-native');
   const MockIcon = () => <MockView />;
@@ -41,7 +46,8 @@ jest.mock('lucide-react-native', () => {
 });
 jest.mock('@/features/radio-player/RadioPlayerProvider', () => ({
   useRadioPlayer: () => ({
-    catalogs: [{ bankId: 'listening', title: '听力', nameEn: 'Listening', tracks: mockDirectoryTracks }],
+    selectionReady: mockSelectionReady,
+    catalogs: [{ bankId: 'listening', title: '听力', nameEn: 'Listening', tracks: mockDirectoryTracks }, { bankId: 'opi', title: 'OPI', nameEn: 'OPI', tracks: [] }],
     currentCatalog: { bankId: 'listening', title: '听力', nameEn: 'Listening', tracks: mockDirectoryTracks },
     currentTrack: mockTrack,
     currentIndex: 0,
@@ -52,19 +58,19 @@ jest.mock('@/features/radio-player/RadioPlayerProvider', () => ({
     intervalRemaining: mockIntervalRemaining,
     waitingForNext: mockWaitingForNext,
     speedOptions: [0.75, 1, 1.25, 1.5],
-    playing: true,
+    playing: mockPlaying,
     loading: false,
     buffering: false,
     position: 3,
     duration: 12,
     activateSession: jest.fn(),
     pause: mockPause,
-    play: jest.fn(),
+    play: mockPlay,
     toggle: jest.fn(),
     seek: jest.fn(),
     next: jest.fn(),
     previous: jest.fn(),
-    selectBank: jest.fn(),
+    selectBank: mockSelectBank,
     selectTrack: mockSelectTrack,
     setMode: jest.fn(),
     setSubtitleMode: jest.fn(),
@@ -125,9 +131,9 @@ describe('radio learning entry', () => {
     expect(screen.queryByText('English transcript')).toBeNull();
 
     await fireEvent.press(screen.getByLabelText('播放间隔：5秒'));
-    await fireEvent.press(screen.getByLabelText('设置播放间隔10秒'));
+    await fireEvent.press(screen.getByLabelText('设置播放间隔8秒'));
 
-    expect(mockSetIntervalSeconds).toHaveBeenCalledWith(10);
+    expect(mockSetIntervalSeconds).toHaveBeenCalledWith(8);
   });
 });
 
@@ -142,9 +148,9 @@ it('keeps presets and completion inside the interval tutorial target', async () 
   await fireEvent.press(screen.getByLabelText('播放间隔：0秒'));
   const targets = screen.getAllByTestId('guide-anchor-radio-interval', { includeHiddenElements: true });
   const sheetTarget = targets[targets.length - 1];
-  expect(within(sheetTarget.parent!).getByLabelText('设置播放间隔10秒')).toBeTruthy();
+  expect(within(sheetTarget.parent!).getByLabelText('设置播放间隔8秒')).toBeTruthy();
   expect(within(sheetTarget.parent!).getByText('完成')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('设置播放间隔10秒'));
+  await fireEvent.press(screen.getByLabelText('设置播放间隔8秒'));
   expect(event).not.toHaveBeenCalledWith('radio-interval');
   await fireEvent.press(screen.getByText('完成'));
   expect(event).toHaveBeenCalledWith('radio-interval');
@@ -157,7 +163,7 @@ it('uses the existing hierarchy to select an unloaded question without search', 
     { ...mockTrack, id: 'entry-99', title: 'Late question', categoryId: 'late-category', categoryTitle: '后续分类', topicId: 'late-topic', topicTitle: '后续分组', stableIndex: 99, bankId: 'listening', contentLoaded: false, audioPath: '', audioText: '' },
   ];
   const screen = await render(<SafeAreaProvider initialMetrics={{ frame: { height: 812, width: 375, x: 0, y: 0 }, insets: { bottom: 34, left: 0, right: 0, top: 47 } }}><RadioPlayerScreen /></SafeAreaProvider>);
-  expect(screen.getByText('1/2')).toBeTruthy();
+  expect(screen.getByText(/1 \/ 2/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('打开播放队列'));
   expect(screen.queryByLabelText('搜索播放队列')).toBeNull();
   expect(screen.queryByText('播放全部')).toBeNull();
@@ -166,4 +172,43 @@ it('uses the existing hierarchy to select an unloaded question without search', 
   expect(mockSelectTrack).toHaveBeenCalledWith('entry-99', true);
   await screen.unmount();
   mockDirectoryTracks = [mockTrack as RadioTrack];
+});
+
+describe('radio entry actions', () => {
+  const screen = () => <SafeAreaProvider initialMetrics={{ frame: { height: 812, width: 375, x: 0, y: 0 }, insets: { bottom: 34, left: 0, right: 0, top: 47 } }}>
+    <RadioPlayerScreen />
+  </SafeAreaProvider>;
+  beforeEach(() => {
+    mockParams = {};
+    mockSelectionReady = true;
+    mockPlaying = false;
+    mockSelectBank.mockClear();
+    mockPlay.mockClear();
+  });
+  it('waits for restoration before selecting the requested bank and never plays audio from the previous bank', async () => {
+    mockParams = { bankId: 'opi', play: '1' };
+    mockSelectionReady = false;
+    const view = await render(screen());
+    expect(mockSelectBank).not.toHaveBeenCalled();
+    mockSelectionReady = true;
+    await view.rerender(screen());
+    await view.rerender(screen());
+    expect(mockSelectBank).toHaveBeenCalledTimes(1);
+    expect(mockSelectBank).toHaveBeenCalledWith('opi');
+    expect(mockPlay).not.toHaveBeenCalled();
+  });
+  it('starts a restored selection only once without resetting its position', async () => {
+    mockParams = { bankId: 'listening', play: '1' };
+    const view = await render(screen());
+    await view.rerender(screen());
+    expect(mockSelectBank).not.toHaveBeenCalled();
+    expect(mockPlay).toHaveBeenCalledTimes(1);
+  });
+  it('opens only the queue for the discovery queue action', async () => {
+    mockParams = { queue: '1' };
+    const view = await render(screen());
+    expect(view.getByText('播放队列')).toBeTruthy();
+    expect(mockSelectBank).not.toHaveBeenCalled();
+    expect(mockPlay).not.toHaveBeenCalled();
+  });
 });

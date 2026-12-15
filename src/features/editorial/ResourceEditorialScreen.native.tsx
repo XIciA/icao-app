@@ -1,13 +1,15 @@
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
-import { Image } from 'expo-image';
-import { ArrowRight, CalendarDays, FileText, WifiOff } from '@/components/ui/icons';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { artworkSources } from '@/components/visual/artwork-sources';
+import { ReadingGrid } from '@/components/visual/ReadingGrid';
+import { ArticleCover } from './ArticleCover';
+import { ChevronRight, FileText, WifiOff } from '@/components/ui/icons';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
 import { CenteredState } from '@/components/states/CenteredState';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
-import { AppText, Card, Screen, Tag } from '@/components/ui';
+import { AppText, Screen } from '@/components/ui';
 import { colors, radii, spacing } from '@/theme';
 import { useResourceEditorial } from './use-editorial';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
@@ -48,9 +50,6 @@ export function ResourceEditorialScreen() {
   if (state.status === 'empty') return <Screen><CenteredState kind="empty" /></Screen>;
   return (
     <Screen scroll contentStyle={styles.screen} header={<TopBar title="资源分享" />}>
-      {Platform.OS === 'web' ? <View style={styles.intro}>
-        <AppText>经过来源核验和专业编辑的航空英语备考方法与学习资源。</AppText>
-      </View> : null}
       {state.status === 'ready' ? (
         <View style={styles.list}>
           {state.warning ? (
@@ -59,29 +58,29 @@ export function ResourceEditorialScreen() {
               <AppText color={colors.foreground} style={styles.noticeText} variant="caption">网络不可用，正在显示上次缓存的内容。</AppText>
             </View>
           ) : null}
-          {state.value.map((item) => (
+          <ReadingGrid gap={15}>
+          {state.value.map((item, index) => (
             <Pressable
-              accessibilityLabel={`阅读${item.title}`}
+              accessibilityRole="button" style={styles.card} accessibilityLabel={`阅读${item.title}`}
               key={item.slug}
               onPress={() => { guide?.event('resource-open'); router.push({ pathname: '/content/resources/[articleSlug]', params: { articleSlug: item.slug } }); }}
             >
-              <GuideAnchor id="resource-open" /><Card style={styles.card}>
-                {item.coverUrl ? <Image accessibilityLabel={item.cover.alt} contentFit="cover" source={{ uri: item.coverUrl }} style={styles.image} /> : <View style={styles.imageFallback}><FileText color={colors.primary} size={30} /></View>}
+              {index === 0 && <GuideAnchor id="resource-open" />}
+                {item.coverUrl || artworkSources['article-' + item.slug] ? <ArticleCover slug={item.slug} alt={item.cover.alt} url={item.coverUrl} style={styles.image} /> : <View style={styles.imageFallback}><FileText color={colors.primary} size={30} /></View>}
+                <View style={styles.badge}><AppText style={styles.badgeText}>{item.badge}</AppText></View>
                 <View style={styles.copy}>
-                  <Tag>{item.badge}</Tag>
                   <AppText variant="cardTitle">{item.title}</AppText>
-                  <AppText numberOfLines={3}>{item.summary}</AppText>
+                  <AppText style={styles.summary} numberOfLines={2}>{item.summary}</AppText>
                   <View style={styles.meta}>
-                    <CalendarDays color={colors.mutedForeground} size={14} />
                     <AppText variant="micro">{formatDate(item.publishedAt)}</AppText>
                     <View style={styles.spacer} />
                     <AppText color={colors.primary} variant="button">阅读全文</AppText>
-                    <ArrowRight color={colors.primary} size={15} />
+                    <ChevronRight color={colors.primary} size={15} />
                   </View>
                 </View>
-              </Card>
             </Pressable>
           ))}
+          </ReadingGrid>
         </View>
       ) : null}
     </Screen>
@@ -94,13 +93,15 @@ function formatDate(value: string | null) {
 }
 
 const styles = StyleSheet.create({
-  screen: { alignSelf: 'center', maxWidth: 430, paddingHorizontal: 0, width: '100%' },
-  intro: { paddingHorizontal: spacing[4], paddingVertical: spacing[4] },
+  screen: { alignSelf: 'center', maxWidth: 976, paddingTop: 12, width: '100%' },
   list: { gap: spacing[3], paddingBottom: spacing[8] },
-  card: { overflow: 'hidden', padding: 0 },
+  card: { flexGrow: 1, overflow: 'hidden', backgroundColor: colors.secondary, borderRadius: 22 },
+  badge: { position: 'absolute', top: 12, left: 12, paddingHorizontal: 10, minHeight: 26, justifyContent: 'center', borderRadius: 15, backgroundColor: 'rgba(14,20,34,0.60)', borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.24)' },
+  badgeText: { fontSize: 11.5, fontWeight: '600', color: colors.card },
+  summary: { fontSize: 13.5, lineHeight: 20, color: colors.mutedForeground },
   image: { aspectRatio: 8 / 5, width: '100%' },
   imageFallback: { alignItems: 'center', aspectRatio: 8 / 5, backgroundColor: colors.primary06, justifyContent: 'center', width: '100%' },
-  copy: { gap: spacing[2], padding: spacing[4] },
+  copy: { gap: 7, padding: 16, paddingTop: 15 },
   meta: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], marginTop: spacing[1] },
   spacer: { flex: 1 },
   cacheNotice: { alignItems: 'center', backgroundColor: 'rgba(183,118,16,0.10)', borderRadius: radii.lg, flexDirection: 'row', gap: spacing[2], padding: spacing[3] },

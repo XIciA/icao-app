@@ -6,9 +6,9 @@ import type { OpiHotspotBrief } from '@/features/content/hotspot/types';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { AppText, Button } from '@/components/ui';
-import { ArrowLeft, ChevronRight, Check } from '@/components/ui/icons';
+import { ChevronLeft, ChevronRight, Check } from '@/components/ui/icons';
 import { classifyRequestError, formatInlineRequestError, requestErrorActionLabel } from '@/platform/request-error';
-import { colors, radii, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 import { practiceDirectory, practiceHotspots, practiceTopic } from './catalog';
 
 type Path = { mode?: 'bank' | 'hotspot'; category?: string; title?: string; questions?: PracticeQuestion[] };
@@ -101,8 +101,8 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
   }
   function row(key: string, label: string, detail: string, action: () => void) {
     return <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${label}，${detail}`} disabled={busy} onPress={action} style={s.row}>
-      <View style={s.grow}><AppText variant="cardTitle">{label}</AppText><AppText variant="caption" color={colors.mutedForeground}>{detail}</AppText></View>
-      <ChevronRight size={18} color={colors.mutedForeground} />
+      <View style={s.grow}><AppText style={s.label}>{label}</AppText><AppText variant="caption" color={colors.mutedForeground}>{detail}</AppText></View>
+      <ChevronRight size={14} color="#C7C7CC" />
     </Pressable>;
   }
   function openHotspot(brief: OpiHotspotBrief) {
@@ -119,10 +119,10 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
   }
   return <View style={[s.root, { height: height * 0.74 }]}>
     <View style={s.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel={path.mode ? '返回上一层' : '返回本轮记录'} disabled={busy} onPress={back} style={s.back}><ArrowLeft size={22} color={colors.foreground} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={path.mode ? '返回上一层' : '返回本轮记录'} disabled={busy} onPress={back} style={s.back}><ChevronLeft size={20} color={colors.foreground} /></Pressable>
       <AppText variant="sectionTitle" style={s.grow}>{title}</AppText>
     </View>
-    <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: spacing[3] }}>
+    <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: 6 }}>
     {busy ? <ActivityIndicator accessibilityLabel="正在加载题目" color={colors.primary} /> : null}
     {error ? (
       <View style={s.error}>
@@ -189,10 +189,11 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
 const s = StyleSheet.create({
   root: { gap: spacing[3] }, grow: { flex: 1, minWidth: 0, gap: spacing[1] },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
-  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: spacing[4], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, minHeight: 72 },
-  question: { flexDirection: 'row', alignItems: 'center', gap: spacing[3], paddingVertical: spacing[4], paddingHorizontal: spacing[2], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, minHeight: 60 },
-  selected: { backgroundColor: colors.muted, borderRadius: radii.sm },
+  label: { fontSize: 15, fontWeight: '500', lineHeight: 20 },
+  back: { width: 40, height: 40, backgroundColor: '#F5F5F7', borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 15, paddingVertical: 12, backgroundColor: '#F5F5F7', borderRadius: 16, minHeight: 54 },
+  question: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 15, backgroundColor: '#F5F5F7', borderRadius: 16, minHeight: 52 },
+  selected: { backgroundColor: colors.primary08 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing[3], paddingVertical: spacing[3] },
   error: { gap: spacing[2] },
 });

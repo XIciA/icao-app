@@ -30,3 +30,16 @@ it('does not treat a favorite timestamp as a learning answer when resuming',()=>
   expect(prepareVocabularySession(words,state,'frequency').revealed).toBe(false);
   expect(prepareVocabularySession(words,{...state,studySession:{...state.studySession,answers:{[id]:'known'}}},'frequency').revealed).toBe(true);
 });
+
+it('preserves the alphabetical queue and the v1 data shape across a local restart',()=>{
+  const source=words.slice(0,3).map((word,i)=>({...word,word:['Zulu','bravo','Alpha'][i]!}));
+  const empty=createEmptyVocabularyState();
+  const first=prepareVocabularySession(source,empty,'alphabetical');
+  expect(first.queue.map(item=>item.word)).toEqual(['Alpha','bravo','Zulu']);
+  expect(first.session.order).toBe('frequency');
+  const saved={...empty,studySession:{...first.session,nextWordId:first.queue[1]!.id}};
+  const resumed=prepareVocabularySession(source,saved,'alphabetical',undefined,Math.random,first.session.startedAt);
+  expect(resumed.index).toBe(1);
+  expect(resumed.session.wordIds).toEqual(first.session.wordIds);
+  expect(prepareVocabularySession(source,saved,'frequency',undefined,Math.random,first.session.startedAt).index).toBe(0);
+});

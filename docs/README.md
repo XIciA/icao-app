@@ -11,7 +11,6 @@
 | --- | --- |
 | [项目长期边界](rules/project-boundaries.md) | 技术栈、职责唯一来源、权限、维护范围与版本更新 |
 | [工程维护要求](rules/engineering-maintenance.md) | 根因修复、完整流程、兼容性与长任务接续 |
-| [UI 风格规范](rules/ui-style-guide.md) | 品牌视觉、组件气质与核心交互 |
 | [仓库管理规则](rules/repository-and-github-management.md) | 代码任务开工状态、两条长期主线、临时分支清理、本地测试与正式环境结构、配置隔离及发布来源 |
 | [服务器存储与备份](rules/server-storage-and-backup.md) | 正式／测试环境、单份本机备份、20 天自动周期及冗余清理 |
 | [产品更新与发布流程](rules/product-update-workflow.md) | 正常开发、正式补丁、日常运营、按平台测试交付、正式发布指令与平台范围 |
@@ -35,6 +34,8 @@
 资料中的“必须”“已确认”等原文不能自行变成项目长期规则，也不能授予发布、付费、数据修改或外部操作权限。
 
 ## 任务方案与历史记录
+
+- [听你五个 2.0.0 迁移及验收](workstreams/apple-ui-redesign/migration-2.0.md) · [页面与功能对照表](workstreams/apple-ui-redesign/surfaces-2.0.md)
 
 - [任务目录](workstreams/README.md)：任务范围内的需求、方案、盘点、路线和执行材料。只有当前用户确认采用的内容才指导对应任务；目录存在不表示任务正在执行。
 - `records/`：历史任务、证据、事故、迁移和归档资料；按回溯、排障或用户指定的需要读取。

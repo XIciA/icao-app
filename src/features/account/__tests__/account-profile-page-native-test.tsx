@@ -91,7 +91,7 @@ it('does not put account A photo preparation into account B draft', async () => 
   await screen.rerender(<AccountProfilePage />);
   await act(async () => { prepared.resolve(jpeg); });
   expect(screen.getByTestId('avatar').props.children).toBe('default-avatar');
-  expect(screen.getByText('学员 B')).toBeTruthy();
+  expect(screen.getAllByText('学员 B')).toHaveLength(2);
   expect(updateProfile).not.toHaveBeenCalled();
 });
 
@@ -101,7 +101,7 @@ it.each(['blur', 'account', 'unmount'])('does not navigate when saving completes
   const screen = await render(<AccountProfilePage />);
   await fireEvent.press(screen.getByLabelText('修改昵称'));
   await fireEvent.changeText(screen.getByLabelText('编辑昵称'), '新昵称');
-  await fireEvent.press(screen.getByText('保存修改'));
+  await fireEvent.press(screen.getByText('保存昵称'));
   if (leave === 'unmount') await screen.unmount();
   else {
     if (leave === 'blur') mockFocused = false; else mockAccountId = 'account-b';
@@ -111,11 +111,14 @@ it.each(['blur', 'account', 'unmount'])('does not navigate when saving completes
   expect(mockBack).not.toHaveBeenCalled(); expect(mockReplace).not.toHaveBeenCalled();
 });
 
-it('keeps the profile editor focused on identity without duplicate exam selectors', async () => {
+it('shares the exam target sheet with the home entry and keeps selectors collapsed until opened', async () => {
   const screen = await render(<AccountProfilePage />);
-  expect(screen.queryByText('备考目标')).toBeNull();
+  expect(screen.getByText('备考目标')).toBeTruthy();
   expect(screen.queryByLabelText('目标等级')).toBeNull();
   expect(screen.queryByLabelText('考试类型')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('备考目标'));
+  expect(screen.getByLabelText('目标等级')).toBeTruthy();
+  expect(screen.getByLabelText('考试类型')).toBeTruthy();
 });
 
 it('does not save a stale goal when cloud profile arrives during nickname editing', async () => {
@@ -124,7 +127,7 @@ it('does not save a stale goal when cloud profile arrives during nickname editin
   await fireEvent.changeText(screen.getByLabelText('编辑昵称'), '新的昵称');
   mockProfile = { ...mockProfile, target: 'icao5-first' };
   await screen.rerender(<AccountProfilePage />);
-  await fireEvent.press(screen.getByText('保存修改'));
+  await fireEvent.press(screen.getByText('保存昵称'));
   expect(updateProfile).not.toHaveBeenCalledWith(expect.objectContaining({ target: 'icao4-first' }));
 });
 
@@ -136,20 +139,20 @@ it('refreshes untouched fields while retaining the edited nickname', async () =>
   await screen.rerender(<AccountProfilePage />);
   expect(screen.getByLabelText('编辑昵称').props.value).toBe('新的昵称');
   expect(screen.getByTestId('avatar').props.children).toBe(jpeg);
-  await fireEvent.press(screen.getByText('保存修改'));
+  await fireEvent.press(screen.getByText('保存昵称'));
   expect(updateProfile).toHaveBeenCalledWith({ displayName: '新的昵称' });
 });
 
-it('opens a compact nickname field only after the pencil and keeps saving explicit', async () => {
+it('opens the nickname sheet from its row and keeps saving explicit', async () => {
   const screen = await render(<AccountProfilePage />);
-  expect(screen.getByText('飞行学员')).toBeTruthy();
+  expect(screen.getAllByText('飞行学员')).toHaveLength(2);
   expect(screen.queryByLabelText('编辑昵称')).toBeNull();
   await fireEvent.press(screen.getByLabelText('修改昵称'));
-  expect(screen.getByLabelText('编辑昵称')).toHaveStyle({ width: 180 });
+  expect(screen.getByLabelText('编辑昵称').props.value).toBe('飞行学员');
   await fireEvent.changeText(screen.getByLabelText('编辑昵称'), '新昵称');
   await fireEvent(screen.getByLabelText('编辑昵称'), 'submitEditing');
   expect(screen.queryByLabelText('编辑昵称')).toBeNull();
-  expect(screen.getByText('新昵称')).toBeTruthy();
+  expect(screen.getAllByText('新昵称')).toHaveLength(2);
   expect(updateProfile).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText('保存修改'));
   expect(updateProfile).toHaveBeenCalledWith({ displayName: '新昵称' });

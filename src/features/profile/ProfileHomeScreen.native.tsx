@@ -1,31 +1,24 @@
-import { FeizhuIcon } from '@/components/ui/FeizhuIcon';
+import { ProfileLayout, ServiceRow } from './ProfileLayout';
+import { useCommerceRuntime } from '@/features/native-commercial-testflight/CommerceRuntimeProvider';
+import { AiAllowanceCard } from './AiAllowanceCard.native';
+import { teachingSummary } from '@/features/learning-collaboration/teaching-summary';
 import { useTeachingDashboard } from '@/features/learning-collaboration/client';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { useGuide } from '@/features/usage-guide/GuideBindings';
 import { unreadFeedback } from '@/features/feedback/feedback-history-client.native';
 import { trackProductClick } from '@/platform/product-clicks.native';
 import { useFocusEffect } from 'expo-router';
-import { Download, Flame, HelpCircle, MessageCircle, Settings, Star } from '@/components/ui/icons';
+import { Crown, Download, GraduationCap, MessageCircle, Settings, Sparkles } from '@/components/ui/icons';
 import { useCallback, useState } from 'react';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
-import { SoftGlow } from '@/components/visual/SoftGlow';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AppText } from '@/components/ui';
 import { isEdgeOneProductionWeb } from '@/config/web-runtime';
-import { colors, spacing } from '@/theme';
+import { ServiceIcon } from '@/components/visual/ServiceIcon';
 import { ProfileLearningCard } from './ProfileLearningCard.native';
-import { AccountScreen, RowGroup, Row } from '@/components/account/account-ui';
+
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useProfile } from '@/features/account/profile-store.native';
 import { ProfileIdentityCard } from './ProfileIdentityCard.native';
-
-const menu = [
-  { slug: 'membership', label: '会员购买', icon: Star },
-  { slug: 'guide', label: '使用指南', icon: HelpCircle },
-  { slug: 'exam-feedback', label: '考情反馈', icon: Flame },
-  { slug: 'feedback', label: '意见反馈', icon: MessageCircle },
-  { slug: 'downloads', label: '下载管理', icon: Download },
-  { slug: 'feizhu', label: '飞猪 ICAO', icon: FeizhuIcon },
-  { slug: 'settings', label: '设置', icon: Settings },
-];
 
 export function ProfileHomeScreen() {
   const router = useRouter();
@@ -33,10 +26,13 @@ export function ProfileHomeScreen() {
   const auth = useAuth();
   const profile = useProfile();
   const { dashboard } = useTeachingDashboard();
-  const teachingRole = dashboard?.profile?.status === 'approved' ? dashboard.profile.role : undefined;
+  const teachingRole = dashboard?.profile?.status === 'approved' && !dashboard.profile.accessSuspended ? dashboard.profile.role : undefined;
+  const teaching = teachingRole && dashboard ? teachingSummary(dashboard) : undefined;
   const cloudWeb = Platform.OS === 'web' && isEdgeOneProductionWeb();
-  const visibleMenu = menu.filter(item => item.slug !== 'downloads' || Platform.OS !== 'web').filter((item) => Platform.OS !== 'web' || cloudWeb
-    || (item.slug !== 'membership' && item.slug !== 'feedback' && item.slug !== 'exam-feedback'));
+  const commerce = useCommerceRuntime();
+  const membership = commerce.entitlement?.membership;
+  const expiry = membership?.expiresAt && membership.active ? membership.expiresAt.slice(0, 7) + ' 到期' : undefined;
+  const offer = membership?.active === false && !membership.expiresAt && commerce.phase === 'ready';
   const [examUnread, setExamUnread] = useState<{accountId:string;value:boolean}>();
   const [feedbackUnread, setFeedbackUnread] = useState<{accountId:string;value:boolean}>();
   const accountId = auth.accountReady ? auth.account?.accountId : undefined;
@@ -62,51 +58,35 @@ export function ProfileHomeScreen() {
       ? `${Platform.OS === 'web' ? cloudWeb ? '听你五个 Web' : 'Web 体验版' : '听你五个账号'} · ${auth.session.user.displayName ?? '已登录'}`
       : '尚未登录';
 
-  function open(slug: string) {
-    if (slug === 'membership') { trackProductClick('membership_open','profile'); router.push('/account/membership'); }
-    else if (slug === 'guide') router.push({ pathname: '/info/[slug]', params: { slug: 'guide' } });
-    else if (slug === 'downloads') router.push('/account/downloads');
-    else if (slug === 'feizhu') router.push('/teaching');
-    else if (slug === 'settings') router.push('/account/settings');
-    else if (slug === 'exam-feedback') router.push({ pathname: '/info/[slug]', params: { slug: 'feedback', source: 'exam_report' } });
-    else if (slug === 'feedback')
-      router.push({
-        pathname: '/info/[slug]',
-        params: { slug: 'feedback', source: 'profile', sourceRoute: '/(tabs)/profile' },
-      });
-    else router.push('/account/profile');
+  function openMembership() {
+    trackProductClick('membership_open','profile');
+    router.push('/account/membership');
   }
-
+  const unread = Boolean((examUnread?.accountId === accountId && examUnread?.value) || (feedbackUnread?.accountId === accountId && feedbackUnread?.value));
   return (
-    <View style={styles.root}><AccountScreen background={<SoftGlow intensity={0.8} size={320} style={styles.glow} />}>
-      <ProfileIdentityCard
-        profile={profile}
-        teachingRole={teachingRole}
+    <ProfileLayout identity={<>
+      <ProfileIdentityCard profile={profile} teachingRole={teachingRole} accountLabel={accountLabel}
+        teacherSummary={teachingRole === 'teacher' && teaching ? `${teaching.activeCount} 位在读 · ${teaching.passed} 位已通过` : undefined}
         onOpenTeaching={() => router.push('/teaching?view=home')}
-        accountLabel={accountLabel}
-        onOpenProfile={() => { guide?.event('setup-profile'); open('profile-detail'); }}
-      />
+        onOpenProfile={() => { guide?.event('setup-profile'); router.push('/account/profile'); }} />
+      {offer && <Pressable accessibilityRole="button" style={styles.offer} onPress={openMembership}>
+        <ServiceIcon icon={Crown} color="#f6ad2d" size={28} />
+        <View style={styles.grow}><AppText variant="button" color="#5c4009">开通听你五个 VIP</AppText><AppText variant="caption" color="#8c6a24">查看会员权益与 AI 使用额度</AppText></View>
+        <AppText variant="button" color="#9a6700">查看</AppText>
+      </Pressable>}
       <ProfileLearningCard />
-      <View style={styles.menuSpacing}>
-        <RowGroup>
-          {visibleMenu.map((item, index) => (
-            <View key={item.slug}><Row
-              icon={item.icon}
-              isLast={index === visibleMenu.length - 1}
-              label={cloudWeb && item.slug === 'membership' ? '会员权益' : item.label}
-              onPress={() => open(item.slug)}
-            />{((item.slug === 'feedback' && feedbackUnread?.accountId === accountId && feedbackUnread?.value) || (item.slug === 'exam-feedback' && examUnread?.accountId === accountId && examUnread?.value)) ? <View accessibilityLabel="反馈有新回复" style={styles.unreadDot}/> : null}</View>
-          ))}
-        </RowGroup>
-      </View>
-    </AccountScreen>
-    </View>
+    </>}>
+      <ServiceRow first label="飞猪 ICAO" icon={GraduationCap} tone="blue" detail={teaching?.detail} unread={teaching?.unread} onPress={() => router.push('/teaching')} />
+      <ServiceRow label="会员权益" icon={Crown} tone="gold" detail={expiry ?? (offer ? '去开通' : undefined)} onPress={openMembership} />
+      <AiAllowanceCard serviceRow={detail => <ServiceRow label="AI 使用额度" icon={Sparkles} tone="indigo" detail={detail} onPress={() => router.push('/account/ai-quota')} />} />
+      {Platform.OS !== 'web' && <ServiceRow label="下载管理" icon={Download} tone="cyan" onPress={() => router.push('/account/downloads')} />}
+      {cloudWeb && <ServiceRow label="下载 App" icon={Download} tone="blue" onPress={() => router.push('/download')} />}
+      <ServiceRow label="反馈中心" icon={MessageCircle} tone="orange" unread={unread} onPress={() => router.push('/info/feedback?center=1&compose=1&source=exam_report')} />
+      <ServiceRow label="设置" icon={Settings} tone="slate" onPress={() => router.push('/account/settings')} />
+    </ProfileLayout>
   );
 }
-
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  glow: { left: -170, top: -180 },
-  unreadDot: {position:'absolute',right:40,top:26,width:8,height:8,borderRadius:4,backgroundColor:colors.primary},
-  menuSpacing: { marginTop: spacing[5] },
+  offer: { flexDirection:'row',alignItems:'center',gap:12,borderRadius:20,paddingVertical:12,paddingHorizontal:16,backgroundColor:'#fff5df' },
+  grow: { flex:1 },
 });

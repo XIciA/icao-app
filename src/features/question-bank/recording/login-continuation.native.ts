@@ -1,3 +1,4 @@
+import type { ListeningExamResult } from '@/features/mock-exam/listening-exam';
 import type { RecordingAsset } from './types';
 import type { CardLearningState, QuestionBankStudyPackage } from '../types';
 
@@ -6,6 +7,11 @@ export type StudyLoginContinuation = {
   sessionId: string;
   startedAt: number;
   states: Record<string, CardLearningState>;
+  // Display state may include earlier progress. Saving or scoring must only use this attempt.
+  attemptStates?: Record<string, CardLearningState>;
+  practiceStarted?: boolean;
+  listeningResult?: ListeningExamResult;
+  feedbackCardIds?: string[];
   answers: Record<string, string>;
   recordings: Record<string, RecordingAsset>;
   accountId?: string;

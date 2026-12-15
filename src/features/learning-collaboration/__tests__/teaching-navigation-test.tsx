@@ -1,8 +1,9 @@
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { TeachingScreen } from '../TeachingScreen';
+
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 
 type Route = { view?: string; studentId?: string; section?: string; itemId?: string };
 let mockHistory: Route[] = [{}];
@@ -40,6 +41,7 @@ jest.mock('../TeachingHomework', () => ({ TeachingHomework: ({ dashboard, initia
   const { Button, Text, View } = jest.requireActual('react-native');
   return <View><Text>{initialItemId || '全部作业列表'}</Text><Button title="学生A学习空间" onPress={() => onStudentSpace('student-a', 'homework-a')} /><Button title="离开作业" onPress={onBack} /></View>;
 } }));
+jest.mock('@/features/profile/ProfileLearningCard.native', () => ({ ProfileLearningCard: () => null }));
 jest.mock('../TeachingStudentSpace', () => ({ TeachingStudentSpace: ({ onBack }: { onBack: () => void }) => {
   const { Button } = jest.requireActual('react-native'); return <Button title="离开学习空间" onPress={onBack} />;
 } }));
@@ -65,15 +67,17 @@ afterEach(() => jest.restoreAllMocks());
 
 it('uses one home function area, with homework creation inside homework management', async () => {
   const screen = await render(<TeachingScreen />);
-  for (const name of ['查看记录', '作业管理', '填写课程单', '答疑待办', '学生甲的档案', '学生乙的档案']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  for (const name of ['查看记录', '作业管理', '填写课程单', '答疑待办', '我的学生', '筛选课程，学生甲', '筛选课程，学生乙']) expect(screen.getByRole('button', { name })).toBeTruthy();
   expect(screen.queryByText('布置作业')).toBeNull(); expect(screen.queryByText('近期作业')).toBeNull(); expect(screen.queryByText('最近课程')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: '作业管理' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: '/teaching', params: { view: 'homework', studentId: '' } });
 });
 
-it('opens a student dossier directly and returns through learning space to the workbench', async () => {
+it('opens a student dossier via the roster and returns through learning space to the same roster', async () => {
   const screen = await render(<TeachingScreen />);
-  await fireEvent.press(screen.getByText('学生甲')); await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: '我的学生' })); await screen.rerender(<TeachingScreen />);
+  expect(mockHistory.at(-1)).toEqual({ view: 'students', studentId: '' });
+  await fireEvent.press(screen.getByRole('button', { name: '学生甲的档案' })); await screen.rerender(<TeachingScreen />);
   expect(mockHistory.at(-1)).toEqual({ view: 'dossier', studentId: 'student-a' });
   await fireEvent.press(screen.getByText('查看学习空间')); await screen.rerender(<TeachingScreen />);
   expect(mockHistory.at(-1)).toEqual({view:'space',studentId:'student-a'});
@@ -97,7 +101,11 @@ it('preserves the originating homework detail without leaking the student-space 
 it('requires first-share confirmation and sends no request when it is cancelled', async () => {
   mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, userId: 'student-a', role: 'student' }, relations: [{ ...teacherDashboard.relations[0], name: '老师' }] };
   const screen = await render(<TeachingScreen />);
-  await fireEvent.press(screen.getByRole('button', { name: '同步学习' }));
+  await fireEvent.press(screen.getByRole('button', { name: '共享学习空间' }));
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('未开启共享')).toBeTruthy();
+  expect(mockSync).not.toHaveBeenCalled(); expect(mockRequest).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: '开启并同步' }));
   const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)![2]!;
   expect(buttons[0].text).toBe('取消'); expect(buttons[0].style).toBe('cancel');
   await act(async () => { buttons[0].onPress?.(); });
@@ -107,13 +115,25 @@ it('requires first-share confirmation and sends no request when it is cancelled'
   expect(mockRefresh).toHaveBeenCalledTimes(1); expect(mockRequest).not.toHaveBeenCalled();
 });
 
+it('never opens the teacher-only reader when a student follows a foreign student link', async () => {
+  mockHistory = [{ view: 'space', studentId: 'student-b' }];
+  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, userId: 'student-a', role: 'student' },
+    relations: [{ ...teacherDashboard.relations[0], name: '王老师', sharedAt: '2026-09-01T00:00:00Z' }] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('已开启共享')).toBeTruthy();
+  expect(screen.queryByText('离开学习空间')).toBeNull();
+  expect(mockSync).not.toHaveBeenCalled(); expect(mockRequest).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: '同步给老师' }));
+  await waitFor(() => expect(mockSync).toHaveBeenCalledWith('teacher'));
+  expect(mockRequest).not.toHaveBeenCalled();
+});
+
 it('presents role as one field and submits the chosen identity with the other application fields', async () => {
   mockDashboard = { profile: null, relations: [], items: [] };
   const screen = await render(<TeachingScreen />);
   expect(screen.queryByText('飞猪教师')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: '申请身份' }));
-  await fireEvent.press(screen.getByText('飞猪教师'));
-  expect(screen.getByRole('button', { name: '申请身份' }).props.accessibilityState.expanded).toBe(false);
+  await fireEvent.press(screen.getByRole('tab', { name: '申请认证教师' }));
+  expect(screen.getByRole('tab', { name: '申请认证教师' }).props.accessibilityState.selected).toBe(true);
   await fireEvent.changeText(screen.getByLabelText('姓名'), '新老师');
   await fireEvent.changeText(screen.getByLabelText('申请备注'), '教师申请');
   await fireEvent.press(screen.getByText('提交申请'));
@@ -139,4 +159,45 @@ it.each(['teacher', 'student'] as const)('only displays rejected replies to a %s
     expect(Boolean(screen.queryByText('审核回复：审核说明'))).toBe(status === 'rejected');
   }
   expect(screen.getByRole('button', { name: role === 'teacher' ? '进入我的教学' : '进入我的课程' })).toBeTruthy();
+});
+
+it('shows only the signed-in teacher’s regular lessons in totals and filters the roster by exam result and course', async () => {
+  const lesson = { studentId: 'student-a', teacherId: 'teacher', kind: 'lesson' as const, status: 'completed', title: '课程', data: {}, createdAt: '', updatedAt: '' };
+  mockDashboard = {
+    ...teacherDashboard,
+    dossiers: [{
+      studentId: 'student-b', name: '学生乙', phone: '', studentNumber: 'A02', course: 'ICAO 5', enrolledAt: '',
+      historicalLessons: 123, completedLessons: 0, examPassed: true, graduated: false, learningSummary: '', examinations: [], followups: [],
+    }],
+    items: [
+      { ...lesson, id: '1' }, { ...lesson, id: '2', teacherId: 'previous' }, { ...lesson, id: '3', status: 'void' },
+      { ...lesson, id: '4', data: { lessonType: 'observation' } },
+    ],
+  };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByRole('button', {name: '累计课时，1'})).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: '筛选课程，学生甲' }));
+  expect(screen.getByRole('button', { name: '筛选课程，学生甲' }).props.accessibilityState.selected).toBe(true);
+  await fireEvent.press(screen.getByRole('button', { name: '已通过学生，1' }));
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('学生乙')).toBeTruthy();
+  expect(screen.queryByText('学生甲')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), 'ICAO 4');
+  expect(screen.getByText('未找到匹配学生')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), 'icao 5');
+  expect(screen.getByText('学生乙')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), '');
+  await fireEvent.press(screen.getByText('在读学生 (1)'));
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('学生甲')).toBeTruthy();
+  expect(screen.queryByText('学生乙')).toBeNull();
+});
+
+it('does not expose classroom or roster links to an approved but suspended account', async () => {
+  mockHistory = [{ view: 'students' }];
+  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, accessSuspended: true } };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText(/教学权限已暂停/)).toBeTruthy();
+  expect(screen.queryByText('学生甲')).toBeNull();
+  expect(screen.queryByText('进入我的教学')).toBeNull();
 });

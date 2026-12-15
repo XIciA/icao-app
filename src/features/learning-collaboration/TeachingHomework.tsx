@@ -1,3 +1,4 @@
+import { TeachingGroup, TeachingRow, TeachingSegments, teachingStyles } from './TeachingControls';
 import { teachingTimeLabel, teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import { TeachingStatus, homeworkStatusLabels } from './TeachingStatus';
 import type { TeachingDashboard, TeachingItem, TeachingMessage, TeachingTask } from '@icao/contracts/learning-collaboration';
@@ -10,7 +11,7 @@ import { ChevronDown, ChevronRight, ClipboardList, History, MessageCircle, Penci
 import { colors, radii, spacing } from '@/theme';
 import { AudioMessageComposer } from './AudioMessageComposer';
 import { TeachingMessageEntry as Message } from './TeachingMessageEntry';
-import { TeachingUnreadDot, useTeachingRead } from './TeachingUnread';
+import { useTeachingRead } from './TeachingUnread';
 import { StudentPicker, localDate } from './TeachingLessons';
 import { TeachingEmptyState } from './TeachingEmptyState';
 import { TeachingHomeworkTemplates } from './TeachingHomeworkTemplates';
@@ -32,7 +33,12 @@ export function TeachingHomework({ dashboard, onBack, onCreate, onEdit, onSubmit
   const [statusFilter, setStatusFilter] = useState('');
   const [filter, setFilter] = useState(''); const [syncing, setSyncing] = useState(false);
   const teacher = dashboard.profile?.role === 'teacher';
-  const assignments = dashboard.items.filter(item => item.kind === 'homework' && item.status !== 'void' && (!filter || item.studentId === filter) && (!statusFilter || teachingHomeworkStatus(item) === statusFilter));
+  const pool = dashboard.items.filter(item => item.kind === 'homework' && item.status !== 'void' && (!filter || item.studentId === filter));
+  const assignments = pool.filter(item => !statusFilter || teachingHomeworkStatus(item) === statusFilter);
+  const filters = ['', 'pending', 'submitted', 'completed'].map((value, index) => ({
+    value, label: ['全部', '待提交', '待批阅', '已完成'][index],
+    count: value ? pool.filter(item => teachingHomeworkStatus(item) === value).length : pool.length,
+  }));
   const item = dashboard.items.find(record => record.kind === 'homework' && record.id === view);
   useTeachingRead(!editing ? item : undefined);
   const personName = (id: string) => dashboard.profile?.userId === id ? dashboard.profile.name : dashboard.relations.find(r => teacher ? r.studentId === id : r.teacherId === id)?.name;
@@ -64,8 +70,12 @@ export function TeachingHomework({ dashboard, onBack, onCreate, onEdit, onSubmit
       {item.data.history?.length ? <Card style={styles.section}><Disclosure label={`修改记录（${item.data.history.length}）`} icon><View style={styles.section}>{[...item.data.history].reverse().map((h, n) => <Revision key={`${h.at}:${n}`} number={item.data.history!.length - n} at={h.at} data={h.data} />)}</View></Disclosure></Card> : null}
     </> : <>
       {teacher ? <View style={styles.section}><StudentPicker relations={dashboard.relations} value={filter} onChange={setFilter} allowAll /></View> : null}
-      {teacher ? <View style={styles.actions}>{[['', '全部作业'], ['pending', '待提交'], ['submitted', '待批阅'], ['completed', '已完成']].map(([value, label]) => <Button key={value} size="sm" variant={statusFilter === value ? 'primary' : 'outline'} onPress={() => setStatusFilter(value)}>{label}</Button>)}</View> : null}
-      {assignments.length ? assignments.map(value => <Pressable accessibilityRole="button" key={value.id} accessibilityLabel={`${value.title}${value.unread ? '，有新内容' : ''}`} onPress={() => setView(value.id)}><Card style={styles.row}><View style={styles.copy}><AppText variant="cardTitle">{value.title}</AppText><AppText variant="caption" color={colors.mutedForeground}>{teacher ? `${dashboard.relations.find(relation => relation.studentId === value.studentId)?.name ?? '学生'} · ` : ''}{value.data.tasks?.filter(task => task.submissions.length).length ?? 0} / {value.data.tasks?.length ?? 0} 项已提交</AppText></View><TeachingUnreadDot unread={value.unread} /><HomeworkStatus item={value} /><ChevronRight size={18} color={colors.mutedForeground} /></Card></Pressable>) : <TeachingEmptyState title="暂无作业" icon={ClipboardList} />}
+      <TeachingSegments choices={filters} selected={statusFilter} onSelect={setStatusFilter}/>
+      <TeachingGroup heading={statusFilter ? filters.find(f => f.value === statusFilter)!.label + '作业' : '全部作业'} summary={`${assignments.length} 份`}>
+        {assignments.length ? assignments.map((value, index) => <TeachingRow key={value.id} first={!index} title={value.title} unread={value.unread}
+          detail={`${teacher ? `${personName(value.studentId) || '学生'} · ` : ''}${value.data.tasks?.filter(task => task.submissions.length).length ?? 0} / ${value.data.tasks?.length ?? 0} 项已提交`}
+          onPress={() => setView(value.id)} status={<HomeworkStatus item={value} />}/>) : <TeachingEmptyState embedded title="暂无作业" icon={ClipboardList} />}
+      </TeachingGroup>
     </>}
   </Screen>;
 }
@@ -122,7 +132,7 @@ function HomeworkForm({ dashboard, onBack, onSubmit, initial }: { initial?: Teac
   </Screen>;
 }
 const styles = StyleSheet.create({
-  page: { gap: spacing[5], paddingVertical: spacing[5] }, section: { gap: spacing[3] }, task: { gap: spacing[4] },
+  page: teachingStyles.page, section: { gap: 12 }, task: { gap: spacing[4] },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] }, actions: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing[2] },
   action: { alignSelf: 'flex-start', minWidth: 112 }, copy: { flex: 1, gap: spacing[1] }, requirement: { lineHeight: 25 },
   status: { alignSelf: 'center', backgroundColor: colors.muted, paddingHorizontal: spacing[2], paddingVertical: spacing[1], borderRadius: radii.full }, completed: { backgroundColor: colors.answerCorrectBackground },
