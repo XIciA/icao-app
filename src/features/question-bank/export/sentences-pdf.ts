@@ -115,17 +115,18 @@ export async function buildSentencesPdf(rows:ExportSentence[],options:ExportOpti
         if (previous && previous === pieces[index+1]?.highlight) piece.highlight = previous;
       }
     });
-    const english=wrap(pieces,font,latin,10.5,textWidth);
-    const translated=options.translation&&row.card.audioTextZh?wrap([{text:row.card.audioTextZh}],font,latin,9,textWidth):[];
+    const english=options.chineseOnly ? [] : wrap(pieces,font,latin,10.5,textWidth);
+    const translated=options.chineseOnly ? wrap([{text:row.card.audioTextZh?.trim() || '暂无中文翻译'}],font,latin,10.5,textWidth)
+      : options.translation && row.card.audioTextZh ? wrap([{text:row.card.audioTextZh}],font,latin,9,textWidth) : [];
     const notes=options.notes&&row.annotation?.note.trim()?wrap([{text:'笔记：'+row.annotation.note}],font,latin,9,textWidth):[];
     const group=exportGroupTitle(row,options);
-    const blockHeight=english.length*17.5+(translated.length+notes.length)*16+13;
+    const blockHeight=english.length*17.5+translated.length*(options.chineseOnly ? 17.5 : 16)+notes.length*16+13;
     ensure(Math.min(blockHeight+(previousGroup!==group?28:0),height-112));
     if(previousGroup!==group){line([{text:group}],13,margin,blue);y-=5;previousGroup=group;}
     const label=sentenceDisplayTitle(row.card.id,row.card.taskTitle);
     drawText(label,{size:8,x:margin,y,color:muted});
     if(options.tags){const tags=definitions.filter(d=>row.annotation?.tagIds.includes(d.id));tags.forEach((tag,index)=>page!.drawCircle({x:margin+3+(index%4)*3.5,y:y-12-Math.floor(index/4)*8,size:2.5,borderColor:rgb(1,1,1),borderWidth:.75,color:color(ANNOTATION_PALETTE[tag.color])}));}
-    english.forEach(parts=>line(parts,10.5,textX));translated.forEach(parts=>line(parts,9,textX,muted));notes.forEach(parts=>line(parts,9,textX,muted));y-=9;
+    english.forEach(parts=>line(parts,10.5,textX));translated.forEach(parts=>options.chineseOnly ? line(parts,10.5,textX) : line(parts,9,textX,muted));notes.forEach(parts=>line(parts,9,textX,muted));y-=9;
   }
   const pages=doc.getPages();pages.forEach((p,index)=>p.drawText(`${index+1} / ${pages.length}`,{font:latin,size:9,x:width/2-12,y:25,color:muted}));
   await cooperate(true);

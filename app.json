@@ -2,7 +2,7 @@
   "expo": {
     "name": "听你五个",
     "slug": "readyoufife",
-    "version": "1.3.4",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon-native.png",
     "scheme": "readyoufife",
@@ -11,7 +11,7 @@
       "icon": "./assets/images/icon-native.png",
       "supportsTablet": false,
       "bundleIdentifier": "com.readyoufife.ios",
-      "buildNumber": "3596188",
+      "buildNumber": "3596189",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -36,13 +36,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FBFAF7",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/icon-native.png",
           "imageWidth": 320,
           "resizeMode": "contain",
           "android": {
             "imageWidth": 216,
-            "backgroundColor": "#FBFAF7"
+            "backgroundColor": "#FFFFFF"
           }
         }
       ],

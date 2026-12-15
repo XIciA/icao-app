@@ -8,7 +8,7 @@ export function VocabularyFrequency({ word, compact = false }: { word: Vocabular
   const label = vocabularyFrequencyLabel(word.frequency);
   if (compact) {
     const badge = vocabularyFrequencyBadge(word.frequency);
-    return badge ? <View accessible accessibilityLabel={label} style={styles.badge}><AppText color={colors.primary} maxFontSizeMultiplier={1.4} variant="caption">{badge}</AppText></View> : null;
+    return badge ? <View accessible accessibilityLabel={label} style={styles.badge}><AppText color={colors.primary} maxFontSizeMultiplier={1.4} variant="caption">词频 {badge}</AppText></View> : null;
   }
   return label ? <Tag tone="muted">{label}</Tag> : null;
 }

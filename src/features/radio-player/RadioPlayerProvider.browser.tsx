@@ -57,7 +57,11 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     ? `${auth.session?.user.id ?? 'signed-out'}:${auth.account?.accountId ?? 'none'}:${entitlement?.generation ?? 0}:${entitlement?.snapshot?.membership.active === true}:${selection.scope}:${selection.target}`
     : 'legacy';
   const contentOwnerRef = useRef(contentOwner); contentOwnerRef.current = contentOwner;
-  const [loadedCatalogs, setLoadedCatalogs] = useState({ owner: contentOwner, catalogs: embeddedCatalogs });
+  const [loadedCatalogs, setLoadedCatalogs] = useState({ owner: contentOwner, catalogs: embeddedCatalogs, published: false });
+  // Embedded titles can paint immediately, but their old audio paths may be
+  // retired or have different access rules. Wait for the first scoped directory,
+  // not the completion of background hydration across every bank.
+  const directoryReady = !formalWeb || (loadedCatalogs.owner === contentOwner && loadedCatalogs.published);
   // Fail closed during render; an effect alone would expose the old owner's
   // protected transcript for one frame while a new account is loading/offline.
   const memberAccess = hasRadioMembership();
@@ -157,6 +161,11 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   }, []);
 
   const prepareTrack = useCallback(async (track: RadioTrack, { autoPlay, forceRefresh = false, position: nextPosition = 0 }: { autoPlay: boolean; forceRefresh?: boolean; position?: number }) => {
+    if (!directoryReady) {
+      pendingPlay.current = autoPlay;
+      pendingSeek.current = Math.max(0, nextPosition);
+      return;
+    }
     if (resumeCompleted.current && track.id === stateRef.current.trackId) {
       const current = stateRef.current;
       const catalog = current.catalogs.find(item => item.bankId === track.bankId);
@@ -197,7 +206,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
         const ready = nextCatalogs.find(bank => bank.bankId === track.bankId)?.tracks.find(item => item.id === track.id);
         if (!ready?.audioPath) throw new Error('radio_topic_unavailable');
         track = ready;
-        setLoadedCatalogs({ owner, catalogs: nextCatalogs });
+        setLoadedCatalogs({ owner, catalogs: nextCatalogs, published: true });
       }
       const uri = await resolveTrack(track, forceRefresh);
       if (request !== generation.current || owner !== contentOwnerRef.current) return;
@@ -210,7 +219,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
       pendingPlay.current = false;
       setSourceState({ loading: false, error: '音频加载失败，请重试或切换下一首' });
     }
-  }, [clearIntervalTimer, player, releaseLease, resolveTrack, selection]);
+  }, [clearIntervalTimer, directoryReady, player, releaseLease, resolveTrack, selection]);
 
   const startPreparedPlayback = useCallback(async () => {
     if (!currentTrack || !canPlayRadioTrack(currentTrack) || preparedTrackId.current !== currentTrack.id || !status.isLoaded) return;
@@ -299,7 +308,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     clearIntervalTimer(); player.pause(); player.replace(null);
     void releaseLease();
     catalogDatasets.current = [];
-    setLoadedCatalogs({ owner: contentOwner, catalogs: embeddedCatalogs });
+    setLoadedCatalogs({ owner: contentOwner, catalogs: embeddedCatalogs, published: false });
     setCatalogError(undefined); setCatalogLoading(false); setSourceState({ loading: false });
     if (!signedIn) { visibleRef.current = false; setSessionVisible(false); }
 
@@ -312,7 +321,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     setCatalogLoading(true);
     const publish = (nextCatalogs: RadioCatalog[]) => {
       if (catalogDatasets.current.length) nextCatalogs = deriveRadioCatalogs(catalogDatasets.current, selection);
-      if (active && contentOwnerRef.current === contentOwner && nextCatalogs.length) setLoadedCatalogs({ owner: contentOwner, catalogs: nextCatalogs });
+      if (active && contentOwnerRef.current === contentOwner) setLoadedCatalogs({ owner: contentOwner, catalogs: nextCatalogs, published: true });
     };
     void loadRadioCatalogs(selection, stateRef.current.bankId, () => active && contentOwnerRef.current === contentOwner, publish, () => stateRef.current.bankId, {
       previousDatasets: catalogDatasets.current,
@@ -546,8 +555,10 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     if (restored) void saveSnapshot();
   }, [restored, bankId, trackId, mode, subtitleMode, rate, intervalSeconds, queueFilter.filter, shuffle, saveSnapshot]);
 
+  const selectionReady = directoryReady && restored && snapshotReady.current && (!queueFilter.active || (queueFilter.annotations.hydrated && !queueFilter.annotations.loadErrorMessage));
   const value = useMemo<RadioPlayerContextValue>(() => ({
     catalogs: sourceCatalogs,
+    selectionReady,
     queueFilter: queueFilter.filter,
     setQueueFilter: filter => { if (rememberSelection()) restoreFilter(filter); },
     currentCatalog,
@@ -561,7 +572,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
     waitingForNext,
     speedOptions,
     playing,
-    loading: sourceState.loading,
+    loading: sourceState.loading || (sessionVisible && !directoryReady && !catalogError),
     catalogLoading,
     catalogError: catalogError ?? (restored && sessionVisible && !catalogLoading && hasSelection.current && !currentTrack
       ? '上次音频不在当前可用目录或筛选范围内，续播记录已保留，可重试或重新选择。' : undefined),
@@ -611,7 +622,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
       if (currentTrack) void prepareTrack(currentTrack, { autoPlay: true, forceRefresh: true, position });
     },
     stopAndClear,
-  }), [rememberSelection, restored, sourceCatalogs, queueFilter.active, queueFilter.filter, restoreFilter, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
+  }), [selectionReady, directoryReady, rememberSelection, restored, sourceCatalogs, queueFilter.active, queueFilter.filter, restoreFilter, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
 
   return <RadioContext.Provider value={value}>{children}</RadioContext.Provider>;
 }

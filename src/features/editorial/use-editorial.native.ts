@@ -1,6 +1,7 @@
 import type { EditorialArticle, EditorialArticleSummary } from '@icao/contracts';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
+import { artworkSources } from '@/components/visual/artwork-sources';
 
 import {
   loadEditorialArticle,
@@ -34,6 +35,7 @@ export function useResourceEditorial() {
         await Promise.all(Array.from({ length: Math.min(4, items.length) }, async () => {
           while (active && next < items.length) {
             const index = next++;
+            if (artworkSources['article-' + items[index].slug] != null) continue;
             const coverUrl = await resolveEditorialCover(items[index]).catch(() => undefined);
             if (!active || !coverUrl) continue;
             setState(current => current.status === 'ready'
@@ -72,6 +74,7 @@ export function useEditorialArticle(slug: string) {
           status: 'ready', value: result.data.article,
           source: result.source, warning: Boolean(result.warning),
         });
+        if (artworkSources['article-' + result.data.article.slug] != null) return;
         const coverUrl = await resolveEditorialCover(result.data.article).catch(() => undefined);
         if (active && coverUrl) {
           setState(current => current.status === 'ready'

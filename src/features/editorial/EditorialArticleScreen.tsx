@@ -1,5 +1,5 @@
 import type { EditorialBlock } from '@icao/contracts';
-import { Image } from 'expo-image';
+import { ArticleCover } from './ArticleCover';
 import { ExternalLink, WifiOff } from '@/components/ui/icons';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
@@ -50,7 +50,7 @@ export function EditorialArticleScreen({ slug }: { slug: string }) {
   }
   const article = state.value;
   return (
-    <Screen scroll contentStyle={styles.screen} header={<TopBar title="资源文章" />}>
+    <Screen scroll contentStyle={styles.screen} header={<TopBar title="备考文章" />}>
       {state.warning ? (
         <View style={styles.cacheNotice}>
           <WifiOff color={colors.accent} size={16} />
@@ -58,7 +58,7 @@ export function EditorialArticleScreen({ slug }: { slug: string }) {
         </View>
       ) : null}
       <View style={styles.hero}>
-        {article.coverUrl ? <Image accessibilityLabel={article.cover.alt} contentFit="cover" source={{ uri: article.coverUrl }} style={StyleSheet.absoluteFill} /> : null}
+        <ArticleCover slug={article.slug} alt={article.cover.alt} url={article.coverUrl} style={StyleSheet.absoluteFill} />
       </View>
       <View style={styles.article}>
         <Tag>{article.badge}</Tag>
@@ -111,15 +111,15 @@ function ArticleBlock({ block }: { block: EditorialBlock }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { alignSelf: 'center', maxWidth: 430, paddingBottom: spacing[10], paddingHorizontal: 0, width: '100%' },
-  hero: { aspectRatio: 8 / 5, marginTop: spacing[2], width: '100%' },
-  article: { gap: spacing[3], paddingHorizontal: spacing[5], paddingTop: spacing[5] },
-  title: { fontSize: 28, lineHeight: 38 },
-  summary: { color: colors.foreground, fontSize: 15, lineHeight: 25 },
+  screen: { alignSelf: 'center', maxWidth: 696, paddingBottom: spacing[10], width: '100%' },
+  hero: { overflow: 'hidden', borderRadius: 22, backgroundColor: colors.secondary, aspectRatio: 8 / 5, marginTop: spacing[2], width: '100%' },
+  article: { gap: 16, paddingTop: 18 },
+  title: { fontSize: 25, lineHeight: 31, letterSpacing: -0.6 },
+  summary: { paddingVertical: 15, paddingHorizontal: 17, backgroundColor: colors.secondary, borderRadius: 16, color: colors.foreground, fontSize: 15, lineHeight: 25 },
   rule: { backgroundColor: colors.border, height: StyleSheet.hairlineWidth, marginVertical: spacing[3] },
   heading2: { fontSize: 21, lineHeight: 30, marginTop: spacing[6] },
   heading3: { fontFamily: fonts.serifSemibold, fontSize: 17, lineHeight: 26, marginTop: spacing[3] },
-  paragraph: { color: colors.foreground, fontSize: 15, lineHeight: 27 },
+  paragraph: { color: colors.foreground, fontSize: 16, lineHeight: 28 },
   list: { gap: spacing[2] },
   listItem: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2] },
   marker: { fontFamily: fonts.sansSemibold, minWidth: 20 },

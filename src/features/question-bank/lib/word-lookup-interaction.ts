@@ -1,10 +1,11 @@
 export type WordLookupInteraction = 'disabled' | 'long-press' | 'tap';
 
 export function resolveWordLookupInteraction(platform: string, toolMode?: string): WordLookupInteraction {
-  if (platform === 'web') return toolMode === 'dictionary' ? 'tap' : 'disabled';
+  if (toolMode === 'dictionary') return 'tap';
+  if (platform === 'web') return 'disabled';
   return 'long-press';
 }
 
 export function showsWordLookupModeToggle(platform: string) {
-  return platform === 'web';
+  return platform === 'web' || platform === 'ios' || platform === 'android';
 }

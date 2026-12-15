@@ -7,6 +7,10 @@ import { QuestionBankCatalog } from '../components/QuestionBankCatalog.native';
 
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: 'catalog-test' } }) }));
 const mockPush = jest.fn();
+jest.mock('@/components/visual/Artwork', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Artwork: ({id}: {id: string}) => <View testID={'illustration-' + id} /> };
+});
 jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => mockPush }));
 jest.mock('../export/SentenceExportScreen',()=>({SentenceExportScreen:({onBack}:{onBack:()=>void})=>{const {Button}=jest.requireActual('react-native');return <Button title="关闭测试导出" onPress={onBack}/>;}}));
 
@@ -73,48 +77,43 @@ describe('<QuestionBankCatalog /> Native content access', () => {
 
     expect(screen.getByText('会员')).toBeTruthy();
     // Lock status must not replace the category's content meaning.
-    expect(screen.getByTestId('category-symbol-weather', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(screen.getByTestId('catalog-icon-opi-category-01')).getByTestId('illustration-opi-weather')).toBeTruthy();
     await fireEvent.press(screen.getByText('会员话题'));
     expect(mockPush).toHaveBeenCalledWith('/account/membership?next=%2Fquestion-bank%2Fopi%2Fstudy%2Fopi-category-01%2Fopi-topic-0004', '登录后查看会员题库');
   });
 });
 
-it('keeps semantic icons with stable category IDs after filtering, reordering and renaming', async () => {
+it('keeps semantic covers with stable category IDs after filtering, reordering and renaming', async () => {
   const weather = { ...dataset.categories[0], name: '气象' };
   const systems = { ...weather, id: 'opi-category-06', name: '飞机系统' };
   const screen = await render(<QuestionBankCatalog dataset={{ ...dataset, categories: [weather, systems] }} />);
   await screen.rerender(<QuestionBankCatalog dataset={{ ...dataset, categories: [{ ...systems, name: 'Aircraft systems' }, { ...weather, name: 'Weather' }] }} />);
-  expect(within(screen.getByTestId(`catalog-icon-${systems.id}`)).getByTestId('category-symbol-systems', { includeHiddenElements: true })).toBeTruthy();
-  expect(within(screen.getByTestId(`catalog-icon-${weather.id}`)).getByTestId('category-symbol-weather', { includeHiddenElements: true })).toBeTruthy();
+  expect(within(screen.getByTestId(`catalog-icon-${systems.id}`)).getByTestId('illustration-opi-systems')).toBeTruthy();
+  expect(within(screen.getByTestId(`catalog-icon-${weather.id}`)).getByTestId('illustration-opi-weather')).toBeTruthy();
 });
 
-it('keeps specialty and airline icons unchanged and preserves the disclosure after repeated expand/collapse', async () => {
-  const { StyleSheet } = jest.requireActual('react-native');
-  const { colors } = jest.requireActual('@/theme');
+it('retains specialty and airline art when opening topic pages and returning', async () => {
   const bank: QuestionBankDataset = { ...dataset, id: 'radiotelephony', icon: 'radioTower', categories: [
     { ...dataset.categories[0], id: 'atc-scoring-points', name: '专项训练', declaredTopicCount: 2, topics: [
       { ...dataset.categories[0].topics[0], id: 'special-a', name: '放行许可', practiceKind: 'scoring-points' },
       { ...dataset.categories[0].topics[0], id: 'special-b', name: '初始联系', practiceKind: 'scoring-points' },
     ] },
     { ...dataset.categories[0], id: 'airline', name: 'CCA', declaredTopicCount: 2, topics: [
-      { ...dataset.categories[0].topics[0], id: 'airline-a' }, { ...dataset.categories[0].topics[0], id: 'airline-b' },
+      { ...dataset.categories[0].topics[0], id: 'airline-a', name: '场景 1' }, { ...dataset.categories[0].topics[0], id: 'airline-b', name: '场景 2' },
     ] },
   ] };
   const screen = await render(<QuestionBankCatalog dataset={bank} />);
   for (const category of bank.categories) {
-    for (let i = 0; i < 3; i++) {
-      const arrow = () => screen.getByTestId(`catalog-disclosure-${category.id}`);
-      const icon = () => screen.getByTestId(`catalog-icon-${category.id}`);
-      expect(StyleSheet.flatten(arrow().props.style).transform).toEqual([{ rotate: '0deg' }]);
-      await fireEvent.press(screen.getByRole('button', { name: `${category.name}，展开` }));
-      expect(screen.getByRole('button', { name: `${category.name}，收起` }).props.accessibilityState.expanded).toBe(true);
-      expect(StyleSheet.flatten(arrow().props.style).transform).toEqual([{ rotate: '180deg' }]);
-      expect(StyleSheet.flatten(icon().props.style).backgroundColor).toBe(colors.primary10);
-      await fireEvent.press(screen.getByRole('button', { name: `${category.name}，收起` }));
-      expect(StyleSheet.flatten(arrow().props.style).transform).toEqual([{ rotate: '0deg' }]);
-      expect(arrow().props.children).toBeTruthy();
-      expect(StyleSheet.flatten(icon().props.style).backgroundColor).toBe(colors.primary10);
-    }
+    const artId = category.id === 'airline' ? 'atc-cca' : 'atc-special';
+    const icon = () => within(screen.getByTestId('catalog-icon-' + category.id)).getByTestId('illustration-' + artId);
+    expect(icon()).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: category.name + '，展开' }));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/question-bank/[bankId]', params: { bankId: bank.id, categoryId: category.id } });
+    await screen.rerender(<QuestionBankCatalog dataset={bank} initialCategoryId={category.id} />);
+    expect(screen.getByText('全部题组')).toBeTruthy();
+    expect(screen.getByText(category.topics[1].name)).toBeTruthy();
+    await screen.rerender(<QuestionBankCatalog key={category.id} dataset={bank} />);
+    expect(icon()).toBeTruthy();
   }
 });
 
@@ -131,8 +130,9 @@ it('pauses automatic export teaching when returning to the catalog without a rou
 it('switches sentence browsing from the icon menu while retaining the export action', async () => {
   const screen = await render(<QuestionBankCatalog dataset={{ ...dataset, id: 'sentences900' }} />);
   expect(screen.queryByText('按场景')).toBeNull();
-  expect(screen.getByLabelText('导出900句 PDF')).toBeTruthy();
+  expect(screen.queryByLabelText('导出900句 PDF')).toBeNull();
   await fireEvent.press(screen.getByLabelText('900句浏览方式'));
+  expect(screen.getByLabelText('导出900句 PDF')).toBeTruthy();
   await fireEvent.press(screen.getByText('按场景'));
   expect(screen.getByText('基本通话术语')).toBeTruthy();
   expect(screen.getByText('其它情况通话术语')).toBeTruthy();
@@ -141,6 +141,7 @@ it('switches sentence browsing from the icon menu while retaining the export act
   await fireEvent.press(screen.getByText('按等级'));
   expect(screen.queryByText('基本通话术语')).toBeNull();
   expect(screen.getByText('会员话题')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('900句浏览方式'));
   await fireEvent.press(screen.getByLabelText('导出900句 PDF'));
   expect(screen.getByText('关闭测试导出')).toBeTruthy();
 });
@@ -187,6 +188,8 @@ it('AI actions select the exact expanded OPI topic and retain membership checks'
   const category = { ...dataset.categories[0], declaredTopicCount: 2, topics: [dataset.categories[0].topics[0], { ...dataset.categories[0].topics[0], id: 'second-topic', name: '低能见度' }] };
   const screen = await render(<QuestionBankCatalog dataset={{ ...dataset, categories: [category] }} />);
   await fireEvent.press(screen.getByLabelText('会员话题，展开'));
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/question-bank/[bankId]', params: { bankId: dataset.id, categoryId: category.id } });
+  await screen.rerender(<QuestionBankCatalog dataset={{ ...dataset, categories: [category] }} initialCategoryId={category.id} />);
   await fireEvent.press(screen.getByLabelText('与低能见度进行 AI 对练'));
   expect(mockPush).toHaveBeenLastCalledWith('/account/membership?next=%2Fquestion-bank%2Fopi%2Fstudy%2Fopi-category-01%2Fsecond-topic%3Fvoice%3Dopi', '登录后查看会员题库');
 });
@@ -194,4 +197,27 @@ it('AI actions select the exact expanded OPI topic and retain membership checks'
 it('does not add an OPI AI entry to other question banks', async () => {
   const screen = await render(<QuestionBankCatalog dataset={{ ...dataset, id: 'radiotelephony' }} />);
   expect(screen.queryByText('AI 对练')).toBeNull();
+});
+
+it('searches actual prompts within the selected drill-down and opens the matching card', async () => {
+  const target = { ...dataset.categories[0].topics[0], cards: [{id:'matching', taskTitle:'指定题卡', audioText:'clear ice'}] };
+  const category = { ...dataset.categories[0], topics:[target] };
+  const other = { ...category, id:'other',topics:[{ ...target, id:'other-topic', cards:[{id:'other-card',taskTitle:'非本组题卡',audioText:'clear ice'}] }] };
+  const bank = { ...dataset, access:{...dataset.access!, membershipActive:true}, categories:[category,other] };
+  const screen = await render(<QuestionBankCatalog dataset={bank} initialCategoryId={category.id} />);
+  const input = screen.getByPlaceholderText('在「会员话题」中查找');
+  await fireEvent(input,'focus');
+  await fireEvent.changeText(input,'CLEAR');
+  expect(screen.queryByText('非本组题卡')).toBeNull();
+  await fireEvent.press(await screen.findByText('指定题卡'));
+  expect(mockPush).toHaveBeenLastCalledWith({pathname:'/question-bank/[bankId]/study/[categoryId]/[topicId]',
+    params:{bankId:'opi',categoryId:category.id,topicId:target.id,cardId:'matching'}});
+});
+
+it('passes a missing local search to the global search page',async()=>{
+  const screen = await render(<QuestionBankCatalog dataset={dataset} />);
+  const input = screen.getByPlaceholderText('在「OPI」中查找');
+  await fireEvent.changeText(input,'icing');
+  await fireEvent.press(await screen.findByText('在全站搜索“icing”'));
+  expect(mockPush).toHaveBeenLastCalledWith({pathname:'/search',params:{from:'bank',q:'icing'}});
 });

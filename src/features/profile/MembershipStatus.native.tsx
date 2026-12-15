@@ -24,7 +24,7 @@ export function VipBadge({ active }: { active: boolean }) {
   const color = active ? VIP_GOLD : colors.mutedForeground;
   return <View style={[styles.badge, { borderColor: active ? VIP_GOLD : colors.border }]}><Crown size={14} color={color} /><AppText color={color} variant="micro">VIP</AppText></View>;
 }
-export function MembershipStatus({ pill = false, align = 'start' }: { pill?: boolean; align?: 'start' | 'end' }) {
+export function MembershipStatus({ pill = false, inline = false, align = 'start' }: { pill?: boolean; inline?: boolean; align?: 'start' | 'end' }) {
   const commerce = useCommerceRuntime(); const router = useAppRouter(); const [open, setOpen] = useState(false);
   const auth = useAuth();
   const owner = auth.accountReady ? auth.account?.accountId : undefined;
@@ -68,10 +68,10 @@ export function MembershipStatus({ pill = false, align = 'start' }: { pill?: boo
       accessibilityRole="button"
       accessibilityLabel={`查看会员状态，${statusLabel}`}
       onPress={(event) => { event.stopPropagation(); setOpen(true); }}
-      style={({ pressed }) => [styles.trigger, align === 'end' && styles.alignEnd, pill && styles.pill, pill && !membership.active && styles.inactivePill, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.trigger, align === 'end' && styles.alignEnd, pill && styles.pill, pill && !membership.active && styles.inactivePill, inline && styles.inline, pressed && styles.pressed]}
     >
-      {pill ? <Crown size={16} color={membership.active ? VIP_GOLD : colors.mutedForeground} /> : <VipBadge active={membership.active} />}
-      <AppText color={pill && membership.active ? VIP_GOLD : colors.mutedForeground} style={styles.status} variant="caption">
+      {inline ? null : pill ? <Crown size={16} color={membership.active ? VIP_GOLD : colors.mutedForeground} /> : <VipBadge active={membership.active} />}
+      <AppText color={pill && membership.active ? VIP_GOLD : colors.mutedForeground} style={[styles.status, inline && styles.inlineLabel]} variant="caption">
         {pill ? 'VIP · ' : ''}{statusLabel}
       </AppText>
     </Pressable>
@@ -88,6 +88,8 @@ const styles = StyleSheet.create({
   alignEnd: { alignSelf: 'flex-end' },
   pill: { borderRadius: radii.full, paddingHorizontal: spacing[3], paddingVertical: spacing[2], backgroundColor: 'rgba(150, 113, 40, 0.08)', borderWidth: 1, borderColor: 'rgba(150, 113, 40, 0.20)' },
   inactivePill: { backgroundColor: colors.muted, borderColor: colors.border },
+  inline: { minHeight: 22, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent' },
+  inlineLabel: { fontSize: 13, lineHeight: 17, fontWeight: '500' },
   status: { flexShrink: 1 },
   pressed: { opacity: 0.72 },
   sheet: { gap: spacing[4] },

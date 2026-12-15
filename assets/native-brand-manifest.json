@@ -88,15 +88,15 @@
       "releaseVerificationCommand": "node tools/check-native-brand-assets.mjs --prebuild-root . --platform ios"
     },
     "splash": {
-      "backgroundColor": "#FBFAF7",
+      "backgroundColor": "#FFFFFF",
       "imageWidth": 320,
       "androidImageWidth": 216,
       "resizeMode": "contain",
       "safeArea": {
         "backgroundRgb": [
-          251,
-          250,
-          247
+          255,
+          255,
+          255
         ],
         "backgroundTolerance": 10,
         "minimumClearEdgeFraction": 0.04
@@ -144,7 +144,8 @@
     "nonProductControlFiles": [
       "assets/native-brand-manifest.json",
       "assets/images/startup-brand.png",
-      "assets/illustrations/guest-learning-bookmark.png"
+      "assets/illustrations/guest-learning-bookmark.png",
+      "src/components/visual/service-icons.json"
     ]
   },
   "frozenExternalAssets": [

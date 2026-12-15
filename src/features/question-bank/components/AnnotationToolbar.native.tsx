@@ -8,6 +8,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react
 import { AppText, Button } from '@/components/ui';
 import { colors, radii, shadows, spacing } from '@/theme';
 
+import { studyMaterial, studyInk, studySurface } from './study-material';
 import { annotationToneColors } from '../annotations/colors';
 import type { AnnotationDefinition, AnnotationToneKey } from '../annotations/types';
 
@@ -106,41 +107,43 @@ export function AnnotationToolbar({
 
   return (
     <View style={styles.toolbar} testID="annotation-toolbar">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} style={styles.stripFrame} keyboardShouldPersistTaps="handled">
       {leading}
       {showDictionary ? (
-        <Pressable
+        <Pressable hitSlop={4}
           accessibilityLabel={dictionaryMode ? '关闭查词模式' : '开启查词模式'}
           accessibilityState={{ selected: dictionaryMode }}
           onPress={toggleDictionary}
           style={[styles.tool, dictionaryMode ? styles.toolActive : null]}
         >
-          <Search color={dictionaryMode ? colors.primary : colors.mutedForeground} size={14} />
-          <AppText color={dictionaryMode ? colors.primary : colors.mutedForeground} variant="caption">查词</AppText>
+          <Search color={dictionaryMode ? colors.primary : studyInk} size={14} />
+          <AppText color={dictionaryMode ? colors.primary : studyInk} style={studyMaterial.toolText}>查词</AppText>
         </Pressable>
       ) : null}
       {showHighlights ? (
-        <Pressable
+        <Pressable hitSlop={4}
           accessibilityLabel={highlightMode ? '关闭高亮模式' : '开启高亮模式'}
           disabled={readOnly}
           accessibilityState={{ disabled: readOnly, expanded: highlightMode, selected: highlightMode }}
           onPress={() => { trackProductClick('highlight'); toggleHighlightMode(); }}
           style={[styles.tool, readOnly ? { opacity: 0.45 } : null, highlightMode ? styles.toolActive : null]}
         >
-          {!highlightMode ? <GuideAnchor id="sentence-highlight-tool" /> : null}<Highlighter color={highlightMode ? colors.primary : colors.mutedForeground} size={14} />
-          <AppText color={highlightMode ? colors.primary : colors.mutedForeground} variant="caption">高亮</AppText>
+          {!highlightMode ? <GuideAnchor id="sentence-highlight-tool" /> : null}<Highlighter color={highlightMode ? colors.primary : studyInk} size={14} />
+          <AppText color={highlightMode ? colors.primary : studyInk} style={studyMaterial.toolText}>高亮</AppText>
         </Pressable>
       ) : null}
       {showTags ? (
-        <Pressable
+        <Pressable hitSlop={4}
           accessibilityLabel={tagMode ? '关闭标签模式' : '开启标签模式'}
           accessibilityState={{ expanded: tagMode, selected: tagMode }}
           onPress={() => { trackProductClick('tag'); toggleTags(); }}
           style={[styles.tool, tagMode ? styles.toolActive : null]}
         >
-          {!tagMode ? <GuideAnchor id="sentence-tag-tool" /> : null}<Tags color={tagMode ? colors.primary : colors.mutedForeground} size={14} />
-          <AppText color={tagMode ? colors.primary : colors.mutedForeground} variant="caption">标签</AppText>
+          {!tagMode ? <GuideAnchor id="sentence-tag-tool" /> : null}<Tags color={tagMode ? colors.primary : studyInk} size={14} />
+          <AppText color={tagMode ? colors.primary : studyInk} style={studyMaterial.toolText}>标签</AppText>
         </Pressable>
       ) : null}
+      </ScrollView>
       {trailing}
     </View>
   );
@@ -293,16 +296,18 @@ function ToolOptions({ readOnly = false, definitions, onCreate, onSelect, select
 }
 
 const styles = StyleSheet.create({
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  tool: { alignItems: 'center', backgroundColor: colors.card80, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1.5], minHeight: 30, paddingHorizontal: spacing[3] },
-  toolActive: { backgroundColor: colors.primary06, borderColor: colors.primary },
+  toolbar: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  stripFrame: { flex: 1, minWidth: 0 },
+  strip: { flexDirection: 'row', gap: 6, paddingVertical: 3, paddingHorizontal: 1 },
+  tool: studyMaterial.tool,
+  toolActive: studyMaterial.toolActive,
   floatingLayer: { ...StyleSheet.absoluteFillObject, zIndex: 40 },
-  picker: { backgroundColor: colors.card80, borderColor: colors.border, borderRadius: radii.xl, borderWidth: 1, gap: spacing[2], padding: spacing[2.5], position: 'absolute', ...shadows.modal },
+  picker: { backgroundColor: 'rgba(255,255,255,0.96)', borderColor: colors.border, borderRadius: 18, borderWidth: 0.5, gap: spacing[2], padding: spacing[2.5], position: 'absolute', ...shadows.modal },
   optionsRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], minWidth: 0 },
   optionsScroll: { flex: 1, minWidth: 0 },
   options: { flexDirection: 'row', gap: spacing[2], paddingRight: spacing[1] },
-  pill: { alignItems: 'center', flexShrink: 0, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1.5], minHeight: 32, paddingHorizontal: spacing[2.5] },
-  pillSelected: { backgroundColor: colors.primary06, borderColor: colors.primary },
+  pill: { alignItems: 'center', backgroundColor: studySurface, flexShrink: 0, borderColor: 'transparent', borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1.5], minHeight: 32, paddingHorizontal: spacing[2.5] },
+  pillSelected: { backgroundColor: colors.primary10, borderColor: 'rgba(0,122,255,0.36)' },
   line: { borderRadius: radii.full, height: 6, width: 16 },
   dot: { borderRadius: radii.full, height: 8, width: 8 },
   addButton: { alignItems: 'center', flexShrink: 0, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, height: 32, justifyContent: 'center', width: 32 },

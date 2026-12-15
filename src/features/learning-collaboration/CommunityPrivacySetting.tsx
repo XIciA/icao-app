@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Switch } from '@/components/ui/Switch';
 import { AppText, BottomSheet, Button } from '@/components/ui';
 import { Users } from '@/components/ui/icons';
 import { colors, radii, spacing } from '@/theme';

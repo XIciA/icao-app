@@ -1,10 +1,13 @@
 import { apiFetch, apiRequest, ApiClientError } from '@/platform/api-client';
+import Storage from '@/platform/storage';
+import { readMemberTopicCache } from '../data/member-content-cache';
 import { loadQuestionBank, remoteQuestionBankRepository } from '../data/repository.native';
 import type { QuestionBankDataset } from '../types';
 import data from '../data/question-bank-public.json';
 
 let mockAccount = 'account-a', mockGeneration = 1, mockEnvironment = 'production', mockAccess = 'member-a';
 let mockBase = 'https://test.invalid';
+let mockVerifiedMember: boolean | undefined;
 jest.mock('@/platform/api-client', () => ({ ...jest.requireActual('@/platform/api-client'),
   getApiBaseUrl: () => mockBase, apiFetch: jest.fn(), apiRequest: jest.fn(), apiAccessToken: jest.fn(async () => undefined) }));
 jest.mock('@/platform/storage', () => ({ __esModule: true, default: {
@@ -20,7 +23,13 @@ jest.mock('../data/member-content-cache', () => ({
 jest.mock('@/features/native-commercial-testflight/commerce-environment', () => ({
   getNativeCommerceEnvironment: () => mockEnvironment, nativeCommerceEnvironmentSnapshot: () => `${mockAccount}:${mockEnvironment}:${mockGeneration}`,
 }));
-jest.mock('@/features/native-commercial-testflight/commerce-entitlement-events', () => ({ commerceContentAccessSnapshot: () => mockAccess }));
+jest.mock('@/features/native-commercial-testflight/commerce-entitlement-events', () => ({
+  commerceContentAccessSnapshot: () => mockAccess,
+  getCommerceEntitlementSnapshot: () => ({
+    accountId: mockAccount, environment: mockEnvironment,
+    snapshot: mockVerifiedMember === undefined ? undefined : { membership: { active: mockVerifiedMember } },
+  }),
+}));
 const bank = data[0] as QuestionBankDataset;
 const category = bank.categories[0], topic = category.topics[0];
 const release = { bankId: bank.id, version: 3, checksum: 'a'.repeat(64) };
@@ -32,7 +41,35 @@ function deferred<T>() { let resolve!: (value: T) => void; const promise = new P
 async function flush() { for (let i = 0; i < 15; i++) await Promise.resolve(); }
 beforeEach(() => {
   jest.clearAllMocks(); mockAccount = 'account-a'; mockGeneration = 1; mockEnvironment = 'production'; mockAccess = 'member-a'; mockBase = 'https://test.invalid';
+  mockVerifiedMember = undefined;
+  jest.mocked(Storage.getItem).mockResolvedValue(null);
   fetchMock.mockResolvedValue(catalogResponse()); requestMock.mockResolvedValue(topicResponse());
+});
+
+it.each([
+  { verified: undefined, expiry: '2099-01-01', visible: true },
+  { verified: undefined, expiry: '2000-01-01', visible: false },
+  { verified: false, expiry: '2099-01-01', visible: false },
+  { verified: true, expiry: '2000-01-01', visible: true },
+])('preserves the offline directory and applies current eligibility: %j', async ({ verified, expiry, visible }) => {
+  mockVerifiedMember = verified;
+  const access = { ...bank.access, environment: 'production', membershipActive: true, membershipExpiresAt: expiry };
+  const cache = JSON.stringify({ ...release, dataset: { ...bank, access } });
+  jest.mocked(Storage.getItem).mockResolvedValue(cache);
+  fetchMock.mockRejectedValue(new TypeError('offline'));
+  const current = await loadQuestionBank(bank.id);
+  expect(current?.source).toBe('cache');
+  expect(current?.dataset.access?.membershipActive).toBe(visible);
+  expect(current?.dataset.declaredCardCount).toBe(bank.declaredCardCount);
+  await flush();
+  if (!visible) expect(fetchMock.mock.calls[0][1]?.headers).not.toHaveProperty('if-none-match');
+});
+
+it('does not read a previous local membership grant after explicit suspension', async () => {
+  mockVerifiedMember = false;
+  await remoteQuestionBankRepository.getTopic(bank.id, category.id, topic.id, release);
+  expect(readMemberTopicCache).not.toHaveBeenCalled();
+  expect(requestMock).toHaveBeenCalledTimes(1);
 });
 
 it('coalesces overlapping catalogs, gives callers independent payloads, and revalidates after settlement', async () => {

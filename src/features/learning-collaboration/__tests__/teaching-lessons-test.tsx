@@ -76,7 +76,7 @@ it('keeps every month in descending course history when browsing the calendar', 
   const items = ['2020-01-01','2024-02-15','2026-01-10'].map((date,i) => ({id:`lesson-${i}`,kind:'lesson' as const,status:'completed',studentId:student,teacherId:teacher,title:`历史课 ${i}`,createdAt:date,updatedAt:i===0?'2099-01-01':date,data:{date,start:'10:00',end:'11:00'}}));
   const screen = await render(<TeachingLessons dashboard={{...dashboard,items}} onBack={jest.fn()} onCreate={jest.fn()}/>);
   expect(screen.getByText('上课记录')).toBeTruthy();
-  expect(screen.getAllByText(/Student · 历史课/).map(n=>n.props.children)).toEqual([['Student · ','历史课 2'],['Student · ','历史课 1'],['Student · ','历史课 0']]);
+  expect(screen.getAllByText(/Student · 历史课/).map(n=>n.props.children)).toEqual(['Student · 历史课 2','Student · 历史课 1','Student · 历史课 0']);
   await fireEvent.press(screen.getByLabelText('上个月'));
   for (let i=0;i<3;i++) expect(screen.getByText(`Student · 历史课 ${i}`)).toBeTruthy();
   const previous = new Date(new Date().getFullYear(), new Date().getMonth()-1, 1);

@@ -42,3 +42,15 @@ it('regroups the filtered sentence directory without selecting or rebuilding pla
   expect(tree.queryByText('机场通话术语')).toBeNull();
   expect(tree.getByText('基本通话术语')).toBeTruthy();
 });
+
+it('offers single-tap filters while keeping advanced filters separate', async () => {
+  const setQueueFilter = jest.fn();
+  const radio = { mode: 'order', catalogs: [], currentCatalog: { bankId: 'listening', title: '听力', tracks: [] }, queueFilter: emptyRadioQueueFilter, setQueueFilter } as unknown as RadioPlayerContextValue;
+  const tree = await render(<SafeAreaProvider initialMetrics={{ frame: { width: 390, height: 844, x: 0, y: 0 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><RadioQueueSheet radio={radio} visible onClose={jest.fn()} /></SafeAreaProvider>);
+  for (const [name, key] of [['标签', 'tags'], ['高亮', 'highlights'], ['笔记', 'notes']]) {
+    await fireEvent.press(tree.getByLabelText(`队列筛选，${name}`));
+    expect(setQueueFilter).toHaveBeenLastCalledWith({ ...emptyRadioQueueFilter, [key]: true });
+  }
+  await fireEvent.press(tree.getByLabelText('队列筛选，全部'));
+  expect(setQueueFilter).toHaveBeenLastCalledWith(emptyRadioQueueFilter);
+});

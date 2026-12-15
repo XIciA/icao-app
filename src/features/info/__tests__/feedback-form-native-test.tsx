@@ -146,3 +146,23 @@ it.each([
  await fireEvent.press(view.getByText('查看反馈记录'));
  expect(mockDismissTo).toHaveBeenCalledWith({pathname:'/info/[slug]',params:{slug:'feedback',source}});
 });
+
+it('keeps typed exam feedback on cancellation and submits only the new correction after discard', async () => {
+  mockParams = { slug: 'feedback', source: 'exam_report', center: '1', compose: '1' };
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  mockSubmit.mockResolvedValueOnce({ ticketNumber: 'FB-123' });
+  const view = await render(screen());
+  await fireEvent.changeText(view.getByLabelText('考点名称'), '上海考点');
+  await fireEvent.press(view.getByText('意见反馈'));
+  await act(async () => alert.mock.calls.at(-1)![2]![0].onPress?.());
+  expect(view.getByDisplayValue('上海考点')).toBeTruthy();
+  await fireEvent.press(view.getByText('题目纠错'));
+  await act(async () => alert.mock.calls.at(-1)![2]![1].onPress?.());
+  expect(view.queryByLabelText('考点名称')).toBeNull();
+  await fireEvent.changeText(view.getByPlaceholderText('请描述题目中需要纠正的内容。'), '题目 101 中有错别字');
+  await fireEvent.press(view.getByTestId('feedback-submit'));
+  await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
+  expect(mockSubmit.mock.calls[0][0]).toMatchObject({ category: 'content_correction', source: 'profile', description: '题目 101 中有错别字' });
+  expect(mockSubmit.mock.calls[0][0]).not.toHaveProperty('examCenter');
+  alert.mockRestore();
+});

@@ -63,6 +63,14 @@ test('downloaded and progress data use the same small text; deletion needs one c
   expect(mockDelete).toHaveBeenCalledWith('listening'); alert.mockRestore();
 });
 
+test('displays only saved manifests in the offline summary, including independent vocabulary books', async () => {
+  mockState.listening = { saved: manifest('listening', 'selected'), target: manifest('listening', 'all'), phase: 'paused', completed: 6, total: 10 };
+  mockState['vocabulary:preview'] = { saved: manifest('vocabulary', 'preview'), phase: 'idle', completed: 10, total: 10 };
+  mockState['vocabulary:icao4'] = { saved: manifest('vocabulary', 'icao4'), phase: 'idle', completed: 10, total: 10 };
+  await render(<DownloadManagementScreen />);
+  await waitFor(() => expect(screen.getByText('3.0 MB')).toBeTruthy());
+  expect(screen.getByText('3 / 8 已下载')).toBeTruthy();
+});
 test('sixth card reuses the same fixed row and switches three independent vocabulary books', async () => {
   await render(<DownloadManagementScreen />);
   await fireEvent.press(screen.getByText('单词'));

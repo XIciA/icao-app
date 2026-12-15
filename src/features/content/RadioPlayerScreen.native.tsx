@@ -1,4 +1,6 @@
-import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
+import { useLocalSearchParams } from 'expo-router';
+import { RadioCover, RadioStage } from '@/features/radio-player/RadioStage';
+import { playbackModes } from '@/features/radio-player/presentation';
 import { RadioQueueSheet } from '@/features/radio-player/RadioQueueSheet';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { studyBankIcons as radioBankIcons } from '@/features/profile/StudyBankIcon';
@@ -6,7 +8,7 @@ import { GuideAnchor, useGuide, useGuideAvailability, useGuideTarget } from '@/f
 import {
   Captions,
   CaptionsOff,
-  ChevronRight,
+  BookOpen,
   Clock3,
   Headphones,
   Languages,
@@ -23,28 +25,24 @@ import {
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { ScreenSafeArea as SafeAreaView } from '@/components/platform/ScreenSafeArea';
 import { AppText, BottomSheet, Button } from '@/components/ui';
 import { CenteredState } from '@/components/states/CenteredState';
 import { isVercelLegacyWeb } from '@/config/web-runtime';
 import { AppContentFrame } from '@/components/platform/AppContentFrame';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
-import { SoftGlow } from '@/components/visual/SoftGlow';
-import { RadioSubtitles } from '@/features/radio-player/RadioSubtitles';
 import { AudioTimeline } from '@/features/question-bank/components/AudioTimeline';
 import { QuestionBankSwitcherHeader, type QuestionBankSwitcherItem } from '@/features/question-bank/components/QuestionBankSwitcherHeader';
 import { RADIO_INTERVAL_MAX_SECONDS, RADIO_INTERVAL_PRESETS } from '@/features/radio-player/radio-interval';
 import { useRadioPlayer } from '@/features/radio-player/RadioPlayerProvider';
 import type { RadioBankId, RadioPlaybackMode, RadioSubtitleMode } from '@/features/radio-player/types';
-import { colors, fonts, radii, shadows, spacing } from '@/theme';
+import { colors, radii, spacing } from '@/theme';
 
-const modeCopy: Record<RadioPlaybackMode, string> = { order: '顺序播放', repeatOne: '单曲循环', shuffle: '随机播放' };
 const modeShortCopy: Record<RadioPlaybackMode, string> = { order: '顺序', repeatOne: '单曲', shuffle: '随机' };
 const subtitleCopy: Record<RadioSubtitleMode, string> = { english: '仅英文', bilingual: '中英字幕', off: '字幕关闭' };
 const subtitleShortCopy: Record<RadioSubtitleMode, string> = { english: '英文', bilingual: '中英', off: '字幕关' };
 const modes: RadioPlaybackMode[] = ['order', 'repeatOne', 'shuffle'];
-const subtitleModes: RadioSubtitleMode[] = ['english', 'bilingual', 'off'];
+const subtitleModes: RadioSubtitleMode[] = ['bilingual', 'english', 'off'];
 
 function ModeIcon({ mode, color = colors.primary, size = 18 }: { mode: RadioPlaybackMode; color?: string; size?: number }) {
   if (mode === 'repeatOne') return <Repeat1 color={color} size={size} />;
@@ -58,50 +56,47 @@ function SubtitleIcon({ mode, color = colors.primary }: { mode: RadioSubtitleMod
   return <Captions color={color} size={18} />;
 }
 
-function BreathingWaveform({ active, remaining }: { active: boolean; remaining?: number }) {
-  const reduceMotion = useReducedMotion();
-  const pulse = useSharedValue(0);
-
-  useEffect(() => {
-    cancelAnimation(pulse);
-    if (active && !reduceMotion) {
-      pulse.value = withRepeat(withSequence(withTiming(1, { duration: 1100 }), withTiming(0, { duration: 1100 })), -1, false);
-    } else {
-      pulse.value = withTiming(0, { duration: 160 });
-    }
-    return () => cancelAnimation(pulse);
-  }, [active, pulse, reduceMotion]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: 0.74 + pulse.value * 0.2,
-    transform: [{ scale: 1 + pulse.value * 0.035 }],
-  }));
-  const bars = [22, 38, 54, 72, 92, 72, 54, 38, 22];
-
-  return (
-    <View accessibilityLabel={remaining !== undefined ? `等待下一题，剩余${remaining}秒` : active ? '正在播放' : '已暂停'} style={styles.waveStage}>
-      <SoftGlow intensity={active ? 0.5 : 0.3} size={210} style={styles.waveGlow} />
-      <Animated.View style={[styles.waveform, animatedStyle]}>
-        {bars.map((height, index) => <View key={`${height}-${index}`} style={[styles.waveBar, { height: Math.max(12, height * 0.62) }]} />)}
-      </Animated.View>
-      {remaining !== undefined ? <AppText color={colors.primary} style={styles.waitingCopy} variant="micro">下一题 · {remaining}s</AppText> : null}
-    </View>
-  );
-}
-
 export function RadioPlayerScreen() {
   const radio = useRadioPlayer();
   const guide = useGuide();
   useGuideAvailability('radio', radio.error && guide?.step === 'radio-play' ? '音频暂时无法播放，请在页面重试，也可以跳过教学。' : !radio.loading && !radio.catalogs.length ? '当前范围没有可播放内容。请返回题库调整范围，或跳过教学。' : undefined);
   const router = useRouter();
-  const { height } = useAppViewportDimensions();
+  const { height, width } = useAppViewportDimensions();
+  const wide = width >= 740;
+  const { bankId, queue, play } = useLocalSearchParams<{ bankId?: string; queue?: string; play?: string }>();
+  const requested = useRef({ bank: false, queue: false, play: false });
   const [queueOpen, setQueueOpen] = useState(false);
   const [intervalOpen, setIntervalOpen] = useState(false);
-  const compact = height < 760;
+  const compact = height < 650;
+  const coverSize = wide ? Math.min(width * 0.31, 292, Math.max(80, height - 208)) : Math.min(width * 0.62, 232, Math.max(52, height - 466));
+  const tone = (active: boolean) => active ? colors.primary : '#6e6e73';
   const activateSession = radio.activateSession;
   const intervalSeconds = radio.intervalSeconds ?? 0;
 
   useEffect(() => activateSession(), [activateSession]);
+  // Consume route actions once. A late snapshot must never overwrite a requested
+  // bank, and going back from a study card must not replay an old command.
+  useEffect(() => {
+    if (radio.selectionReady === false || !radio.catalogs.length) return;
+    const bank = radio.catalogs.find(c => c.bankId === bankId);
+    if (bankId && !bank && radio.catalogLoading) return;
+    if (!requested.current.bank) {
+      requested.current.bank = true;
+      if (bank && bank.bankId !== radio.currentCatalog?.bankId) {
+        radio.selectBank(bank.bankId);
+        return;
+      }
+    }
+    if (bank && radio.currentCatalog?.bankId !== bank.bankId) return;
+    if (queue === '1' && !requested.current.queue) {
+      requested.current.queue = true;
+      setQueueOpen(true);
+    }
+    if (play === '1' && !requested.current.play && !radio.loading && radio.currentTrack && (!bankId || radio.currentTrack.bankId === bankId)) {
+      requested.current.play = true;
+      if (!radio.playing && !radio.error) void radio.play();
+    }
+  }, [bankId, queue, play, radio]);
   const manualPlay = useRef(false);
   useGuideTarget('radio-play', 'radio-play', radio.playing ? '正在播放，可以继续进入对应题目。' : undefined, radio.playing);
   useEffect(() => { if (radio.playing && manualPlay.current) { manualPlay.current = false; guide?.event('radio-play'); } }, [radio.playing, guide]);
@@ -135,6 +130,10 @@ export function RadioPlayerScreen() {
     });
   };
 
+  const manual = (action: () => void) => {
+    requested.current.play = true;
+    action();
+  };
   if (!radio.catalogs.length && (radio.loading || radio.catalogLoading)) return <GlobalLoadingScreen />;
   if (!isVercelLegacyWeb(Platform.OS) && radio.catalogs.length === 0 && !radio.loading && !radio.catalogLoading) {
     return <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
@@ -152,53 +151,63 @@ export function RadioPlayerScreen() {
         guideId="radio-bank"
         items={switcherItems}
         onBack={() => Platform.OS === 'web' || router.canGoBack() ? router.back() : router.replace('/(tabs)/discover')}
-        onSelect={radio.selectBank}
-        right={
-          <Pressable accessibilityLabel="打开播放队列" hitSlop={8} onPress={() => setQueueOpen(true)} style={({ pressed }) => [styles.headerAction, pressed ? styles.headerActionPressed : null]}>
-            <ListMusic color={colors.foreground} size={20} />
-          </Pressable>
-        }
+        onSelect={bank => manual(() => radio.selectBank(bank))}
+        accessibilityLabel="切换随身听题库"
         showDivider={false}
         value={radio.currentCatalog?.bankId ?? switcherItems[0]?.value ?? 'listening'}
       />
 
-      <View style={[styles.playerBody, compact ? styles.playerBodyCompact : null]}>
-        <Pressable
-          accessibilityLabel="进入当前题目学习"
-          accessibilityRole="button"
-          disabled={!radio.currentTrack}
-          onPress={enterStudy}
-          style={({ pressed }) => [styles.trackRow, pressed ? styles.trackRowPressed : null]}
-        >
-          <GuideAnchor id="radio-study" /><AppText numberOfLines={1} style={styles.trackTitle}>{radio.currentTrack?.title ?? (radio.catalogLoading ? '正在准备曲目' : '暂无匹配曲目')}</AppText>
-          <OfflineBadge offline={Boolean(radio.offline)} />
-          <View style={styles.trackCount}><AppText color={colors.primary} style={styles.trackCountText} variant="micro">{radio.currentTrack ? `${radio.currentIndex + 1}/${radio.currentCatalog?.complete === false ? '…' : radio.currentCatalog?.tracks.length ?? 0}` : '—'}</AppText></View>
-          <ChevronRight color={colors.mutedForeground} size={15} />
-        </Pressable>
-
-        <View style={styles.contentStage}>
-          {radio.subtitleMode === 'off' ? (
-            <BreathingWaveform active={radio.playing && !radio.waitingForNext} remaining={radio.waitingForNext ? radio.intervalRemaining : undefined} />
-          ) : (
-            <RadioSubtitles key={radio.currentTrack?.id} mode={radio.subtitleMode} track={radio.currentTrack} />
-          )}
-        </View>
-
-        <View style={styles.controlDock}>
-
-          <View style={styles.timelineWrap}><AudioTimeline disabled={!radio.currentTrack || radio.loading || radio.waitingForNext || Boolean(radio.error)} duration={radio.duration} onScrubEnd={radio.seek} position={radio.position} testID="radio-timeline" /></View>
-          <View style={styles.transport}>
-            <Pressable accessibilityLabel="上一首" disabled={!radio.currentTrack} hitSlop={6} onPress={() => void radio.previous()} style={({ pressed }) => [styles.transportButton, pressed ? styles.controlPressed : null]}><SkipBack color={colors.foreground} fill={colors.foreground} size={22} /></Pressable>
-            <Pressable accessibilityHint={radio.error} accessibilityLabel={radio.error ? '重试音频' : radio.playing ? '暂停' : '播放'} disabled={!radio.currentTrack || (radio.loading && !radio.error)} onPress={() => { if (radio.error) radio.retry(); else { manualPlay.current = true; void radio.toggle(); } }} style={({ pressed }) => [styles.playButton, pressed ? styles.playPressed : null]}>
-              <GuideAnchor id="radio-play" />{(radio.loading || radio.buffering) && !radio.waitingForNext ? <ActivityIndicator color={colors.primaryForeground} /> : radio.error ? <RotateCcw color={colors.primaryForeground} size={24} /> : radio.playing ? <Pause color={colors.primaryForeground} fill={colors.primaryForeground} size={24} /> : <Play color={colors.primaryForeground} fill={colors.primaryForeground} size={24} style={styles.playIcon} />}
+      <View style={[styles.playerBody, wide && styles.wide]}>
+        {wide && <View style={styles.wideArt}><RadioCover radio={radio} size={coverSize}/></View>}
+        <View style={[styles.main, wide && styles.wideMain, compact && styles.compact]}>
+          <RadioStage radio={radio} wide={wide} compact={compact} coverSize={coverSize}/>
+          {radio.error || radio.catalogError ? <View style={styles.errorRow}>
+            <AppText style={styles.errorCopy} variant="caption" numberOfLines={3}>{radio.error || radio.catalogError}</AppText>
+            <Pressable accessibilityRole="button" hitSlop={6} onPress={radio.error ? radio.retry : radio.retryCatalog ?? radio.retry}>
+              <AppText variant="button" color={colors.primary}>重试</AppText>
             </Pressable>
-            <Pressable accessibilityLabel="下一首" disabled={!radio.currentTrack} hitSlop={6} onPress={() => void radio.next(true)} style={({ pressed }) => [styles.transportButton, pressed ? styles.controlPressed : null]}><SkipForward color={colors.foreground} fill={colors.foreground} size={22} /></Pressable>
-          </View>
-          <View style={styles.secondaryControls}>
-            <Pressable accessibilityLabel={`播放模式：${modeCopy[radio.mode]}`} onPress={cycleMode} style={styles.secondaryAction}><GuideAnchor id="radio-order" /><ModeIcon mode={radio.mode} /><AppText color={colors.primary} variant="micro">{modeShortCopy[radio.mode]}</AppText></Pressable>
-            <Pressable accessibilityLabel={`播放倍速：${radio.rate}倍`} onPress={cycleRate} style={styles.secondaryAction}><GuideAnchor id="radio-speed" /><AppText color={colors.primary} style={styles.speed}>{radio.rate}×</AppText><AppText color={colors.primary} variant="micro">倍速</AppText></Pressable>
-            <Pressable accessibilityLabel={`播放间隔：${intervalSeconds}秒`} onPress={() => setIntervalOpen(true)} style={styles.secondaryAction}><GuideAnchor id="radio-interval" /><Clock3 color={colors.primary} size={18} /><AppText color={colors.primary} variant="micro">{radio.waitingForNext ? `${radio.intervalRemaining}s` : intervalSeconds ? `${intervalSeconds}s` : '间隔'}</AppText></Pressable>
-            <Pressable accessibilityLabel={`字幕模式：${subtitleCopy[radio.subtitleMode]}`} onPress={cycleSubtitle} style={styles.secondaryAction}><GuideAnchor id="radio-subtitle" /><SubtitleIcon mode={radio.subtitleMode} /><AppText color={colors.primary} variant="micro">{subtitleShortCopy[radio.subtitleMode]}</AppText></Pressable>
+          </View> : null}
+          <View style={[styles.controlDock, compact && styles.compact]}>
+            <View style={styles.secondaryControls}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`播放模式：${playbackModes[radio.mode]}`} onPress={cycleMode} style={styles.secondaryAction}>
+                <GuideAnchor id="radio-order" /><ModeIcon mode={radio.mode} color={tone(radio.mode !== 'order')} size={19}/>
+                <AppText color={tone(radio.mode !== 'order')} style={styles.toolLabel}>{modeShortCopy[radio.mode]}</AppText>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`播放倍速：${radio.rate}倍`} onPress={cycleRate} style={styles.secondaryAction}>
+                <GuideAnchor id="radio-speed" /><AppText color={tone(radio.rate !== 1)} style={styles.speed}>{radio.rate === 1 ? '1.0' : radio.rate}×</AppText>
+                <AppText color={tone(radio.rate !== 1)} style={styles.toolLabel}>倍速</AppText>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`播放间隔：${intervalSeconds}秒`} onPress={() => setIntervalOpen(true)} style={styles.secondaryAction}>
+                <GuideAnchor id="radio-interval" /><Clock3 color={tone(intervalSeconds > 0)} size={19}/>
+                <AppText color={tone(intervalSeconds > 0)} style={styles.toolLabel}>{radio.waitingForNext ? `${radio.intervalRemaining}s` : intervalSeconds ? `${intervalSeconds}s` : '间隔'}</AppText>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`字幕模式：${subtitleCopy[radio.subtitleMode]}`} onPress={cycleSubtitle} style={styles.secondaryAction}>
+                <GuideAnchor id="radio-subtitle" /><SubtitleIcon mode={radio.subtitleMode} color={tone(radio.subtitleMode !== 'off')}/>
+                <AppText color={tone(radio.subtitleMode !== 'off')} style={styles.toolLabel}>{subtitleShortCopy[radio.subtitleMode]}</AppText>
+              </Pressable>
+            </View>
+            <View style={styles.timelineWrap}><AudioTimeline radio disabled={!radio.currentTrack || radio.loading || radio.waitingForNext || Boolean(radio.error)} duration={radio.duration} onScrubEnd={radio.seek} position={radio.position} testID="radio-timeline" /></View>
+            <View style={[styles.transport, wide && styles.wideTransport]}>
+              <Pressable accessibilityRole="button" accessibilityLabel="打开播放队列" onPress={() => manual(() => setQueueOpen(true))} style={styles.side}>
+                <ListMusic color="#3a3a3c" size={21}/>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="上一首" disabled={!radio.currentTrack} onPress={() => manual(() => void radio.previous())} style={styles.skip}>
+                <SkipBack color={colors.foreground} size={24}/>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityHint={radio.error} accessibilityLabel={radio.error ? '重试音频' : radio.playing ? '暂停' : '播放'}
+                disabled={!radio.currentTrack || (radio.loading && !radio.error)}
+                onPress={() => manual(() => { if (radio.error) radio.retry(); else { manualPlay.current = true; void radio.toggle(); } })}
+                style={({ pressed }) => [styles.playButton, pressed && styles.playPressed]}>
+                <GuideAnchor id="radio-play" />
+                {(radio.loading || radio.buffering) && !radio.waitingForNext ? <ActivityIndicator color="#fff" /> : radio.error ? <RotateCcw color="#fff" size={25}/> : radio.playing ? <Pause color="#fff" size={25}/> : <Play color="#fff" size={25} style={styles.playIcon}/>}
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="下一首" disabled={!radio.currentTrack} onPress={() => manual(() => void radio.next(true))} style={styles.skip}>
+                <SkipForward color={colors.foreground} size={24}/>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="进入当前题目学习" disabled={!radio.currentTrack} onPress={() => manual(enterStudy)} style={styles.side}>
+                <GuideAnchor id="radio-study"/><BookOpen color="#3a3a3c" size={21}/>
+              </Pressable>
+            </View>
           </View>
         </View>
       </View>
@@ -236,39 +245,31 @@ export function RadioPlayerScreen() {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background, flex: 1 },
   contentFrame: { flex: 1 },
-  headerAction: { alignItems: 'center', borderRadius: radii.full, height: 40, justifyContent: 'center', width: 40 },
-  headerActionPressed: { backgroundColor: colors.secondary },
-  playerBody: { alignItems: 'center', flex: 1, minHeight: 0, paddingBottom: spacing[2], paddingHorizontal: spacing[5] },
-  playerBodyCompact: { paddingHorizontal: spacing[4] },
-  trackRow: { alignItems: 'center', alignSelf: 'stretch', borderRadius: radii.lg, flexDirection: 'row', gap: spacing[2], justifyContent: 'center', minHeight: 48, paddingHorizontal: spacing[2] },
-  trackRowPressed: { backgroundColor: colors.primary06 },
-  trackTitle: { flexShrink: 1, fontFamily: fonts.serifSemibold, fontSize: 17, lineHeight: 24, maxWidth: '72%', textAlign: 'center' },
-  trackCount: { backgroundColor: colors.primary08, borderRadius: radii.full, paddingHorizontal: spacing[2], paddingVertical: spacing[1] },
-  trackCountText: { fontFamily: fonts.monoRegular },
-  contentStage: { alignItems: 'center', flex: 1, justifyContent: 'center', minHeight: 90, width: '100%' },
-  waveStage: { alignItems: 'center', height: 164, justifyContent: 'center', width: 210 },
-  waveGlow: { left: 0, top: -23 },
-  waveform: { alignItems: 'center', flexDirection: 'row', gap: 5, height: 72, justifyContent: 'center', width: 96 },
-  waveBar: { backgroundColor: colors.primary, borderRadius: radii.full, maxHeight: 58, opacity: 0.84, width: 4 },
-  waitingCopy: { bottom: spacing[2], fontFamily: fonts.monoRegular, position: 'absolute' },
-  controlDock: { paddingTop: spacing[1], width: '100%' },
-  timelineWrap: { height: 52 },
-  errorRow: { alignItems: 'center', backgroundColor: 'rgba(219,43,51,0.06)', borderRadius: radii.md, flexDirection: 'row', gap: spacing[2], marginBottom: spacing[1], paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
-  errorCopy: { flex: 1 },
-  retry: { alignItems: 'center', flexDirection: 'row', gap: spacing[1] },
-  transport: { alignItems: 'center', flexDirection: 'row', justifyContent: 'center', marginTop: spacing[1] },
-  transportButton: { alignItems: 'center', borderRadius: radii.full, height: 44, justifyContent: 'center', width: 44 },
-  controlPressed: { backgroundColor: colors.secondary },
-  playButton: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: radii.full, height: 56, justifyContent: 'center', marginHorizontal: spacing[3], width: 56, ...shadows.floating },
+  playerBody: { width: '100%', maxWidth: 476, alignSelf: 'center', flex: 1, minHeight: 0, paddingTop: 2, paddingHorizontal: 18, paddingBottom: 16 },
+  wide: { maxWidth: 916, flexDirection: 'row', alignItems: 'center', gap: 40, paddingTop: 18, paddingBottom: 32 },
+  wideArt: { flex: 0.86, alignItems: 'center', gap: 16, minWidth: 0 },
+  main: { flex: 1, minHeight: 0, minWidth: 0, gap: 12 },
+  wideMain: { flex: 1.14, height: '100%', maxHeight: 520, justifyContent: 'space-between' },
+  compact: { gap: 4 },
+  errorRow: { alignItems: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#fff2f2', borderRadius: 14 },
+  errorCopy: { flex: 1, color: colors.destructive },
+  controlDock: { paddingTop: 6, gap: 14, width: '100%' },
+  timelineWrap: { height: 38, marginTop: -14 },
+  transport: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', width: '100%', maxWidth: 344, alignSelf: 'center', paddingTop: 2, paddingBottom: 4 },
+  wideTransport: { maxWidth: 380 },
+  side: { alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 22 },
+  skip: { alignItems: 'center', justifyContent: 'center', width: 48, height: 48, borderRadius: 24 },
+  playButton: { alignItems: 'center', backgroundColor: '#1d1d1f', borderRadius: 32, height: 64, justifyContent: 'center', width: 64, boxShadow: '0 10px 24px rgba(15,23,42,0.18)' },
   playPressed: { opacity: 0.86, transform: [{ scale: 0.96 }] },
   playIcon: { marginLeft: 3 },
-  secondaryControls: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: spacing[2], width: '100%' },
-  secondaryAction: { alignItems: 'center', borderRadius: radii.lg, gap: 2, justifyContent: 'center', minHeight: 46, minWidth: 68 },
-  speed: { color: colors.primary, fontFamily: fonts.monoRegular, fontSize: 15, lineHeight: 18 },
+  secondaryControls: { flexDirection: 'row', gap: 4 },
+  secondaryAction: { alignItems: 'center', borderRadius: 12, gap: 3, paddingVertical: 4, paddingHorizontal: 2, justifyContent: 'center', minHeight: 46, flex: 1 },
+  toolLabel: { fontSize: 11, lineHeight: 13.2, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  speed: { fontSize: 14.5, lineHeight: 19, fontWeight: '700', letterSpacing: -0.29, fontVariant: ['tabular-nums'] },
   intervalSheet: { gap: spacing[4], paddingBottom: spacing[2] },
   intervalValueRow: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'center' },
-  intervalValue: { fontFamily: fonts.monoRegular, fontSize: 46, lineHeight: 54 },
-  intervalUnit: { fontFamily: fonts.sansMedium, fontSize: 15, marginLeft: spacing[2] },
+  intervalValue: { fontVariant: ['tabular-nums'], fontWeight: '700', fontSize: 42, lineHeight: 45 },
+  intervalUnit: { fontWeight: '500', fontSize: 14, marginLeft: spacing[2] },
   intervalTimeline: { height: 44 },
   intervalRange: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -spacing[4] },
   intervalPresets: { flexDirection: 'row', gap: spacing[2], justifyContent: 'space-between' },

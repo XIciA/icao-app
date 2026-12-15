@@ -6,11 +6,14 @@ import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
-import { CalendarDays, ChevronRight } from '@/components/ui/icons';
+import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
+import { teachingStyles, TeachingGroup, TeachingRow } from './TeachingControls';
+import { TeachingStatus } from './TeachingStatus';
+import { CalendarDays } from '@/components/ui/icons';
 import { studentColor } from './TeachingCalendarMarker';
 import { TeachingCalendar, useTeachingCalendarState } from './TeachingCalendar';
 import { TeachingEmptyState } from './TeachingEmptyState';
-import { colors, radii, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 export { studentColor } from './TeachingCalendarMarker';
 
@@ -32,9 +35,18 @@ export function validateLesson(draft: LessonDraft, now = new Date()) {
 }
 
 export function StudentPicker({ relations, value, onChange, allowAll = false }: { relations: TeachingRelation[]; value: string; onChange: (id: string) => void; allowAll?: boolean }) {
+  const ids = relations.map(r => r.studentId);
+  const items = relations.map(({studentId, name}) => ({studentId, name}));
+  if (allowAll) items.unshift({ studentId: '', name: '全部学生' });
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.picker} contentContainerStyle={styles.chips}>
-    {allowAll ? <Button size="sm" variant={!value ? 'primary' : 'outline'} onPress={() => onChange('')}>全部学生</Button> : null}
-    {relations.map(item => <Button key={item.studentId} size="sm" variant={value === item.studentId ? 'primary' : 'outline'} onPress={() => onChange(item.studentId)}>{item.name}</Button>)}
+    {items.map(({ studentId, name }) => {
+      const selected = value === studentId;
+      return <Pressable key={studentId} accessibilityRole="button" accessibilityState={{selected}} accessibilityLabel={name}
+        onPress={() => onChange(studentId)} style={[styles.chip, selected && styles.active]}>
+        {!!studentId && <View style={[styles.dot, {backgroundColor: studentColor(studentId, ids)}]}/>}
+        <AppText style={[styles.chipText, selected && styles.activeText]}>{name}</AppText>
+      </Pressable>;
+    })}
   </ScrollView>;
 }
 
@@ -45,6 +57,7 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
   const view = typeof selection === 'object' ? dashboard.items.find(item => item.id === selection.id) ?? 'calendar' : selection;
   const [editing,setEditing]=useState(false); const [historyOpen,setHistoryOpen]=useState(false);
   const calendarState = useTeachingCalendarState();
+  const wide = useAppViewportDimensions().width >= 740;
   const [createReturnsHome, setCreateReturnsHome] = useState(initialMode === 'create');
   const [visibleCount, setVisibleCount] = useState(20);
   const [student, setStudent] = useState(initialStudentId);
@@ -56,7 +69,7 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
   const back = () => (view === 'create' && createReturnsHome) || (typeof view === 'object' && view.id === initialItemId) ? onBack() : typeof view === 'object' || view === 'create' ? setView('calendar') : onBack();
   if(editing&&typeof view==='object'&&view.status==='completed')return <LessonForm dashboard={dashboard} initial={view} onBack={()=>setEditing(false)} onSubmit={async draft=>{await onEdit?.(view.id,draft);setEditing(false);if(initialItemId===view.id)onBack();else setView('calendar');}}/>;
   if (view === 'create') return <LessonForm dashboard={dashboard} defaultStudentId={student || undefined} onBack={back} onSubmit={async value => { await onCreate(value); if (createReturnsHome) onBack(); else setView('calendar'); }} />;
-  return <Screen scroll header={<TopBar title="课程记录" onBack={back} actionWidth={teacher && view === 'calendar' ? 112 : undefined} right={teacher && view === 'calendar' ? <Button size="sm" onPress={() => { setCreateReturnsHome(false); setView('create'); }}>填写课程单</Button> : undefined} />} contentStyle={styles.page}>
+  return <Screen scroll header={<TopBar title="课程记录" onBack={back} actionWidth={teacher && view === 'calendar' ? 112 : undefined} right={teacher && view === 'calendar' ? <Button size="sm" onPress={() => { setCreateReturnsHome(false); setView('create'); }}>填写课程单</Button> : undefined} />} contentStyle={view === 'calendar' ? teachingStyles.widePage : teachingStyles.page}>
     {typeof view === 'object' ? <Card style={styles.section}>
       <AppText variant="sectionTitle">{view.title}</AppText>{view.status === 'void' ? <AppText color={colors.mutedForeground}>已作废</AppText> : null}<AppText>{dashboard.relations.find(item => item.studentId === view.studentId)?.name ?? dashboard.profile?.name}</AppText>
       <AppText variant="caption" color={colors.mutedForeground}>{teachingLessonTypes[view.data.lessonType??'regular']}</AppText><AppText variant="caption" color={colors.mutedForeground}>{view.data.date}　{view.data.start}—{view.data.end}{view.data.end! < view.data.start! ? '（次日）' : ''}</AppText>
@@ -66,12 +79,25 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
       {teacher&&onEdit&&view.status==='completed'?<Button variant="outline" onPress={()=>setEditing(true)}>修改课程单</Button>:null}
       {teacher&&view.data.history?.length?<><Button size="sm" variant="outline" onPress={()=>setHistoryOpen(v=>!v)}>{historyOpen?'收起修改记录':`修改记录（${view.data.history.length}）`}</Button>{historyOpen?[...view.data.history].reverse().map((h,i)=><View key={`${h.at}:${i}`} style={{gap:spacing[2],paddingVertical:spacing[3],borderTopWidth:1,borderColor:colors.border}}><AppText variant="button">修订 {view.data.history!.length-i}</AppText><AppText variant="caption" color={colors.mutedForeground}>{dashboard.profile?.userId===h.by?dashboard.profile.name:'教师'} · {teachingTimeLabel(h.at)}</AppText><AppText variant="caption" color={colors.mutedForeground}>{String(h.data.date)} · {String(h.data.start)}—{String(h.data.end)}</AppText><AppText>综合评分 {String(h.data.score)} / 5</AppText>{h.data.comment?<AppText>{String(h.data.comment)}</AppText>:null}{h.data.note?<View style={{gap:spacing[1]}}><AppText variant="caption" color={colors.mutedForeground}>备注（学生不可见）</AppText><AppText>{String(h.data.note)}</AppText></View>:null}</View>):null}</>:null}
     </Card> : <>
-      {teacher ? <StudentPicker relations={dashboard.relations} value={student} onChange={id => { setStudent(id); setVisibleCount(20); }} allowAll /> : null}
-      <TeachingCalendar state={calendarState} dashboard={dashboard} student={student} onLesson={setView} />
-      {teacher ? <View style={styles.legend}>{[...dashboard.relations].sort((a, b) => a.studentId.localeCompare(b.studentId)).filter(item => !student || item.studentId === student).map(item => <View key={item.studentId} style={styles.row}><View style={[styles.dot, { backgroundColor: colorFor(item.studentId) }]} /><AppText variant="caption">{item.name}</AppText></View>)}</View> : null}
-      <View style={styles.row}><AppText variant="sectionTitle">上课记录</AppText><AppText>{records.length} 节</AppText></View>
-      {records.length ? records.slice(0, visibleCount).map(item => <Pressable accessibilityRole="button" key={item.id} onPress={() => setView(item)}><Card style={styles.lesson}><View style={[styles.date, { borderLeftColor: colorFor(item.studentId) }]}><AppText variant="sectionTitle">{item.data.date?.slice(8)}</AppText><AppText variant="caption">{Number(item.data.date?.slice(5, 7))} 月</AppText></View><View style={styles.flex}><AppText variant="cardTitle">{teacher ? `${dashboard.relations.find(relation => relation.studentId === item.studentId)?.name ?? '学生'} · ` : ''}{item.title}</AppText><AppText variant="caption">{teachingLessonTypes[item.data.lessonType??'regular']} · {item.data.date} · {item.data.start}—{item.data.end}{item.data.end! < item.data.start! ? '（次日）' : ''}</AppText></View><AppText variant="caption">已上课</AppText><ChevronRight size={16} color={colors.mutedForeground} /></Card></Pressable>) : <TeachingEmptyState title="暂无课程记录" icon={CalendarDays} />}
-      {records.length > visibleCount ? <Button variant="outline" onPress={() => setVisibleCount(n => n + 20)}>加载更多记录</Button> : null}
+      <View style={[styles.layout, wide && styles.split]}>
+        <View style={[styles.column, wide && styles.flex]}>
+          {teacher ? <StudentPicker relations={dashboard.relations} value={student} onChange={id => { setStudent(id); calendarState.setSelectedDate(''); setVisibleCount(20); }} allowAll /> : null}
+          <TeachingCalendar state={calendarState} dashboard={dashboard} student={student} onLesson={setView} />
+        </View>
+        <View style={[styles.column, wide && styles.flex]}>
+          <TeachingGroup heading="上课记录" summary={`${records.length} 节`}>
+            {records.length ? records.slice(0, visibleCount).map((item, index) => {
+              const title = teacher ? `${dashboard.relations.find(relation => relation.studentId === item.studentId)?.name ?? '学生'} · ${item.title}` : item.title;
+              const time = [item.data.start, item.data.end].filter(Boolean).join('—') + (item.data.end! < item.data.start! ? '（次日）' : '');
+              return <TeachingRow key={item.id} first={!index} onPress={() => setView(item)} title={title}
+                detail={[teachingLessonTypes[item.data.lessonType ?? 'regular'], item.data.date, time].filter(Boolean).join(' · ')}
+                lead={<View style={[styles.dot, { backgroundColor: colorFor(item.studentId) }]} />}
+                status={<TeachingStatus label="已上课" tone="completed"/>}/>;
+            }) : <TeachingEmptyState embedded title="暂无课程记录" icon={CalendarDays} />}
+          </TeachingGroup>
+          {records.length > visibleCount ? <Button variant="outline" onPress={() => setVisibleCount(n => n + 20)}>加载更多记录</Button> : null}
+        </View>
+      </View>
     </>}
   </Screen>;
 }
@@ -93,7 +119,7 @@ function LessonForm({ dashboard, onBack, onSubmit, initial, defaultStudentId }: 
     try { await onSubmit(draft); } catch (error) { Alert.alert('课程单未提交', error instanceof Error ? error.message : '请稍后重试，已填写的内容会保留。'); }
     finally { lock.current = false; setBusy(false); }
   };
-  return <Screen scroll keyboard header={<TopBar title="填写课程单" onBack={onBack} />} contentStyle={styles.page}>
+  return <Screen scroll keyboard header={<TopBar title="填写课程单" onBack={onBack} />} contentStyle={teachingStyles.page}>
     {!dashboard.relations.length ? <TeachingEmptyState title="暂无学生" icon={CalendarDays} /> : <>
       <AppText variant="cardTitle">学生</AppText>{initial?<AppText>{dashboard.relations.find(r=>r.studentId===studentId)?.name}</AppText>:<StudentPicker relations={dashboard.relations} value={studentId} onChange={value => { setStudentId(value); setNumber(String(nextNumber(value))); }} />}
       <TeachingSelectField label="课程类型" value={lessonType} onChange={setLessonType} options={teachingLessonTypes} disabled={busy}/>
@@ -109,9 +135,17 @@ function LessonForm({ dashboard, onBack, onSubmit, initial, defaultStudentId }: 
   </Screen>;
 }
 const styles = StyleSheet.create({
-  page: { gap: spacing[4], paddingVertical: spacing[5] }, section: { gap: spacing[4] }, row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
-  picker: { flexGrow: 0, flexShrink: 0, minHeight: 44, maxHeight: 52 }, chips: { gap: spacing[2], alignItems: 'center' }, calendar: { flexDirection: 'row', flexWrap: 'wrap' }, day: { width: `${100 / 7}%`, minHeight: 68, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md },
-  selectedDay: { backgroundColor: colors.primary08 }, touch: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }, marker: { height: 24, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 10, height: 10, borderRadius: radii.full }, legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] }, flex: { flex: 1 },
-  lesson: { flexDirection: 'row', alignItems: 'center', gap: spacing[3] }, date: { borderLeftWidth: 3, paddingLeft: spacing[2], alignItems: 'center' },
+  section: teachingStyles.section,
+  layout: { gap: 16 },
+  split: { flexDirection: 'row', alignItems: 'flex-start', gap: 22 },
+  column: { gap: 12, minWidth: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] },
+  picker: { flexGrow: 0, flexShrink: 0, minHeight: 32, maxHeight: 52 },
+  chips: { gap: 6, alignItems: 'center' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4.5, minHeight: 28, borderRadius: 99, backgroundColor: '#f5f5f7', paddingHorizontal: 9.5 },
+  active: { backgroundColor: '#1d1d1f' },
+  chipText: { color: '#3a3a3c', fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  activeText: { color: '#fff', fontWeight: '600' },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  flex: { flex: 1 },
 });

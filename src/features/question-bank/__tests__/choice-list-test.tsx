@@ -34,8 +34,8 @@ describe('<ChoiceList />', () => {
     expect(screen.getByLabelText('正确答案').props.color).toBe(colors.answerCorrect);
 
     expect(StyleSheet.flatten(screen.getByLabelText('选项 A：Alpha').props.style)).toMatchObject({
-      backgroundColor: 'rgba(219,43,51,0.06)',
-      borderColor: 'rgba(219,43,51,0.45)',
+      backgroundColor: '#ffefef',
+      borderColor: 'rgba(255,59,48,0.28)',
     });
     expect(StyleSheet.flatten(screen.getByTestId('choice-letter-0').props.style)).toMatchObject({
       backgroundColor: colors.destructive,
@@ -48,7 +48,7 @@ describe('<ChoiceList />', () => {
       <ChoiceList choices={['Alpha', 'Bravo']} correctChoiceIndex={1} onSelect={jest.fn()} selectedChoiceIndex={0} />,
     );
 
-    expect(StyleSheet.flatten(screen.getByLabelText('选项 A：Alpha').props.style)).toMatchObject({ borderColor: colors.primary });
+    expect(StyleSheet.flatten(screen.getByLabelText('选项 A：Alpha').props.style)).toMatchObject({ borderColor: 'rgba(0,122,255,0.34)', backgroundColor: 'rgba(0,122,255,0.08)' });
     expect(StyleSheet.flatten(screen.getByTestId('choice-letter-0').props.style)).toMatchObject({ backgroundColor: colors.primary });
     expect(screen.queryByLabelText('正确答案')).toBeNull();
     expect(screen.queryByLabelText('错误答案')).toBeNull();
@@ -126,7 +126,7 @@ describe('<ChoiceList />', () => {
 
     expect(screen.queryByText('阿尔法')).toBeNull();
     expect(StyleSheet.flatten(screen.getByLabelText('选项 A：Alpha').props.style)).toMatchObject({
-      borderColor: colors.primary,
+      borderColor: 'rgba(0,122,255,0.34)', backgroundColor: 'rgba(0,122,255,0.08)',
     });
     expect(screen.queryByLabelText('正确答案')).toBeNull();
     expect(screen.queryByLabelText('错误答案')).toBeNull();

@@ -1,15 +1,18 @@
 import { ReactNode, useMemo } from 'react';
-import { PanResponder, StyleSheet, View } from 'react-native';
+import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   FadeIn,
-  FadeInDown,
+  FadeInUp,
   FadeOut,
   FadeOutUp,
   LinearTransition,
   ReduceMotion,
 } from 'react-native-reanimated';
 
-import { colors, motion, radii, shadows, spacing } from '@/theme';
+import { AppText } from '@/components/ui';
+import { ChevronDown } from '@/components/ui/icons';
+import { colors, motion } from '@/theme';
+import { studyMaterial } from './study-material';
 
 const cardLayoutTransition = LinearTransition
   .duration(motion.standard)
@@ -21,6 +24,7 @@ export function StudyCardStack({
   transcript,
   workbench,
   community,
+  allowPeek = true,
   onReveal,
   onCollapse,
 }: {
@@ -29,6 +33,7 @@ export function StudyCardStack({
   transcript: ReactNode;
   workbench: ReactNode;
   community?: ReactNode;
+  allowPeek?: boolean;
   onReveal: () => void;
   onCollapse: () => void;
 }) {
@@ -40,12 +45,13 @@ export function StudyCardStack({
     },
   }), [onCollapse, onReveal]);
 
+  const peek = allowPeek && !revealed && Boolean(transcript || workbench);
   return (
-    <View style={styles.root}>
+    <View style={revealed ? styles.root : null}>
       <Animated.View
-        {...panResponder.panHandlers}
+        {...(allowPeek ? panResponder.panHandlers : {})}
         layout={cardLayoutTransition}
-        style={[styles.primary, revealed ? null : styles.primaryCollapsed, !revealed && community ? { marginBottom: spacing[8] + spacing[3] } : null]}
+        style={styles.primary}
         testID="study-card-primary"
       >
         {primary}
@@ -53,7 +59,7 @@ export function StudyCardStack({
       {revealed ? (
         <>
           <Animated.View
-            entering={FadeInDown.duration(motion.standard).reduceMotion(ReduceMotion.System)}
+            entering={FadeInUp.duration(240).reduceMotion(ReduceMotion.System)}
             exiting={FadeOutUp.duration(motion.quick).reduceMotion(ReduceMotion.System)}
             layout={cardLayoutTransition}
             style={styles.transcript}
@@ -61,42 +67,48 @@ export function StudyCardStack({
           >
             {transcript}
           </Animated.View>
-          <Animated.View
-            entering={FadeInDown.delay(55).duration(motion.standard).reduceMotion(ReduceMotion.System)}
+          {workbench ? <Animated.View
+            entering={FadeInUp.delay(45).duration(240).reduceMotion(ReduceMotion.System)}
             exiting={FadeOutUp.duration(motion.quick).reduceMotion(ReduceMotion.System)}
             layout={cardLayoutTransition}
             style={styles.workbench}
             testID="study-card-workbench"
           >
             {workbench}
-          </Animated.View>
-          {community ? <Animated.View entering={FadeInDown.delay(90).duration(motion.standard).reduceMotion(ReduceMotion.System)} exiting={FadeOutUp.duration(motion.quick).reduceMotion(ReduceMotion.System)} layout={cardLayoutTransition} style={styles.community} testID="study-card-community">{community}</Animated.View> : null}
+          </Animated.View> : null}
+          {community ? <Animated.View entering={FadeInUp.delay(85).duration(240).reduceMotion(ReduceMotion.System)} exiting={FadeOutUp.duration(motion.quick).reduceMotion(ReduceMotion.System)} layout={cardLayoutTransition} style={styles.community} testID="study-card-community">{community}</Animated.View> : null}
         </>
-      ) : (
-        <Animated.View
-          entering={FadeIn.duration(motion.standard).reduceMotion(ReduceMotion.System)}
-          exiting={FadeOut.duration(motion.quick).reduceMotion(ReduceMotion.System)}
-          pointerEvents="none"
-          style={styles.collapsedLayers}
-        >
-          <View style={styles.collapsedTranscript} />
-          <View style={styles.collapsedWorkbench} />
-          {community ? <View testID="study-card-community-collapsed" style={styles.collapsedCommunity} /> : null}
+      ) : peek ? (
+        <Animated.View entering={FadeIn.duration(motion.standard).reduceMotion(ReduceMotion.System)}
+          exiting={FadeOut.duration(motion.quick).reduceMotion(ReduceMotion.System)}>
+          <Pressable accessibilityRole="button" accessibilityLabel="展开答案与解析" onPress={onReveal} style={styles.peek}>
+            <View pointerEvents="none" style={styles.collapsedTranscript} />
+            <View pointerEvents="none" style={styles.collapsedWorkbench} />
+            {community ? <View pointerEvents="none" testID="study-card-community-collapsed" style={styles.collapsedCommunity} /> : null}
+            <View style={styles.hint}>
+              <ChevronDown size={14} color={colors.mutedForeground} />
+              <AppText color={colors.mutedForeground} variant="caption">展开答案与解析</AppText>
+            </View>
+          </Pressable>
         </Animated.View>
-      )}
+      ) : null}
     </View>
   );
 }
 
+const layer = {
+  backgroundColor: colors.card, borderColor: 'rgba(60,60,67,0.05)', borderRadius: 22, borderWidth: 0.5,
+  height: 40, position: 'absolute', boxShadow: '0px 4px 14px rgba(15,23,42,0.05)',
+} as const;
 const styles = StyleSheet.create({
-  community: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, padding: spacing[5], zIndex: 0, ...shadows.card },
-  collapsedCommunity: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, bottom: -spacing[3], height: spacing[12], left: spacing[3], right: spacing[3], position: 'absolute', zIndex: 0, ...shadows.card },
-  root: { gap: spacing[5], position: 'relative' },
-  primary: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, flexShrink: 0, padding: spacing[5], zIndex: 3, ...shadows.card },
-  primaryCollapsed: { marginBottom: spacing[8] },
-  transcript: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, padding: spacing[5], zIndex: 2, ...shadows.card },
-  workbench: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, zIndex: 1, ...shadows.card },
-  collapsedLayers: { bottom: 0, height: spacing[12] + spacing[3], left: 0, position: 'absolute', right: 0 },
-  collapsedTranscript: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, bottom: spacing[3], height: spacing[12], left: spacing[1], position: 'absolute', right: spacing[1], zIndex: 2, ...shadows.card },
-  collapsedWorkbench: { backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xxl, borderWidth: 1, bottom: 0, height: spacing[12], left: spacing[2], position: 'absolute', right: spacing[2], zIndex: 1, ...shadows.card },
+  root: { gap: 14 },
+  primary: { ...studyMaterial.card, flexShrink: 0, padding: 18, zIndex: 4 },
+  transcript: { ...studyMaterial.card, padding: 18, zIndex: 3 },
+  workbench: { ...studyMaterial.card, zIndex: 2 },
+  community: { ...studyMaterial.card, zIndex: 1 },
+  peek: { paddingTop: 42 },
+  hint: { flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center' },
+  collapsedTranscript: { ...layer, top: -26, left: 8, right: 8, zIndex: 3 },
+  collapsedWorkbench: { ...layer, top: -16, left: 16, right: 16, zIndex: 2, backgroundColor: '#fafafc', opacity: 0.94 },
+  collapsedCommunity: { ...layer, top: -6, left: 24, right: 24, zIndex: 1, backgroundColor: '#f2f2f6', opacity: 0.88 },
 });

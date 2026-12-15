@@ -2,6 +2,7 @@
 // media and UI adapters still resolve as web modules. Vercel is never remapped.
 const path = require('node:path');
 const sharedModules = {
+  "src/app/learning-records.tsx": "src/app/learning-records.native.tsx",
   "src/features/question-bank/downloads/download-manager.native.ts": "src/features/question-bank/downloads/download-manager.browser.ts",
   "src/features/auth/GuestProfileScreen.tsx": "src/features/auth/GuestProfileScreen.native.tsx",
   "src/app/content/[slug].tsx": "src/app/content/[slug].native.tsx",
@@ -40,6 +41,7 @@ const sharedModules = {
   "src/features/auth/AuthProvider.web.tsx": "src/features/auth/AuthProvider.tsx",
   "src/features/auth/auth-service.web.ts": "src/features/auth/auth-service.ts",
   "src/components/auth/login-screen.web.tsx": "src/components/auth/login-screen.native.tsx",
+  "src/components/auth/splash-screen.web.tsx": "src/components/auth/splash-screen.native.tsx",
   "src/platform/api-client.web.ts": "src/platform/api-client.ts",
   "src/platform/AppRuntime.web.tsx": "src/platform/AppRuntime.tsx",
   "src/features/account/AccountScreen.web.tsx": "src/features/account/AccountScreen.tsx",

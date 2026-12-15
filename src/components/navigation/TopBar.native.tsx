@@ -1,8 +1,9 @@
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { ArrowLeft, X } from '@/components/ui/icons';
+import { ChevronLeft, X } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, radii, spacing } from '@/theme';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { colors } from '@/theme';
+import { GlassSurface, glassShell } from '../visual/GlassSurface';
 import { AppText } from '../ui';
 
 type Props = {
@@ -11,27 +12,31 @@ type Props = {
   close?: boolean;
   right?: ReactNode;
   actionWidth?: number;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function TopBar({ title, onBack, close = false, right, actionWidth }: Props) {
+export function TopBar({ title, onBack, close = false, right, actionWidth, style }: Props) {
   const router = useRouter();
-  const Icon = close ? X : ArrowLeft;
+  const Icon = close ? X : ChevronLeft;
   const handleBack = onBack ?? (() => {
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   });
 
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, style]}>
+      <View style={actionWidth ? { width: actionWidth } : null}>
       <Pressable
         accessibilityLabel={close ? '关闭' : '返回'}
         accessibilityRole="button"
         hitSlop={8}
         onPress={handleBack}
-        style={({ pressed }) => [styles.iconButton, actionWidth ? { width: actionWidth, alignItems: 'flex-start', paddingLeft: 12 } : null, pressed ? styles.pressed : null]}
+        style={({ pressed }) => [styles.iconButton, pressed ? styles.pressed : null]}
       >
+        <GlassSurface />
         <Icon color={colors.foreground} size={20} strokeWidth={2} />
       </Pressable>
+      </View>
       <AppText numberOfLines={1} style={styles.title} variant="cardTitle">
         {title}
       </AppText>
@@ -44,20 +49,20 @@ const styles = StyleSheet.create({
   bar: {
     alignItems: 'center',
     backgroundColor: colors.background,
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
-    minHeight: 52,
-    paddingHorizontal: spacing[3],
+    minHeight: 56,
+    gap: 8,
+    paddingHorizontal: 14,
+    zIndex: 4,
   },
   iconButton: {
+    ...glassShell,
     alignItems: 'center',
-    borderRadius: radii.full,
-    height: 44,
+    height: 40,
     justifyContent: 'center',
-    width: 44,
+    width: 40,
   },
-  pressed: { backgroundColor: colors.secondary, transform: [{ scale: 0.95 }] },
-  title: { flex: 1, textAlign: 'center' },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.972 }] },
+  title: { flex: 1, textAlign: 'center', fontWeight: '600', fontSize: 17, letterSpacing: -0.255 },
   action: { alignItems: 'center', justifyContent: 'center', minHeight: 44, width: 40 },
 });

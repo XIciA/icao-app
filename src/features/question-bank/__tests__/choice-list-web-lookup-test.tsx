@@ -25,3 +25,12 @@ describe('<ChoiceList /> in web lookup mode', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
+
+it('uses a continuous, selectable sentence while the lookup tool is off', async () => {
+  const onLookupWord = jest.fn(), onSelect = jest.fn();
+  const choice = 'Try to force the landing gear to retract manually.';
+  const screen = await render(<ChoiceList choices={[choice]} lookupInteraction="disabled" onLookupWord={onLookupWord} onSelect={onSelect} />);
+  await fireEvent.press(screen.getByText(choice));
+  expect(onSelect).toHaveBeenCalledWith(0);
+  expect(onLookupWord).not.toHaveBeenCalled();
+});

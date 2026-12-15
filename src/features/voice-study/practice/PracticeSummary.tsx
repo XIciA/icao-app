@@ -1,7 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import type { PracticeReport } from '@icao/contracts/voice-practice';
 import { AppText, Button } from '@/components/ui';
-import { colors, spacing, radii, shadows } from '@/theme';
+import { colors } from '@/theme';
 import { PracticeDimensions } from './PracticeDimensions';
 
 export function PracticeSummary({ report, analyzing, summarizing, onSummarize, readOnly = false }: {
@@ -11,26 +11,38 @@ export function PracticeSummary({ report, analyzing, summarizing, onSummarize, r
   const answered = questions.filter(q => report.attempts.some(a => a.questionId === q.id));
   const duration = Math.max(0, Math.floor((Date.parse(report.endedAt ?? report.updatedAt) - Date.parse(report.createdAt)) / 1000));
   return <View style={s.root}>
-    <AppText variant="caption" color={colors.mutedForeground}>
+    <AppText style={s.meta}>
       {new Date(report.createdAt).toLocaleString()} · {report.mode === 'exam' ? 'OPI 模拟考试' : '口语对练'}
     </AppText>
     <View style={s.stats}>
-      {[[`${answered.length}/${questions.length}`, '完成题目'], [`${Math.floor(duration / 60)} 分 ${duration % 60} 秒`, '本轮时长']].map(([value, label]) =>
-        <View key={label} style={s.stat}><AppText variant="cardTitle">{value}</AppText><AppText variant="caption" color={colors.mutedForeground}>{label}</AppText></View>)}
+      {[[`${answered.length}/${questions.length}`, '完成题目'], [`${Math.floor(duration / 60)} 分 ${duration % 60} 秒`, '本轮时长']].map(([value, label], index) =>
+        <View key={label} style={s.stat}>
+          {index > 0 && <View style={s.divider} />}
+          <AppText style={s.value} numberOfLines={1} adjustsFontSizeToFit>{value}</AppText>
+          <AppText style={s.caption}>{label}</AppText>
+        </View>)}
     </View>
-    <AppText variant="sectionTitle">本轮总评</AppText>
+    <AppText style={s.heading}>本轮总评</AppText>
     {report.overall ? <>
-      <AppText color={colors.foreground}>{report.overall.overview}</AppText>
+      <View style={s.card}><AppText style={s.overview}>{report.overall.overview}</AppText></View>
+      <AppText style={s.heading}>六项维度初评</AppText>
       <PracticeDimensions dimensions={report.overall.dimensions} />
       {!readOnly && report.overall.version !== 4 ? <Button style={{alignSelf:"flex-start"}} variant="outline" size="sm" disabled={summarizing || !!analyzing.length} onPress={onSummarize}>{summarizing ? "正在更新总评" : "更新为文字初评"}</Button> : null}
-    </> : <>
-      <AppText color={colors.mutedForeground}>{!report.attempts.length ? '本轮尚无有效回答，暂无总评。' : readOnly ? '各题原始回答保存在下方。' : analyzing.length ? '正在分析各题回答…' : summarizing ? '正在整理本轮总评…' : '各题原始回答已保存在下方，可生成本轮总评。'}</AppText>
+    </> : <View style={s.card}>
+      <AppText style={s.overview} color={colors.mutedForeground}>{!report.attempts.length ? '本轮尚无有效回答，暂无总评。' : readOnly ? '各题原始回答保存在下方。' : analyzing.length ? '正在分析各题回答…' : summarizing ? '正在整理本轮总评…' : '各题原始回答已保存在下方，可生成本轮总评。'}</AppText>
       {!readOnly && report.attempts.length && !analyzing.length && !summarizing ? <Button variant="outline" onPress={onSummarize}>生成本轮总评</Button> : null}
-    </>}
+    </View>}
   </View>;
 }
 const s = StyleSheet.create({
-  root: { gap: spacing[5] },
-  stats: { flexDirection: 'row', gap: spacing[4], padding: spacing[4], borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: radii.lg, backgroundColor: colors.card, ...shadows.card },
-  stat: { flex: 1, alignItems: 'center', gap: spacing[1] },
+  root: { gap: 16 },
+  meta: { fontSize: 13, lineHeight: 18, color: colors.mutedForeground, paddingHorizontal: 2, fontVariant: ['tabular-nums'] },
+  stats: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 18, borderRadius: 22, backgroundColor: '#F5F5F7' },
+  stat: { flex: 1, alignItems: 'center', gap: 4 },
+  divider: { position: 'absolute', top: '14%', bottom: '14%', left: 0, width: 0.5, backgroundColor: 'rgba(60,60,67,0.14)' },
+  value: { fontSize: 23, fontWeight: '700', letterSpacing: -0.55, fontVariant: ['tabular-nums'], lineHeight: 28 },
+  caption: { fontSize: 12.5, lineHeight: 17, color: colors.mutedForeground },
+  heading: { fontSize: 13, fontWeight: '500', lineHeight: 18, color: colors.mutedForeground, paddingLeft: 4, paddingTop: 4, marginBottom: -8 },
+  card: { paddingVertical: 16, paddingHorizontal: 18, gap: 12, borderRadius: 20, backgroundColor: '#F5F5F7' },
+  overview: { fontSize: 15, lineHeight: 23 },
 });

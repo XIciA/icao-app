@@ -57,11 +57,9 @@ function HotspotDetailContent({ briefId }: { briefId: string }) {
   const topics=state.status==='ready'?state.topics.map(t=>({...t,cards:t.cards.filter(c=>selectedIds.has(c.id))})).filter(t=>t.cards.length):[];
   const totalQuestions = selectedBrief?.topics.reduce((sum, topic) => sum + topic.cardIds.length, 0) ?? 0;
   return (
-    <Screen contentStyle={styles.screen} scroll header={<TopBar onBack={goBack} title={state.brief?.title ?? 'OPI 热点'} />}>
+    <Screen contentStyle={styles.screen} scroll header={<TopBar onBack={goBack} title="热点详情" />}>
       <View style={styles.body}>
-        {state.brief ? <HotspotBriefCard brief={state.brief} /> : null}
-
-
+        <HotspotBriefCard brief={state.brief} />
           <>
             <View style={styles.filters}>
               <Button size="sm" variant={selection==='all'?'primary':'outline'} onPress={()=>setSelection('all')}>全部考点</Button>
@@ -108,19 +106,19 @@ function HotspotDetailContent({ briefId }: { briefId: string }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 0 },
+  screen: { paddingHorizontal: 0, alignSelf: 'center', maxWidth: 776, width: '100%' },
   body: { gap: spacing[4], paddingBottom: spacing[10], paddingHorizontal: spacing[4] },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   questionContent: { flex: 1, gap: spacing[1.5] },
   topicsSection: { gap: spacing[3] },
-  topicCard: { gap: spacing[3], padding: spacing[4] },
+  topicCard: { borderRadius: 20, gap: spacing[3], padding: spacing[4] },
   topicHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
   topicNumberBadge: { backgroundColor: colors.primary08, borderRadius: radii.md, paddingHorizontal: spacing[2], paddingVertical: spacing[1] },
   topicNumberText: { fontFamily: fonts.monoRegular, fontSize: 11 },
   topicName: { flex: 1, fontSize: 16 },
   questionList: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, gap: spacing[2.5], paddingTop: spacing[3] },
   questionRow: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2.5] },
-  questionIndex: { marginTop: 3, width: 18 },
+  questionIndex: { width: 26, lineHeight: 26, textAlign: 'center', fontWeight: '700', borderRadius: 13, overflow: 'hidden', backgroundColor: colors.primary10 },
   questionText: { flex: 1 },
   cta: { width: '100%' },
 });

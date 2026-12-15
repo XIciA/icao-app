@@ -3,7 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 
 import { colors, fonts, type as typography } from '@/theme';
 
-type TextVariant = 'pageTitle' | 'sectionTitle' | 'cardTitle' | 'body' | 'caption' | 'micro' | 'button';
+type TextVariant = keyof typeof typography | 'button';
 
 type Props = ComponentProps<typeof Text> & {
   variant?: TextVariant;
@@ -19,16 +19,12 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     fontFamily: fonts.sansRegular,
   },
-  pageTitle: typography.pageTitle,
-  sectionTitle: typography.sectionTitle,
-  cardTitle: typography.cardTitle,
-  body: typography.body,
-  caption: typography.caption,
-  micro: typography.micro,
+  ...typography,
   button: {
     color: colors.foreground,
     fontFamily: fonts.sansMedium,
-    fontSize: 14,
+    fontSize: 15,
+    fontWeight: '600',
     lineHeight: 20,
   },
 });

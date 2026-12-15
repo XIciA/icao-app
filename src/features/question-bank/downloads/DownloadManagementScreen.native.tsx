@@ -20,10 +20,11 @@ import { cancelDownload, checkDownloadUpdates, deleteDownload, downloadSnapshot,
   remainingDownloadBytes, packageIncludes, startDownload, subscribeDownloads, type DownloadPackage, type DownloadPackageId } from './download-manager.native';
 
 const banks = [
-  { id: 'listening', title: '听力' }, { id: 'sentences900', title: '900 句' },
-  { id: 'radiotelephony', title: '陆空通话' }, { id: 'storytelling', title: '故事复诵' },
-  { id: 'opi', title: 'OPI' }, { id: 'vocabulary', title: '单词' },
+  { id: 'listening', tint: '#007aff', title: '听力' }, { id: 'sentences900', tint: '#30b0c7', title: '900 句' },
+  { id: 'radiotelephony', tint: '#5856d6', title: '陆空通话' }, { id: 'storytelling', tint: '#ff9500', title: '故事复诵' },
+  { id: 'opi', tint: '#34c759', title: 'OPI' }, { id: 'vocabulary', tint: '#af52de', title: '单词' },
 ] as const;
+const vocabularyScopes = ['preview', 'icao4', 'icao5'] satisfies OfflineDownloadScope[];
 const size = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 const scopeLabel = (scope?: OfflineDownloadScope) => scope === 'icao4' ? '四级' : scope === 'icao5' ? '五级' : scope === 'selected' ? '精选题库' : '最全题库';
 const vocabularyScopeLabel = (scope: OfflineDownloadScope) => currentVocabularyRelease()?.dataset.books.find(book => book.id === scope)?.name ?? (scope === 'preview' ? 'ICAO考前预习' : scope === 'icao4' ? 'ICAO 4 必会' : 'ICAO 5 冲刺');
@@ -62,14 +63,41 @@ export function DownloadManagementScreen() {
     setCheck(metadata.status === 'rejected' || downloads.status === 'rejected' ? '检查失败' : downloads.value);
     setChecking(false);
   }
-  return <Screen scroll contentStyle={{ paddingHorizontal: 16 }} header={<TopBar title="下载管理" actionSize={44} style={{ minHeight: 60, paddingHorizontal: 8, borderBottomWidth: 1 }} titleStyle={{ fontSize: 20, lineHeight: 26 }} />}>
-    <View style={styles.toolbar}><AppText variant="micro" numberOfLines={1} style={[styles.small, { flexShrink: 1, marginRight: 8 }]}>更新于 {date}</AppText><Pressable accessibilityRole="button" accessibilityLabel={check} disabled={checking} onPress={() => { void inspect(); }} style={[styles.check, { backgroundColor: checkColors.backgroundColor }]}><RefreshCw size={16} color={checkColors.color} /><AppText variant="micro" style={[styles.small, { color: checkColors.color }]}>{check}</AppText></Pressable></View>
-    {banks.map(bank => <DownloadCard key={bank.id} bank={bank} state={state} open={expanded === bank.id} toggle={() => setExpanded(expanded === bank.id ? undefined : bank.id)} />)}
+  const packages = Object.values(state).filter(item => item?.saved);
+  const savedBytes = packages.reduce((sum, item) => sum + (item?.saved?.sizeBytes ?? 0), 0);
+  const availableCount = banks.filter(({ id }) => id !== 'vocabulary').length + vocabularyScopes.length;
+  return <Screen canvas="#f2f2f7" scroll contentStyle={styles.screen} header={<TopBar title="下载管理" />}>
+    <View style={styles.wrap}>
+      <View style={styles.summary}>
+        <View style={styles.toolbar}>
+          <View style={styles.summaryText}>
+            <AppText variant="caption" color={colors.mutedForeground}>已下载离线包大小</AppText>
+            <AppText style={styles.total}>{size(savedBytes)}</AppText>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={check} disabled={checking} onPress={() => { void inspect(); }}
+            style={[styles.check, { backgroundColor: checkColors.backgroundColor }]}>
+            <RefreshCw size={15} color={check === '检查更新' ? colors.primary : checkColors.color} />
+            <AppText variant="micro" style={[styles.small, { color: check === '检查更新' ? colors.primary : checkColors.color }]}>{check}</AppText>
+          </Pressable>
+        </View>
+        <View accessibilityLabel="已下载离线包数量" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: availableCount, now: packages.length }} style={styles.track}>
+          <View style={[styles.fill, { width: `${100 * packages.length / availableCount}%` }]} />
+        </View>
+        <AppText variant="caption" color={colors.mutedForeground}>更新于 {date}</AppText>
+      </View>
+      <View style={styles.toolbar}>
+        <AppText style={styles.section} accessibilityRole="header">题库离线包</AppText>
+        <AppText variant="caption" color={colors.mutedForeground}>{packages.length} / {availableCount} 已下载</AppText>
+      </View>
+      <View style={styles.list}>
+        {banks.map(bank => <DownloadCard key={bank.id} bank={bank} state={state} open={expanded === bank.id} toggle={() => setExpanded(expanded === bank.id ? undefined : bank.id)} />)}
+      </View>
+    </View>
   </Screen>;
 }
 function DownloadCard({ bank, state, open, toggle }: { bank: typeof banks[number]; state: Partial<Record<DownloadPackageId, DownloadPackage>>; open: boolean; toggle(): void }) {
   const vocabulary = bank.id === 'vocabulary';
-  const scopes: OfflineDownloadScope[] = vocabulary ? ['preview', 'icao4', 'icao5'] : bank.id === 'sentences900' ? ['icao4', 'icao5'] : ['selected', 'all'];
+  const scopes: OfflineDownloadScope[] = vocabulary ? vocabularyScopes : bank.id === 'sentences900' ? ['icao4', 'icao5'] : ['selected', 'all'];
   const [scope, setScope] = useState<OfflineDownloadScope>(bank.id === 'vocabulary' ? 'preview' : state[bank.id]?.target?.scope ?? state[bank.id]?.saved?.scope ?? (bank.id === 'sentences900' ? 'icao4' : 'selected'));
   const packageId = (vocabulary ? `vocabulary:${scope}` : bank.id) as DownloadPackageId;
   const item = state[packageId];
@@ -116,7 +144,7 @@ function DownloadCard({ bank, state, open, toggle }: { bank: typeof banks[number
   const label = item?.target ? status(item) : error && !completed ? compactError(error) : item?.outdated ? '有更新' : included ? '已下载' : item?.saved ? '可扩展' : '未下载';
   const Action = busy ? Pause : item?.outdated || !shown ? RefreshCw : item?.target ? Play : Download;
   const actionLabel = busy ? '暂停下载' : item?.outdated ? '更新下载' : !shown ? '重试' : item?.target ? '继续下载' : '下载';
-  return <DownloadPackageCard title={bank.title} icon={bank.id === 'vocabulary' ? BookOpen : studyBankIcons[bank.id]} open={open} toggle={toggle}
+  return <DownloadPackageCard first={bank.id === banks[0].id} tint={bank.tint} title={bank.title} icon={bank.id === 'vocabulary' ? BookOpen : studyBankIcons[bank.id]} open={open} toggle={toggle}
     status={label} completed={completed} progress={progress} size={shown ? size(shown.sizeBytes) : '—'} scope={scope}
     scopes={scopes.map(value => ({ value, label: vocabulary ? vocabularyScopeLabel(value) : scopeLabel(value), shortLabel: vocabulary ? value === 'preview' ? '预习' : value === 'icao4' ? '必会' : '冲刺' : scopeLabel(value).replace('题库', '') }))}
     rangeLocked={rangeLocked} onScope={value => { selectionTouched.current = true; setScope(value as OfflineDownloadScope); }}
@@ -126,7 +154,16 @@ function DownloadCard({ bank, state, open, toggle }: { bank: typeof banks[number
 }
 
 const styles = StyleSheet.create({
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, paddingBottom: 14 },
-  check: { minHeight: 44, minWidth: 112, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 13, backgroundColor: colors.card, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 7 },
-  small: { fontSize: 13, lineHeight: 19, fontFamily: fonts.sansRegular, color: colors.foreground },
+  screen: { paddingTop: 12, paddingBottom: 164 },
+  wrap: { width: '100%', maxWidth: 660, alignSelf: 'center', gap: 12 },
+  summary: { borderRadius: 20, padding: 16, gap: 10, backgroundColor: colors.card, marginBottom: 10 },
+  summaryText: { flexGrow: 1, gap: 2 },
+  total: { fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -.52, fontVariant: ['tabular-nums'] },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.secondary, overflow: 'hidden' },
+  fill: { backgroundColor: colors.primary, height: 6, borderRadius: 3 },
+  list: { backgroundColor: colors.card, borderRadius: 20, overflow: 'hidden' },
+  section: { marginLeft: 14, fontSize: 13, lineHeight: 18, color: '#6e6e73', fontWeight: '500' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' },
+  check: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6 },
+  small: { fontSize: 13, lineHeight: 19, fontFamily: fonts.sansRegular, color: colors.foreground, fontWeight: '600' },
 });

@@ -25,8 +25,8 @@ export const GUIDE_FLOWS: Partial<Record<GuideId, GuideStep[]>> = {
     { id: 'radio-study', text: '点击曲目标题，打开对应题目深入练习。' },
   ],
   vocab: [
-    { id: 'vocab-book', text: '选择至少一本词书，可以组合选择。', read: true },
-    { id: 'vocab-start', text: '点击「开始学习」，学习所选词书。' },
+    { id: 'vocab-book', text: '选择一本词书，查看词表和进度。', read: true },
+    { id: 'vocab-start', text: '点击底部学习按钮，开始学习当前词书。' },
     { id: 'vocab-speech', text: '点击发音按钮，听听这个词。' },
     { id: 'vocab-rating', text: '按实际情况，选择你的熟悉程度。' },
     { id: 'vocab-meaning', text: '结合释义和例句，理解它的用法。', read: true },

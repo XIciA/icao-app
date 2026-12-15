@@ -7,17 +7,18 @@ jest.mock('@/features/native-commercial-testflight/CommerceRuntimeProvider', () 
 jest.mock('lucide-react-native', () => {
   const { View } = jest.requireActual('react-native');
   const Icon = (props: object) => <View {...props} />;
-  return {
-    BookMarked: Icon,
-    Bot: Icon,
-    ChevronRight: Icon,
-    FileText: Icon,
-    Flame: Icon,
-    FolderOpen: Icon,
-    GraduationCap: Icon,
-    Radio: Icon,
-  };
+  return new Proxy({}, { get: () => Icon });
 });
+jest.mock('@/features/account/profile-store.native', () => ({ useProfile: () => ({displayName: '测试用户'}) }));
+jest.mock('@/features/radio-player/RadioPlayerProvider', () => ({ useRadioPlayer: () => ({ playing: false }) }));
+jest.mock('@/features/editorial/use-editorial.native', () => ({ useResourceEditorial: () => ({status:'empty'}) }));
+jest.mock('@/features/search/use-discovery-content', () => ({ useDiscoveryBriefs: () => [{title:'考情速报'}], bookArt:{icao4:'vocab-level4'} }));
+jest.mock('@/features/vocabulary/use-vocabulary-catalog', () => ({
+  useVocabularyCatalog: () => ({loadResult:{dataset:{books:[{id:'icao4',name:'四级核心词'}]}}}),
+}));
+jest.mock('@/features/vocabulary/progress-store.native', () => ({
+  useVocabularyState: () => ({ ready:true }), statsForBook: () => ({ learned: 12, total:300 }),
+}));
 const mockPush = jest.fn();
 const mockRememberPendingPath = jest.fn();
 let mockCanAccessApp = true;
@@ -34,28 +35,44 @@ describe('<DiscoverTab />', () => {
     expect(mockRememberPendingPath).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith('/content/vocab');
   });
-  it('lets a guest open the course promotion without login', async () => {
+  it('keeps the public OPI directory accessible directly from the hero', async () => {
     mockCanAccessApp = false;
     const screen = await render(<DiscoverTab />);
-    await fireEvent.press(screen.getByLabelText('打开体系课程'));
-    expect(mockPush).toHaveBeenCalledWith('/content/courses');
+    await fireEvent.press(screen.getByLabelText('OPI 热点'));
+    expect(mockPush).toHaveBeenCalledWith('/content/hotspot');
     expect(mockRememberPendingPath).not.toHaveBeenCalled();
   });
-  it('exposes the course catalog below learning resources', async () => {
+  it('shows production features and keeps the two retired entries off the new gallery', async () => {
     const screen = await render(<DiscoverTab />);
-    ['AI 对练', '单词学习', '随身听', '模拟练习', 'OPI 热点', '资源分享', '体系课程'].forEach((label) => {
+    ['ICAO 口语对练', '单词学习', '随身听', '模拟练习', 'OPI 热点', '资源分享'].forEach((label) => {
       expect(screen.getByText(label)).toBeTruthy();
     });
-    expect(screen.queryByText('AI 模考')).toBeNull();
-    expect(screen.queryByText('学习报告')).toBeNull();
-    expect(screen.getByText('飞猪 ICAO · 从入门到冲刺')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('打开体系课程'));
-    expect(mockPush).toHaveBeenCalledWith('/content/courses');
+    ['AI 模考','学习报告','体系课程','专项训练'].forEach(label => expect(screen.queryByText(label)).toBeNull());
+    await fireEvent.press(screen.getByLabelText('历史记录'));
+    expect(mockPush).toHaveBeenCalledWith('/content/voice-study?history=1');
+    await fireEvent.press(screen.getByLabelText('模拟历史'));
+    expect(mockPush).toHaveBeenCalledWith('/learning-records?filter=mock_exam');
+  });
+  it('opens the radio queue', async () => {
+    const screen = await render(<DiscoverTab />);
+    await fireEvent.press(screen.getByLabelText('播放列表'));
+    expect(mockPush).toHaveBeenCalledWith('/content/radio?queue=1');
+  });
+  it('distinguishes opening the word list from resuming study', async () => {
+    const screen = await render(<DiscoverTab />);
+    expect(screen.getByText('12/300')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('四级核心词'));
+    expect(mockPush).toHaveBeenCalledWith('/content/vocab?bookId=icao4');
+  });
+  it('resumes the requested book', async () => {
+    const screen = await render(<DiscoverTab />);
+    await fireEvent.press(screen.getByLabelText('直接继续学习四级核心词'));
+    expect(mockPush).toHaveBeenCalledWith('/content/vocab?bookId=icao4&action=continue');
   });
   it('keeps training out of discovery and opens AI practice', async () => {
     const screen = await render(<DiscoverTab />);
     expect(screen.queryByText('专项训练')).toBeNull();
-    await fireEvent.press(screen.getByLabelText('打开AI 对练'));
+    await fireEvent.press(screen.getByLabelText('打开ICAO 口语对练'));
     expect(mockPush).toHaveBeenCalledWith('/content/voice-study');
   });
 });

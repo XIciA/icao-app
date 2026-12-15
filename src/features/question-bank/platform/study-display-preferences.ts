@@ -1,8 +1,8 @@
 import Storage from '@/platform/storage';
 import { getNativeCommerceEnvironmentState } from '@/features/native-commercial-testflight/commerce-environment.native';
 
-export type StudyDisplayPreferences = { autoReveal: boolean; autoPlay: boolean };
-export const DEFAULT_STUDY_DISPLAY_PREFERENCES: StudyDisplayPreferences = { autoReveal: false, autoPlay: true };
+export type StudyDisplayPreferences = { autoReveal: boolean; autoPlay: boolean; showTranslation: boolean };
+export const DEFAULT_STUDY_DISPLAY_PREFERENCES: StudyDisplayPreferences = { autoReveal: false, autoPlay: true, showTranslation: true };
 export function studyDisplayPreferenceOwner() {
   const owner = getNativeCommerceEnvironmentState();
   return owner.status === 'active' && owner.accountId
@@ -14,7 +14,7 @@ export async function readStudyDisplayPreferences(owner = studyDisplayPreference
   if (owner !== studyDisplayPreferenceOwner()) throw new Error('learning_owner_or_generation_changed');
   try {
     const value = raw ? JSON.parse(raw) : {};
-    return { autoReveal: value.autoReveal === true, autoPlay: value.autoPlay !== false };
+    return { autoReveal: value.autoReveal === true, autoPlay: value.autoPlay !== false, showTranslation: value.showTranslation !== false };
   } catch { return { ...DEFAULT_STUDY_DISPLAY_PREFERENCES }; }
 }
 /** Device preferences, not a second learning-data sync owner. Writes keep call order. */

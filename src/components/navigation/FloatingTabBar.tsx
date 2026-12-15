@@ -1,11 +1,11 @@
 import type { MaterialTopTabBarProps } from '@react-navigation/material-top-tabs';
-import { Compass, Library, UserRound, type LucideIcon } from '@/components/ui/icons';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Compass, Library, Search, UserRound, type LucideIcon } from '@/components/ui/icons';
+import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { colors, fonts, radii, shadows, spacing } from '@/theme';
-
+import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
+import { colors, radii } from '@/theme';
 import { AppText } from '../ui';
+import { useAppRouter } from './useAppRouter';
 import { FLOATING_TAB_BAR_HEIGHT } from './tab-bar-metrics';
 
 const metadata: Record<string, { label: string; icon: LucideIcon }> = {
@@ -15,120 +15,55 @@ const metadata: Record<string, { label: string; icon: LucideIcon }> = {
 };
 
 export function FloatingTabBar({ state, descriptors, navigation, position }: MaterialTopTabBarProps) {
-  const insets = useSafeAreaInsets();
-  const inputRange = state.routes.map((_, index) => index);
-
+  const { bottom } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const router = useAppRouter();
+  const inputRange = state.routes.map((_, i) => i);
   return (
-    <View pointerEvents="box-none" style={[styles.outer, { paddingBottom: Math.max(insets.bottom, spacing[4]) }]}>
-      <View style={styles.pill}>
-        {state.routes.map((route, index) => {
-          const current = metadata[route.name];
-          if (!current) return null;
-
-          const focused = state.index === index;
-          const Icon = current.icon;
-          const activation = position.interpolate({
-            extrapolate: 'clamp',
-            inputRange,
-            outputRange: inputRange.map((routeIndex) => routeIndex === index ? 1 : 0),
-          });
-          const iconShift = activation.interpolate({ inputRange: [0, 1], outputRange: [0, -17] });
-          const labelShift = activation.interpolate({ inputRange: [0, 1], outputRange: [4, 0] });
-
-          return (
-            <Pressable
-              accessibilityRole="tab"
-              accessibilityState={focused ? { selected: true } : {}}
-              accessibilityLabel={descriptors[route.key].options.tabBarAccessibilityLabel ?? current.label}
+    <View pointerEvents="box-none" style={[styles.outer, { bottom: Math.max(bottom, 12) }]}>
+      <View style={[styles.row, { width: Math.min(width - 32, width >= 740 ? 392 : 356) }]}>
+        <View style={styles.pill}>
+          <GlassSurface />
+          {state.routes.map((route, index) => {
+            const entry = metadata[route.name];
+            if (!entry) return null;
+            const focused = state.index === index;
+            const Icon = entry.icon;
+            const color = focused ? colors.primary : colors.mutedForeground;
+            const opacity = position.interpolate({ inputRange, outputRange: inputRange.map(i => i === index ? 1 : 0), extrapolate: 'clamp' });
+            return <Pressable
+              accessibilityRole="tab" accessibilityState={{ selected: focused }}
+              accessibilityLabel={descriptors[route.key].options.tabBarAccessibilityLabel ?? entry.label}
               key={route.key}
               onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
               onPress={() => {
                 const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
               }}
-              style={({ pressed }) => [styles.item, pressed ? styles.itemPressed : null]}
-            >
-              <Animated.View pointerEvents="none" style={[styles.itemHighlight, { opacity: activation }]} />
-              <Animated.View
-                pointerEvents="none"
-                style={[styles.iconSlot, { transform: [{ translateX: iconShift }] }]}
-              >
-                <Icon color={colors.mutedForeground} size={20} strokeWidth={2} />
-                <Animated.View style={[styles.activeIcon, { opacity: activation }]}>
-                  <Icon color={colors.primary} size={20} strokeWidth={2} />
-                </Animated.View>
-              </Animated.View>
-              <Animated.View
-                pointerEvents="none"
-                style={[styles.labelSlot, { opacity: activation, transform: [{ translateX: labelShift }] }]}
-              >
-                <AppText color={colors.primary} numberOfLines={1} style={styles.label} variant="button">
-                  {current.label}
-                </AppText>
-              </Animated.View>
-            </Pressable>
-          );
-        })}
+              style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
+              <Animated.View pointerEvents="none" style={[styles.selected, { opacity }]} />
+              <Icon size={21} color={color} />
+              <AppText numberOfLines={1} style={styles.label} color={color}>{entry.label}</AppText>
+            </Pressable>;
+          })}
+        </View>
+        <Pressable accessibilityLabel="全局搜索" accessibilityRole="button" style={({ pressed }) => [styles.search, pressed && styles.pressed]}
+          onPress={() => router.push({ pathname: '/search', params: { from: state.routes[state.index].name } })}>
+          <GlassSurface />
+          <Search size={22} color={colors.foreground} />
+        </Pressable>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  outer: {
-    alignItems: 'center',
-    bottom: 0,
-    left: 0,
-    paddingHorizontal: spacing[5],
-    position: 'absolute',
-    right: 0,
-    zIndex: 50,
-  },
-  pill: {
-    height: FLOATING_TAB_BAR_HEIGHT,
-    alignItems: 'center',
-    backgroundColor: colors.background72,
-    borderColor: colors.border,
-    borderRadius: radii.full,
-    borderTopColor: 'rgba(255,255,255,0.72)',
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: spacing[1],
-    overflow: 'hidden',
-    padding: spacing[1.5],
-    ...shadows.floating,
-  },
-  item: {
-    alignItems: 'center',
-    borderRadius: radii.full,
-    height: 40,
-    justifyContent: 'center',
-    overflow: 'hidden',
-    position: 'relative',
-    width: 68,
-  },
-  itemHighlight: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: colors.primary10,
-    borderRadius: radii.full,
-  },
-  itemPressed: { opacity: 0.72, transform: [{ scale: 0.95 }] },
-  iconSlot: {
-    height: 20,
-    left: 24,
-    position: 'absolute',
-    top: 10,
-    width: 20,
-  },
-  activeIcon: { ...StyleSheet.absoluteFillObject },
-  labelSlot: {
-    alignItems: 'flex-start',
-    bottom: 0,
-    justifyContent: 'center',
-    left: 35,
-    position: 'absolute',
-    top: 0,
-    width: 30,
-  },
-  label: { fontFamily: fonts.sansMedium, fontSize: 13 },
+  outer: { alignItems: 'center', position: 'absolute', left: 0, right: 0, zIndex: 50 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pill: { ...glassShell, flex: 1, height: FLOATING_TAB_BAR_HEIGHT, flexDirection: 'row', padding: 4, gap: 2 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  selected: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.primary10, borderRadius: radii.full },
+  label: { fontSize: 10.5, lineHeight: 13, fontWeight: '600' },
+  search: { ...glassShell, width: 58, height: 58, alignItems: 'center', justifyContent: 'center' },
+  pressed: { transform: [{ scale: 0.972 }], opacity: 0.82 },
 });

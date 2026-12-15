@@ -19,6 +19,7 @@ jest.mock('lucide-react-native', () => {
   return {
     BookOpenText: Icon,
     Check: Icon,
+    X: Icon,
     ChevronDown: Icon,
     Info: Icon,
     ChevronRight: Icon,
@@ -36,6 +37,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (callback: () => void) => jest.requireActual('react').useEffect(callback, [callback]),
 }));
 jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
 }));
@@ -73,15 +75,15 @@ describe('<QuestionBankTab />', () => {
   it('defaults to ICAO 4 first-exam banks without adding an onboarding choice or another profile entrance', async () => {
     const screen = await render(<QuestionBankTab />);
 
-    expect(screen.getByText('航空英语题库')).toBeTruthy();
-    expect(screen.getByText('按自己的节奏开始练习。')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '备考设置：ICAO 4 初考 · 最全题库' })).toBeTruthy();
+    expect(screen.getByLabelText('10 秒航空英语，597 题')).toBeTruthy();
     expect(screen.getByText('听力')).toBeTruthy();
-    expect(screen.getByText('4 题组 / 1502 题')).toBeTruthy();
+    expect(screen.getByLabelText('听力，打开').props.accessibilityHint).toBe('4 题组 / 1502 题');
     expect(screen.getByText('900 句')).toBeTruthy();
-    expect(screen.getByText('陆空通话')).toBeTruthy();
-    expect(screen.getByText('310 场景＋9 专项 / 5750 卡')).toBeTruthy();
+    expect(screen.getAllByText('陆空通话').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByLabelText('陆空通话，打开').props.accessibilityHint).toBe('310 场景＋9 专项 / 5750 卡');
     expect(screen.getByText('OPI')).toBeTruthy();
-    expect(screen.getByText('223 话题 / 2361 卡')).toBeTruthy();
+    expect(screen.getByLabelText('OPI，打开').props.accessibilityHint).toBe('223 话题 / 2361 卡');
     expect(screen.queryByText('故事复诵')).toBeNull();
     await fireEvent.press(screen.getByLabelText('打开个人资料'));
     expect(mockPush).toHaveBeenCalledWith('/account/profile');
@@ -92,6 +94,16 @@ describe('<QuestionBankTab />', () => {
     expect(screen.queryByText('ICAO 4 首考')).toBeNull();
     expect(screen.queryByText('ICAO 5 首考')).toBeNull();
     expect(screen.queryByText('跟着课程计划，逐个攻克核心模块。')).toBeNull();
+  });
+
+  it('opens the stable scoped topic directly from a cover and keeps settings accessible', async () => {
+    const screen = await render(<QuestionBankTab />);
+    await fireEvent.press(screen.getByLabelText('10 秒陆空通话，290 题'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]',
+      params: { bankId: 'listening', categoryId: 'listening-category-04', topicId: 'listening-topic-04' } });
+    await fireEvent.press(screen.getByLabelText('备考设置：ICAO 4 初考 · 最全题库'));
+    expect(screen.getByText('目标等级')).toBeTruthy();
+    expect(screen.getByText('考试类型')).toBeTruthy();
   });
 
   it.each<[ExamGoal, string[]]>([
