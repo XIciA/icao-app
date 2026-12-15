@@ -188,6 +188,13 @@ describe('learning-collaboration error classification', () => {
     mockRequest.mockResolvedValueOnce({ tags: [], highlights: [], notes: [] });
     const emptyCard = await render(<CommunityCard item={item} />);
     await waitFor(() => expect(emptyCard.getByText('暂无共学标签')).toBeTruthy(), { timeout: 2000 });
+    const calls = mockRequest.mock.calls.length;
+    await fireEvent.press(emptyCard.getByLabelText('左翻共学卡片'));
+    expect(emptyCard.getByText('暂无共学笔记')).toBeTruthy();
+    await fireEvent.press(emptyCard.getByLabelText('切换到共学 · 高亮'));
+    expect(emptyCard.getByText('暂无共学高亮')).toBeTruthy();
+    expect(mockRequest.mock.calls).toHaveLength(calls);
+    await emptyCard.unmount();
   });
 
   it('preserves caller route for MediaAttachment 401 login (e.g. AI history reports) instead of hardcoding /teaching', async () => {

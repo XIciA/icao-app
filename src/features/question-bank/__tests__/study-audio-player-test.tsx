@@ -522,7 +522,7 @@ describe('StudyAudioPlayer', () => {
       borderWidth: 0,
       padding: 0,
     });
-    expect(StyleSheet.flatten(screen.getByText('图片题-002-01').props.style)).toMatchObject({ fontSize: 14, lineHeight: 20 });
+    expect(StyleSheet.flatten(screen.getByText('图片题-002-01').props.style)).toMatchObject({ fontSize: 14.5, lineHeight: 20 });
     expect(screen.getByTestId('integrated-audio-controls')).toBeTruthy();
     expect(screen.getByTestId('practice-controls')).toBeTruthy();
     expect(screen.getByLabelText('播放速度 1 倍').props.accessibilityState).toEqual({ disabled: false, expanded: false });

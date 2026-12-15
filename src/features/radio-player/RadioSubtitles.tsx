@@ -17,12 +17,12 @@ export function RadioSubtitles({ track, mode }: { track?: RadioTrack; mode: Radi
         {track.materials.map(material => <RadioImageThumbnail key={material.image} {...material} onPress={() => setImageOpen(true)} />)}
       </View> : null}
       <View style={styles.section}>
-        <AppText color={colors.mutedForeground} variant="caption">音频原文</AppText>
+        <AppText style={styles.eyebrow}>音频原文</AppText>
         <AppText selectable style={styles.english}>{track?.audioText || '当前曲目暂无英文原文。'}</AppText>
         {bilingual ? <AppText selectable style={styles.chinese}>{track?.audioTextZh || '当前曲目暂无中文译文。'}</AppText> : null}
       </View>
       {track?.referenceLabel ? <View style={[styles.section, styles.reference]}>
-        <AppText color={colors.mutedForeground} variant="caption">{track.referenceLabel}</AppText>
+        <AppText style={styles.eyebrow}>{track.referenceLabel}</AppText>
         <AppText selectable style={styles.english}>{track.referenceText || '当前题目暂无参考答案。'}</AppText>
         {bilingual && track.referenceText ? <AppText selectable style={styles.chinese}>{track.referenceTextZh || '当前参考答案暂无中文译文。'}</AppText> : null}
       </View> : null}
@@ -35,10 +35,11 @@ export function RadioSubtitles({ track, mode }: { track?: RadioTrack; mode: Radi
 
 const styles = StyleSheet.create({
   scroll: { alignSelf: 'stretch', flex: 1 },
-  content: { gap: spacing[5], paddingBottom: spacing[4], paddingHorizontal: spacing[2], paddingTop: spacing[5] },
-  section: { gap: spacing[3] },
-  reference: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing[5] },
-  english: { color: colors.foreground, fontSize: 16, lineHeight: 26 },
-  chinese: { color: colors.mutedForeground, fontSize: 14, lineHeight: 23 },
+  content: { gap: 18, paddingBottom: 12, paddingHorizontal: 4, paddingTop: 4 },
+  section: { gap: 8 },
+  reference: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 16 },
+  eyebrow: { color: '#8e8e93', fontSize: 11.5, fontWeight: '600', lineHeight: 15, letterSpacing: 0.345 },
+  english: { color: colors.foreground, fontSize: 17.5, lineHeight: 27.3, fontWeight: '500', letterSpacing: -0.175 },
+  chinese: { color: '#6e6e73', fontSize: 14.5, lineHeight: 22.6 },
   materials: { gap: spacing[3] },
 });

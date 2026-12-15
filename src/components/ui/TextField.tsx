@@ -36,8 +36,8 @@ const styles = StyleSheet.create({
   group: { gap: spacing[2] },
   field: {
     alignItems: 'center',
-    backgroundColor: colors.card,
-    borderColor: colors.input,
+    backgroundColor: colors.secondary,
+    borderColor: 'transparent',
     borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: 'row',
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     flex: 1,
     fontFamily: fonts.sansRegular,
-    fontSize: 14,
+    fontSize: 15,
     paddingVertical: spacing[3],
   },
 });

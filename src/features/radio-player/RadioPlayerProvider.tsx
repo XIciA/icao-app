@@ -94,7 +94,7 @@ export function RadioPlayerProvider({ children }: PropsWithChildren) {
   );
   const noop = () => undefined;
   const unavailable: RadioPlayerContextValue = {
-    catalogs, currentCatalog: catalogs[0], currentTrack: catalogs[0]?.tracks[0], currentIndex: 0,
+    selectionReady: false, catalogs, currentCatalog: catalogs[0], currentTrack: catalogs[0]?.tracks[0], currentIndex: 0,
     mode: 'order', subtitleMode: 'off', rate: 1, intervalSeconds: 0, intervalRemaining: 0,
     waitingForNext: false, speedOptions, playing: false, loading: !failed, buffering: false,
     error: failed ? '播放器暂时无法启动，请重试' : undefined,
@@ -1120,8 +1120,10 @@ function ReadyRadioPlayerProvider({ onValue, activationRequested }: { onValue: (
 
   useEffect(() => { if (activationRequested) activateSession(); }, [activationRequested, activateSession]);
 
+  const selectionReady = restored && snapshotReady.current && (!queueFilter.active || (queueFilter.annotations.hydrated && !queueFilter.annotations.loadErrorMessage));
   const value = useMemo<RadioPlayerContextValue>(() => ({
     catalogs: sourceCatalogs,
+    selectionReady,
     queueFilter: queueFilter.filter,
     setQueueFilter: filter => { if (rememberSelection()) restoreFilter(filter); },
     currentCatalog,
@@ -1185,7 +1187,7 @@ function ReadyRadioPlayerProvider({ onValue, activationRequested }: { onValue: (
       if (currentCatalog && currentTrack) void prepareTrack(currentCatalog, currentTrack, { autoPlay: true, forceRefresh: true, position });
     },
     stopAndClear,
-  }), [rememberSelection, restored, trackId, saveSnapshot, queueFilter.active, offline, sourceCatalogs, queueFilter.filter, restoreFilter, activateSession, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setMode, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
+  }), [selectionReady, rememberSelection, restored, trackId, saveSnapshot, queueFilter.active, offline, sourceCatalogs, queueFilter.filter, restoreFilter, activateSession, bankTrackIds, buffering, catalogError, catalogLoading, catalogs, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, prepareTrack, previous, rate, seek, sessionVisible, setIntervalSeconds, setMode, setRate, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, waitingForNext]);
 
   useLayoutEffect(() => { onValue(value); }, [onValue, value]);
   return null;

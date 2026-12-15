@@ -118,7 +118,7 @@ function History({account}:{account?:string}) {
     return <Screen><CenteredState kind={classifiedError?.kind ?? 'failure'} actionLabel={actionLabel} onAction={action === 'none' ? undefined : () => setAttempt(v => v + 1)} onReturn={back} /></Screen>;
   }
   if (!selected && !hasContent) return <Screen><CenteredState kind="empty" onReturn={back} actionLabel="提交反馈" onAction={() => router.push({pathname:'/info/[slug]',params:{slug:'feedback',compose:'1',source:kind === 'opinion' ? 'profile' : kind}})} /></Screen>;
-  return <Screen contentStyle={styles.screen} header={<TopBar title={selected?'反馈详情':feedbackTitle(kind)} onBack={back}/>}>
+  return <Screen canvas="#f2f2f7" contentStyle={styles.screen} header={<TopBar title={selected?'反馈详情':feedbackTitle(kind)} onBack={back}/>}>
     <ScrollView style={styles.body} contentContainerStyle={[styles.content, { paddingBottom: spacing[4] + (selected ? insets.bottom : 0) }]} showsVerticalScrollIndicator={false}>
       {error ? <Card style={styles.error}>
         <AlertCircle size={24} color={colors.destructive} />
@@ -187,25 +187,25 @@ const styles = StyleSheet.create({
   bodyText: { fontSize: 15, lineHeight: 24 },
   imageModal: { flex: 1, padding: spacing[6], paddingTop: 60, backgroundColor: colors.background },
   fullImage: { flex: 1, width: '100%' },
-  screen: { paddingHorizontal: 0 },
+  screen: { paddingHorizontal: 0, alignSelf: 'center', width: '100%', maxWidth: 696 },
   body: { flex: 1 },
   flex: { flex: 1 },
-  content: { paddingHorizontal: spacing[5], paddingTop: spacing[6], flexGrow: 1 },
+  content: { paddingHorizontal: 18, paddingTop: 10, flexGrow: 1 },
   footer: { paddingHorizontal: spacing[5], paddingTop: spacing[3], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.background },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing[2], flexWrap: 'wrap' },
   category: { flexShrink: 1 },
   listSection: { gap: spacing[3] },
-  inbox: { padding: 0, borderRadius: radii.xl, backgroundColor: colors.card, overflow: 'hidden' },
-  record: { flexDirection: 'row', gap: spacing[3], paddingHorizontal: spacing[4], paddingVertical: spacing[5] },
+  inbox: { padding: 0, borderRadius: 20, backgroundColor: '#fff', overflow: 'hidden' },
+  record: { flexDirection: 'row', gap: 11, paddingRight: 14, marginLeft: 16, paddingVertical: 12 },
   recordDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   recordIcon: { width: 34, height: 34, borderRadius: radii.md, backgroundColor: colors.primary08, alignItems: 'center', justifyContent: 'center' },
-  recordMain: { flex: 1, minWidth: 0, gap: spacing[3] },
+  recordMain: { flex: 1, minWidth: 0, gap: 6 },
   pressed: { opacity: 0.88, transform: [{ scale: motion.pressScale }] },
   replyPreview: { backgroundColor: colors.primary08, borderRadius: radii.sm, paddingHorizontal: spacing[3], paddingVertical: spacing[2], gap: spacing[1] },
   previewHeading: { flexDirection: 'row', gap: spacing[2], alignItems: 'center', flexWrap: 'wrap' },
   detail: { gap: spacing[4] },
   summary: { gap: spacing[2], marginBottom: spacing[1] },
-  detailCard: { borderRadius: radii.lg, backgroundColor: colors.card, gap: spacing[4] },
+  detailCard: { borderRadius: 20, backgroundColor: '#fff', gap: 16 },
   reply: { gap: spacing[3] },
   replyHeading: { gap: spacing[1] },
   replyDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing[4] },

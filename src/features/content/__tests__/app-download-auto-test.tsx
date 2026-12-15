@@ -10,7 +10,7 @@ jest.mock('@/config/web-runtime', () => ({ isEdgeOneProductionWeb: () => true })
 jest.mock('@/components/platform/web-layout', () => ({ useWebLayout: () => ({ isMobile: true }) }));
 jest.mock('@/components/brand/AppBrandLogo', () => ({ AppBrandLogo: () => null }));
 jest.mock('@/components/navigation/TopBar', () => ({ TopBar: () => null }));
-jest.mock('@/components/ui/icons', () => ({ BookOpen: () => null, Headphones: () => null, Sparkles: () => null }));
+jest.mock('@/components/ui/icons', () => ({ ChevronRight: () => null, Download: () => null }));
 jest.mock('@/components/ui', () => {
   const { Text, View, Pressable } = jest.requireActual('react-native');
   return { AppText: Text, Card: View, Screen: View, Button: ({ children, onPress }: any) => <Pressable onPress={onPress}><Text>{children}</Text></Pressable> };

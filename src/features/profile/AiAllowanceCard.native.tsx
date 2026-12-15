@@ -40,7 +40,7 @@ export function allowanceCopy(allowance: AiAllowanceSummary) {
 }
 
 /** A read-only view of the existing account/environment allowance owner. */
-export function AiAllowanceCard({ compact = false }: { compact?: boolean }) {
+export function AiAllowanceCard({ compact = false, serviceRow }: { compact?: boolean; serviceRow?: (detail: string) => React.ReactElement }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const { account, accountReady } = useAuth();
   const environment = useSyncExternalStore(subscribeNativeCommerceEnvironment, getNativeCommerceEnvironmentState);
@@ -92,6 +92,7 @@ export function AiAllowanceCard({ compact = false }: { compact?: boolean }) {
     title: 'AI 每周使用限额', value: visible?.failed ? '暂时无法读取' : '正在读取…', detail: '',
   };
   const showProgress = allowance && (allowance.mode === 'weekly' || allowance.mode === 'trial');
+  if (serviceRow) return serviceRow(copy.value);
   if (compact) return <>
     <DetailRow label={allowance?.mode === 'trial' ? 'AI 体验额度' : '本周 AI 额度'} onPress={() => setDetailsOpen(true)}><AppText color={colors.primary} variant="caption">{copy.value}</AppText></DetailRow>
     <BottomSheet visible={detailsOpen} onClose={() => setDetailsOpen(false)} accessibilityLabel="AI 额度详情"><View style={{ gap: spacing[4] }}>
@@ -116,10 +117,10 @@ export function AiAllowanceCard({ compact = false }: { compact?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: spacing[3] },
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing[2] },
-  title: { flexGrow: 1 },
-  value: { color: colors.primary },
+  card: { backgroundColor: '#fff', borderRadius: 20, padding: 16 },
+  row: { gap: 3 },
+  title: { color: '#6e6e73', fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  value: { color: colors.foreground, fontSize: 30, fontWeight: '700', lineHeight: 36, fontVariant: ['tabular-nums'] },
   track: { backgroundColor: colors.primary10, height: 6, borderRadius: radii.full, marginTop: spacing[3], overflow: 'hidden' },
   fill: { backgroundColor: colors.primary, height: '100%', borderRadius: radii.full },
   detail: { marginTop: spacing[2] },

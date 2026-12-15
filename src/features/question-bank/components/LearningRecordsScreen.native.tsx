@@ -1,3 +1,4 @@
+import { RecordIcon } from '@/components/visual/ServiceIcon';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { LocalBackLoadingScreen } from '@/components/states/LocalBackLoadingScreen.native';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
@@ -38,11 +39,12 @@ function dayLabel(value: string) {
   return date.toLocaleDateString('zh-CN', { ...(date.getFullYear() !== today.getFullYear() ? { year: 'numeric' as const } : {}), month: 'long', day: 'numeric' });
 }
 
-export function LearningRecordsScreen() {
-  return <NativeScreenBoundary title="学习记录" fallbackHref="/(tabs)/profile"><LearningRecordsContent /></NativeScreenBoundary>;
+export function LearningRecordsScreen({ mockOnly = false }: { mockOnly?: boolean } = {}) {
+  return <NativeScreenBoundary title="学习记录" fallbackHref="/(tabs)/profile"><LearningRecordsContent key={String(mockOnly)} mockOnly={mockOnly} /></NativeScreenBoundary>;
 }
 
-function LearningRecordsContent() {
+function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
+  const title = mockOnly ? '模拟练习历史' : '学习记录';
   const guide = useGuide();
   const [records, setRecords] = useState<LearningRecord[]>([]);
   const [reviewPackage, setReviewPackage] = useState<QuestionBankStudyPackage>();
@@ -72,7 +74,7 @@ function LearningRecordsContent() {
     loadingRef.current = true;
     setLoading(true);
     try {
-      const page = await getLearningRecordPage(offset, offset === 0 ? Math.max(pageSize, loadedCount.current) : pageSize);
+      const page = await getLearningRecordPage(offset, offset === 0 ? Math.max(pageSize, loadedCount.current) : pageSize, mockOnly ? 'mock_exam' : undefined);
       if (!mounted.current) return;
       setRecords((current) => offset === 0 ? page.records : [...current, ...page.records.filter((record) => !current.some((item) => item.id === record.id))]);
       loadedCount.current = Math.max(pageSize, offset + page.records.length);
@@ -86,7 +88,7 @@ function LearningRecordsContent() {
         if (refreshPending.current) { refreshPending.current = false; refresh.current(); }
       }
     }
-  }, []);
+  }, [mockOnly]);
   refresh.current = () => { void loadPage(); };
   useEffect(() => {
     mounted.current = true;
@@ -140,8 +142,8 @@ function LearningRecordsContent() {
     if (action === 'login') return <Screen><RecordsLoginState actionLabel={actionLabel} /></Screen>;
     return <Screen><CenteredState kind={classifiedError?.kind ?? 'failure'} actionLabel={actionLabel} onAction={action === 'none' ? undefined : () => { void loadPage(); }} /></Screen>;
   }
-  if (!records.length) return <Screen><View style={{ flex: 1 }}><GuideAnchor id="recap-records-empty" /><CenteredState kind="empty" /></View></Screen>;
-  return <Screen contentStyle={styles.screen} header={<TopBar title="学习记录" />}>
+  if (!records.length) return <Screen header={<TopBar title={title} />}><View style={{ flex: 1 }}><GuideAnchor id="recap-records-empty" /><CenteredState kind="empty" /></View></Screen>;
+  return <Screen canvas={colors.grouped} contentStyle={styles.screen} header={<TopBar title={title} />}>
     <FlatList
       ref={listRef}
       onScroll={event => { scrollOffset.current = event.nativeEvent.contentOffset.y; }}
@@ -163,7 +165,7 @@ function LearningRecordsContent() {
           <Card style={styles.card}>
             <Pressable accessibilityRole="button" accessibilityLabel={`查看${record.bankTitle} ${record.topicTitle}`} accessibilityActions={[{ name: 'delete', label: '删除这次学习记录' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'delete') confirmDelete(record); }} disabled={busy || record.sourceUnavailable} onPress={() => { void open(record); }} style={styles.content}>
               <GuideAnchor id="recap-record" /><View style={styles.titleRow}>
-                <View style={styles.icon}><History color={colors.primary} size={18} /></View>
+                <RecordIcon icon={History} color={colors.primary} />
                 <View style={styles.copy}><AppText variant="cardTitle">{record.source === 'hotspot' ? 'OPI 热点' : record.recordType === 'mock_exam' ? '模拟考试' : record.bankTitle}</AppText><AppText variant="caption">{record.source === 'hotspot' ? record.hotspot?.title : record.recordType === 'mock_exam' ? record.categoryTitle : record.topicTitle}</AppText></View>
                 {record.recordType === 'mock_exam' && record.reason !== 'complete' ? <Tag tone="accent">未完成</Tag> : null}
                 {record.sourceUnavailable ? <AppText variant="micro">原题已不可用</AppText> : <ChevronRight color={colors.mutedForeground} size={18} />}
@@ -183,9 +185,9 @@ function LearningRecordsContent() {
 }
 const styles = StyleSheet.create({
   screen: { paddingHorizontal: 0 }, list: { paddingHorizontal: spacing[5], paddingBottom: spacing[6], gap: spacing[3] },
-  group: { gap: spacing[2] }, day: { paddingHorizontal: spacing[1], paddingTop: spacing[2] },
+  group: { gap: spacing[2] }, day: { fontWeight: '500', paddingHorizontal: spacing[4], paddingTop: spacing[2] },
   error: { gap: spacing[2] },
-  swipe: { borderRadius: radii.xxl }, card: { gap: spacing[2] }, content: { gap: spacing[3] }, titleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
+  swipe: { borderRadius: radii.lg }, card: { borderRadius: 16, backgroundColor: colors.card, gap: spacing[2] }, content: { gap: spacing[3] }, titleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
   icon: { alignItems: 'center', backgroundColor: colors.primary08, borderRadius: radii.lg, height: 40, justifyContent: 'center', width: 40 }, copy: { flex: 1 },
   metrics: { alignItems: 'center', borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3], paddingTop: spacing[3] },
   metric: { alignItems: 'center', flexDirection: 'row', gap: spacing[1] }, date: { color: colors.mutedForeground, flex: 1, textAlign: 'right' },

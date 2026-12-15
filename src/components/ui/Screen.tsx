@@ -11,7 +11,7 @@ import { ScreenSafeArea as SafeAreaView } from '@/components/platform/ScreenSafe
 
 import { GuideScrollView } from '@/features/usage-guide/GuideScrollView';
 import { AppContentFrame } from '@/components/platform/AppContentFrame';
-import { colors, spacing } from '@/theme';
+import { colors } from '@/theme';
 
 type Props = PropsWithChildren<{
   scroll?: boolean;
@@ -20,6 +20,7 @@ type Props = PropsWithChildren<{
   contentStyle?: ViewStyle;
   scrollProps?: ScrollViewProps;
   background?: ReactNode;
+  canvas?: string;
   header?: ReactNode;
 }>;
 
@@ -31,6 +32,7 @@ export function Screen({
   contentStyle,
   scrollProps,
   background,
+  canvas,
   header,
 }: Props) {
   const content = scroll ? (
@@ -50,7 +52,7 @@ export function Screen({
   );
 
   return (
-    <SafeAreaView edges={['top']} style={styles.safeArea}>
+    <SafeAreaView edges={['top']} style={[styles.safeArea, canvas ? { backgroundColor: canvas } : null]}>
       {background ? <View pointerEvents="none" style={StyleSheet.absoluteFill}>{background}</View> : null}
       {keyboard ? (
         <KeyboardAvoidingView
@@ -69,7 +71,7 @@ export function Screen({
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: colors.background, flex: 1 },
   flex: { flex: 1 },
-  content: { paddingHorizontal: spacing[5] },
+  content: { paddingHorizontal: 18 },
   scrollContent: { flexGrow: 1 },
   withTabBar: { paddingBottom: 112 },
 });

@@ -14,7 +14,11 @@ jest.mock('lucide-react-native', () => {
   return new Proxy({}, { get: () => Icon });
 });
 
+let mockParams: Record<string,string> = {};
+beforeEach(()=> {mockParams = {};});
+jest.mock('@/features/sync/learning-sync.native',()=>({captureLearningWriteContext:()=>({}),assertLearningWriteContext:jest.fn()}));
 jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => mockParams,
   useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
 }));
 
@@ -59,7 +63,7 @@ jest.mock('../repository', () => ({
   loadVocabulary: jest.fn(async () => ({ dataset: mockDataset, source: 'remote' })),
 }));
 
-jest.mock('../progress-store', () => ({
+jest.mock('../progress-store.native', () => ({
   statsForBook: jest.requireActual('../progress-store.native').statsForBook,
   progressFor: (wordId: string, state: { words: Record<string, { status: string; favorite: boolean; updatedAt: string }> }) => state.words[wordId] ?? { status: 'new', favorite: false, updatedAt: new Date(0).toISOString() },
   useVocabularyProgress: () => ({
@@ -117,8 +121,7 @@ it('leaves a replay started from the completed word list without cycling between
   const clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
   try {
     const screen = await render(withSafeArea(<VocabularyScreen />));
-    await fireEvent.press(screen.getByLabelText('选择ICAO考前预习'));
-    await fireEvent.press(screen.getByText('开始学习'));
+    await fireEvent.press(screen.getByLabelText('直接开始学习ICAO考前预习'));
     await fireEvent.press(screen.getByText('认识'));
     await fireEvent.press(screen.getByText('完成本轮'));
     await fireEvent.press(screen.getByText('查看本轮单词'));
@@ -138,14 +141,15 @@ it('labels the completion return for the originating word list and returns there
   try {
     const screen = await render(withSafeArea(<VocabularyScreen />));
     await fireEvent.press(screen.getByLabelText('查看ICAO考前预习详情'));
-    await fireEvent.press(screen.getByText('查看单词列表'));
-    await fireEvent.press(screen.getByText('学习当前 1 词'));
+    expect(screen.queryByText('查看单词列表')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('筛选未学'));
+    await fireEvent.press(screen.getByText('学习这 1 词'));
     await fireEvent.press(screen.getByText('认识'));
     await fireEvent.press(screen.getByText('完成本轮'));
-    expect(screen.getByText('返回单词列表')).toBeTruthy();
+    expect(screen.getByText('返回词书详情')).toBeTruthy();
     expect(screen.queryByText('返回词书')).toBeNull();
-    await fireEvent.press(screen.getByText('返回单词列表'));
-    expect(screen.getByText('学习当前 1 词')).toBeTruthy();
+    await fireEvent.press(screen.getByText('返回词书详情'));
+    expect(screen.getByText('掌握分布')).toBeTruthy();
   } finally { mockBooks[0].words = words; }
 });
 
@@ -154,7 +158,7 @@ it('confirms a wrong mark only after saving and clears the feedback on the next 
  const words=mockBooks[0].words;mockBooks[0].words=words.slice(0,2);mockSetStatus.mockClear();
  try {
   const screen=await render(withSafeArea(<VocabularyScreen/>));
-  await fireEvent.press(screen.getByLabelText('选择ICAO考前预习'));await fireEvent.press(screen.getByText('开始学习'));
+  await fireEvent.press(screen.getByLabelText('直接开始学习ICAO考前预习'));
   await fireEvent.press(screen.getByText('认识'));
   let complete!:()=>void;mockSetStatus.mockImplementationOnce(()=>new Promise<void>(resolve=>{complete=resolve;}));
   await fireEvent.press(screen.getByLabelText('记错了'));
@@ -177,9 +181,11 @@ it('uses only the three reorganized books and exposes order before starting with
     const screen = await render(withSafeArea(<VocabularyScreen />));
     await waitFor(() => expect(screen.getByText('ICAO 4 必会')).toBeTruthy());
     expect(screen.queryByText('全题库高频核心词')).toBeNull();
-    expect(screen.getByLabelText('按频率')).toBeTruthy();
-    expect(screen.getByLabelText('乱序学习')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('选择ICAO 4 必会'));
+    await fireEvent.press(screen.getByLabelText('查看ICAO 4 必会详情'));
+    await fireEvent.press(screen.getByLabelText('词书设置'));
+    expect(screen.getByLabelText('按字母')).toBeTruthy();
+    expect(screen.getByLabelText('乱序')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('按考频'));
     await fireEvent.press(screen.getByText('开始学习'));
     const first = [...catalog.books[1]!.words].sort((a,b)=>(b.frequency?.occurrences??0)-(a.frequency?.occurrences??0))[0]!;
     expect(screen.getByText(first.word)).toBeTruthy();
@@ -192,7 +198,7 @@ it('uses only the three reorganized books and exposes order before starting with
   } finally { mockBooks.splice(0,mockBooks.length,...original); }
 });
 
-it('keeps compact-card details separate from multi-selection and guide confirmation', async () => {
+it('moves the guide from a single book directly to its integrated study button', async () => {
   const { GuideBindingContext } = jest.requireActual('@/features/usage-guide/GuideBindings') as typeof import('@/features/usage-guide/GuideBindings');
   const confirm = jest.fn(), event = jest.fn();
   const binding = {
@@ -206,17 +212,35 @@ it('keeps compact-card details separate from multi-selection and guide confirmat
   expect(screen.getAllByTestId('guide-anchor-vocab-book')).toHaveLength(1);
   expect(confirm).toHaveBeenLastCalledWith('vocab-book', false);
   await fireEvent.press(screen.getByLabelText('查看ICAO考前预习详情'));
-  expect(screen.getByText('查看单词列表')).toBeTruthy();
-  expect(event).not.toHaveBeenCalledWith('vocab-book');
+  expect(screen.getByText('掌握分布')).toBeTruthy();
+  expect(screen.getAllByTestId('guide-anchor-vocab-start')).toHaveLength(1);
+  expect(event).toHaveBeenCalledWith('vocab-book');
+  expect(confirm).toHaveBeenLastCalledWith('vocab-book', true);
   await fireEvent.press(screen.getByLabelText('返回'));
-  await fireEvent.press(screen.getByLabelText('选择ICAO考前预习'));
-  expect(confirm).toHaveBeenLastCalledWith('vocab-book', true);
-  await fireEvent.press(screen.getByLabelText('选择ICAO 4 必会'));
-  await fireEvent.press(screen.getByLabelText('取消选择ICAO考前预习'));
-  expect(confirm).toHaveBeenLastCalledWith('vocab-book', true);
-  await fireEvent.press(screen.getByLabelText('取消选择ICAO 4 必会'));
   expect(confirm).toHaveBeenLastCalledWith('vocab-book', false);
-  expect(event).not.toHaveBeenCalledWith('vocab-book');
+  expect(screen.queryByLabelText('选择ICAO 4 必会')).toBeNull();
+});
+
+it('opens the assessment from Discover without selecting a book',async()=>{
+  mockParams={action:'test'};
+  const screen=await render(withSafeArea(<VocabularyScreen/>));
+  await waitFor(()=>expect(screen.getByText('开始 30 题测评')).toBeTruthy());
+});
+
+it('opens an exact word in the requested book from global search without starting a study session',async()=>{
+  mockParams={bookId:'icao4',wordId:'icao4-320'};
+  const screen=await render(withSafeArea(<VocabularyScreen/>));
+  await waitFor(()=>expect(screen.getByLabelText('收起word 320')).toBeTruthy());
+  expect(screen.getByText('学习这 1 词')).toBeTruthy();
+  expect(screen.getByText('ICAO 4 必会')).toBeTruthy();
+  expect(screen.queryByLabelText('展开word 32')).toBeNull();
+});
+
+it('starts the requested book from the Discover shortcut',async()=>{
+  mockParams={bookId:'icao5',action:'continue'};
+  const screen=await render(withSafeArea(<VocabularyScreen/>));
+  await waitFor(()=>expect(screen.getByText('已学 0 / 106')).toBeTruthy());
+  expect(screen.getByLabelText('返回上一页')).toBeTruthy();
 });
 
 it('shows a correction button and keeps the running test stable when the catalog refreshes', async () => {

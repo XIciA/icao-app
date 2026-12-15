@@ -74,13 +74,13 @@ const foregrounds: Record<Variant, string> = {
 const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
-    borderRadius: radii.lg,
+    borderRadius: radii.full,
     borderWidth: 1,
     justifyContent: 'center',
     overflow: 'hidden',
   },
   sm: { minHeight: 36, paddingHorizontal: spacing[3] },
-  md: { minHeight: 44, paddingHorizontal: spacing[4] },
+  md: { minHeight: 46, paddingHorizontal: spacing[4] },
   lg: { minHeight: 50, paddingHorizontal: spacing[5] },
   icon: { height: 40, paddingHorizontal: 0, width: 40 },
   content: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },

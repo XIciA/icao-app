@@ -35,7 +35,11 @@ jest.mock('../practice/PracticeRoundWidget', () => ({
 }));
 jest.mock('../practice/PracticeRecorder', () => ({ PracticeRecorder: () => null }));
 jest.mock('../practice/PracticeChooser', () => ({ PracticeChooser: () => null }));
+jest.mock('@/components/navigation/useLocalBack', () => ({ useLocalBack: jest.fn() }));
+jest.mock('@/features/profile/AiAllowanceCard.native', () => ({ AiAllowanceCard: () => null }));
 jest.mock('../practice/catalog', () => ({
+  practiceCategories: () => [{ id: 'weather', name: '气象' }, { id: 'systems', name: '飞机系统' }],
+  practiceSelection: jest.fn(),
   EXAM_DRAW_CANCELLED: 'exam_draw_cancelled',
   examQuestions: jest.fn(),
   practiceScope: jest.fn(),
@@ -172,7 +176,7 @@ it('shows the unified 历史报告 button across AI home, in-progress practice, 
   expect(screen.getByLabelText('历史报告')).toBeTruthy();
 
   await fireEvent.press(screen.getByText('开始新的对练'));
-  await waitFor(() => expect(screen.getByText('AI 对练')).toBeTruthy());
+  await waitFor(() => expect(screen.getAllByText('ICAO 口语对练')).toBeTruthy());
 
   const examPool = Array.from({ length: 10 }, (_, i) => ({
     id: `opi/c/t/${i}`,
@@ -417,7 +421,8 @@ it('shows 未结束 (never 可恢复) for older unended history items and keeps 
   await waitFor(() => expect(screen.getByLabelText('开始练习').props.accessibilityState?.disabled).not.toBe(true));
 
   await fireEvent.press(screen.getByLabelText('历史报告'));
-  await waitFor(() => expect(screen.getByText(/1\/3 · 未结束/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('1/3 题')).toBeTruthy());
+  expect(screen.getByText(/未结束/)).toBeTruthy();
   expect(screen.queryByText(/可恢复/)).toBeNull();
 
   await fireEvent.press(screen.getByText('删除'));
@@ -489,6 +494,25 @@ it('treats bare 403 without membership code as permission-denied and does not re
   await waitFor(() => expect(screen.queryByText('删除这份报告？')).toBeNull());
   await fireEvent.press(screen.getByLabelText('关闭历史报告'));
   await waitFor(() => expect(screen.queryByText('历史报告')).toBeNull());
-  expect(screen.queryByText('AI 对练')).toBeTruthy();
+  expect(screen.queryByText('自由练习')).toBeTruthy();
   expect(screen.getByLabelText('结束本轮')).toBeTruthy();
+});
+
+
+it('opens a filtered history shortcut without resuming any pending report or touching live audio', async () => {
+  jest.mocked(api.listPracticeReports).mockResolvedValueOnce([
+    makeSummary('live', { answered: 2, total: 10, mode: 'exam', endedAt: undefined }),
+    makeSummary('done', { answered: 1, total: 4, mode: 'list' }),
+  ]);
+  const screen = await render(<PracticeScreen initialHistory />);
+  await waitFor(() => expect(screen.getByText('模拟考试 (1)')).toBeTruthy());
+  expect(screen.getAllByText('删除')).toHaveLength(1);
+  await fireEvent.press(screen.getByText('模拟考试 (1)'));
+  expect(screen.getByText('2/10 题')).toBeTruthy();
+  expect(screen.queryByText('1/4 题')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('关闭历史报告'));
+  expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/discover');
+  expect(api.retryPracticeAnswers).not.toHaveBeenCalled();
+  expect(startVoiceSession).not.toHaveBeenCalled();
+  expect(clearVoiceConversation).not.toHaveBeenCalled();
 });

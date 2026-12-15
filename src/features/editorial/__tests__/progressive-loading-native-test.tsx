@@ -60,3 +60,19 @@ it('shows article text immediately and ignores a previous article cover after na
   await act(async () => second.resolve('https://example.com/right.jpg'));
   expect(hook.result.current).toMatchObject({ value: { slug: 'second', coverUrl: 'https://example.com/right.jpg' } });
 });
+
+it('uses the bundled cover for a known article while resolving new articles from the server', async () => {
+  const known = { slug: 'icao5-review-rhythm', title: 'Review' };
+  const added = { slug: 'future-article', title: 'Future' };
+  list.mockResolvedValue({ data: { items: [known, added] }, source: 'remote' } as never);
+  detail.mockResolvedValue({ data: { article: known }, source: 'remote' } as never);
+  cover.mockResolvedValue('https://example.com/new.jpg');
+  const directory = await renderHook(() => useResourceEditorial());
+  const article = await renderHook(() => useEditorialArticle(known.slug));
+  await waitFor(() => expect(article.result.current.status).toEqual('ready'));
+  await waitFor(() => expect(directory.result.current).toMatchObject({ value: [known, { ...added, coverUrl: 'https://example.com/new.jpg' }] }));
+  expect(cover).toHaveBeenCalledTimes(1);
+  expect(cover).toHaveBeenCalledWith(added);
+  await directory.unmount();
+  await article.unmount();
+});

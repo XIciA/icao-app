@@ -114,7 +114,7 @@ it('combines student and review-state filters, with templates only in the assign
   const reviewed: TeachingItem = { ...submitted, id: 'reviewed', title: '已完成的练习', data: { ...submitted.data, messages: [{ id: 'review', by: 'teacher', role: 'teacher', text: '已阅', mediaIds: [], createdAt: '2026-12-02T00:00:00Z' }] } };
   const screen = await render(<TeachingHomework dashboard={{ ...dashboard, profile: { ...dashboard.profile!, role: 'teacher' }, items: [work, submitted, reviewed] }} onBack={jest.fn()} onCreate={jest.fn()} onSubmitTask={jest.fn()} onFeedback={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} />);
   expect(screen.queryByText('我的模板')).toBeNull();
-  await fireEvent.press(screen.getAllByText('待批阅')[0]);
+  await fireEvent.press(screen.getByRole('tab', { name: '待批阅' }));
   expect(screen.getByText('待批阅的练习')).toBeTruthy();
   expect(screen.queryByText('已完成的练习')).toBeNull();
   expect(screen.queryByText('练习作业')).toBeNull();

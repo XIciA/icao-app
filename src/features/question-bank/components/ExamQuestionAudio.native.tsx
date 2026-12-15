@@ -1,11 +1,11 @@
 import { consumeSentenceReplay, type SentenceReplayLedger } from '@/features/mock-exam/sentence-replay';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useAudioPlayerStatus } from 'expo-audio';
 import { useQuestionRecording } from '@/platform/audio/use-question-recording';
-import { Headphones } from '@/components/ui/icons';
+import { Headphones, RotateCcw } from '@/components/ui/icons';
 import { AppText, Button } from '@/components/ui';
-import { colors, spacing } from '@/theme';
+import { colors } from '@/theme';
 import { audioSessionOrchestrator, useSessionManagedAudioPlayer, type AudioLease } from '@/platform/audio';
 import { emitAudioDiagnostic } from '@/platform/audio/audio-diagnostics';
 import { observeAudioInterruption } from '../../../../modules/icao-audio-interruption/src';
@@ -196,17 +196,47 @@ export function ExamQuestionAudio({ resourceError, resourceUnavailable, replay, 
 
   const canRetry = !resourceUnavailable && phase === 'error' && (!exam || !audible.current);
   const labelText = resourceUnavailable ? resourceError ?? '音频暂不可用' : awaitingAudioGesture ? (resolving ? '正在准备音频…' : '点击播放题目') : phase === 'loading' ? '正在准备音频…' : phase === 'playing' ? '音频播放中' : phase === 'ended' ? '音频已播放' : interruptionReplay ? (replay ? '音频已中断，可继续播放' : '音频已中断，可重播本题音频') : phase === 'error' ? '音频暂不可用，可继续作答或进入下一题' : '音频已中断，可继续作答或进入下一题';
-  return <View style={styles.root}><View style={styles.row}><Headphones color={colors.mutedForeground} size={17} /><AppText variant="caption">{label}</AppText></View>
-    <AppText accessibilityLiveRegion="polite" variant="caption">{labelText}</AppText>
+  const replayUsed = Boolean(replay?.ledger.usedGroups[replay.group]);
+  const replayDisabled = replayUsed || replay?.blocked || resolving || phase !== 'ended';
+  return <View style={styles.root}>
+    <View style={styles.row}>
+      {exam ? <View style={[styles.dot, phase === 'playing' && styles.live]} /> : <Headphones color={colors.mutedForeground} size={17} />}
+      <AppText style={styles.title}>{label}</AppText>
+      <AppText accessibilityLiveRegion="polite" color={colors.mutedForeground} style={styles.state}>{labelText}</AppText>
+    </View>
     {!exam ? <Button size="sm" variant="outline" disabled={resourceUnavailable || Platform.OS === 'web' && resolving} onPress={() => { if (phase === 'playing') { eligibleForInterruption.current = false; operations.current.pause(); } else { awaitingReplay.current = false; interrupted.current = false; setInterruptionReplay(false); operations.current.play(phase === 'ended' || phase === 'error' || interruptionReplay); } }}>{phase === 'playing' ? '暂停' : phase === 'ended' ? '重新播放' : '播放题目'}</Button> : null}
     {exam && awaitingAudioGesture ? <Button size="sm" variant="outline" disabled={resolving || replay?.blocked} onPress={() => operations.current.play()}>播放题目</Button> : null}
-    {exam && replay ? <Button size="sm" variant="outline" disabled={replay.blocked || resolving || phase !== 'ended' || Boolean(replay.ledger.usedGroups[replay.group])} onPress={() => {
+    {exam && replay ? <Pressable accessibilityRole="button" disabled={replayDisabled} accessibilityState={{ disabled: replayDisabled }}
+      style={[styles.replay, replayUsed && styles.replayUsed]} onPress={() => {
       if (replayStarting.current || replay.blocked || phaseRef.current !== 'ended' || replay.ledger.usedGroups[replay.group]) return;
       replayStarting.current = true; replayPending.current = true; operations.current.play(true);
-    }}>{replay.ledger.usedGroups[replay.group] ? '本组重听已使用' : 'say again · 本组剩余 1 次'}</Button> : null}
+    }}>
+      <RotateCcw color={replayUsed ? '#8E8E93' : colors.primary} size={14} />
+      <AppText style={styles.replayLabel} color={replayUsed ? '#8E8E93' : colors.primary}>
+        {replayUsed ? '本组重听已使用' : 'Say Again · 本组剩余 1 次'}
+      </AppText>
+    </Pressable> : null}
     {interruptionReplay && exam ? <Button size="sm" variant="outline" disabled={replay?.blocked} onPress={() => { if (appState.current !== 'active' || systemInterrupted.current) return; awaitingReplay.current = false; interrupted.current = false; setInterruptionReplay(false); operations.current.play(!replayRef.current); }}>{replay ? '继续播放题目音频' : '重播本题音频'}</Button> : null}
     {canRetry ? <Button size="sm" variant="outline" onPress={() => { onRetry?.(); wantPlay.current = true; update('loading'); setLoadAttempt(value => value + 1); }}>重新加载音频</Button> : null}
+    {exam && practiceControls ? <>
+      <View style={styles.line} />
+      <AppText color={colors.mutedForeground} style={styles.hint}>
+        {replay ? '听完示范句后直接英文复述，如有遗漏可使用本组唯一一次 Say Again。' : '听完音频后，请点击下方开始口述作答，提交前可重录。'}
+      </AppText>
+    </> : null}
     {practiceControls}
   </View>;
 }
-const styles = StyleSheet.create({ root: { gap: spacing[3] }, row: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] } });
+const styles = StyleSheet.create({
+  root: { gap: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  live: { backgroundColor: '#248A3D' },
+  title: { flexGrow: 1, flexShrink: 1, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  state: { fontSize: 12.5, lineHeight: 17, flexShrink: 1 },
+  replay: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.primary08, paddingHorizontal: 14, minHeight: 36, borderRadius: 999 },
+  replayLabel: { fontSize: 13.5, lineHeight: 18, fontVariant: ['tabular-nums'], fontWeight: '600' },
+  replayUsed: { backgroundColor: '#EFEFF4', opacity: 0.88 },
+  line: { backgroundColor: colors.border, height: 1, marginVertical: 2 },
+  hint: { fontSize: 14, lineHeight: 22 },
+});

@@ -73,8 +73,10 @@ export async function getLearningRecords(options: { includeDetails?: boolean } =
   return options.includeDetails ? Promise.all(records.map(withDetail)) : records;
 }
 
-export async function getLearningRecordPage(offset = 0, limit = 20) {
-  const records = (await getLearningRecords()).filter((record) => record.recordType !== 'ai_result');
+export async function getLearningRecordPage(offset = 0, limit = 20, filter?: 'mock_exam') {
+  // Filter before paging: a recent page may only contain ordinary sessions.
+  const records = (await getLearningRecords()).filter(record =>
+    filter ? record.recordType === filter : record.recordType !== 'ai_result');
   const start = Math.max(0, offset);
   const count = Math.max(1, Math.floor(limit));
   return { records: records.slice(start, start + count), hasMore: start + count < records.length };

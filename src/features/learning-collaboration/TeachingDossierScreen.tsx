@@ -1,3 +1,4 @@
+import { teachingStyles } from './TeachingControls';
 import { teachingTimeLabel } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -73,9 +74,10 @@ function DossierContent({ dossier: d, teacher, onRefresh, onSpace }: {
 }
 function Field({label,value}:{label:string;value:string}) { return <View style={styles.field}><AppText color={colors.mutedForeground} style={styles.label}>{label}</AppText><AppText selectable style={styles.value}>{value}</AppText></View>; }
 const styles = StyleSheet.create({
-  page: { gap: spacing[4], paddingVertical: spacing[4] }, section: { gap: spacing[3] },
+  page: teachingStyles.page, section: teachingStyles.section,
   row: { flexDirection:'row', alignItems:'center', justifyContent:'space-between', gap:spacing[2] }, actions: { flexDirection:'row',flexWrap:'wrap',gap:spacing[2] },
-  field: { flexDirection:'row',flexWrap:'wrap',alignItems:'flex-start',gap:spacing[3],paddingVertical:spacing[1] }, label: {width:100}, value:{flex:1,minWidth:120},
+  field: { flexDirection:'row',flexWrap:'wrap',alignItems:'center', gap:12, paddingVertical:4, minHeight:32 },
+  label: {width:96, fontSize:14, color:'#6e6e73'}, value:{flex:1,minWidth:120, textAlign:'right', fontSize:15, fontWeight:'500'},
   history: {gap:spacing[2],borderTopWidth:1,borderTopColor:colors.border,paddingTop:spacing[3]},
   passed:{backgroundColor:colors.answerCorrectBackground,borderColor:colors.successForeground},notPassed:{backgroundColor:colors.muted,borderColor:colors.mutedForeground},
 });

@@ -35,7 +35,7 @@ export default function TabLayout() {
         lazy: true,
         lazyPreloadDistance: 1,
         sceneStyle: { backgroundColor: colors.background },
-        swipeEnabled: true,
+        swipeEnabled: false,
       }}
       tabBarPosition="bottom"
       tabBar={(props) => <FloatingTabBar {...props} />}

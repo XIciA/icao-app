@@ -37,6 +37,8 @@ export type RadioCatalog = {
 };
 
 export type RadioPlayerContextValue = {
+  /** Deep links must wait for the original account's saved bank and queue. */
+  selectionReady?: boolean;
   offline?: boolean;
   catalogs: RadioCatalog[];
   queueFilter?: import('./queue-filter').RadioQueueFilter;

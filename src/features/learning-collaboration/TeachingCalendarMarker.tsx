@@ -23,8 +23,8 @@ export function sectorPath(index: number, count: number) {
 }
 
 /** Each distinct student receives an equal part, regardless of lesson count. */
-export function CalendarStudentMarker({ colors }: { colors: string[] }) {
-  return <Svg width={20} height={20} viewBox="0 0 20 20" {...(Platform.OS === 'web' ? { 'aria-hidden': true } : { accessibilityElementsHidden: true })}>
+export function CalendarStudentMarker({ colors, size = 20 }: { colors: string[]; size?: number }) {
+  return <Svg width={size} height={size} viewBox="0 0 20 20" {...(Platform.OS === 'web' ? { 'aria-hidden': true } : { accessibilityElementsHidden: true })}>
     {colors.length === 1 ? <Circle cx={10} cy={10} r={10} fill={colors[0]} /> : colors.map((color, index) => <Path key={index} d={sectorPath(index, colors.length)} fill={color} stroke="white" strokeWidth={0.6} />)}
   </Svg>;
 }

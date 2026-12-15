@@ -1,26 +1,43 @@
-import { studyBankIcons } from '@/features/profile/StudyBankIcon';
+import { useLocalSearchParams } from 'expo-router';
+import { useAppRouter } from '@/components/navigation/useAppRouter';
+import { RecordIcon } from '@/components/visual/ServiceIcon';
+import { studyMaterial, studySurface } from '@/features/question-bank/components/study-material';
 import { GuideAnchor, useGuide, useGuideConfirmation, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { classifyRequestError, formatInlineRequestError } from '@/platform/request-error';
-import { Check, Sparkles } from '@/components/ui/icons';
+import { AudioLines, BookOpen, Check, Headphones, History, MessageCircle, RadioTower, type LucideIcon } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
-import { AppText, Button, Card, Screen } from '@/components/ui';
+import { AppText, Button, Screen } from '@/components/ui';
 import { buildMockExamSession, toQuestionBankStudyPackage } from '@/features/mock-exam/build-session.native';
 import { discardLegacyMockExamDraft } from '@/features/mock-exam/legacy-draft-cleanup';
-import { MOCK_EXAM_MODULES, MOCK_EXAM_TYPE_LABELS } from '@/features/mock-exam/rules.native';
+import { MOCK_EXAM_MODULES } from '@/features/mock-exam/rules.native';
 import type { MockExamModuleId, MockExamType } from '@/features/mock-exam/types.native';
 import { QuestionBankStudyScreen } from '@/features/question-bank/components/QuestionBankStudyScreen';
 import type { QuestionBankStudyPackage } from '@/features/question-bank/types';
 import { useProfile } from '@/features/account/profile-store.native';
-import { colors, radii, spacing } from '@/theme';
+import { colors } from '@/theme';
 
-const modules: { id: MockExamModuleId; title: string; icon: typeof studyBankIcons.listening }[] = [
-  { id: 'listening', title: '听力', icon: studyBankIcons.listening }, { id: 'sentences900', title: '900 句', icon: studyBankIcons.sentences900 }, { id: 'radiotelephony', title: '陆空通话', icon: studyBankIcons.radiotelephony }, { id: 'storytelling', title: '故事复诵', icon: studyBankIcons.storytelling }, { id: 'opi', title: 'OPI', icon: studyBankIcons.opi },
+const examTypes: { id: MockExamType; title: string }[] = [
+  { id: 'icao4-first', title: '4级初考' }, { id: 'icao4-recert', title: '4级复考' },
+  { id: 'icao5-first', title: '5级初考' }, { id: 'icao5-recert', title: '5级复考' },
 ];
+const modules: Record<MockExamModuleId, { title: string; icon: LucideIcon; color: string }> = {
+  listening: { title: '听力', icon: Headphones, color: '#007AFF' },
+  sentences900: { title: '900 句', icon: BookOpen, color: '#0E7C8C' },
+  radiotelephony: { title: '陆空通话', icon: RadioTower, color: '#5856D6' },
+  storytelling: { title: '故事复诵', icon: AudioLines, color: '#9F6308' },
+  opi: { title: 'OPI', icon: MessageCircle, color: '#1D7A36' },
+};
+
+function initialSelection(type: MockExamType, bankId?: string) {
+  const allowed = MOCK_EXAM_MODULES[type];
+  const preset = allowed.find(id => id === bankId);
+  return new Set(preset ? [preset] : allowed);
+}
 
 function MockExamErrorAction({ action }: { action: 'login' | 'membership' }) {
   const login = useLoginEntry();
@@ -35,29 +52,47 @@ function MockExamErrorAction({ action }: { action: 'login' | 'membership' }) {
 }
 
 export function MockExamScreen() {
-  return <NativeScreenBoundary title="模拟考试" fallbackHref="/(tabs)/discover"><MockExamContent /></NativeScreenBoundary>;
+  return <NativeScreenBoundary title="模拟练习" fallbackHref="/(tabs)/discover"><MockExamContent /></NativeScreenBoundary>;
 }
 
 function MockExamContent() {
   const guide = useGuide();
-  const featureTitle = '模拟考试';
+  const featureTitle = '模拟练习';
+  const router = useAppRouter();
+  const { bankId: bankParam } = useLocalSearchParams<{ bankId?: string | string[] }>();
+  const bankId = Array.isArray(bankParam) ? bankParam[0] : bankParam;
   const profile = useProfile();
   const touchedType = useRef(false);
   const generation = useRef(0);
   const starting = useRef(false);
-  const [examType, setExamType] = useState<MockExamType>('icao4-first');
-  const [selected, setSelected] = useState<Set<MockExamModuleId>>(() => new Set(MOCK_EXAM_MODULES['icao4-first']));
+  const [examType, setExamType] = useState<MockExamType>(profile.target);
+  const [selected, setSelected] = useState(() => initialSelection(profile.target, bankId));
   const [studyPackage, setStudyPackage] = useState<QuestionBankStudyPackage>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [errorCause, setErrorCause] = useState<unknown>();
   useEffect(() => { void discardLegacyMockExamDraft(); return () => { generation.current += 1; }; }, []);
-  useEffect(() => { if (!touchedType.current) { setExamType(profile.target); setSelected(new Set(MOCK_EXAM_MODULES[profile.target])); } }, [profile.target]);
+  useEffect(() => {
+    if (touchedType.current) return;
+    setExamType(profile.target);
+    setSelected(initialSelection(profile.target, bankId));
+  }, [bankId, profile.target]);
   const allowed = MOCK_EXAM_MODULES[examType];
   const selectedIds = allowed.filter((id) => selected.has(id));
   useGuideConfirmation('mock-scope', selectedIds.length > 0);
   useGuideAvailability('mock-exam', error);
-  const complete = selectedIds.length === allowed.length;
+  const toggleModule = (id: MockExamModuleId) => {
+    if (busy) return;
+    touchedType.current = true;
+    setSelected(current => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    setError(undefined);
+    setErrorCause(undefined);
+  };
   const chooseType = (next: MockExamType) => { if (busy) return; touchedType.current = true; setExamType(next); setSelected(new Set(MOCK_EXAM_MODULES[next])); setError(undefined); setErrorCause(undefined); };
   const start = async () => {
     if (!selectedIds.length || starting.current) return;
@@ -72,18 +107,79 @@ function MockExamContent() {
   if (studyPackage) return <QuestionBankStudyScreen onReturn={() => setStudyPackage(undefined)} returnLabel={`返回${featureTitle}`} sourceRoute="/content/mock-exam" studyPackage={studyPackage} />;
   const errorCategory = errorCause !== undefined ? classifyRequestError(errorCause).category : undefined;
   const errorAction = errorCategory === 'auth-expired' ? 'login' : errorCategory === 'membership-required' ? 'membership' : undefined;
-  return <Screen scroll contentStyle={styles.screen} header={<TopBar title={featureTitle} />}><View style={styles.setup}>
-    <Section title="考试类型"><View style={styles.types}><GuideAnchor id="mock-type" />{(Object.keys(MOCK_EXAM_MODULES) as MockExamType[]).map((id) => <Pressable disabled={busy} key={id} onPress={() => chooseType(id)} style={[styles.type, examType === id && styles.active]}><AppText style={styles.center} variant="sectionTitle">{MOCK_EXAM_TYPE_LABELS[id].replace(' 初考', '').replace(' 复考', '')}</AppText><View style={styles.typeCaption}><AppText color={examType === id ? colors.primary : colors.mutedForeground} variant="caption">{id.endsWith('recert') ? '复考' : '初考'}</AppText>{examType === id ? <View style={styles.typeCheck}><Check color={colors.primaryForeground} size={10} /></View> : null}</View></Pressable>)}</View></Section>
-    <Section right={`已选 ${selectedIds.length}/${allowed.length}`} title="考试板块"><View style={styles.moduleGrid}><GuideAnchor id="mock-scope" />{modules.filter((entry) => allowed.includes(entry.id)).map((entry) => { const Icon = entry.icon; const checked = selected.has(entry.id); return <Pressable disabled={busy} key={entry.id} onPress={() => { touchedType.current = true;  setSelected((current) => { const next = new Set(current); if (next.has(entry.id)) next.delete(entry.id); else next.add(entry.id); return next; }); }} style={[styles.module, checked && styles.active]}><View style={styles.moduleIcon}><Icon color={checked ? colors.primary : colors.mutedForeground} size={18} /></View><AppText style={styles.copy} variant="button">{entry.title}</AppText><View style={[styles.checkBox, checked && styles.checkBoxActive]}>{checked ? <Check color={colors.primaryForeground} size={11} /> : null}</View></Pressable>; })}</View><AppText variant="micro">{complete ? '已选择全部规则板块，将生成一套完整练习卷。' : '当前为自选练习，学习记录会保留所选板块。'}</AppText></Section>
-    <Card style={styles.notice}><AppText variant="button">本次说明</AppText><AppText variant="caption">题目音频自动播放，不能重播或返回上一题。未作答可以继续，口语可重录。听力提交后显示本次分数和练习等级。</AppText></Card>
-    {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
-    {error && errorAction ? <MockExamErrorAction action={errorAction} /> : null}
-    <Button guideId="mock-start" disabled={!selectedIds.length || busy} leading={<Sparkles color={colors.primaryForeground} size={18} />} onPress={() => void start()} size="lg">{busy ? '正在生成试卷…' : selectedIds.length ? `开始${complete ? '完整' : '自选'}练习` : '请至少选择一个板块'}</Button>
-  </View></Screen>;
+  return <Screen scroll header={<TopBar title={featureTitle} right={
+    <Pressable accessibilityRole="button" accessibilityLabel="模拟历史" disabled={busy} hitSlop={4}
+      style={styles.history} onPress={() => router.push('/learning-records?filter=mock_exam')}>
+      <History color={colors.foreground} size={19} />
+    </Pressable>
+  } />}>
+    <View style={styles.setup}>
+      <View style={styles.section}>
+        <AppText style={styles.label}>选择考试类型</AppText>
+        <View style={styles.types} accessibilityRole="radiogroup" accessibilityLabel="考试类型">
+          <GuideAnchor id="mock-type" />
+          {examTypes.map(({ id, title }) => <Pressable key={id} disabled={busy} onPress={() => chooseType(id)}
+            accessibilityRole="radio" accessibilityState={{ checked: examType === id, disabled: busy }}
+            style={[styles.type, examType === id && styles.active]}>
+            <AppText style={[styles.typeLabel, examType === id && styles.selectedLabel]}>{title}</AppText>
+          </Pressable>)}
+        </View>
+      </View>
+      <View style={styles.section}>
+        <View style={styles.row}>
+          <AppText style={styles.label}>包含考试板块</AppText>
+          <AppText style={styles.meta}>{selectedIds.length} / {allowed.length}</AppText>
+        </View>
+        <View style={styles.list}>
+          <GuideAnchor id="mock-scope" />
+          {allowed.map((id, index) => {
+            const entry = modules[id];
+            const checked = selected.has(id);
+            return <Pressable key={id} disabled={busy} onPress={() => toggleModule(id)}
+              accessibilityRole="checkbox" accessibilityLabel={entry.title} accessibilityState={{ checked, disabled: busy }}
+              style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
+              {index > 0 && <View style={styles.separator} />}
+              <RecordIcon icon={entry.icon} color={entry.color} />
+              <AppText style={styles.title}>{entry.title}</AppText>
+              <View style={[styles.checkBox, checked && styles.checkBoxActive]}>
+                {checked && <Check color={colors.primaryForeground} size={13} strokeWidth={2.6} />}
+              </View>
+            </Pressable>;
+          })}
+        </View>
+      </View>
+      {error && <View style={styles.section}>
+        <AppText color={colors.destructive} variant="caption" accessibilityRole="alert">{error}</AppText>
+        {errorAction && <MockExamErrorAction action={errorAction} />}
+      </View>}
+      <Button guideId="mock-start" disabled={!selectedIds.length || busy} onPress={() => void start()} size="lg" style={styles.start}>
+        {busy ? '正在生成试卷…' : selectedIds.length ? '开始模拟' : '请至少选择 1 个板块'}
+      </Button>
+    </View>
+  </Screen>;
 }
 
-function Section({ title, right, children }: { title: string; right?: string; children: React.ReactNode }) { return <View style={styles.section}><View style={styles.row}><AppText variant="sectionTitle">{title}</AppText>{right ? <AppText variant="micro">{right}</AppText> : null}</View>{children}</View>; }
-const styles = StyleSheet.create({ screen: { paddingHorizontal: 0 }, setup: { gap: spacing[5], padding: spacing[5], paddingBottom: spacing[6] }, section: { gap: spacing[2] }, row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }, types: { flexDirection: 'row', gap: spacing[2] }, type: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.xl, borderWidth: 1, flex: 1, gap: 1, justifyContent: 'center', minHeight: 68 }, typeCaption: { alignItems: 'center', flexDirection: 'row', gap: spacing[1] }, typeCheck: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: radii.full, height: 18, justifyContent: 'center', width: 18 }, active: { backgroundColor: colors.primary06, borderColor: colors.primary }, center: { textAlign: 'center' }, moduleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }, module: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.xl, borderWidth: 1, flexDirection: 'row', gap: spacing[2], minHeight: 58, padding: spacing[2], width: '48%' }, moduleIcon: { alignItems: 'center', backgroundColor: colors.primary08, borderRadius: radii.lg, height: 36, justifyContent: 'center', width: 36 }, copy: { flex: 1 }, checkBox: { alignItems: 'center', borderColor: colors.border, borderRadius: 6, borderWidth: 1, height: 20, justifyContent: 'center', width: 20 }, checkBoxActive: { backgroundColor: colors.primary, borderColor: colors.primary }, notice: { gap: spacing[2] }, });
+const styles = StyleSheet.create({
+  history: { ...studyMaterial.pill, width: 40, height: 40, paddingHorizontal: 0 },
+  setup: { width: '100%', maxWidth: 680, alignSelf: 'center', gap: 22, paddingTop: 4, paddingBottom: 32 },
+  section: { gap: 8 },
+  row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  label: { fontWeight: '500', fontSize: 13, lineHeight: 18, letterSpacing: 0.065, color: colors.mutedForeground, paddingHorizontal: 4 },
+  meta: { fontSize: 12.5, lineHeight: 17, color: '#8E8E93', fontVariant: ['tabular-nums'], paddingRight: 4 },
+  types: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.12)', padding: 3, borderRadius: 12 },
+  type: { alignItems: 'center', borderRadius: 9, flex: 1, justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4 },
+  typeLabel: { textAlign: 'center', color: '#3A3A3C', fontSize: 12.5, fontWeight: '500', lineHeight: 17 },
+  selectedLabel: { color: colors.foreground, fontWeight: '600' },
+  active: { backgroundColor: colors.card, boxShadow: '0px 1px 4px rgba(0,0,0,0.08)' },
+  list: { backgroundColor: studySurface, borderRadius: 20, overflow: 'hidden' },
+  module: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 54, paddingVertical: 12, paddingLeft: 16, paddingRight: 14 },
+  separator: { position: 'absolute', left: 58, right: 0, top: 0, height: 0.5, backgroundColor: 'rgba(60,60,67,0.12)' },
+  pressed: { backgroundColor: 'rgba(60,60,67,0.06)' },
+  title: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  checkBox: { alignItems: 'center', backgroundColor: colors.card, borderColor: 'rgba(60,60,67,0.24)', borderRadius: 11, borderWidth: 1.5, height: 22, justifyContent: 'center', width: 22 },
+  checkBoxActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  start: { marginTop: 4, minHeight: 50, borderRadius: 999 },
+});
 
 export function mockExamFailureMessage(error: unknown) {
   if (error instanceof Error && /^(题库数量不足：|OPI 暂无包含|请至少选择一个考试板块)/u.test(error.message)) {

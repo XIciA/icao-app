@@ -1,3 +1,4 @@
+import { studyMaterial } from './study-material';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useState } from 'react';
@@ -310,7 +311,7 @@ function SpeakingPracticePanelContent({
         if (usePermissionPrimer) void controller.primePermission();
         else controller.pressIn();
       }}
-      style={[styles.recordButton, variant === 'integrated' ? styles.integratedRecordButton : null, isRecording ? styles.recording : null, recordButtonDisabled ? styles.recordButtonBusy : null, readOnly ? { backgroundColor: colors.muted } : null]}
+      style={[styles.recordButton, variant === 'integrated' ? styles.integratedRecordButton : null, isRecording ? styles.recording : null, recordButtonDisabled ? styles.recordButtonBusy : null, readOnly ? { backgroundColor: colors.muted } : isRecording ? studyMaterial.recordingGradient : studyMaterial.primaryGradient]}
       testID={variant === 'integrated' ? 'integrated-record-button' : undefined}
     >
       <GuideAnchor id="sentence-record" />{isRecording ? <Square color={colors.primaryForeground} fill={colors.primaryForeground} size={17} /> : <Mic color={readOnly ? colors.mutedForeground : colors.primaryForeground} size={18} />}
@@ -332,7 +333,7 @@ function SpeakingPracticePanelContent({
                 accessibilityState={{ disabled: playbackDisabled }}
                 disabled={playbackDisabled}
                 onPress={() => retryable ? playback.retry() : void togglePlayback()}
-                style={({ pressed }) => [styles.integratedPlaybackButton, playbackDisabled ? styles.playbackPending : null, pressed ? styles.pressed : null]}
+                style={({ pressed }) => [styles.integratedPlaybackButton, playback.status.playing && styles.playing, playbackDisabled ? styles.playbackPending : null, pressed ? styles.pressed : null]}
               >
                 {playback.status.playing ? <Pause color={colors.primary} size={17} /> : <RotateCcw color={playbackDisabled ? colors.mutedForeground : colors.primary} size={17} />}
               </Pressable>
@@ -439,16 +440,17 @@ function SpeakingPracticePanelContent({
 
 const styles = StyleSheet.create({
   root: { gap: spacing[2] },
-  recordButton: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: radii.full, flexDirection: 'row', gap: spacing[2], height: 46, justifyContent: 'center', width: '100%' },
+  recordButton: { ...studyMaterial.blueControl, alignItems: 'center', flexDirection: 'row', gap: 7, height: 46, justifyContent: 'center', width: '100%' },
   integratedRoot: { flex: 1, gap: spacing[2], minWidth: 0 },
   integratedControlRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
   integratedRecordButton: { flex: 1, minWidth: 0, paddingHorizontal: spacing[3], width: 'auto' },
-  integratedRecordLabel: { flexShrink: 1, textAlign: 'center' },
+  integratedRecordLabel: { fontSize: 15, fontWeight: '600', letterSpacing: -0.15, fontVariant: ['tabular-nums'], flexShrink: 1, textAlign: 'center' },
   integratedSideControl: { alignItems: 'center', gap: spacing[1], width: 44 },
-  integratedPlaybackButton: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.primary, borderRadius: radii.full, borderWidth: 1, height: 44, justifyContent: 'center', width: 44 },
+  integratedPlaybackButton: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.primary, borderRadius: radii.full, borderWidth: 1.5, height: 44, justifyContent: 'center', width: 44 },
   integratedNotice: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2], paddingTop: spacing[1] },
   recordButtonBusy: { opacity: 0.7 },
-  recording: { backgroundColor: colors.destructive },
+  recording: { backgroundColor: colors.destructive, boxShadow: '0px 4px 16px rgba(255,59,48,0.30)' },
+  playing: { backgroundColor: colors.primary10 },
   resultCard: { backgroundColor: colors.secondary, borderColor: colors.border, borderRadius: radii.xl, borderWidth: 1, gap: spacing[2], padding: spacing[3], ...shadows.card },
   resultHeader: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], justifyContent: 'space-between' },
   resultTitle: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: spacing[1.5] },
@@ -457,7 +459,7 @@ const styles = StyleSheet.create({
   diagnosticErrorCopy: { flex: 1, paddingTop: spacing[2] },
   playbackRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
   playbackButton: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, height: 42, justifyContent: 'center', width: 42 },
-  playbackPending: { opacity: 0.45 },
+  playbackPending: { opacity: 0.45, borderColor: 'rgba(60,60,67,0.22)' },
   rerecordButton: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1.5], minHeight: 36, paddingHorizontal: spacing[2.5] },
   replacementNote: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
   replacementCopy: { flex: 1 },

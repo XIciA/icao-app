@@ -22,11 +22,11 @@ it('shows a frequency band only on the new book',async()=>{
 it('keeps the short study badge accessible, includes zero in the lowest tier and omits absent frequency',async()=>{
   const word={...(core.words[0] as VocabularyWord),frequency:frequency(576)};
   const view=await render(<VocabularyFrequency compact word={word}/>);
-  expect(view.getByText('500+')).toBeTruthy();
+  expect(view.getByText('词频 500+')).toBeTruthy();
   expect(view.getByLabelText('词频档位 500+')).toBeTruthy();
   expect(vocabularyFrequencyBadge(frequency(0))).toBe('5+');
   await view.rerender(<VocabularyFrequency compact word={legacy.books[0]!.words[0] as VocabularyWord}/>);
-  expect(view.queryByText('500+')).toBeNull();
+  expect(view.queryByText('词频 500+')).toBeNull();
 });
 it('validates both catalog generations, preserves old books and keeps ungraded core entries out of level assessment',()=>{
   const old=legacy as VocabularyDataset;

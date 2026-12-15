@@ -24,6 +24,6 @@ it.each([
   expect(mockNavigator).toHaveBeenCalledWith(expect.objectContaining({
     initialRouteName: 'index',
     backBehavior: 'history',
-    screenOptions: expect.objectContaining({ animationEnabled, swipeEnabled: true }),
+    screenOptions: expect.objectContaining({ animationEnabled, swipeEnabled: false }),
   }));
 });

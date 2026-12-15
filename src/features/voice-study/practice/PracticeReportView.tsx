@@ -5,7 +5,8 @@ import type {
   PracticeAttempt,
 } from '@icao/contracts/voice-practice';
 import { AppText, Button } from '@/components/ui';
-import { ChevronDown, Check, Trash2 } from '@/components/ui/icons';
+import { ChevronDown, Check, CheckCircle2, Clock, Trash2 } from '@/components/ui/icons';
+import { RecordIcon } from '@/components/visual/ServiceIcon';
 import { MediaAttachment } from '@/features/learning-collaboration/MediaAttachment';
 import { PracticeDimensions } from './PracticeDimensions';
 import { colors, spacing } from '@/theme';
@@ -95,32 +96,22 @@ export function PracticeReportView({
     [open, setOpen] = useState<string>();
   const exam = report.mode === 'exam',
     locked = exam && !report.endedAt;
-  const questions = report.questions
-    .filter((q) => !q.removed)
-    .filter((q) =>
-      filter === 'pending'
-        ? !report.attempts.some((a) => a.questionId === q.id)
-        : true,
-    );
+  const all = report.questions.filter(q => !q.removed);
+  const pending = all.filter(q => !report.attempts.some(a => a.questionId === q.id));
+  const questions = filter === 'all' ? all : pending;
+  const tabs = [
+    { id: 'all', title: report.endedAt ? '全部题目' : '全部记录', count: all.length },
+    { id: 'pending', title: '待练题目', count: pending.length },
+  ] as const;
   return (
-    <View style={{ gap: spacing[4] }}>
-      <View style={s.row}>
-        {(
-          [
-            ['all', report.endedAt ? '全部题目' : '全部记录'],
-            ['pending', '待练题目'],
-          ] as const
-        ).map(([value, label]) => (
-          <Button
-            key={value}
-            size="sm"
-            variant={filter === value ? 'secondary' : 'outline'}
-            onPress={() => setFilter(value)}
-          >
-            {label}
-          </Button>
-        ))}
+    <View style={s.panel}>
+      <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel="对练题目筛选">
+        {tabs.map(tab => <Pressable key={tab.id} style={[s.tab, filter === tab.id && s.active]}
+          accessibilityRole="tab" accessibilityState={{ selected: filter === tab.id }} onPress={() => setFilter(tab.id)}>
+          <AppText style={s.tabText}>{tab.title} ({tab.count})</AppText>
+        </Pressable>)}
       </View>
+      <View style={s.list}>
       {!questions.length ? (
         <View style={s.empty}>
           <Check size={28} color={colors.mutedForeground} />
@@ -131,12 +122,13 @@ export function PracticeReportView({
           </AppText>
         </View>
       ) : (
-        questions.map((q) => {
+        questions.map((q, index) => {
           const attempts = report.attempts.filter((a) => a.questionId === q.id);
           const hidden =
             locked && q.id !== report.currentId && !attempts.length;
           return (
             <View key={q.id} style={s.item}>
+              {index > 0 && <View style={s.separator} />}
               <View style={s.row}>
                 <Pressable
                   accessibilityRole="button"
@@ -145,23 +137,16 @@ export function PracticeReportView({
                   onPress={() => setOpen(open === q.id ? undefined : q.id)}
                   style={s.question}
                 >
-                  <View style={s.check}>
-                    {attempts.length ? (
-                      <Check size={14} color={colors.primary} />
-                    ) : null}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <AppText variant="caption" color={colors.mutedForeground}>
+                  <RecordIcon icon={attempts.length ? CheckCircle2 : Clock} color={attempts.length ? '#1D7A36' : '#636366'} />
+                  <View style={s.copy}>
+                    <AppText style={s.questionText}>{hidden ? '待作答' : q.text}</AppText>
+                    <AppText style={s.meta}>
                       {exam ? '模拟考试' : q.category}
                       {q.kind === 'discussion' ? ' · 答疑' : ''}
                     </AppText>
-                    <AppText variant="button">
-                      {hidden
-                        ? '待作答'
-                        : q.text}
-                    </AppText>
                   </View>
-                  <ChevronDown size={16} color={colors.mutedForeground} />
+                  <AppText style={[s.pill, !!attempts.length && s.answered]}>{attempts.length ? '已答' : '待练'}</AppText>
+                  <ChevronDown size={14} color="#C7C7CC" style={open === q.id ? s.open : s.closed} />
                 </Pressable>
                 {!readOnly && !exam && !report.endedAt ? (
                   <Button
@@ -210,44 +195,34 @@ export function PracticeReportView({
           );
         })
       )}
+      </View>
     </View>
   );
 }
 const s = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing[2],
-  },
-  item: {
-    gap: spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: spacing[4],
-  },
-  question: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[3],
-    minHeight: 60,
-  },
-  check: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderColor: colors.border,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  improvement: { gap: spacing[3], marginTop: spacing[4], borderLeftWidth: 2, borderLeftColor: colors.border, paddingLeft: spacing[4] },
+  panel: { gap: 16 },
+  tabs: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.12)', padding: 3, borderRadius: 12 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 31, paddingHorizontal: 3, borderRadius: 9 },
+  active: { backgroundColor: colors.card, boxShadow: '0px 1px 4px rgba(0,0,0,0.08)' },
+  tabText: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  list: { borderRadius: 20, overflow: 'hidden', backgroundColor: '#F5F5F7' },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  item: { gap: 12, paddingVertical: 12, paddingLeft: 16, paddingRight: 14 },
+  separator: { backgroundColor: 'rgba(60,60,67,0.12)', position: 'absolute', left: 58, right: 0, top: 0, height: 0.5 },
+  question: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
+  copy: { flex: 1, gap: 2 },
+  questionText: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  meta: { fontSize: 12.5, lineHeight: 17, color: colors.mutedForeground },
+  pill: { color: colors.mutedForeground, backgroundColor: 'rgba(118,118,128,0.11)', borderRadius: 999, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 4, fontSize: 12, lineHeight: 16 },
+  answered: { color: '#1D7A36', backgroundColor: 'rgba(36,138,61,0.11)' },
+  closed: { transform: [{ rotate: '-90deg' }] },
+  open: { transform: [{ rotate: '180deg' }] },
+  improvement: { gap: 8, borderRadius: 16, backgroundColor: '#F5F5F7', padding: 14 },
   attempt: {
     gap: spacing[3],
-    paddingVertical: spacing[3],
-    borderTopWidth: 1,
-    borderColor: colors.border,
+    padding: 14,
+    backgroundColor: colors.card,
+    borderRadius: 18,
   },
   empty: { padding: spacing[8], alignItems: 'center', gap: spacing[3] },
 });

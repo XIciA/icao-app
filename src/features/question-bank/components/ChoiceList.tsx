@@ -12,6 +12,7 @@ import { LookupFeedbackText } from './LookupFeedbackText';
 
 type Props = {
   choices: string[];
+  examMode?: boolean;
   highlightMode?: boolean;
   renderChoiceText?: (text: string, index: number) => ReactNode;
   choicesZh?: string[];
@@ -26,13 +27,13 @@ type Props = {
   lookupInteraction?: WordLookupInteraction;
 };
 
-type ChoiceRowProps = Pick<Props, 'highlightMode' | 'renderChoiceText' | 'correctChoiceIndex' | 'selectedChoiceIndex' | 'showResult' | 'showTranslations' | 'readOnly' | 'onSelect' | 'onLookupWord' | 'isLookupAvailable' | 'lookupInteraction'> & {
+type ChoiceRowProps = Pick<Props, 'examMode' | 'highlightMode' | 'renderChoiceText' | 'correctChoiceIndex' | 'selectedChoiceIndex' | 'showResult' | 'showTranslations' | 'readOnly' | 'onSelect' | 'onLookupWord' | 'isLookupAvailable' | 'lookupInteraction'> & {
   choice: string;
   choiceZh?: string;
   index: number;
 };
 
-function ChoiceRow({ highlightMode, renderChoiceText, choice, choiceZh, correctChoiceIndex, selectedChoiceIndex, showResult, showTranslations, readOnly = false, onSelect, onLookupWord, isLookupAvailable, lookupInteraction = 'long-press', index }: ChoiceRowProps) {
+function ChoiceRow({ examMode, highlightMode, renderChoiceText, choice, choiceZh, correctChoiceIndex, selectedChoiceIndex, showResult, showTranslations, readOnly = false, onSelect, onLookupWord, isLookupAvailable, lookupInteraction = 'long-press', index }: ChoiceRowProps) {
   const lookupHandled = useRef(false);
   const selected = selectedChoiceIndex === index;
   const correct = showResult && correctChoiceIndex === index;
@@ -57,8 +58,8 @@ function ChoiceRow({ highlightMode, renderChoiceText, choice, choiceZh, correctC
       onPressIn={() => { lookupHandled.current = false; }}
       style={({ pressed }) => [
         styles.choice,
-        translationVisible ? styles.choiceRevealed : null,
-        selected ? styles.selected : null,
+        examMode && styles.examChoice,
+        selected ? examMode ? styles.examSelected : styles.selected : null,
         correct ? styles.correct : null,
         incorrect ? styles.incorrect : null,
         pressed ? styles.pressed : null,
@@ -66,17 +67,19 @@ function ChoiceRow({ highlightMode, renderChoiceText, choice, choiceZh, correctC
     >
       <View testID={`choice-letter-${index}`} style={[
         styles.letter,
-        translationVisible ? styles.letterRevealed : null,
         selected ? styles.letterSelected : null,
         correct ? styles.letterCorrect : null,
         incorrect ? styles.letterIncorrect : null,
       ]}>
-        <AppText color={correct || incorrect || selected ? colors.primaryForeground : colors.mutedForeground} variant="button">
+        <AppText style={styles.letterText} color={correct || incorrect || selected ? colors.primaryForeground : colors.mutedForeground} variant="button">
           {String.fromCharCode(65 + index)}
         </AppText>
       </View>
       <View style={styles.content}>
-        <View style={styles.copy}>{renderChoiceText ? renderChoiceText(choice, index) : choice.split(/(\s+)/).map((token, tokenIndex) => {
+        {/* Highlighted text wraps its own words and must take the available column width. */}
+        {renderChoiceText ? renderChoiceText(choice, index) : lookupInteraction === 'disabled'
+          ? <Text style={styles.copyText}>{choice}</Text>
+          : <View style={styles.copy}>{choice.split(/(\s+)/).map((token, tokenIndex) => {
           const word = normalizeStaticLookupWord(token);
           const lookupAllowed = Boolean(word && onLookupWord && (isLookupAvailable?.(word) ?? true));
           const lookupByTap = lookupAllowed && lookupInteraction === 'tap';
@@ -96,7 +99,7 @@ function ChoiceRow({ highlightMode, renderChoiceText, choice, choiceZh, correctC
             lookupHandled.current = true;
             onLookupWord!(word!);
           } : undefined} style={styles.copyText}>{token}</LookupFeedbackText>;
-        })}</View>
+        })}</View>}
         {translationVisible ? (
           <View style={styles.translation}>
             <View style={styles.translationDivider} />
@@ -110,32 +113,37 @@ function ChoiceRow({ highlightMode, renderChoiceText, choice, choiceZh, correctC
   );
 }
 
-export function ChoiceList({ highlightMode, renderChoiceText, choices, choicesZh, correctChoiceIndex, selectedChoiceIndex, showResult = false, showTranslations = false, readOnly = false, onSelect, onLookupWord, isLookupAvailable, lookupInteraction }: Props) {
+export function ChoiceList({ examMode, highlightMode, renderChoiceText, choices, choicesZh, correctChoiceIndex, selectedChoiceIndex, showResult = false, showTranslations = false, readOnly = false, onSelect, onLookupWord, isLookupAvailable, lookupInteraction }: Props) {
   return (
-    <View style={styles.list}>
-      {choices.map((choice, index) => <ChoiceRow highlightMode={highlightMode} renderChoiceText={renderChoiceText} choice={choice} choiceZh={choicesZh?.[index]} correctChoiceIndex={correctChoiceIndex} index={index} isLookupAvailable={isLookupAvailable} key={`${index}:${choice}`} lookupInteraction={lookupInteraction} onLookupWord={onLookupWord} onSelect={onSelect} readOnly={readOnly} selectedChoiceIndex={selectedChoiceIndex} showResult={showResult} showTranslations={showTranslations} />)}
+    <View style={[styles.list, examMode && styles.examList]}>
+      {choices.map((choice, index) => <ChoiceRow examMode={examMode} highlightMode={highlightMode} renderChoiceText={renderChoiceText} choice={choice} choiceZh={choicesZh?.[index]} correctChoiceIndex={correctChoiceIndex} index={index} isLookupAvailable={isLookupAvailable} key={`${index}:${choice}`} lookupInteraction={lookupInteraction} onLookupWord={onLookupWord} onSelect={onSelect} readOnly={readOnly} selectedChoiceIndex={selectedChoiceIndex} showResult={showResult} showTranslations={showTranslations} />)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   list: { gap: spacing[2] },
-  choice: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[2], minHeight: 46, paddingHorizontal: spacing[4], paddingVertical: spacing[2] },
-  choiceRevealed: { alignItems: 'flex-start', paddingVertical: spacing[3] },
-  selected: { borderColor: colors.primary },
+  choice: {
+    alignItems: 'flex-start', backgroundColor: '#f5f5f7', borderColor: 'transparent', borderRadius: 16,
+    borderWidth: 1.5, flexDirection: 'row', gap: 11, minHeight: 48, paddingHorizontal: 13, paddingVertical: 12,
+  },
+  examList: { gap: 9 },
+  examChoice: { borderRadius: 14, minHeight: 50, paddingHorizontal: 14 },
+  examSelected: { backgroundColor: 'rgba(0,122,255,0.07)', borderColor: colors.primary },
+  selected: { borderColor: 'rgba(0,122,255,0.34)', backgroundColor: 'rgba(0,122,255,0.08)' },
   correct: { backgroundColor: colors.answerCorrectBackground, borderColor: colors.answerCorrectBorder },
-  incorrect: { backgroundColor: 'rgba(219,43,51,0.06)', borderColor: 'rgba(219,43,51,0.45)' },
-  letter: { alignItems: 'center', borderRadius: radii.full, height: 24, justifyContent: 'center', width: 24 },
-  letterRevealed: { marginTop: spacing[0] },
+  incorrect: { backgroundColor: '#ffefef', borderColor: 'rgba(255,59,48,0.28)' },
+  letter: { alignItems: 'center', backgroundColor: colors.card, borderRadius: radii.full, height: 24, justifyContent: 'center', width: 24, boxShadow: '0px 1px 2px rgba(15,23,42,0.07)' },
+  letterText: { fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
   letterSelected: { backgroundColor: colors.primary },
   letterCorrect: { backgroundColor: colors.answerCorrect },
   letterIncorrect: { backgroundColor: colors.destructive },
-  content: { flex: 1 },
-  copy: { alignItems: 'baseline', flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+  content: { flex: 1, minWidth: 0 },
+  copy: { alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap' },
   copyText: { color: colors.foreground, fontFamily: fonts.sansRegular, fontSize: 15, lineHeight: 22 },
-  translation: { marginTop: spacing[2] },
-  translationDivider: { backgroundColor: colors.border, height: StyleSheet.hairlineWidth, marginBottom: spacing[2] },
-  translationText: { fontSize: 13, lineHeight: 21 },
+  translation: { marginTop: 6 },
+  translationDivider: { backgroundColor: colors.border, height: 0.5, marginBottom: 6 },
+  translationText: { fontSize: 12.5, lineHeight: 18 },
   statusRevealed: { marginTop: spacing[1] },
   pressed: { opacity: 0.75 },
 });

@@ -85,8 +85,11 @@ describe('<ProfileTab />', () => {
     expect(screen.getByText('飞行学员')).toBeTruthy();
     expect(screen.queryByText('听你五个账号 · 已登录')).toBeNull();
     expect(screen.getByLabelText(/查看个人资料，.*听你五个账号 · 已登录/u)).toBeTruthy();
-    expect(screen.getAllByText('0')).toHaveLength(4);
-    expect(screen.getByText('ICAO 4 · 初考')).toBeTruthy();
+    expect(screen.getAllByText('0%')).toHaveLength(4);
+    expect(screen.queryByText('ICAO 4 · 初考')).toBeNull();
+    expect(screen.getByText('题库进度')).toBeTruthy();
+    await fireEvent.press(screen.getByText('今日学习'));
+    expect(mockPush).toHaveBeenCalledWith('/account/study-stats');
     expect(screen.queryByText('已完成卡片')).toBeNull();
     expect(screen.queryByText('学习次数')).toBeNull();
     expect(screen.queryByText(`© 2026 听你五个 · ${APP_DISPLAY_VERSION}`)).toBeNull();
@@ -118,14 +121,14 @@ describe('<ProfileTab />', () => {
   it('uses actual card progress independently of history records and refreshes on focus', async () => {
     jest.mocked(loadStudyCatalogProgress).mockResolvedValue({ listening: 5, sentences900: 2, radiotelephony: 0, opi: 0 });
     const screen = await render(<ProfileTab />);
-    expect(screen.getByText('5')).toBeTruthy();
-    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.getByLabelText(/已练习 5 题/u)).toBeTruthy();
+    expect(screen.getByLabelText(/已练习 2 题/u)).toBeTruthy();
     expect(loadStudyCatalogProgress).toHaveBeenCalledTimes(1);
     mockFocused = false; await screen.rerender(<ProfileTab />);
     jest.mocked(loadStudyCatalogProgress).mockResolvedValue({ listening: 6, sentences900: 3, radiotelephony: 0, opi: 0 });
     mockFocused = true; await screen.rerender(<ProfileTab />);
-    await waitFor(() => expect(screen.getByText('6')).toBeTruthy());
-    expect(screen.getByText('3')).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText(/已练习 6 题/u)).toBeTruthy());
+    expect(screen.getByLabelText(/已练习 3 题/u)).toBeTruthy();
     expect(loadStudyCatalogProgress).toHaveBeenCalledTimes(2);
   });
 
@@ -136,13 +139,13 @@ describe('<ProfileTab />', () => {
     (useAuth as jest.Mock).mockReturnValue({ ...readyAccount('business-account-b'), accountReady: false });
     await screen.rerender(<ProfileTab />);
     await act(async () => { resolveOld({ listening: 12, sentences900: 8 }); });
-    expect(screen.queryByText('12')).toBeNull();
+    expect(screen.queryByLabelText(/已练习 12 题/u)).toBeNull();
     expect(screen.getAllByText('—')).toHaveLength(4);
     jest.mocked(loadStudyCatalogProgress).mockResolvedValue({ listening: 3, sentences900: 1 });
     (useAuth as jest.Mock).mockReturnValue(readyAccount('business-account-b'));
     await screen.rerender(<ProfileTab />);
-    expect(screen.getByText('3')).toBeTruthy();
-    expect(screen.getByText('1')).toBeTruthy();
+    expect(screen.getByLabelText(/已练习 3 题/u)).toBeTruthy();
+    expect(screen.getByLabelText(/已练习 1 题/u)).toBeTruthy();
   });
 
   it('keeps all visible progress while equivalent or changed catalogs refresh, including a failed refresh', async () => {
@@ -153,24 +156,24 @@ describe('<ProfileTab />', () => {
     mockCatalog = mockCatalog.map(bank => ({ ...bank }));
     await screen.rerender(<ProfileTab />);
     expect(screen.queryAllByText('—')).toHaveLength(0);
-    expect(screen.getByText('5')).toBeTruthy();
+    expect(screen.getByLabelText(/已练习 5 题/u)).toBeTruthy();
     await act(async () => finish({ listening: 9 }));
-    expect(screen.getByText('9')).toBeTruthy();
+    expect(screen.getByLabelText(/已练习 9 题/u)).toBeTruthy();
     jest.mocked(loadStudyCatalogProgress).mockRejectedValueOnce(new Error('temporary read failure'));
     mockCatalog = mockCatalog.map(bank => ({ ...bank }));
     await screen.rerender(<ProfileTab />);
-    expect(screen.getByText('9')).toBeTruthy();
+    expect(screen.getByLabelText(/已练习 9 题/u)).toBeTruthy();
     expect(screen.getByText('进度读取失败，点击重试')).toBeTruthy();
   });
 
   it('does not reuse another target progress while its new totals are loading', async () => {
     jest.mocked(loadStudyCatalogProgress).mockResolvedValue({ listening: 55 });
     const screen = await render(<ProfileTab />);
-    expect(screen.getByText('55')).toBeTruthy();
+    expect(screen.getByLabelText(/已练习 55 题/u)).toBeTruthy();
     jest.mocked(loadStudyCatalogProgress).mockReturnValueOnce(new Promise(() => {}));
     mockProfile.target = 'icao5-first';
     await screen.rerender(<ProfileTab />);
-    expect(screen.queryByText('55')).toBeNull();
+    expect(screen.queryByLabelText(/已练习 55 题/u)).toBeNull();
     mockProfile.target = 'icao4-first';
   });
 
@@ -183,20 +186,17 @@ describe('<ProfileTab />', () => {
     expect(mockPush).toHaveBeenCalledWith('/word-favorites');
   });
 
-  it('restores the usage guide in the requested account menu order', async () => {
+  it('moves the guide to the settings page', async () => {
     const screen = await render(<ProfileTab />);
-    expect(screen.getByText('使用指南')).toBeTruthy();
+    expect(screen.queryByText('使用指南')).toBeNull();
     expect(screen.getByText('设置')).toBeTruthy();
   });
 
   it('opens the real feedback form from the profile menu', async () => {
     const screen = await render(<ProfileTab />);
 
-    await fireEvent.press(screen.getByText('意见反馈'));
+    await fireEvent.press(screen.getByText('反馈中心'));
 
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/info/[slug]',
-      params: { slug: 'feedback', source: 'profile', sourceRoute: '/(tabs)/profile' },
-    });
+    expect(mockPush).toHaveBeenCalledWith('/info/feedback?center=1&compose=1&source=exam_report');
   });
 });

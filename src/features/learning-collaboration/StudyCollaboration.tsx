@@ -1,22 +1,26 @@
+import { GlassSurface } from '@/components/visual/GlassSurface';
 import { circumference, ringHit, ringSegments } from './community-ring';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Crypto from 'expo-crypto';
 import type { CollaborationQuestion, CommunitySummary } from '@icao/contracts/learning-collaboration';
 import { AppText, BottomSheet, Button, Card } from '@/components/ui';
-import { HelpCircle, X, Users, Tags, Highlighter, FileText } from '@/components/ui/icons';
+import { MessageCircle, X, Tags, Highlighter, FileText } from '@/components/ui/icons';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import type { QuestionBankStudyItem } from '@/features/question-bank/types';
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
-import { colors, radii, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 import { getNativeCommerceEnvironmentState, subscribeNativeCommerceEnvironment } from '@/features/native-commercial-testflight/commerce-environment.native';
 import { collaborationRequest, useTeachingDashboard, captureCollaborationOwner } from './client';
 import { AudioMessageComposer } from './AudioMessageComposer';
 import { captureCollaborationQuestion } from './question-state';
 import { queueStudentRecording, flushStudentRecordings } from './recording-archive';
 import { HighlightedBlocks, SharedQuestionView, toneColor, toneName } from './SharedQuestionView';
-import { CommunityStatsPopover } from './CommunityStatsPopover';
+import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler';
+import { StudyCardPager } from '@/features/question-bank/components/StudyCardPager';
+import { studyInk, studyMaterial, studySurface } from '@/features/question-bank/components/study-material';
+import { horizontalSwipeDirection } from '@/features/question-bank/lib/study-gestures';
 import { TeachingEmptyState } from './TeachingEmptyState';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { classifyRequestError, formatInlineRequestError } from '@/platform/request-error';
@@ -25,6 +29,9 @@ function CommunityLoginButton({ destination }: { destination: string }) {
   const login = useLoginEntry();
   return <Button variant="ghost" onPress={() => login(destination)}>重新登录</Button>;
 }
+
+const ringSize = 196;
+const ringCoordinateScale = 220 / ringSize;
 
 function CommunityRing({ tags }: { tags: CommunitySummary['tags'] }) {
   const segments = ringSegments(tags);
@@ -37,14 +44,13 @@ function CommunityRing({ tags }: { tags: CommunitySummary['tags'] }) {
   const select = (color: string) => { setSelected(color); setOpen(true); };
   const web = Platform.OS === 'web';
   return <View style={styles.center}>
-    <View style={{ width: 220, height: 220 }}>
-      <Svg width={220} height={220} viewBox="0 0 220 220" pointerEvents={web ? 'auto' : 'none'}>
-        <Circle cx={110} cy={110} r={82} fill="none" stroke={colors.border} strokeWidth={26} />
+    <View style={{ width: ringSize, height: ringSize }}>
+      <Svg width={ringSize} height={ringSize} viewBox="0 0 220 220" pointerEvents={web ? 'auto' : 'none'}>
         {segments.map(({ color, count, length, offset }) => {
           const active = current.color === color;
-          const stroke = segments.length === 1 ? length : length - Math.min(2, length / 10);
+          const stroke = segments.length === 1 ? length : Math.max(2, length - Math.min(2.6, length / 10));
           const segment = { cx: 110, cy: 110, r: 82, fill: 'none', stroke: toneColor(color),
-            strokeWidth: active ? 32 : 26, strokeDasharray: `${stroke} ${circumference - stroke}`,
+            strokeWidth: active ? 32 : 24, strokeDasharray: `${stroke} ${circumference - stroke}`,
             strokeDashoffset: -offset, transform: 'rotate(-90 110 110)' };
           if (!web) return <Circle key={color} {...segment} />;
           return <g key={color}>
@@ -57,29 +63,39 @@ function CommunityRing({ tags }: { tags: CommunitySummary['tags'] }) {
           </g>;
         })}
       </Svg>
-      <View pointerEvents="none" style={styles.ringLabel}>
-        <AppText variant="sectionTitle">{current.count} 人</AppText>
-        <AppText variant="caption" color={colors.mutedForeground}>标为{toneName(current.color)}</AppText>
-      </View>
       {!web && <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button"
         accessibilityLabel={`共学标签，${toneName(current.color)} ${current.count}人`}
         accessibilityActions={segments.map(row => ({ name: row.color, label: `${toneName(row.color)} ${row.count}人` }))}
         onAccessibilityAction={({ nativeEvent }) => select(nativeEvent.actionName)}
         onPress={({ nativeEvent }) => {
-          const { locationX, locationY } = nativeEvent;
-          const hit = ringHit(segments, locationX, locationY);
+          const x = nativeEvent.locationX * ringCoordinateScale;
+          const y = nativeEvent.locationY * ringCoordinateScale;
+          const hit = ringHit(segments, x, y);
           if (hit) select(hit.color);
-          else if (!Number.isFinite(locationX) || Math.hypot(locationX - 110, locationY - 110) < 60) select(current.color);
+          else if (!Number.isFinite(x) || Math.hypot(x - 110, y - 110) < 60) setOpen(value => !value);
         }} />}
+      <Pressable style={styles.ringLabel} accessibilityRole="button" accessibilityState={{ expanded: open }}
+        accessibilityLabel={`查看${toneName(current.color)}标签明细`} onPress={() => setOpen(value => !value)}>
+        <AppText style={styles.ringCount}>{current.count} 人</AppText>
+        <AppText style={styles.ringCaption} color={colors.mutedForeground}>标为{toneName(current.color)}</AppText>
+      </Pressable>
     </View>
-    {segments.some(row => row.length < 44) && <View style={{ ...styles.row, flexWrap: 'wrap', justifyContent: 'center' }}>
-      {segments.map(row => <Button key={row.color} variant={row.color === current.color ? 'primary' : 'outline'}
-        onPress={() => select(row.color)}>{toneName(row.color)} · {row.count} 人</Button>)}
+    {open && <View style={styles.detail} accessibilityLabel="本题 · 按实际标签分别计数">
+      <View style={styles.row}>
+        <View style={[styles.dot, { backgroundColor: toneColor(current.color) }]} />
+        <AppText style={styles.tagName}>{toneName(current.color)}</AppText>
+        <AppText style={styles.detailCount} color={colors.mutedForeground}>{current.count} 人</AppText>
+        <Pressable accessibilityRole="button" accessibilityLabel="收起明细" hitSlop={8} onPress={() => setOpen(false)} style={styles.close}><X size={14} color="#8E8E93" /></Pressable>
+      </View>
+      <View style={styles.labels}>
+        {(current.labels?.length ? current.labels : [{ label: '未提供文字标签', count: current.count }]).map(row =>
+          <View key={row.label} style={styles.row}><AppText style={styles.detailLabel} color={studyInk}>{row.label}</AppText><AppText style={styles.detailValue}>{row.count} 人</AppText></View>)}
+      </View>
+      {segments.some(row => row.length < 44) && <View style={styles.alternatives}>
+        {segments.map(row => <Button key={row.color} size="sm" variant={row.color === current.color ? 'primary' : 'outline'}
+          onPress={() => select(row.color)}>{toneName(row.color)} · {row.count} 人</Button>)}
+      </View>}
     </View>}
-    {open && <CommunityStatsPopover title={`${toneName(current.color)} · ${current.count} 人`} scope="本题 · 按实际标签分别计数"
-      rows={current.labels?.length ? current.labels.map(row => ({ key: row.label, label: row.label, count: row.count, color: toneColor(current.color) }))
-        : [{ key: current.color, label: '未提供文字标签', count: current.count, color: toneColor(current.color) }]}
-      onClose={() => setOpen(false)} />}
   </View>;
 }
 
@@ -98,18 +114,64 @@ function useCommunity(item: QuestionBankStudyItem) {
   }, [item.dataset.id, item.card.id, revision, ownerKey]);
   return { data, error, retry: () => setRevision(n => n + 1) };
 }
-export function CommunityCard({ item, embedded = false }: { item: QuestionBankStudyItem; embedded?: boolean }) {
+const communityTabs = [
+  { id: 'tags', label: '共学 · 标签', Icon: Tags },
+  { id: 'highlights', label: '共学 · 高亮', Icon: Highlighter },
+  { id: 'notes', label: '共学 · 笔记', Icon: FileText },
+] as const;
+
+export function CommunityCard({ item, embedded = false, blockedExternalGesture, swipeEnabled = true }: {
+  item: QuestionBankStudyItem;
+  embedded?: boolean;
+  blockedExternalGesture?: GestureType;
+  swipeEnabled?: boolean;
+}) {
   const { data, error, retry } = useCommunity(item);
-  const [tab, setTab] = useState<'tags' | 'highlights' | 'notes'>('tags');
+  const [index, setIndex] = useState(0);
+  const { id: tab, label, Icon } = communityTabs[index];
+  // Each learner can tag multiple colors, so this total is not a unique learner count.
+  const meta = !data ? '' : tab === 'tags' ? data.tags.reduce((sum, tag) => sum + tag.count, 0) + ' 人次'
+    : tab === 'highlights' ? '高频词句' : data.notes.length + ' 条';
+  const swipeGesture = useMemo(() => {
+    const pan = Gesture.Pan().enabled(swipeEnabled).maxPointers(1).activeOffsetX([-18, 18]).failOffsetY([-14, 14])
+      .onEnd(({ translationX, velocityX }) => {
+        const direction = horizontalSwipeDirection(translationX, velocityX, 42, 600);
+        if (direction) setIndex(current => (current + communityTabs.length + direction) % communityTabs.length);
+      })
+      .runOnJS(true)
+      .withTestId('study-community-swipe');
+    if (blockedExternalGesture) pan.blocksExternalGesture(blockedExternalGesture);
+    return pan;
+  }, [blockedExternalGesture, swipeEnabled]);
   const Container = embedded ? View : Card;
   const communityError = error !== undefined ? classifyRequestError(error) : undefined;
   const communityErrorMessage = error !== undefined
     ? formatInlineRequestError(error, '共学暂时无法加载，你可以继续学习。') || '共学暂时无法加载，你可以继续学习。'
     : '';
-  return <Container style={styles.section}><View style={styles.heading}><Users size={15} color={colors.mutedForeground} /><AppText variant="button">共学</AppText></View>
-    <View style={styles.tabs}>{([['tags', '标签'], ['highlights', '高亮'], ['notes', '笔记']] as const).map(([id, title]) => <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: tab === id }} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.activeTab]}><AppText color={tab === id ? colors.primary : colors.mutedForeground}>{title}</AppText></Pressable>)}</View>
-    {error !== undefined ? <><AppText variant="caption">{communityErrorMessage}</AppText>{communityError?.action === 'login' ? <CommunityLoginButton destination={`/question-bank/${item.dataset.id}`} /> : communityError?.action === 'none' ? null : <Button variant="ghost" onPress={retry}>重新加载</Button>}</> : !data ? <ActivityIndicator color={colors.primary} /> : tab === 'tags' ? <CommunityRing key={item.id} tags={data.tags} /> : tab === 'highlights' ? <><HighlightedBlocks question={{ audioText: item.card.audioText ?? '', referenceText: item.card.referenceText, choices: item.card.choices }} highlights={data.highlights} aggregate />{!data.highlights.length ? <TeachingEmptyState embedded icon={Highlighter} title="暂无共学高亮" /> : null}</> : data.notes.length ? data.notes.map(note => <View key={note.id} style={styles.note}><AppText variant="micro" color={colors.mutedForeground}>匿名笔记</AppText><AppText selectable>{note.text}</AppText></View>) : <TeachingEmptyState embedded icon={FileText} title="暂无共学笔记" />}
-  </Container>;
+  return <GestureDetector gesture={swipeGesture}>
+    <View collapsable={false}>
+      <Container>
+        <View style={styles.header}>
+          <View style={studyMaterial.heading}><Icon size={16} color={colors.primary} /><AppText style={studyMaterial.headingText}>{label}</AppText></View>
+          <AppText style={styles.meta} color="#8E8E93">{meta}</AppText>
+        </View>
+        <View style={styles.body}>
+          {error !== undefined ? <>
+            <AppText variant="caption">{communityErrorMessage}</AppText>
+            {communityError?.action === 'login' ? <CommunityLoginButton destination={'/question-bank/' + item.dataset.id} />
+              : communityError?.action === 'none' ? null : <Button variant="ghost" onPress={retry}>重新加载</Button>}
+          </> : !data ? <ActivityIndicator color={colors.primary} /> : tab === 'tags' ? <CommunityRing key={item.id} tags={data.tags} />
+            : tab === 'highlights' ? data.highlights.length
+              ? <View style={styles.highlight}><HighlightedBlocks question={{ audioText: item.card.audioText ?? '', referenceText: item.card.referenceText, choices: item.card.choices }} highlights={data.highlights} aggregate /></View>
+              : <TeachingEmptyState embedded icon={Highlighter} title="暂无共学高亮" />
+            : data.notes.length ? data.notes.map(note => <View key={note.id} style={styles.note}>
+              <AppText style={styles.noteTitle}>匿名笔记</AppText><AppText style={styles.noteText} selectable>{note.text}</AppText>
+            </View>) : <TeachingEmptyState embedded icon={FileText} title="暂无共学笔记" />}
+        </View>
+        <StudyCardPager kind="community" items={communityTabs} activeIndex={index} onChange={setIndex} />
+      </Container>
+    </View>
+  </GestureDetector>;
 }
 export function AskTeacherButton({ item, answerText, selectedChoiceIndex, recording }: { item: QuestionBankStudyItem; answerText?: string; selectedChoiceIndex?: number; recording?: RecordingAsset }) {
   const owner = useSyncExternalStore(subscribeNativeCommerceEnvironment, getNativeCommerceEnvironmentState, getNativeCommerceEnvironmentState);
@@ -130,6 +192,29 @@ export function AskTeacherButton({ item, answerText, selectedChoiceIndex, record
     try { if (recording) await queueStudentRecording(recording, item); await flushStudentRecordings(true); assertOwner(); const next = await captureCollaborationQuestion(item, answerText, selectedChoiceIndex); if (version === requestVersion.current) setQuestion(next); } catch (cause) { if (version === requestVersion.current) { setErrorCause(cause); setError(formatInlineRequestError(cause, '题目状态或录音暂未保存完成，请联网后重试。') || '题目状态或录音暂未保存完成，请联网后重试。'); } } finally { if (version === requestVersion.current) preparing.current = false; }
   }
   const askError = error ? classifyRequestError(errorCause) : undefined;
-  return <><Pressable accessibilityLabel="答疑" accessibilityRole="button" hitSlop={5} onPress={() => { void prepare(); }} style={styles.ask}><HelpCircle size={13} color={colors.mutedForeground} /><AppText variant="micro" color={colors.mutedForeground}>答疑</AppText></Pressable><BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel="答疑" dismissOnHandleDrag><View style={styles.row}><AppText variant="sectionTitle">答疑</AppText><Button variant="ghost" size="sm" onPress={() => setOpen(false)}><X size={18} /></Button></View><ScrollView style={{ maxHeight: 560 }} contentContainerStyle={styles.section} keyboardShouldPersistTaps="handled"><AppText variant="caption">同时分享本题的作答、录音、标签、高亮和笔记。</AppText>{!linked.length && dashboard ? <><AppText>尚未分配老师，请联系管理员。</AppText><Button onPress={() => { setOpen(false); router.push('/teaching?view=home'); }}>查看飞猪账号</Button></> : error ? <><AppText>{error}</AppText>{askError?.action === 'login' ? <Button onPress={() => { setOpen(false); login('/teaching?view=account'); }}>重新登录</Button> : askError?.action === 'none' ? null : <Button onPress={() => { void refresh().then(() => prepare()).catch((cause) => { setErrorCause(cause); setError(formatInlineRequestError(cause, '答疑信息暂时无法读取，请重试。') || '答疑信息暂时无法读取，请重试。'); }); }}>重试</Button>}</> : !question ? <ActivityIndicator color={colors.primary} /> : <>{linked.length > 1 ? linked.map(row => <Button key={row.teacherId} variant={teacherId === row.teacherId ? 'primary' : 'outline'} onPress={() => setTeacherId(row.teacherId)}>{row.name}</Button>) : <AppText variant="caption">接收老师：{linked[0].name}</AppText>}<SharedQuestionView question={question} /><AudioMessageComposer label="发送提问" onSubmit={async (text, mediaIds) => { const version = requestVersion.current; const assertOwner = captureCollaborationOwner(); if (recording) await queueStudentRecording(recording, item); await flushStudentRecordings(true); assertOwner(); const latestQuestion = await captureCollaborationQuestion(item, answerText, selectedChoiceIndex); assertOwner(); if (version !== requestVersion.current) throw new Error('题目已切换，请重新提问'); await collaborationRequest('/questions', { method: 'POST', body: { id: messageId.current, teacherId, question: latestQuestion, message: { id: messageId.current, text, mediaIds } } }); await refresh(); setOpen(false); }} /></>}</ScrollView></BottomSheet></>;
+  return <><Pressable accessibilityLabel="答疑" accessibilityRole="button" hitSlop={5} onPress={() => { void prepare(); }} style={studyMaterial.pill}><GlassSurface /><MessageCircle size={14} color={studyInk} /><AppText style={studyMaterial.pillText}>答疑</AppText></Pressable><BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel="答疑" dismissOnHandleDrag><View style={styles.row}><AppText variant="sectionTitle">答疑</AppText><Button variant="ghost" size="sm" onPress={() => setOpen(false)}><X size={18} /></Button></View><ScrollView style={{ maxHeight: 560 }} contentContainerStyle={styles.section} keyboardShouldPersistTaps="handled"><AppText variant="caption">同时分享本题的作答、录音、标签、高亮和笔记。</AppText>{!linked.length && dashboard ? <><AppText>尚未分配老师，请联系管理员。</AppText><Button onPress={() => { setOpen(false); router.push('/teaching?view=home'); }}>查看飞猪账号</Button></> : error ? <><AppText>{error}</AppText>{askError?.action === 'login' ? <Button onPress={() => { setOpen(false); login('/teaching?view=account'); }}>重新登录</Button> : askError?.action === 'none' ? null : <Button onPress={() => { void refresh().then(() => prepare()).catch((cause) => { setErrorCause(cause); setError(formatInlineRequestError(cause, '答疑信息暂时无法读取，请重试。') || '答疑信息暂时无法读取，请重试。'); }); }}>重试</Button>}</> : !question ? <ActivityIndicator color={colors.primary} /> : <>{linked.length > 1 ? linked.map(row => <Button key={row.teacherId} variant={teacherId === row.teacherId ? 'primary' : 'outline'} onPress={() => setTeacherId(row.teacherId)}>{row.name}</Button>) : <AppText variant="caption">接收老师：{linked[0].name}</AppText>}<SharedQuestionView question={question} /><AudioMessageComposer label="发送提问" onSubmit={async (text, mediaIds) => { const version = requestVersion.current; const assertOwner = captureCollaborationOwner(); if (recording) await queueStudentRecording(recording, item); await flushStudentRecordings(true); assertOwner(); const latestQuestion = await captureCollaborationQuestion(item, answerText, selectedChoiceIndex); assertOwner(); if (version !== requestVersion.current) throw new Error('题目已切换，请重新提问'); await collaborationRequest('/questions', { method: 'POST', body: { id: messageId.current, teacherId, question: latestQuestion, message: { id: messageId.current, text, mediaIds } } }); await refresh(); setOpen(false); }} /></>}</ScrollView></BottomSheet></>;
 }
-const styles = StyleSheet.create({ heading: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] }, section: { gap: spacing[4] }, row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] }, tabs: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: radii.xl, padding: spacing[1] }, tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radii.lg }, activeTab: { backgroundColor: colors.card }, center: { alignItems: 'center', gap: spacing[3] }, ringLabel: { position: 'absolute', top: 70, bottom: 70, left: 40, right: 40, alignItems: 'center', justifyContent: 'center', gap: spacing[1] }, note: { paddingVertical: spacing[3], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, gap: spacing[2] }, ask: { backgroundColor: colors.card80, minHeight: 34, flexDirection: 'row', gap: spacing[1], alignItems: 'center', paddingHorizontal: spacing[2], borderWidth: 1, borderColor: colors.border, borderRadius: radii.full } });
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 16, paddingBottom: 8, paddingHorizontal: 18 },
+  meta: { fontSize: 12.5, fontWeight: '500', lineHeight: 17, fontVariant: ['tabular-nums'] },
+  body: { minHeight: 184, justifyContent: 'center', paddingTop: 4, paddingHorizontal: 18, paddingBottom: 12, gap: 10 },
+  section: { gap: spacing[4] },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  center: { alignItems: 'center', gap: 12, paddingVertical: 2 },
+  ringLabel: { position: 'absolute', width: 108, height: 108, borderRadius: 54, top: 44, left: 44, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  ringCount: { fontSize: 22, lineHeight: 25, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  ringCaption: { fontSize: 12.5, lineHeight: 15 },
+  detail: { width: '100%', backgroundColor: studySurface, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, gap: 8 },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  tagName: { fontSize: 14, fontWeight: '600' },
+  detailCount: { flex: 1, fontSize: 13, fontVariant: ['tabular-nums'] },
+  detailLabel: { flex: 1, fontSize: 13.5, lineHeight: 19 },
+  detailValue: { fontSize: 13.5, lineHeight: 19, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  close: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(60,60,67,0.08)', alignItems: 'center', justifyContent: 'center' },
+  labels: { borderTopWidth: 0.5, borderTopColor: 'rgba(60,60,67,0.10)', gap: 6, paddingTop: 8 },
+  alternatives: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'center' },
+  highlight: { backgroundColor: studySurface, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16 },
+  note: { backgroundColor: studySurface, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 6 },
+  noteTitle: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  noteText: { fontSize: 14.5, lineHeight: 22 },
+});

@@ -5,12 +5,10 @@ import { trackProductClick } from '@/platform/product-clicks.native';
 import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, type Href } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
-import type { LucideIcon } from '@/components/ui/icons';
-import { membershipBenefits } from './membership-benefits';
-import { AppText, BottomSheet, Button, Card, Screen } from '@/components/ui';
-import { colors, radii, spacing } from '@/theme';
+import { MembershipPresentation, PlanDuration, planStyles } from './MembershipPresentation';
+import { AppText, BottomSheet, Button } from '@/components/ui';
+import { colors, spacing } from '@/theme';
 import { useCommerceRuntime } from './CommerceRuntimeProvider';
 import { listMembershipProducts } from './membership-products.native';
 import type { CommerceRuntimeOffering } from './commerce-runtime-types';
@@ -20,13 +18,6 @@ function displayDate(value: string | number | undefined | null) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return undefined;
   return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).format(date);
-}
-
-function Benefit({ icon: Icon, title, detail }: { icon: LucideIcon; title: string; detail: string }) {
-  return <View style={styles.benefit}>
-    <View style={styles.icon}><Icon color={colors.primary} size={19} /></View>
-    <View style={styles.flex}><AppText variant="button">{title}</AppText><AppText variant="micro" color={colors.mutedForeground}>{detail}</AppText></View>
-  </View>;
 }
 
 export function MembershipPage() {
@@ -83,13 +74,7 @@ function MembershipContent() {
   const label = busy ? commerce.phase === 'restoring' ? '正在恢复购买…' : commerce.phase === 'purchasing' ? '正在确认购买…' : '正在核对…'
     : pending ? '等待购买确认' : selected ? `${active ? '续费' : '开通'}${selected.durationDays}天会员 · ${selected.localizedPrice}` : '正在读取套餐价格';
 
-  return <Screen bottomInset contentStyle={styles.screen} scroll header={<TopBar title={active ? '会员续费' : '会员开通'} />}>
-    <Card style={styles.benefits}>
-      <AppText color={colors.mutedForeground} variant="caption">会员权益</AppText>
-      <View style={styles.benefitGrid}>
-        {membershipBenefits.map((benefit) => <View key={benefit.title} style={styles.half}><Benefit {...benefit} /></View>)}
-      </View>
-    </Card>
+  return <MembershipPresentation active={active}>
     <View accessibilityRole="radiogroup" style={styles.plans}>
       {products.map((product) => {
         const offering = commerce.offerings.find((item) => item.productKey === product.key);
@@ -101,8 +86,8 @@ function MembershipContent() {
         return <Pressable key={product.key} accessibilityRole="radio" accessibilityLabel={`${product.durationDays}天会员`}
           accessibilityState={{ selected, disabled: busy || pending }} disabled={busy || pending}
           onPress={() => setSelectedKey(product.key)} style={({ pressed }) => [styles.plan, selected && styles.selectedPlan, pressed && styles.pressed]}>
-          <AppText color={selected ? colors.primary : colors.foreground} variant="button">{product.durationDays}天</AppText>
-          <AppText color={selected ? colors.primary : colors.foreground} variant="cardTitle">{offering?.localizedPrice ?? '—'}</AppText>
+          <PlanDuration days={product.durationDays} selected={selected} />
+          <AppText color={selected ? colors.primary : colors.foreground} style={styles.price} adjustsFontSizeToFit numberOfLines={1}>{offering?.localizedPrice ?? '—'}</AppText>
           {originalPrice != null ? <AppText color={colors.mutedForeground} variant="caption" style={styles.originalPrice}
             accessibilityLabel={usd ? `换算参考价${originalPrice}美元` : `原价${originalPrice}元`}>{usd ? 'US$' : '¥'}{originalPrice}</AppText> : null}
         </Pressable>;
@@ -130,20 +115,11 @@ function MembershipContent() {
         <Button onPress={() => setShowTerms(false)} variant="outline">关闭</Button>
       </View>
     </BottomSheet>
-  </Screen>;
+  </MembershipPresentation>;
 }
 
 const styles = StyleSheet.create({
-  screen: { gap: spacing[4] }, flex: { flex: 1 },
-  benefits: { gap: spacing[4], padding: spacing[4] },
-  benefit: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
-  icon: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary08, borderRadius: radii.full, width: 36, height: 36 },
-  benefitGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing[5] },
-  half: { width: '50%', paddingRight: spacing[2] },
-  plans: { flexDirection: 'row', gap: spacing[2], marginTop: spacing[2] },
-  plan: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[2], paddingHorizontal: spacing[1], paddingVertical: spacing[4], borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  selectedPlan: { backgroundColor: colors.primary08, borderColor: colors.primary }, pressed: { opacity: 0.8 },
-  originalPrice: { textDecorationLine: 'line-through' },
+  ...planStyles, pressed: { opacity: 0.8 },
   validity: { gap: spacing[1] },
   purchase: { marginTop: spacing[1] }, center: { textAlign: 'center' },
   footer: { flexDirection: 'row', justifyContent: 'center', gap: spacing[5] }, terms: { gap: spacing[4] },

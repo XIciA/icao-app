@@ -72,3 +72,15 @@ it('joins same-color words, preserves text layout, and overlaps only row tag dot
   expect(rowDots.every(dot=>dot.borderWidth===.75)).toBe(true);
  } finally {draw.mockRestore();rectangles.mockRestore();circles.mockRestore();}
 },30000);
+
+it('writes only the selected Chinese translation in Chinese-only mode', async () => {
+  const font=readFileSync(process.cwd()+'/assets/fonts/NotoSerifSC_600SemiBold.ttf');
+  const draw=jest.spyOn(PDFPage.prototype,'drawText');
+  try {
+    const result=await buildSentencesPdf(rows.slice(0,1),{...options,chineseOnly:true},annotations,font);
+    const output=draw.mock.calls.map(([text])=>text).join('');
+    expect(output).toContain(rows[0]!.card.audioTextZh!);
+    expect(output).not.toContain('Maintain');
+    expect((await PDFDocument.load(result.bytes)).getPageCount()).toBe(result.pageCount);
+  } finally {draw.mockRestore();}
+},30000);

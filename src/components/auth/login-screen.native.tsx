@@ -8,7 +8,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppBrandLogo } from '@/components/brand/AppBrandLogo';
-import { AppText, Button, Screen, TextField } from '@/components/ui';
+import { ShieldCheck } from '@/components/ui/icons';
+import { RecordIcon } from '@/components/visual/ServiceIcon';
+import { AppText, Button, Screen } from '@/components/ui';
 import { useAuth, type LoginLegalDocuments } from '@/features/auth/AuthProvider';
 import { builtinAppContent, loadLegalDocuments } from '@/features/app-content/repository.native';
 import { LegalDocumentBody } from '@/features/app-content/LegalDocumentBody.native';
@@ -401,15 +403,15 @@ function LoginContent() {
   if (codePurpose === 'recovery') {
     const recovery = true;
     return (
-      <AuthShell onBack={() => showLogin('password')}>
-        <AuthHeading title={recovery ? '验证手机号' : '输入验证码'} subtitle={`验证码已发送至 ${maskChinaMobile(normalizeChinaMobile(phone))}`} />
+      <AuthShell onBack={() => showLogin('password')} title="验证手机号">
+        <AuthHeading icon={<RecordIcon icon={ShieldCheck} color={colors.primary} size={52} />} title="输入验证码" subtitle={`验证码已发送至 ${maskChinaMobile(normalizeChinaMobile(phone))}`} />
         <View style={styles.form}>
           <CodeField onChangeText={(value) => setCode(value.replace(/\D/gu, '').slice(0, 6))} value={code} />
           <AppText color={challengeExpired ? colors.destructive : undefined} variant="caption">
             {challengeExpired ? '验证码已过期，请重新获取。' : '验证码5分钟内有效，请勿转发给他人。'}
           </AppText>
           {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
-          <Button disabled={submitting || challengeExpired || code.length !== 6} loading={submitting} onPress={() => void verifyCode()} size="lg">
+          <Button style={styles.action} disabled={submitting || challengeExpired || code.length !== 6} loading={submitting} onPress={() => void verifyCode()} size="lg">
             {recovery ? '继续重置密码' : '验证并进入'}
           </Button>
           <Button disabled={submitting || remainingSeconds > 0} onPress={() => void resendCode()} variant="outline">
@@ -423,13 +425,13 @@ function LoginContent() {
 
   if (entryView === 'recovery') {
     return (
-      <AuthShell onBack={() => showLogin('password')}>
-        <AuthHeading title="重置密码" subtitle="验证已绑定手机号后，为同一个账号设置新密码" />
+      <AuthShell onBack={() => showLogin('password')} title="重置密码">
+        <AuthHeading icon={<RecordIcon icon={ShieldCheck} color={colors.primary} size={52} />} title="重置登录密码" subtitle="验证已绑定手机号后，为同一个账号设置新密码" />
         <View style={styles.form}>
           <PhoneField onChangeText={updatePhone} value={phone} />
           <AppText variant="caption">找回密码不会为未知手机号创建新账号。</AppText>
           {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
-          <Button disabled={submitting} loading={submitting} onPress={() => void requestRecoveryCode()} size="lg">获取重置验证码</Button>
+          <Button style={styles.action} disabled={submitting} loading={submitting} onPress={() => void requestRecoveryCode()} size="lg">获取重置验证码</Button>
           <View style={styles.inlineLinks}><TextLink label="返回密码登录" onPress={() => showLogin('password')} /></View>
         </View>
       </AuthShell>
@@ -437,16 +439,28 @@ function LoginContent() {
   }
 
   return (
-    <AuthShell onBack={cancelLogin}>
+    <AuthShell onBack={cancelLogin} title="登录 / 注册">
       <View style={styles.brandRow}>
-        <AppBrandLogo decorative size="sm" testID="login-brand-logo" />
-        <AuthHeading title="登录 / 注册" />
+        <AppBrandLogo decorative size="md" testID="login-brand-logo" />
+        <AppText style={styles.brandTitle}>听你五个</AppText>
+        <AppText style={styles.brandSubtitle}>专注 ICAO 航空英语高效备考</AppText>
+      </View>
+      <View style={styles.segments}>
+        {(['otp', 'password'] as const).map(method => <Pressable key={method}
+          accessibilityRole="tab" accessibilityState={{ selected: method === loginMethod, disabled: submitting }} disabled={submitting}
+          style={[styles.segment, loginMethod === method && styles.selected]} onPress={() => {
+            if (method !== loginMethod && !submitting) { setLoginMethod(method); setPassword(''); setError(''); }
+          }}>
+          <AppText style={styles.segmentTitle}>{method === 'otp' ? '验证码登录' : '密码登录'}</AppText>
+        </Pressable>)}
       </View>
       <View style={styles.form}>
-        <PhoneField onChangeText={updatePhone} value={phone} />
+        <View style={styles.formGroup}>
+          <PhoneField onChangeText={updatePhone} value={phone} />
+          <View style={styles.rule} />
         {loginMethod === 'otp' ? (
           <>
-            <TextField
+            <AuthField
               accessibilityLabel="短信验证码"
               autoComplete={Platform.OS === 'android' ? 'sms-otp' : undefined}
               editable={Boolean(challenge) && !submitting}
@@ -459,6 +473,8 @@ function LoginContent() {
               textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : undefined}
               trailing={(
                 <Pressable
+                  accessibilityRole="button"
+                  style={styles.codeAction}
                   accessibilityLabel={challenge && remainingSeconds > 0 ? `${remainingSeconds}秒后可重新获取` : '获取短信验证码'}
                   disabled={submitting || Boolean(challenge && remainingSeconds > 0)}
                   hitSlop={8}
@@ -471,19 +487,14 @@ function LoginContent() {
               )}
               value={code}
             />
-            {challengeExpired ? <AppText color={colors.destructive} variant="caption">验证码已过期，请重新获取。</AppText> : null}
-            {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
           </>
         ) : (
-          <>
-            <PasswordField label="登录密码" onChangeText={setPassword} placeholder="请输入登录密码" value={password} />
-            <View style={styles.endLink}><TextLink label="忘记密码" onPress={() => { setEntryView('recovery'); setError(''); }} /></View>
-            {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
-          </>
+          <PasswordField label="登录密码" onChangeText={setPassword} placeholder="请输入登录密码" value={password} />
         )}
-        <View style={styles.endLink}><TextLink label={loginMethod === 'otp' ? '密码登录' : '验证码登录'} onPress={() => {
-          if (!submitting) { setLoginMethod(loginMethod === 'otp' ? 'password' : 'otp'); setPassword(''); setError(''); }
-        }} /></View>
+        </View>
+        {loginMethod === 'password' ? <View style={styles.endLink}><TextLink label="忘记密码" onPress={() => { setEntryView('recovery'); setError(''); }} /></View> : null}
+        {loginMethod === 'otp' && challengeExpired ? <AppText color={colors.destructive} variant="caption">验证码已过期，请重新获取。</AppText> : null}
+        {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
         <LegalLinks documents={legalDocuments} checked={accepted} label={loginAgeCopy.consentLabel} onToggle={() => {
           if (!submitting) {
             acceptedRef.current = !acceptedRef.current;
@@ -491,9 +502,9 @@ function LoginContent() {
             auth.rememberLoginConsent(acceptedRef.current ? legalDocuments : undefined);
           }
         }} />
-        <Button disabled={submitting || !accepted || !normalizeChinaMobile(phone) || (loginMethod === 'otp' ? !challenge || challengeExpired || code.length !== 6 : !password)} loading={submitting} onPress={() => void (loginMethod === 'otp' ? verifyCode() : submitPasswordLogin())} size="lg">登录 / 注册</Button>
+        <Button style={styles.action} disabled={submitting || !accepted || !normalizeChinaMobile(phone) || (loginMethod === 'otp' ? !challenge || challengeExpired || code.length !== 6 : !password)} loading={submitting} onPress={() => void (loginMethod === 'otp' ? verifyCode() : submitPasswordLogin())} size="lg">登录 / 注册</Button>
       </View>
-{thirdPartyLoginAvailable ? (
+      {thirdPartyLoginAvailable ? (
         <>
           <Divider label="第三方快捷登录" />
           <View style={styles.socialSection}>
@@ -506,7 +517,7 @@ function LoginContent() {
           </View>
         </>
       ) : null}
-      <Button disabled={submitting} onPress={cancelLogin} variant="ghost">暂不登录，继续浏览</Button>
+      <Button style={styles.action} disabled={submitting} onPress={cancelLogin} variant="ghost">暂不登录，继续浏览</Button>
     </AuthShell>
   );
 }
@@ -515,8 +526,9 @@ function SocialButton({ accessibilityLabel, kind, onPress }: { accessibilityLabe
   return (
     <Pressable accessibilityLabel={accessibilityLabel} accessibilityRole="button" onPress={onPress} style={[styles.socialButton, kind === 'apple' && styles.appleSocialButton]} testID={`${kind}-sign-in`}>
       {kind === 'apple'
-        ? <Ionicons color={colors.primaryForeground} name="logo-apple" size={25} />
-        : <MaterialCommunityIcons color={colors.foreground} name="wechat" size={27} />}
+        ? <Ionicons color={colors.primaryForeground} name="logo-apple" size={19} />
+        : <MaterialCommunityIcons color={colors.foreground} name="wechat" size={20} />}
+      <AppText variant="button" color={kind === 'apple' ? '#fff' : colors.foreground}>{accessibilityLabel}</AppText>
     </Pressable>
   );
 }
@@ -540,7 +552,7 @@ function LegalLinks({ documents, checked, label, onToggle }: { documents: LoginL
     </View>
     <AppModal animationType="slide" onRequestClose={() => setOpenDocument(undefined)} visible={Boolean(openDocument)}>
       {openDocument ? <>
-      <Screen contentStyle={{ paddingHorizontal: 0 }} scroll header={<TopBar onBack={() => setOpenDocument(undefined)} title={documents[openDocument].title} />}>
+      <Screen contentStyle={{ paddingHorizontal: 0, maxWidth: 696, width:'100%', alignSelf:'center' }} scroll header={<TopBar onBack={() => setOpenDocument(undefined)} title={documents[openDocument].title} />}>
         <LegalDocumentBody document={documents[openDocument]} />
       </Screen>
       </> : null}
@@ -552,11 +564,21 @@ function LegalLinks({ documents, checked, label, onToggle }: { documents: LoginL
 const styles = StyleSheet.create({
   consent: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   consentText: { flex: 1, lineHeight: 20 },
-  brandRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], marginTop: spacing[1] },
-  socialSection: { alignItems: 'center', flexDirection: 'row', gap: spacing[4], justifyContent: 'center' },
-  socialButton: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.border, borderRadius: 28, borderWidth: 1, height: 56, justifyContent: 'center', width: 56 },
-  appleSocialButton: { backgroundColor: colors.foreground, borderColor: colors.foreground },
-  form: { gap: spacing[3], marginTop: spacing[5] },
+  brandRow: { alignItems: 'center', gap: 8, paddingTop: 10, paddingBottom: 4 },
+  brandTitle: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.7 },
+  brandSubtitle: { fontSize: 14, lineHeight: 20, color: '#6e6e73', textAlign: 'center' },
+  action: { minHeight: 48, borderRadius: 14 },
+  codeAction: { minHeight: 32, justifyContent: 'center', borderRadius: 16, paddingHorizontal: 12, backgroundColor: 'rgba(0,122,255,.10)' },
+  segments: { alignSelf: 'center', width: '100%', maxWidth: 380, flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.12)', borderRadius: 12, padding: 3, gap: 2 },
+  segment: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
+  selected: { backgroundColor: '#fff', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' },
+  segmentTitle: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  socialSection: { gap: 12 },
+  socialButton: { backgroundColor: '#f5f5f7', flexDirection: 'row', gap: 8, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 14 },
+  appleSocialButton: { backgroundColor: '#1d1d1f' },
+  form: { gap: 16 },
+  formGroup: { borderRadius: 20, overflow: 'hidden', backgroundColor: '#f5f5f7' },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor:'rgba(60,60,67,0.12)', marginLeft:16 },
   inlineLinks: { alignItems: 'center', flexDirection: 'row', gap: spacing[2], justifyContent: 'center' },
   endLink: { alignItems: 'flex-end' },
   legalLinks: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },

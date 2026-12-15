@@ -39,6 +39,19 @@ it('has no retention cap and pages session summaries without surfacing AI-only r
   expect(last.records).toHaveLength(20); expect(last.hasMore).toBe(false);
   expect((await getLearningRecords()).filter((entry) => entry.recordType !== 'ai_result')).toHaveLength(120);
 });
+it('filters mock exam history before pagination even after a page of newer study and AI sessions', async () => {
+  for (const id of ['older','newer']) {
+    await upsertLearningRecord({ ...record(id), bankId: 'mock_exam', recordType: 'mock_exam' });
+  }
+  for (let i = 0; i < 24; i++) await upsertLearningRecord(record('normal-' + i));
+  await upsertLearningRecord({ ...record('ai'), recordType: 'ai_result', studyReview: undefined });
+  const page = await getLearningRecordPage(0, 1, 'mock_exam');
+  const next = await getLearningRecordPage(1, 1, 'mock_exam');
+  expect(page.hasMore).toBe(true);
+  expect(next.hasMore).toBe(false);
+  expect([...page.records, ...next.records].map(item => item.id).sort()).toEqual(['newer', 'older']);
+  expect((await getLearningRecordPage(0, 30)).records).toHaveLength(26);
+});
 it('joins AI only from the same attempt and deletion blocks late session/AI resurrection', async () => {
   const saved = record(); const other = record('other');
   const ai: LearningRecord = { ...saved, id: 'ai-one', recordType: 'ai_result', studyReview: undefined,

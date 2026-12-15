@@ -1,4 +1,4 @@
-import { practiceScope, examQuestions } from '../practice/catalog';
+import { practiceScope, practiceSelection, examQuestions } from '../practice/catalog';
 const mockLoad=jest.fn(),mockTopic=jest.fn();
 jest.mock('@/features/question-bank/data/repository.native',()=>({loadQuestionBank:(...args:unknown[])=>mockLoad(...args),questionBankRepository:{getTopic:(...args:unknown[])=>mockTopic(...args)}}));
 jest.mock('@/features/learning-collaboration/client',()=>({captureCollaborationOwner:()=>()=>undefined}));
@@ -69,4 +69,33 @@ it('cancellation settles immediately, ignores the slow request and allows a clea
  expect(mockTopic.mock.calls.length).toBe(calls);
  mockTopic.mockImplementation(async(_b:string,_c:string,id:string)=>topicCards(id));
  await expect(examQuestions(Math.random)).resolves.toHaveLength(10);
+});
+
+
+it('draws one accessible question per chosen category in selection order, using one release', async () => {
+  const category = (id: string) => ({ id, name: id, topics: [{ id: id + '-topic', name: id, cards: [{ id: id + '-preview' }] }] });
+  mockLoad.mockResolvedValue({ dataset: { ...dataset, categories: [category('weather'), category('systems')] } });
+  const result = await practiceSelection(['systems', 'weather', 'systems'], () => 0);
+  expect(result.map(q => q.source?.categoryId)).toEqual(['systems', 'weather']);
+  expect(result.every(q => q.kind === 'practice' && q.image === '/material.png')).toBe(true);
+  expect(mockLoad).toHaveBeenCalledTimes(1);
+  expect(mockTopic).toHaveBeenCalledTimes(2);
+  expect(mockTopic).toHaveBeenCalledWith('opi', 'systems', 'systems-topic', release);
+});
+
+it('does not relax access when a selected category is unavailable', async () => {
+  await expect(practiceSelection(['weather'])).rejects.toThrow('暂无可用题目');
+  expect(mockTopic).not.toHaveBeenCalled();
+});
+
+it('draws again in the same category only after a confirmed membership denial', async () => {
+  mockLoad.mockResolvedValue({ dataset: memberCatalog(2) });
+  mockTopic.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'membership_required', status: 403 }));
+  const selected = await practiceSelection(['weather'], () => 0);
+  expect(selected.map(question => question.source?.topicId)).toEqual(['t1']);
+  expect(mockTopic).toHaveBeenCalledTimes(2);
+  mockTopic.mockClear();
+  mockTopic.mockRejectedValueOnce(Object.assign(new Error('forbidden'), { status: 403 }));
+  await expect(practiceSelection(['weather'], () => 0)).rejects.toThrow('forbidden');
+  expect(mockTopic).toHaveBeenCalledTimes(1);
 });

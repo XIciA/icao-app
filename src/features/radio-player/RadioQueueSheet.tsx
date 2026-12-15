@@ -9,9 +9,18 @@ import { useAppViewportDimensions } from '@/components/platform/useAppViewportDi
 import { useQuestionAnnotations } from '@/features/question-bank/annotations/use-question-annotations';
 import { annotationToneColors } from '@/features/question-bank/annotations/colors';
 import { formatAudioTime } from '@/features/question-bank/components/AudioTimeline';
+import { Artwork } from '@/components/visual/Artwork';
+import { playbackModes, radioPresentation } from './presentation';
 import { colors, radii, spacing } from '@/theme';
 import { emptyRadioQueueFilter, hasRadioQueueFilter, radioDirectory, radioTrackIdentity, type RadioQueueFilter } from './queue-filter';
 import type { RadioPlayerContextValue, RadioTrack } from './types';
+
+const quickFilters = [
+  { key: 'all', label: '全部' },
+  { key: 'tags', label: '标签' },
+  { key: 'highlights', label: '高亮' },
+  { key: 'notes', label: '笔记' },
+] as const;
 
 type Row = { key: string; title: string; depth: number; tracks: RadioTrack[]; expandable?: boolean; count?: string; sceneId?: string };
 export function RadioQueueSheet({ radio, visible, onClose }: { radio: RadioPlayerContextValue; visible: boolean; onClose: () => void }) {
@@ -72,6 +81,20 @@ export function RadioQueueSheet({ radio, visible, onClose }: { radio: RadioPlaye
           : <Pressable accessibilityRole="button" accessibilityLabel={active ? '修改筛选' : '筛选播放队列'} disabled={!radio.setQueueFilter} onPress={() => { setDraft(radio.queueFilter ?? emptyRadioQueueFilter); setFilterOpen(true); }} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}><Funnel size={21} color={active ? colors.primary : colors.mutedForeground} /></Pressable>}
         </View>}
       </View>
+      {!browseOpen && !filterOpen && catalog && <View style={styles.overview}>
+        <AppText style={styles.summary}>{catalog.title} · {catalog.complete === false ? '…' : catalog.tracks.length} 题 · {playbackModes[radio.mode]}</AppText>
+        {radio.setQueueFilter && <View style={styles.filters}>
+          {quickFilters.map(({ key, label }) => {
+            const selected = key === 'all' ? !active : Boolean(radio.queueFilter?.[key]);
+            const disabled = key !== 'all' && (!annotations.hydrated || !!annotations.loadErrorMessage);
+            return <Pressable key={key} accessibilityRole="button" accessibilityLabel={`队列筛选，${label}`}
+              accessibilityState={{ selected, disabled }} disabled={disabled} style={[styles.quick, selected && styles.activeQuick]}
+              onPress={() => radio.setQueueFilter?.(key === 'all' ? emptyRadioQueueFilter : { ...emptyRadioQueueFilter, [key]: true })}>
+              <AppText style={[styles.quickText, selected && styles.activeQuickText]}>{label}</AppText>
+            </Pressable>;
+          })}
+        </View>}
+      </View>}
       {browseOpen ? <View>
         {([{ scene: false, title: '按等级' }, { scene: true, title: '按场景' }] as const).map(option => <Pressable key={option.title} accessibilityRole="radio" accessibilityState={{ checked: sceneMode === option.scene }} onPress={() => { setSceneMode(option.scene); setBrowseOpen(false); }} style={styles.browseOption}>
           <AppText variant="button" style={styles.grow} color={sceneMode === option.scene ? colors.primary : colors.foreground}>{option.title}</AppText>
@@ -91,14 +114,15 @@ export function RadioQueueSheet({ radio, visible, onClose }: { radio: RadioPlaye
           </View>)}
         </ScrollView>
         <View style={styles.footer}><Button variant="ghost" onPress={() => setDraft(emptyRadioQueueFilter)} >重置</Button><View style={styles.grow}><Button disabled={!annotations.hydrated || Boolean(annotations.loadErrorMessage)} onPress={() => { radio.setQueueFilter?.(draft); setFilterOpen(false); }} >完成</Button></View></View>
-      </> : <FlatList<Row> data={rows} keyExtractor={item => item.key} style={styles.list} initialNumToRender={16} contentContainerStyle={!rows.length ? styles.empty : undefined}
+      </> : <FlatList<Row> data={rows} keyExtractor={item => item.key} style={[styles.list, styles.directory]} initialNumToRender={16} contentContainerStyle={!rows.length ? styles.empty : undefined}
         ListEmptyComponent={radio.catalogLoading ? <ActivityIndicator color={colors.primary} /> : <View style={styles.emptyCopy}><AppText>{active ? '没有符合条件的题目' : '暂无可播放题目'}</AppText>{active ? <Button variant="ghost" onPress={() => radio.setQueueFilter?.(emptyRadioQueueFilter)} >清除筛选</Button> : radio.catalogError ? <Button onPress={radio.retryCatalog} >重试</Button> : null}</View>}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const track = item.tracks[0];
           const current = !item.expandable && track.id === radio.currentTrack?.id;
-          return <View style={[styles.row, { marginLeft: item.depth * spacing[4] }, current && styles.current]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={item.expandable ? `${expanded.has(item.key) ? '收起' : '展开'}${item.title}` : `播放 ${item.title}`} accessibilityState={item.expandable ? { expanded: expanded.has(item.key) } : { selected: current }} onPress={() => item.expandable ? toggle(item.key) : play(track)} style={styles.rowMain}>
-              {item.sceneId ? <View style={styles.sceneIcon}><QuestionBankCategoryIcon bankId="sentences900" categoryId={`scenario-${item.sceneId}`} categoryName={item.title} /></View> : null}
+          return <View style={[styles.row, current && styles.current]}>
+            {index > 0 && <View style={styles.divider}/>}
+            <Pressable accessibilityRole="button" accessibilityLabel={item.expandable ? `${expanded.has(item.key) ? '收起' : '展开'}${item.title}` : `播放 ${item.title}`} accessibilityState={item.expandable ? { expanded: expanded.has(item.key) } : { selected: current }} onPress={() => item.expandable ? toggle(item.key) : play(track)} style={[styles.rowMain, { paddingLeft: 14 + item.depth * 12 }]}>
+              {item.sceneId ? <View style={styles.sceneIcon}><QuestionBankCategoryIcon bankId="sentences900" categoryId={`scenario-${item.sceneId}`} categoryName={item.title} /></View> : item.depth === 0 ? <Artwork id={radioPresentation(track).art} style={styles.thumb}/> : null}
               <View style={styles.grow}><AppText numberOfLines={2} variant={item.depth === 0 ? 'cardTitle' : 'body'} color={current ? colors.primary : colors.foreground}>{item.title}</AppText>{item.count ? <AppText variant="caption">{item.count}</AppText> : <AppText variant="caption">{track.requiresMembership ? '会员 · ' : ''}{formatAudioTime(track.durationSeconds)}</AppText>}</View>
               {item.expandable ? expanded.has(item.key) ? <ChevronDown size={18} color={colors.mutedForeground} /> : <ChevronRight size={18} color={colors.mutedForeground} /> : current ? <Headphones size={17} color={colors.primary} /> : null}
             </Pressable>
@@ -110,12 +134,22 @@ export function RadioQueueSheet({ radio, visible, onClose }: { radio: RadioPlaye
 }
 const styles = StyleSheet.create({
   sceneIcon: { width: 38, height: 38, borderRadius: radii.full, backgroundColor: colors.primary10, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: spacing[3], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8 },
+  overview: { gap: 12, paddingBottom: 14 },
+  summary: { fontSize: 13, lineHeight: 17, color: '#6e6e73', paddingHorizontal: 2, fontVariant: ['tabular-nums'] },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  quick: { minHeight: 31, paddingHorizontal: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f5f5f7', borderRadius: 99 },
+  activeQuick: { backgroundColor: colors.primary10 },
+  quickText: { fontSize: 13, fontWeight: '500', lineHeight: 17, color: '#3a3a3c' },
+  activeQuickText: { color: colors.primary, fontWeight: '600' },
+  directory: { backgroundColor: '#f5f5f7', borderRadius: 20, overflow: 'hidden' },
+  thumb: { width: 46, height: 46, borderRadius: 11 },
+  divider: { position: 'absolute', top: 0, left: 72, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(60,60,67,0.12)' },
   browseOption: { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: spacing[3], paddingHorizontal: spacing[2] },
   iconButton: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 }, list: { flex: 1 }, grow: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing[2], minHeight: 64, paddingVertical: spacing[3], paddingHorizontal: spacing[2] },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 11, paddingRight: 14 },
   current: { backgroundColor: colors.primary06 },
   empty: { flexGrow: 1, justifyContent: 'center' }, emptyCopy: { alignItems: 'center', gap: spacing[3] },
   filterContent: { paddingBottom: spacing[4] },
