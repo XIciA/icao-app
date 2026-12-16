@@ -30,6 +30,16 @@ const renderer = code
 assert.doesNotMatch(renderer, /\.price|price"?:|children:e\.unit\}|Courses & Pricing/u);
 assert.ok(!renderer.includes('</script>'));
 
+// EdgeOne serves the SPA fallback at Vercel's analytics URL. Keep the
+// exported layout but omit that optional component in the in-app catalog.
+const layouts = scripts.filter(({ code }) => code.includes('/_vercel/insights/'));
+assert.equal(layouts.length, 1, 'Expected the marketing analytics layout');
+const [layout] = layouts;
+const analyticsExport = 'Analytics:()=>f}';
+assert.equal(layout.code.split(analyticsExport).length, 2);
+const localLayout = layout.code.replace(analyticsExport, 'Analytics:()=>()=>null}');
+assert.ok(!localLayout.includes('</script>'));
+
 const initialPrice = /<span class="[^"]+">\d+<\/span><span class="[^"]+">元 \/ ([^<]+)<\/span>/gu;
 const count = source.match(/data-course-plan=/gu)?.length;
 assert.ok(count && source.match(initialPrice)?.length === count);
@@ -37,6 +47,7 @@ const html = source
   .replace(initialPrice, `<span class="${hours}">$1</span>`)
   .replace('Courses &amp; Pricing', 'Courses')
   .replaceAll('课程定价', '课程安排')
+  .replace(layout.tag, () => `<script>${localLayout}</script>`)
   .replace(tag, () => `<script>${renderer}</script>`)
   .replace('</body>', '<script src="/discover-back.js" defer></script></body>');
 

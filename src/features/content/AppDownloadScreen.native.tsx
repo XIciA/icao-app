@@ -49,7 +49,7 @@ function DownloadCard({ apple = false, wide, compact, version, url, hint, retry,
       </View>
     </View>
     {url ? <Link href={url as Href} asChild>
-      <Pressable accessibilityRole="link" style={({ pressed }) => [styles.cta, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="link" style={styles.cta}>
         <PlatformMark apple={apple} color="#fff" size={18} />
         <AppText style={styles.action}>{apple ? '前往 App Store' : '下载安卓 APK'}</AppText>
       </Pressable>
@@ -60,7 +60,7 @@ function DownloadCard({ apple = false, wide, compact, version, url, hint, retry,
     <View style={styles.foot}>
       {url || retry ? <AppText accessibilityLiveRegion="polite" style={[styles.hint, retry && styles.error]}>{hint}</AppText> : null}
       {preview ? <Link href={preview.url as Href} asChild>
-        <Pressable accessibilityRole="link" style={({ pressed }) => [styles.preview, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="link" style={styles.preview}>
           <AppText style={[styles.version, styles.blue]}>下载安卓测试版 v{preview.version}</AppText>
           <ChevronRight color="#007aff" size={13} />
         </Pressable>
