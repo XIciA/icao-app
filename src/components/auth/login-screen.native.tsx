@@ -7,6 +7,7 @@ import { publicLoginReturn } from '@/features/auth/guest-access';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { APP_BRAND_TAGLINE } from '@/components/brand/tagline';
 import { AppBrandLogo } from '@/components/brand/AppBrandLogo';
 import { AlertCircle, ShieldCheck } from '@/components/ui/icons';
 import { InlineLoadingState } from '@/components/states/EmptyState';
@@ -442,7 +443,7 @@ function LoginContent() {
       <View style={styles.brandRow}>
         <AppBrandLogo decorative size="md" testID="login-brand-logo" />
         <AppText style={styles.brandTitle}>听你五个</AppText>
-        <AppText style={styles.brandSubtitle}>专注 ICAO 航空英语高效备考</AppText>
+        <AppText style={styles.brandSubtitle}>{APP_BRAND_TAGLINE}</AppText>
       </View>
       <View style={styles.segments}>
         {(['otp', 'password'] as const).map(method => <Pressable key={method}

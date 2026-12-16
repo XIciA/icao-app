@@ -190,20 +190,20 @@ test('derives the target from the immutable journal and binds 0034 through 0041 
   }), /entry_invalid/u);
 });
 
-test('binds minimumSchemaVersion to the required private practice reports migration', async () => {
+test('binds minimumSchemaVersion to the required private AI mock reports migration', async () => {
   const [journalSource, migrationSource, databaseServiceSource] = await Promise.all([
     readFile(new URL('../services/api/drizzle/meta/_journal.json', import.meta.url), 'utf8'),
-    readFile(new URL('../services/api/drizzle/0065_voice_practice_reports.sql', import.meta.url), 'utf8'),
+    readFile(new URL('../services/api/drizzle/0067_ai_mock_reports.sql', import.meta.url), 'utf8'),
     readFile(new URL('../services/api/src/database/database.service.ts', import.meta.url), 'utf8'),
   ]);
   const journal = JSON.parse(journalSource);
-  const entry = journal.entries.find(candidate => candidate.idx === 65);
+  const entry = journal.entries.find(candidate => candidate.idx === 67);
   const hash = createHash('sha256').update(migrationSource).digest('hex');
-  assert.equal(entry.idx, 65);
-  assert.equal(entry.tag, '0065_voice_practice_reports');
-  assert.equal(entry.when, 1796319893595);
+  assert.equal(entry.idx, 67);
+  assert.equal(entry.tag, '0067_ai_mock_reports');
+  assert.equal(entry.when, 1797415783023);
   assert.ok(databaseServiceSource.includes(`MINIMUM_DATABASE_SCHEMA_VERSION = ${entry.idx}`));
-  assert.ok(databaseServiceSource.includes('createdAt: 1796319893595'));
+  assert.ok(databaseServiceSource.includes('createdAt: 1797415783023'));
   assert.ok(databaseServiceSource.includes(`hash: '${hash}'`));
 });
 
@@ -230,7 +230,7 @@ test('classifies every public Drizzle table as server-only with no unclassified 
   const schemaTables = [...schemaSource.matchAll(/pgTable\('([^']+)'/gu)]
     .map((match) => match[1])
     .sort();
-  assert.equal(schemaTables.length, 78);
+  assert.equal(schemaTables.length, 79);
   assert.deepEqual(SERVER_ONLY_PUBLIC_TABLES, schemaTables);
   assert.deepEqual(
     Object.keys(PUBLIC_TABLE_ACCESS_CLASSIFICATION).sort(),

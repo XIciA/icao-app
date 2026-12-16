@@ -10,7 +10,7 @@ jest.mock('@/config/web-runtime', () => ({ isEdgeOneProductionWeb: () => true })
 jest.mock('@/components/platform/web-layout', () => ({ useWebLayout: () => ({ isMobile: true }) }));
 jest.mock('@/components/brand/AppBrandLogo', () => ({ AppBrandLogo: () => null }));
 jest.mock('@/components/navigation/TopBar', () => ({ TopBar: () => null }));
-jest.mock('@/components/ui/icons', () => ({ ChevronRight: () => null, Download: () => null }));
+jest.mock('@/components/ui/icons', () => ({ ChevronRight: () => null, BookOpen: () => null, CloudCheck: () => null, Headphones: () => null, Sparkles: () => null, RefreshCw: () => null }));
 jest.mock('@/components/ui', () => {
   const { Text, View, Pressable } = jest.requireActual('react-native');
   return { AppText: Text, Card: View, Screen: View, Button: ({ children, onPress }: any) => <Pressable onPress={onPress}><Text>{children}</Text></Pressable> };
@@ -46,6 +46,11 @@ it('does not auto-download on an ordinary visit', async () => {
   Object.defineProperty(window, 'location', { configurable: true, value: { search: '', assign } });
   const view = await render(<AppDownloadScreen />);
   await waitFor(() => expect(view.getByLabelText(apk)).toBeTruthy());
+  expect(view.getByText('最好的航空英语学习工具')).toBeTruthy();
+  expect(view.getByText('iPhone 版')).toBeTruthy();
+  expect(view.queryByText(/iPad/)).toBeNull();
+  expect(view.getByLabelText('https://apps.apple.com/cn/app/id6800583111')).toBeTruthy();
+  expect(view.getByText('v1.3.2')).toBeTruthy();
   expect(assign).not.toHaveBeenCalled();
 });
 it('recovers from a failed manifest fetch using the existing retry button', async () => {

@@ -35,7 +35,7 @@ function Posters({ wide }: { wide: boolean }) {
   const items = [
     { kicker: 'OPI 热点', title: briefs[0]?.title ?? '全国考点风向速报', id: 'discover-hotspot', cta: '查看热点',
       onPress: () => { trackProductClick('feature_open', 'hotspot'); router.push('/content/hotspot'); } },
-    { kicker: '飞猪 ICAO', title: '飞猪考官嘉宾 · 五级冲刺带教', id: 'promo-feizhu', cta: '了解更多', onPress: () => login('/teaching?view=home') },
+    { kicker: '飞猪 ICAO', title: '飞猪考官嘉宾 · 五级冲刺带教', id: 'promo-feizhu', cta: '了解更多', onPress: () => router.push('/content/courses') },
     { kicker: '使用指南', title: '3 分钟上手「听你五个」', id: 'promo-guide', cta: '打开指南', onPress: () => login('/info/guide') },
   ];
   const cards = items.map(({ kicker, title, id, cta, onPress }) =>

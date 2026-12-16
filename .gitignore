@@ -74,3 +74,6 @@ app-example
 /content/pronunciations/files/
 /content/pronunciations/*.tmp
 /content/question-banks/resources/files/revisions/
+
+# App-only variant of the standalone course promotion
+/public/discover-courses.html

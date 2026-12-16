@@ -3,6 +3,7 @@ import { AppUpdatePrompt } from '@/features/app-updates/AppUpdatePrompt';
 import { nativeApplicationVersion } from 'expo-application';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { APP_BRAND_TAGLINE } from '@/components/brand/tagline';
 import { AppBrandLogo } from '@/components/brand/AppBrandLogo';
 import { TopBar } from '@/components/navigation/TopBar';
 import { ChevronRight } from '@/components/ui/icons';
@@ -27,6 +28,7 @@ export function AboutPage() {
         <View style={styles.brand}>
           <AppBrandLogo size="md" />
           <AppText style={styles.name}>听你五个</AppText>
+          <AppText color={colors.mutedForeground} variant="caption">{APP_BRAND_TAGLINE}</AppText>
           <AppText color={colors.mutedForeground} style={styles.tabular} variant="caption">版本 {nativeApplicationVersion || APP_DISPLAY_VERSION}</AppText>
         </View>
         {isWeb ? null : <AppUpdatePrompt manual />}

@@ -141,6 +141,35 @@ describe('StudyAudioPlayer.web', () => {
     await flushPromises();
   });
 
+  it('attempts each new drill once, accepts manual fallback, and ignores a late source', async () => {
+    jest.useFakeTimers();
+    const played = jest.fn();
+    const drill = (key: string) => <StudyAudioPlayer key={key} label="词组发音" playbackKey={key}
+      attemptInitialAutoPlay autoPlayRequest={1} uri={'https://audio.example.test/' + key + '.m4a'} onPlayed={played} />;
+    const screen = await render(drill('one'));
+    const first = currentAudio();
+    first.nextPlayResult = () => Promise.reject(new DOMException('Gesture required', 'NotAllowedError'));
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(first.play).toHaveBeenCalledTimes(1);
+    expect(played).not.toHaveBeenCalled();
+    first.nextPlayResult = () => Promise.resolve();
+    await fireEvent.press(screen.getByLabelText('播放'));
+    await act(async () => first.emit('playing'));
+    expect(played).toHaveBeenCalledTimes(1);
+    await screen.rerender(drill('two'));
+    const skipped = currentAudio();
+    await screen.rerender(drill('three'));
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(first.paused).toBe(true);
+    expect(skipped.play).not.toHaveBeenCalled();
+    expect(currentAudio().play).toHaveBeenCalledTimes(1);
+    await act(async () => currentAudio().emit('playing'));
+    await screen.rerender(drill('three'));
+    await act(async () => { jest.advanceTimersByTime(1); });
+    expect(currentAudio().play).toHaveBeenCalledTimes(1);
+    expect(played).toHaveBeenCalledTimes(2);
+  });
+
   it('reports only an explicit play press as a manual learning intent', async () => {
     const onManualPlay = jest.fn();
     const screen = await render(

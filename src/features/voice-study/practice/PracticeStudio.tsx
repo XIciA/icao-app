@@ -35,12 +35,12 @@ export function PracticeOrb({ speaking = false, studio = false, selected = false
       <Defs>
         <RadialGradient id={key} cx="32%" cy="28%" rx="99%" ry="99%">
           <Stop offset="0" stopColor="#A6E3FF" />
-          <Stop offset=".42" stopColor="#3B82F6" />
-          <Stop offset=".78" stopColor="#5856D6" />
+          <Stop offset="0.42" stopColor="#3B82F6" />
+          <Stop offset="0.78" stopColor="#5856D6" />
           <Stop offset="1" stopColor="#1A1F36" />
         </RadialGradient>
         <RadialGradient id={key + 'edge'} cx="50%" cy="52%" rx="51%" ry="51%">
-          <Stop offset=".65" stopColor="#FFFFFF" stopOpacity={0} />
+          <Stop offset="0.65" stopColor="#FFFFFF" stopOpacity={0} />
           <Stop offset="1" stopColor="#FFFFFF" stopOpacity={selected ? 0.38 : 0.27} />
         </RadialGradient>
       </Defs>
@@ -59,6 +59,7 @@ const slots: ViewStyle[] = [
 
 function OrbitTopic({ index, name, busy, onPress }: { index: number; name: string; busy: boolean; onPress(): void }) {
   const motionOff = useReducedMotion();
+  const compact = name.length > 5;
   const bob = useSharedValue(0);
   const scale = useSharedValue(1);
   useEffect(() => {
@@ -81,8 +82,8 @@ function OrbitTopic({ index, name, busy, onPress }: { index: number; name: strin
     ],
   }));
   return <Animated.View style={[styles.slot, slots[index], style]}>
-    <Pressable disabled={busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={'移除话题 ' + name} style={styles.orbit} hitSlop={6}>
-      <AppText adjustsFontSizeToFit numberOfLines={1} style={styles.orbitText}>{name}</AppText>
+    <Pressable disabled={busy} onPress={onPress} accessibilityRole="button" accessibilityLabel={'移除话题 ' + name} style={[styles.orbit, compact && styles.compactOrbit]} hitSlop={6}>
+      <AppText adjustsFontSizeToFit numberOfLines={1} style={[styles.orbitText, compact && styles.compactName]}>{name}</AppText>
       <X size={11} color="rgba(255,255,255,0.72)" />
     </Pressable>
   </Animated.View>;
@@ -104,10 +105,10 @@ export function PracticeStudio({ selected, onSelect, onStart, onExam, busy, chil
   }
   return <ScrollView contentContainerStyle={styles.studio} showsVerticalScrollIndicator={false}>
     <AiAllowanceCard serviceRow={value => <View style={styles.quota}>
-      <AppText style={styles.quotaText}>AI 额度 · {value}</AppText>
+      <AppText style={styles.quotaText}>{value.startsWith('剩余 ') ? '剩余额度 · ' + value.slice(3) : 'AI 额度 · ' + value}</AppText>
     </View>} />
     <View style={styles.center}>
-      <View style={styles.arena}>
+      <View style={styles.arena} accessibilityLabel={free ? undefined : '已选话题'}>
         <PracticeOrb studio selected={!free} />
         {picked.slice(0, slots.length).map((category, index) =>
           <OrbitTopic key={category.id} name={category.name} index={index} busy={busy} onPress={() => toggle(category.id)} />)}
@@ -115,16 +116,16 @@ export function PracticeStudio({ selected, onSelect, onStart, onExam, busy, chil
       <View style={styles.copy}>
         <AppText style={styles.headline}>ICAO 口语对练</AppText>
         <AppText style={styles.hint}>{free ? '准备好就可以开口，考官会自然展开对话'
-          : '已选 ' + picked.length + ' 项 · 围绕「' + picked.map(item => item.name).join(' / ') + '」持续抽题'}</AppText>
+          : '已选 ' + picked.length + ' 项 · 围绕「' + picked.map(item => item.name).join(' / ') + '」抽题'}</AppText>
       </View>
       <View style={styles.cloud}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: free }} disabled={busy}
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: free }} hitSlop={4} disabled={busy}
           style={[styles.bubble, free && styles.free]} onPress={() => onSelect([])}>
           <AppText style={[styles.bubbleText, free && styles.freeText]}>自由聊</AppText>
         </Pressable>
         {categories.map(({ id, name }) => {
           const checked = selected.includes(id);
-          return <Pressable key={id} accessibilityRole="checkbox" accessibilityLabel={name} accessibilityState={{ checked }}
+          return <Pressable key={id} accessibilityRole="checkbox" hitSlop={4} accessibilityLabel={name} accessibilityState={{ checked }}
             disabled={busy} style={[styles.bubble, checked && styles.picked]} onPress={() => toggle(id)}>
             <AppText style={[styles.bubbleText, checked && styles.pickedText]}>{name}</AppText>
           </Pressable>;
@@ -135,7 +136,7 @@ export function PracticeStudio({ selected, onSelect, onStart, onExam, busy, chil
     <View style={styles.dock}>
       <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="开始练习" accessibilityState={{ disabled: busy }}
         onPress={onStart} style={({ pressed }) => [styles.action, styles.light, (pressed || busy) && styles.dimmed]}>
-        <Play color="#11131A" size={14} fill="#11131A" /><AppText style={styles.actionText}>开始自由练习</AppText>
+        <Play color="#11131A" size={14} fill="#11131A" /><AppText style={styles.actionText} adjustsFontSizeToFit numberOfLines={1}>开始自由练习</AppText>
       </Pressable>
       <Pressable disabled={busy} accessibilityRole="button" accessibilityLabel="开始模考" onPress={onExam}
         style={({ pressed }) => [styles.action, styles.dim, (pressed || busy) && styles.dimmed]}>
@@ -154,8 +155,10 @@ const styles = StyleSheet.create({
   orb: { borderRadius: 999, boxShadow: '0px 12px 36px rgba(59,130,246,0.32)' },
   glow: { boxShadow: '0px 14px 44px rgba(59,130,246,0.42)' },
   ring: { position: 'absolute', top: -10, left: -10, right: -10, bottom: -10, borderWidth: 1.5, borderColor: 'rgba(130,195,255,0.32)', borderRadius: 999 },
-  slot: { position: 'absolute', maxWidth: '33%' },
+  slot: { position: 'absolute', maxWidth: '29%' },
   orbit: { flexDirection: 'row', alignItems: 'center', minHeight: 26, gap: 3, paddingLeft: 9, paddingRight: 8, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 0.5, borderColor: 'rgba(255,255,255,0.32)', boxShadow: '0px 6px 18px rgba(0,0,0,0.26)' },
+  compactOrbit: { paddingHorizontal: 4, gap: 1 },
+  compactName: { fontSize: 10 },
   orbitText: { color: 'white', fontSize: 11.5, fontWeight: '600', lineHeight: 16, flexShrink: 1 },
   copy: { gap: 6, alignItems: 'center' },
   headline: { color: 'white', fontSize: 25, lineHeight: 32, fontWeight: '700', letterSpacing: -0.625 },

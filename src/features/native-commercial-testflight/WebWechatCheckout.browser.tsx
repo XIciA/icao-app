@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { qrcodegen } from '@/vendor/qrcodegen';
@@ -8,7 +8,7 @@ import { AppText, BottomSheet, Button } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getAuthService } from '@/features/auth/auth-service';
 import { ApiClientError, apiRequestWithAccessToken } from '@/platform/api-client';
-import { PlanDuration, planStyles } from './MembershipPresentation';
+import { PlanDuration, PurchaseNote, planStyles } from './MembershipPresentation';
 import { colors, spacing } from '@/theme';
 import { listMembershipProducts } from './membership-products.native';
 import { useCommerceRuntime } from './CommerceRuntimeProvider';
@@ -33,7 +33,9 @@ export function WechatPaymentQr({ value }: { value: string }) {
   </View>;
 }
 
-function AccountCheckout({ userId }: { userId: string }) {
+type CheckoutLayout = { layout?: (body: ReactNode, actions?: ReactNode) => ReactNode };
+
+function AccountCheckout({ userId, layout }: { userId: string } & CheckoutLayout) {
   const commerce = useCommerceRuntime();
   const refreshEntitlement = useRef(commerce.refresh); refreshEntitlement.current = commerce.refresh;
   const mounted = useRef(true);
@@ -177,9 +179,8 @@ function AccountCheckout({ userId }: { userId: string }) {
   const active = commerce.entitlement?.membership.active === true
     && (!expiry || Date.parse(expiry) > (Number.isFinite(referenceMs) ? referenceMs : Date.now()));
   const renewal = active && selected && expiry ? new Date(Date.parse(expiry) + selected.durationDays * 86_400_000) : undefined;
-  return <View style={styles.card} testID="web-wechat-checkout">
-    {catalog?.available ? <>
-      <View accessibilityRole="radiogroup" style={styles.plans}>
+  const plans = catalog?.available ? (
+      <View accessibilityRole="radiogroup" accessibilityLabel="选择会员方案" style={styles.plans}>
         {catalog.products.map((product) => {
           const chosen = product.productKey === selectedKey;
           const original = listMembershipProducts().find((p) => p.key === product.productKey)?.originalPriceCny;
@@ -188,19 +189,29 @@ function AccountCheckout({ userId }: { userId: string }) {
             onPress={() => setSelectedKey(product.productKey)} style={({ pressed }) => [styles.plan, chosen && styles.selectedPlan, pressed && styles.pressed]}>
             <PlanDuration days={product.durationDays} selected={chosen} />
             <View style={styles.priceGroup}>
-              <AppText color={chosen ? colors.primary : colors.foreground} style={styles.price}>¥{(product.amountFen / 100).toFixed(2)}</AppText>
+              <AppText color={chosen ? colors.primary : colors.foreground} style={styles.price} numberOfLines={1} adjustsFontSizeToFit>¥{(product.amountFen / 100).toFixed(2).replace(/\.00$/, '')}</AppText>
               {original != null && original * 100 > product.amountFen ? <AppText variant="caption" color={colors.mutedForeground} style={styles.originalPrice}>¥{original}</AppText> : null}
             </View>
           </Pressable>;
         })}
       </View>
-      {renewal && Number.isFinite(renewal.getTime()) ? <AppText color={colors.mutedForeground} variant="caption" style={[styles.center, styles.tabular]}>续费后预计至 {renewal.toLocaleString('zh-CN')}</AppText> : null}
-      <Button size="lg" testID="membership-purchase" disabled={blocked || !selected || Boolean(retry.current && retry.current.productKey !== selected.productKey)} loading={working}
+  ) : null;
+  const terms = <Button size="sm" textColor={colors.mutedForeground} variant="ghost" onPress={() => setShowTerms(true)}>购买须知</Button>;
+  const docked = Boolean(layout && catalog?.available && !pending.current);
+  const purchaseActions = catalog?.available ? <>
+      <PurchaseNote waiting={Boolean(pending.current)} renewal={renewal && Number.isFinite(renewal.getTime()) ? renewal.toLocaleDateString('zh-CN') : undefined} />
+      <Button size="lg" style={styles.purchase} testID="membership-purchase" disabled={blocked || !selected || Boolean(retry.current && retry.current.productKey !== selected.productKey)} loading={working}
         onPress={() => { if (selected) void purchase(selected); }}>
         {working ? '正在核对…' : pending.current ? '等待购买确认' : selected ? `${active ? '续费' : '开通'}${selected.durationDays}天会员 · ¥${(selected.amountFen / 100).toFixed(2)}` : '暂时没有可购买的套餐'}
       </Button>
-      <AppText color={colors.mutedForeground} variant="caption" style={styles.center}>使用另一台设备的微信扫一扫付款；网页与 APP 共享当前账号的会员权益。</AppText>
-    </> : (
+      <AppText color={colors.mutedForeground} variant="caption" style={styles.center}>使用微信扫码付款，网页与 App 共享会员权益</AppText>
+      {docked && <View style={styles.footer}>
+        <Button size="sm" textColor={colors.mutedForeground} variant="ghost" disabled={working} onPress={() => void commerce.refresh()}>重新同步权益</Button>
+        {terms}
+      </View>}
+    </> : null;
+  const body = <View style={styles.card} testID="web-wechat-checkout">
+    {plans ?? (
       <View style={styles.noticeCard}>
         <AppText color={colors.mutedForeground} style={styles.center} variant="caption">
           {catalog
@@ -211,6 +222,7 @@ function AccountCheckout({ userId }: { userId: string }) {
         </AppText>
       </View>
     )}
+    {!docked && purchaseActions}
     {live ? (
       <View style={styles.qrCard}>
         <AppText style={styles.qrTitle} variant="sectionTitle">待支付 ¥{(order.amountFen / 100).toFixed(2)}</AppText>
@@ -237,11 +249,12 @@ function AccountCheckout({ userId }: { userId: string }) {
         {message}
       </AppText>
     ) : null}
-    <Button disabled={working} surface="grouped" variant="secondary" onPress={() => { void check(true); }}>{working ? '正在核对…' : '重新检查订单'}</Button>
-    <View style={styles.footer}>
+    {(!docked || !loaded || messageTone === 'error' || !!retry.current) &&
+      <Button disabled={working} surface="grouped" variant="secondary" onPress={() => { void check(true); }}>{working ? '正在核对…' : '重新检查订单'}</Button>}
+    {!docked && <View style={styles.footer}>
       {pending.current?.state === 'pending' ? <Button disabled={working} size="sm" textColor={colors.mutedForeground} variant="ghost" onPress={() => { void cancel(); }}>取消未支付订单</Button> : null}
-      <Button size="sm" textColor={colors.mutedForeground} variant="ghost" onPress={() => setShowTerms(true)}>购买须知</Button>
-    </View>
+      {terms}
+    </View>}
     <BottomSheet visible={showTerms} onClose={() => setShowTerms(false)} accessibilityLabel="购买须知">
       <View style={styles.terms}>
         <AppText variant="sectionTitle">购买须知</AppText>
@@ -253,16 +266,18 @@ function AccountCheckout({ userId }: { userId: string }) {
       </View>
     </BottomSheet>
   </View>;
+  return layout ? layout(body, docked ? purchaseActions : undefined) : body;
 }
 
-export function WebWechatCheckout() {
+export function WebWechatCheckout({ layout }: CheckoutLayout) {
   const auth = useAuth();
   const accountId = auth.accountReady ? auth.account?.accountId : undefined;
   const userId = auth.session?.user.id;
-  return accountId && userId ? <AccountCheckout key={`${accountId}:${userId}`} userId={userId} /> : null;
+  return accountId && userId ? <AccountCheckout key={`${accountId}:${userId}`} userId={userId} layout={layout} /> : layout?.(null) ?? null;
 }
 const styles = StyleSheet.create({
   card: { gap: spacing[3] },
+  purchase: { borderRadius: 999 },
   pressed: { opacity: 0.82 },
   qrCard: {
     alignItems: 'center',

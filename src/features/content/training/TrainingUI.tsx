@@ -7,8 +7,8 @@ import { colors, radii, spacing } from '@/theme';
 import { trainingAudioAssets } from './audio-assets';
 import { emergencyAudioAssets } from './emergency-audio-assets';
 
-export function DrillAudio({ id, name, auto, onPlayed }: {
-  id: string; name: string; auto: boolean; onPlayed: () => void;
+export function DrillAudio({ id, name, onPlayed }: {
+  id: string; name: string; onPlayed: () => void;
 }) {
   const [uri, setUri] = useState<string>();
   const [failed, setFailed] = useState(false);
@@ -23,7 +23,7 @@ export function DrillAudio({ id, name, auto, onPlayed }: {
     return () => { active = false; };
   }, [id, attempt]);
   return <StudyAudioPlayer key={attempt} label={name} generatedAudio uri={uri} playbackKey={`training:${id}`}
-    autoPlayRequest={auto ? 1 : 0} resolving={!uri && !failed} resourceError={failed ? '音频未能加载，请重试' : undefined}
+    autoPlayRequest={1} attemptInitialAutoPlay resolving={!uri && !failed} resourceError={failed ? '音频未能加载，请重试' : undefined}
     onPlayed={onPlayed} onRetry={() => setAttempt(n => n + 1)} />;
 }
 

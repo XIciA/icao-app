@@ -122,9 +122,9 @@ export function TrainingPractice({ owner, topic, marks, focused, onSaved, onBack
       <Card style={s.section}>
         <Meter done={answered.length} total={round.ids.length} />
         {info && !listening && <AppText variant="sectionTitle" style={s.center}>{recall ? info.cn : info.en}</AppText>}
-        {focused && (!recall || revealed) && <DrillAudio key={`${id}:${study}:${round.mode}`} id={id}
-          name={phrase ? '词组发音' : topic.name} auto={listening} onPlayed={() => setPlayed(true)} />}
-        {!revealed ? <AppText variant="caption" style={s.center}>{recall ? '试着说出对应的英文，再核对答案' :
+        {focused && <DrillAudio key={`${id}:${study}:${round.mode}`} id={id}
+          name={phrase ? '词组发音' : topic.name} onPlayed={() => setPlayed(true)} />}
+        {!revealed ? <AppText variant="caption" style={s.center}>{recall ? '听发音，试着跟读，再核对答案' :
           phrase ? '想一想这个词组的意思' : '听完后自评，可重复播放'}</AppText> :
           <View style={s.panel}>
             {(listening || recall) && <AppText variant="sectionTitle" style={s.center}>{item.answer}</AppText>}

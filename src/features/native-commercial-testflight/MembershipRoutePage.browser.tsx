@@ -35,13 +35,9 @@ function WebMembership() {
     }
   }, [active, focused, next, router]);
   const isError = commerce.phase === 'error';
-  return <MembershipPresentation active={active} statusLoading={statusLoading}>
-      {active && expiry && Number.isFinite(expiry.getTime()) ? (
-        <AppText color={colors.mutedForeground} style={styles.tabularMeta} variant="caption">
-          有效期至 {expiry.toLocaleString('zh-CN')}
-        </AppText>
-      ) : null}
-      <WebWechatCheckout />
+  return <WebWechatCheckout layout={(body, actions) => <MembershipPresentation active={active} statusLoading={statusLoading}
+    expiresLabel={expiry && Number.isFinite(expiry.getTime()) ? expiry.toLocaleString('zh-CN') : undefined} actions={actions}>
+      {body}
       {commerce.message ? (
         <AppText
           accessibilityRole="alert"
@@ -52,10 +48,10 @@ function WebMembership() {
           {commerce.message}
         </AppText>
       ) : null}
-      <Button disabled={loading} surface="grouped" variant="secondary" onPress={() => { void commerce.refresh(); }}>
+      {!actions && <Button disabled={loading} surface="grouped" variant="secondary" onPress={() => { void commerce.refresh(); }}>
         {loading ? '同步中…' : '重新同步权益'}
-      </Button>
-  </MembershipPresentation>;
+      </Button>}
+  </MembershipPresentation>} />;
 }
 
 export function MembershipRoutePage() {
@@ -64,5 +60,4 @@ export function MembershipRoutePage() {
 
 const styles = StyleSheet.create({
   center: { textAlign: 'center' },
-  tabularMeta: { fontVariant: ['tabular-nums'], marginLeft: 14 },
 });

@@ -12,7 +12,7 @@ import { useCommerceRuntime } from './CommerceRuntimeProvider';
 import type { CommerceRuntimeOffering, CommerceRuntimeValue } from './commerce-runtime-types';
 import { listMembershipProducts } from './membership-products.native';
 import { membershipReleaseCopy } from './membership-release-copy';
-import { MembershipPresentation, PlanDuration, planStyles } from './MembershipPresentation';
+import { MembershipPresentation, PlanDuration, PurchaseNote, planStyles } from './MembershipPresentation';
 
 function formatDate(value: string | number | null | undefined) {
   if (value == null) return undefined;
@@ -89,67 +89,9 @@ export function MembershipPage() {
           : '暂时无法购买';
 
   return (
-    <MembershipPresentation active={active} statusLoading={statusLoading}>
-      <View accessibilityRole="radiogroup" style={styles.plans}>
-        {products.map((product) => {
-          const offering = commerce.offerings.find((item) => item.productKey === product.key);
-          const chosen = selectedKey === product.key;
-          const definition = listMembershipProducts().find((item) => item.key === product.key);
-          const originalPrice = offering?.currencyCode === 'CNY'
-            ? definition?.originalPriceCny
-            : offering?.currencyCode === 'USD'
-              ? definition?.referencePriceUsd
-              : undefined;
-          const usd = offering?.currencyCode === 'USD';
-          return (
-            <Pressable
-              key={product.key}
-              accessibilityLabel={`${product.durationDays}天会员`}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: chosen, disabled: busy || purchasePending || unavailable }}
-              disabled={busy || purchasePending || unavailable}
-              onPress={() => setSelectedKey(product.key)}
-              style={({ pressed }) => [
-                styles.plan,
-                chosen && styles.selectedPlan,
-                pressed && styles.pressed,
-              ]}
-            >
-              <PlanDuration days={product.durationDays} selected={chosen} />
-              <View style={styles.priceGroup}>
-                <AppText color={chosen ? colors.primary : colors.foreground} style={styles.price}>
-                  {offering?.localizedPrice ?? '—'}
-                </AppText>
-                {originalPrice != null ? (
-                  <AppText
-                    accessibilityLabel={usd ? `换算参考价${originalPrice}美元` : `原价${originalPrice}元`}
-                    color={colors.mutedForeground}
-                    style={styles.originalPrice}
-                    variant="caption"
-                  >
-                    {usd ? 'US$' : '¥'}{originalPrice}
-                  </AppText>
-                ) : null}
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {active && expiresLabel ? (
-        <View style={styles.validity}>
-          <AppText color={colors.mutedForeground} style={[styles.center, styles.tabular]} variant="caption">
-            当前有效期至 {expiresLabel}
-          </AppText>
-          {renewalLabel ? (
-            <AppText color={colors.mutedForeground} style={[styles.center, styles.tabular]} variant="caption">
-              续费后预计至 {renewalLabel}
-            </AppText>
-          ) : null}
-        </View>
-      ) : null}
-
-      <Button
+    <MembershipPresentation active={active} expiresLabel={expiresLabel} statusLoading={statusLoading} actions={<>
+    <PurchaseNote renewal={renewalLabel?.split(' ')[0]} waiting={purchasePending} />
+    <Button
         disabled={!canPurchase}
         loading={busy}
         onPress={() => { if (selected) void commerce.purchase(selected.productKey); }}
@@ -223,16 +165,60 @@ export function MembershipPage() {
           <Button onPress={() => setShowTerms(false)} variant="secondary">关闭</Button>
         </View>
       </BottomSheet>
-    </MembershipPresentation>
+  </>}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="选择会员方案" style={styles.plans}>
+        {products.map((product) => {
+          const offering = commerce.offerings.find((item) => item.productKey === product.key);
+          const chosen = selectedKey === product.key;
+          const definition = listMembershipProducts().find((item) => item.key === product.key);
+          const originalPrice = offering?.currencyCode === 'CNY'
+            ? definition?.originalPriceCny
+            : offering?.currencyCode === 'USD'
+              ? definition?.referencePriceUsd
+              : undefined;
+          const usd = offering?.currencyCode === 'USD';
+          return (
+            <Pressable
+              key={product.key}
+              accessibilityLabel={`${product.durationDays}天会员`}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: chosen, selected: chosen, disabled: busy || purchasePending || unavailable }}
+              disabled={busy || purchasePending || unavailable}
+              onPress={() => setSelectedKey(product.key)}
+              style={({ pressed }) => [
+                styles.plan,
+                chosen && styles.selectedPlan,
+                pressed && styles.pressed,
+              ]}
+            >
+              <PlanDuration days={product.durationDays} selected={chosen} />
+              <View style={styles.priceGroup}>
+                <AppText color={chosen ? colors.primary : colors.foreground} numberOfLines={1} adjustsFontSizeToFit style={styles.price}>
+                  {offering?.localizedPrice ?? '—'}
+                </AppText>
+                {originalPrice != null ? (
+                  <AppText
+                    accessibilityLabel={usd ? `换算参考价${originalPrice}美元` : `原价${originalPrice}元`}
+                    color={colors.mutedForeground}
+                    style={styles.originalPrice}
+                    variant="caption"
+                  >
+                    {usd ? 'US$' : '¥'}{originalPrice}
+                  </AppText>
+                ) : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+  </MembershipPresentation>
   );
 }
 
 const styles = StyleSheet.create({
   ...planStyles,
   pressed: { opacity: 0.8 },
-  validity: { gap: spacing[1] },
-  tabular: { fontVariant: ['tabular-nums'] },
-  purchase: { marginTop: spacing[1] },
+  purchase: { borderRadius: 999 },
   center: { textAlign: 'center' },
   noticeCard: {
     backgroundColor: '#FFFFFF',
