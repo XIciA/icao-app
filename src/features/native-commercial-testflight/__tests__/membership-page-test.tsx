@@ -87,6 +87,8 @@ describe('Native membership purchase page', () => {
     expect(screen.queryByText('权益相同，仅时长不同')).toBeNull();
     expect(screen.getByText('一次购买，到期不自动续费')).toBeTruthy();
     expect(screen.getByText('会员专享权益')).toBeTruthy();
+    expect(screen.getByText(/用于 AI 评分/u)).toBeTruthy();
+    expect(screen.queryByText(/录音转写/u)).toBeNull();
     expect(screen.getByLabelText('选择会员方案')).toHaveStyle({ flexDirection: 'row' });
     expect(screen.queryByText(/全题库 · AI 考官/u)).toBeNull();
     expect(screen.getAllByRole('radio')).toHaveLength(3);
