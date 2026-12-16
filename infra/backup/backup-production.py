@@ -18,12 +18,36 @@ PERIOD = 20 * 86400
 TOOLS = Path(__file__).resolve().parent
 
 
+class ArchiveChanged(RuntimeError):
+    """The live source differed while tar was reading or comparing it."""
+
+
 def run(args, **kwargs):
     result = subprocess.run(args, stderr=subprocess.PIPE, **kwargs)
     if result.returncode:
         # Private configuration/passwords must never appear in routine logs.
+        if args[0] == 'tar' and result.returncode == 1 and ('-cf' in args or '--compare' in args):
+            raise ArchiveChanged('tar source changed during ' + ('compare' if '--compare' in args else 'creation'))
         raise RuntimeError(f'{args[0]} failed with exit status {result.returncode}')
     return result
+
+
+def create_archive(target, options, compare=None):
+    # Rebuild only the private staged file. A changing source must never
+    # publish a partial archive or turn a failed comparison into success.
+    for attempt in range(1, 5):
+        try:
+            run(['tar', *options])
+            if compare:
+                run(['tar', *compare], stdout=subprocess.DEVNULL)
+            break
+        except ArchiveChanged as error:
+            print(f'backup: {target.name} attempt {attempt}: {error}', file=sys.stderr, flush=True)
+            if attempt == 4:
+                raise
+            time.sleep(2 * attempt)
+    run(['tar', '-tf', str(target)], stdout=subprocess.DEVNULL)
+    checksum(target)
 
 
 def output(args):
@@ -298,14 +322,14 @@ def backup():
                     'opt/icao/runtime/backup-tools/uploads', 'opt/icao/runtime/backup-tools/rollbacks', '*/.git', '*/node_modules']
         print('backup: configuration and storage archives', file=sys.stderr, flush=True)
         archive = stage / 'configuration-and-files.tar'
-        run(['tar', '--dereference', '--xattrs', '--acls', '--numeric-owner', '-cf', str(archive),
-             *['--exclude=' + x for x in excludes], '-C', '/', *sorted(includes)])
+        create_archive(archive, [
+            '--dereference', '--xattrs', '--acls', '--numeric-owner', '-cf', str(archive),
+            *['--exclude=' + x for x in excludes], '-C', '/', *sorted(includes),
+        ])
         storage_archive = stage / 'storage.tar'
-        run(['tar', '--xattrs', '--acls', '--numeric-owner', '-cf', str(storage_archive), '-C', str(storage), '.'])
-        for item in [archive, storage_archive]:
-            run(['tar', '-tf', str(item)], stdout=subprocess.DEVNULL)
-            checksum(item)
-        run(['tar', '--xattrs', '--acls', '--compare', '-f', str(storage_archive), '-C', str(storage)], stdout=subprocess.DEVNULL)
+        create_archive(storage_archive, [
+            '--xattrs', '--acls', '--numeric-owner', '-cf', str(storage_archive), '-C', str(storage), '.',
+        ], compare=['--xattrs', '--acls', '--compare', '-f', str(storage_archive), '-C', str(storage)])
         run(['python3', str(TOOLS / 'verify-storage-archive.py'), str(dump), str(storage_archive)], stdout=subprocess.DEVNULL)
         require_space('publish', 0)
         final_production = [c for c in containers() if not c['Name'].startswith('/icao-testing-')]
