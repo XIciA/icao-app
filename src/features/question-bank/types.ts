@@ -199,6 +199,7 @@ export type ReadOnlyStudySnapshot = {
 };
 
 export type QuestionBankStudyPackage = {
+  mockReportQuote?: import('../mock-exam/ai-report').ReportQuote;
   readOnlySnapshot?: ReadOnlyStudySnapshot;
   sentenceReplay?: import('../mock-exam/sentence-replay').SentenceReplayLedger;
   initialItemId?: string;
@@ -214,6 +215,9 @@ export type QuestionBankStudyPackage = {
 };
 
 export type LearningRecord = {
+  /** Resolved in this workspace only, never a remote instruction to start scoring. */
+  hasMockReport?: boolean;
+  mockReportError?: string;
   sourceUnavailable?: boolean;
   schemaVersion?: 1 | 2 | 3 | 4 | 5;
   id: string;
@@ -252,6 +256,7 @@ export type LearningRecord = {
   vercelStudyReviewSaved?: boolean;
   aiResult?: {
     analysis?: import('@icao/contracts/learning-ai').LearningAnalysis;
+    display?: import('@icao/contracts/learning-ai').LearningReview;
     resumeOperationId?: string;
     questionId: string;
     itemId?: string;

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { APP_BRAND_TAGLINE } from '@/components/brand/tagline';
 import { AppBrandLogo } from '@/components/brand/AppBrandLogo';
 import { AppText, Button, Screen } from '@/components/ui';
 import { SoftGlow } from '@/components/visual/SoftGlow';
@@ -15,8 +16,7 @@ export function SplashScreen() {
       <View style={styles.splashMain}>
         <AppBrandLogo accessibilityLabel="听你五个 App 标志" size="md" testID="welcome-brand-logo" />
         <AppText style={styles.brandName} variant="pageTitle">听你五个</AppText>
-        <AppText color={colors.primary} style={styles.brandEnglish} variant="micro">READ YOU 5 · AVIATION ENGLISH</AppText>
-        <AppText style={styles.slogan} variant="caption">在职飞行员一站一站学，助你稳稳拿下{'\n'}ICAO 4 级</AppText>
+        <AppText color={colors.mutedForeground} style={styles.slogan} variant="caption">{APP_BRAND_TAGLINE}</AppText>
       </View>
       <View style={styles.actions}>
         <Button onPress={() => router.replace('/auth/login')} size="lg">登录 / 注册</Button>
@@ -43,7 +43,6 @@ const styles = StyleSheet.create({
   glow: { right: -155, top: -175 },
   splashMain: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   brandName: { marginTop: spacing[5] },
-  brandEnglish: { letterSpacing: 3, marginTop: spacing[2] },
   slogan: { lineHeight: 21, marginTop: spacing[4], textAlign: 'center' },
   actions: { gap: spacing[3] },
   legal: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: spacing[1] },

@@ -10,6 +10,7 @@ import { colors, radii, spacing } from '@/theme';
 import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
 import { useQuestionBank } from '@/features/question-bank/hooks/useQuestionBank.native';
 import { acceptAiConsent, hasAiConsent } from '@/features/ai/ai-client.native';
+import { AI_REVIEW_CONSENT_DESCRIPTION } from '@/features/ai/ai-consent-description';
 import { interruptVoiceResponse, prepareVoiceSessionAudio, startVoiceSession, stopVoiceSession, subscribeVoiceSession, toggleVoiceMute, voiceSnapshot } from './voice-session';
 
 export function VoiceCallSurface({ mode = 'free', compact = false, consentRequestKey, scenarioLabel, onSelectScenario, onEnded, ready = true, onRestart, returnDestination, fallbackDestination }: { ready?: boolean; onRestart?: () => Promise<void>; scenarioLabel?: string; onSelectScenario?: (categoryId?: string, topicId?: string) => Promise<void>; onEnded?: () => Promise<void>; mode?: 'free' | 'opi'; compact?: boolean; consentRequestKey?: string; returnDestination?: string; fallbackDestination?: string }) {
@@ -137,6 +138,7 @@ export function VoiceCallSurface({ mode = 'free', compact = false, consentReques
         <AppText variant="sectionTitle">开启语音对练</AppText>
         <AppText>通话期间，麦克风声音及当前练习内容将经服务器发送给豆包实时语音服务，用于理解与回复。你可以随时静音或结束通话。</AppText>
         <AppText>{mode === 'free' ? '自由通话不会写入题目学习记录。' : '题目作答的录音和文字会保存在学习记录中。'}</AppText>
+        <AppText variant="caption">{AI_REVIEW_CONSENT_DESCRIPTION}</AppText>
         <AppText>{billing.message}</AppText>
         {renderRequestErrorAction(billing.errorCause, billing.retry)}
         <Button disabled={busy || !billing.ready} onPress={() => { void connect(); }}>同意并开始</Button>

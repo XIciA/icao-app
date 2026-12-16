@@ -13,7 +13,7 @@ jest.mock('@/features/auth/auth-service', () => ({ getAuthService: () => ({ getS
 jest.mock('@/platform/api-client', () => ({ ...jest.requireActual('@/platform/api-client'), apiRequestWithAccessToken: (...args: unknown[]) => mockApi(...args) }));
 jest.mock('../CommerceRuntimeProvider', () => ({ useCommerceRuntime: () => ({ refresh: mockRefresh, entitlement: undefined }) }));
 jest.mock('@/components/ui', () => {
-  const { Text, View, Pressable } = require('react-native');
+  const { Text, View, Pressable } = jest.requireActual('react-native');
   return { AppText: ({ children, ...props }: any) => <Text {...props}>{children}</Text>, Card: View, BottomSheet: ({ visible, children }: any) => visible ? <View>{children}</View> : null,
     Button: ({ children, ...props }: any) => <Pressable accessibilityRole="button" {...props}><Text>{children}</Text></Pressable> };
 });
@@ -31,6 +31,22 @@ beforeEach(() => {
     if (path.endsWith('/cancel')) { const result = { ...mockPending, state: 'closed', codeUrl: undefined }; mockPending = null; return result; }
     return mockPending;
   });
+});
+
+it('keeps one checkout action and moves pending orders into the scrollable page', async () => {
+  const view = await render(<WebWechatCheckout layout={(body, actions) => <>{body}{actions}</>} />);
+  const start = await view.findByText('开通7天会员 · ¥68.00');
+  expect(view.getByText('购买须知')).toBeTruthy();
+  expect(view.getByText('重新同步权益')).toBeTruthy();
+  expect(view.queryByText('重新检查订单')).toBeNull();
+  expect(mockApi.mock.calls.every(([, , options]) => !options)).toBe(true);
+  await fireEvent.press(start);
+  expect(await view.findByLabelText('微信支付二维码，请使用另一台设备的微信扫一扫')).toBeTruthy();
+  expect(view.getByText('等待购买确认')).toBeTruthy();
+  expect(view.getByText('重新检查订单')).toBeTruthy();
+  expect(view.getByText('购买须知')).toBeTruthy();
+  expect(view.queryByText('重新同步权益')).toBeNull();
+  expect(view.queryByText('开通7天会员 · ¥68.00')).toBeNull();
 });
 
 it('never creates an order on page load and pins a Native purchase to the captured user token', async () => {
@@ -118,4 +134,21 @@ it('defaults to the 31-day app plan and never creates an order when switching pl
   await fireEvent.press(view.getByLabelText('93天会员'));
   expect(view.getByText('开通93天会员 · ¥98.00')).toBeTruthy();
   expect(mockApi.mock.calls.every(([, , options]) => !options)).toBe(true);
+});
+
+it('never stays stuck on reading payment service after catalog load fails and recovers on recheck', async () => {
+  const normal = mockApi.getMockImplementation()!;
+  let failCatalog = true;
+  mockApi.mockImplementation(async (path: string, ...args: any[]) => {
+    if (path.includes('/catalog') && failCatalog) {
+      failCatalog = false;
+      throw new ApiClientError('network_failure', 503);
+    }
+    return normal(path, ...args);
+  });
+  const view = await render(<WebWechatCheckout />);
+  await waitFor(() => expect(view.getByText('暂时无法读取支付服务，请点击下方重新检查订单。')).toBeTruthy());
+  expect(view.queryByText('正在读取支付服务…')).toBeNull();
+  await fireEvent.press(view.getByText('重新检查订单'));
+  await waitFor(() => expect(view.getByText('开通7天会员 · ¥68.00')).toBeTruthy());
 });

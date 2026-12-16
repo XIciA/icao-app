@@ -114,3 +114,11 @@ it('continuous practice keeps selected questions optional and continues after th
     expect(instructions).toContain('只有学生明确要求重听时才重复');
   }
 });
+
+it('restricts new questions to selected categories without reading a growing queue aloud', () => {
+  const session = voiceSession('practice', JSON.stringify({
+    flow: 'continuous', mode: 'list', topicCategories: ['气象', '特情'],
+  }), 'voice').session;
+  expect(session.instructions).toContain('清单增补时不重复提问或打断学生');
+  expect(session.instructions).toContain('category 必须照抄其中一个分类名');
+});

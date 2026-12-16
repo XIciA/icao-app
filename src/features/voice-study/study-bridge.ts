@@ -4,6 +4,8 @@ export type VoiceStudyBridge = {
   key: string; sessionId: string; context: string; audioUri?: string;
   /** Exam answers atomically advance their persisted position when saved. */
   advancesOnSave?: boolean;
+  /** A tool may now register a question without another spoken user turn. */
+  awaitingQuestion?: boolean;
   saveAnswer(asset: RecordingAsset, transcript: string, capturedAt?:string): Promise<void>;
   onTeacherReply?(text:string):Promise<void>;
   execute(action: StudyVoiceAction): Promise<string>;

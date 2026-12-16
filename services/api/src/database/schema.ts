@@ -1445,3 +1445,21 @@ export const teachingAlertSettings = pgTable('teaching_alert_settings', {
  revision: integer('revision').notNull().default(1),
  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, t => [check('teaching_alert_settings_singleton', sql`${t.id} = 'default'`), check('teaching_alert_settings_revision', sql`${t.revision} > 0`)]).enableRLS();
+
+// Only hashed answer identities, authorized limits and operation references. No recordings or learner text.
+export const aiMockReports = pgTable('ai_mock_reports', {
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  environment: text('environment').notNull(),
+  sessionHash: text('session_hash').notNull(),
+  generation: integer('generation').notNull(),
+  consentRevision: integer('consent_revision').notNull(),
+  scopeHash: text('scope_hash').notNull(),
+  ruleVersion: text('rule_version').notNull(),
+  maxPoints: integer('max_points').notNull(),
+  entries: jsonb('entries').$type<Record<string, { identity: string; limit: number; operationId?: string; digest?: string }>>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  primaryKey({ columns: [table.accountId, table.environment, table.sessionHash] }),
+  check('ai_mock_reports_environment', sql`${table.environment} in ('production', 'sandbox')`),
+  check('ai_mock_reports_positive', sql`${table.maxPoints} > 0`),
+]).enableRLS();

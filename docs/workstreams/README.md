@@ -10,6 +10,8 @@
 
 ## 现存材料
 
+- [2.0 AI 评分与口语对练](ai-review-2.0/README.md)覆盖四库、对练、模考及分阶段验证。
+
 - [飞猪课程](feizhu-courses/requirements.md)：已确认教学需求；[网页开发与验收](feizhu-courses/web-delivery.md)。
 
 - [下次大改上线前：修复应用更新机制](app-update-reliability/requirements.md)：2026-11-05 用户确认本次不改；下一次较大改版、需要上线新版本时，一并修复双端自动检查与漏弹问题。

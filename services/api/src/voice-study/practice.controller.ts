@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { COMMERCE_ENVIRONMENT_HEADER } from '@icao/contracts';
+import { COMMERCE_ENVIRONMENT_HEADER, CURRENT_AI_CONSENT_POLICY_VERSION } from '@icao/contracts';
 import { contentCommerceEnvironment } from '../content-access/content-access.environment';
 import {
   BadRequestException,
@@ -23,6 +23,16 @@ import { VoicePracticeService } from './practice.service';
 import { practiceReportSchema } from './practice.schemas';
 import { ContentAccessService } from '../content-access/content-access.service';
 import { CollaborationMediaService } from '../learning-collaboration/media.service';
+// Installed v4 clients submit these POSTs without a body. Never infer the
+// requesting client's policy from a grant changed on another device.
+const reviewPolicySchema = z.object({
+  policyVersion: z.enum(['ai-learning-privacy-v4', CURRENT_AI_CONSENT_POLICY_VERSION]).optional(),
+}).strict();
+function reviewPolicy(body: unknown) {
+  const parsed = reviewPolicySchema.safeParse(body === undefined ? {} : body);
+  if (!parsed.success) throw new BadRequestException('invalid_ai_consent');
+  return parsed.data.policyVersion ?? 'ai-learning-privacy-v4';
+}
 const uuid = (id: string) => {
   if (!z.string().uuid().safeParse(id).success) throw new BadRequestException();
   return id;
@@ -119,12 +129,15 @@ export class VoicePracticeController {
   ) {
     return this.result(r, this.service.remove(r.user!.id, uuid(id)));
   }
-  @Post(':id/attempts/:attemptId/analyze') analyze(
+  @Post(':id/attempts/:attemptId/analyze') async analyze(
     @Req() r: AuthenticatedRequest,
     @Param('id') id: string,
     @Param('attemptId') aid: string,
     @Headers(COMMERCE_ENVIRONMENT_HEADER) environment: string | undefined,
+    @Body() body?: unknown,
   ) {
+    const target = contentCommerceEnvironment(environment);
+    await this.access.assertEnvironmentAuthorized(r.user!.id, r.auth!.sessionId, target, new Date());
     return this.result(
       r,
       this.service.analyze(
@@ -132,15 +145,19 @@ export class VoicePracticeController {
         uuid(id),
         uuid(aid),
         r.id,
-        contentCommerceEnvironment(environment),
+        target,
+        reviewPolicy(body),
       ),
     );
   }
-  @Post(':id/summary/analyze') summarize(
+  @Post(':id/summary/analyze') async summarize(
     @Req() r: AuthenticatedRequest, @Param('id') id: string,
     @Headers(COMMERCE_ENVIRONMENT_HEADER) environment: string | undefined,
+    @Body() body?: unknown,
   ) {
-    return this.result(r, this.service.summarize(r.user!.id, uuid(id), r.id, contentCommerceEnvironment(environment)));
+    const target = contentCommerceEnvironment(environment);
+    await this.access.assertEnvironmentAuthorized(r.user!.id, r.auth!.sessionId, target, new Date());
+    return this.result(r, this.service.summarize(r.user!.id, uuid(id), r.id, target, reviewPolicy(body)));
   }
   @Post(':id/audio') async upload(
     @Req()

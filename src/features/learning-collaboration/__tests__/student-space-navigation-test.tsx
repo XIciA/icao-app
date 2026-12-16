@@ -42,6 +42,22 @@ function page(topicId: string, title: string) { return { syncedAt, total: 1, nex
 const request = collaborationRequest as jest.Mock;
 beforeEach(() => jest.clearAllMocks());
 
+it('shows an empty shared catalog with a way back and refreshes into the student’s new material', async () => {
+  request.mockResolvedValueOnce({ syncedAt, banks: [] }).mockResolvedValueOnce(catalog);
+  const onBack = jest.fn();
+  const screen = await render(<TeachingStudentSpace dashboard={dashboard} studentId="one" onBack={onBack} onRefresh={jest.fn()} />);
+  expect(await screen.findByText('暂无共享题目')).toBeTruthy();
+  expect(screen.getByText('李同学的学习空间')).toBeTruthy();
+  expect(screen.getByText(/同步于.*学员练习并再次同步后/)).toBeTruthy();
+  expect(screen.queryByText('学生尚未共享学习')).toBeNull();
+  await fireEvent.press(screen.getByText('返回'));
+  expect(onBack).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByText('刷新'));
+  expect(await screen.findByText('听力题库')).toBeTruthy();
+  expect(screen.queryByText('暂无共享题目')).toBeNull();
+  expect(request.mock.calls.map(([path]) => path)).toEqual(['/space/one/catalog', '/space/one/catalog']);
+});
+
 it('returns from an unfinished topic immediately and ignores its late result while another topic loads', async () => {
   const first = deferred<ReturnType<typeof page>>(), second = deferred<ReturnType<typeof page>>();
   request.mockImplementation((path: string) => path.endsWith('/catalog') ? Promise.resolve(catalog) : path.includes('topicId=one') ? first.promise : second.promise);

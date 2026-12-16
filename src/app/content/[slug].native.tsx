@@ -26,6 +26,9 @@ const KNOWN_CONTENT_SLUGS = new Set([
 export default function ContentRoute() {
   const { slug } = useLocalSearchParams<{ slug?: string | string[] }>();
   const contentSlug = Array.isArray(slug) ? slug[0] : slug;
+  if (contentSlug && KNOWN_CONTENT_SLUGS.has(contentSlug) && !isContentAvailableOnPlatform(contentSlug, Platform.OS)) {
+    return <Redirect href="/(tabs)/discover" />;
+  }
   if (contentSlug !== 'mock-exam' && contentSlug !== 'ai-report') return <ContentRouteBody />;
   return <MemberFeatureGate><ContentRouteBody /></MemberFeatureGate>;
 }
@@ -45,7 +48,6 @@ function ContentRouteBody() {
       </Screen>
     );
   }
-  if (!isContentAvailableOnPlatform(slug, Platform.OS)) return <Redirect href="/(tabs)/discover" />;
   if (slug === 'vocab') return <VocabScreen />;
   if (slug === 'radio') return <RadioPlayerScreen />;
   if (slug === 'mock-exam') return <MockExamScreen />;

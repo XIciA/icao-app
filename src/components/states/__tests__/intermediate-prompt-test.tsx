@@ -30,3 +30,15 @@ it('a content-unavailable prompt has one actionable exit and no invented retry',
   await fireEvent.press(view.getByText('返回'));
   expect(mockBack).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['download', '内容未就绪'],
+  ['verification', '需要联网验证'],
+  ['scope', '不在当前学习范围'],
+  ['account-deletion', '账号正在注销'],
+  ['empty', '暂无内容'],
+] as const)('respects the parent navigation for a %s notice', async (kind, title) => {
+  const view = await render(<CenteredState kind={kind} allowReturn={false} />);
+  expect(view.getByRole('header', { name: title })).toBeTruthy();
+  expect(view.queryByRole('button')).toBeNull();
+});

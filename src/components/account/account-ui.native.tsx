@@ -1,15 +1,24 @@
+import { TopBar } from '@/components/navigation/TopBar';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { ArrowLeft, ChevronRight } from '@/components/ui/icons';
+import { ChevronRight } from '@/components/ui/icons';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 
-import { AppText, Card, Screen } from '@/components/ui';
-import { colors, fonts, radii, spacing } from '@/theme';
+import { AppText, Screen } from '@/components/ui';
+import { colors, radii, spacing } from '@/theme';
 
-export function AccountScreen({ children, background }: { children: React.ReactNode; background?: React.ReactNode }) {
+export function AccountScreen({
+  children,
+  background,
+  header,
+}: {
+  children: ReactNode;
+  background?: ReactNode;
+  header?: ReactNode;
+}) {
   return (
-    <Screen background={background} bottomInset contentStyle={styles.screen} scroll>
-      {children}
+    <Screen background={background} bottomInset canvas={colors.grouped} contentStyle={styles.screen} header={header} scroll>
+      <View style={styles.container}>{children}</View>
     </Screen>
   );
 }
@@ -17,48 +26,65 @@ export function AccountScreen({ children, background }: { children: React.ReactN
 export function AccountTopBar({ title }: { title: string }) {
   const router = useRouter();
   return (
-    <View style={styles.topbar}>
-      <Pressable accessibilityLabel="返回" hitSlop={10} onPress={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')} style={styles.back}>
-        <ArrowLeft color={colors.foreground} size={19} />
-      </Pressable>
-      <AppText style={styles.topbarTitle} variant="sectionTitle">{title}</AppText>
-      <View style={styles.back} />
-    </View>
+    <TopBar
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}
+      style={styles.topbar}
+      title={title}
+    />
   );
 }
 
 export function SectionLabel({ title }: { title: string }) {
-  return <AppText style={styles.sectionLabel} variant="caption">{title}</AppText>;
+  return <AppText style={styles.sectionLabel} variant="groupTitle">{title}</AppText>;
 }
 
 export function RowGroup({ children }: PropsWithChildren) {
-  return <Card style={styles.rowGroup}>{children}</Card>;
+  return <View style={styles.rowGroup}>{children}</View>;
 }
 
 export function Row({
-  label, icon: Icon, value, onPress, isLast
-}: { label: string; icon?: any; value?: string; onPress?: () => void; isLast?: boolean }) {
+  label,
+  icon: Icon,
+  value,
+  onPress,
+  isLast,
+}: {
+  label: string;
+  icon?: any;
+  value?: string;
+  onPress?: () => void;
+  isLast?: boolean;
+}) {
   const content = (
-    <View style={[styles.row, !isLast && styles.rowBorder]}>
+    <>
       {Icon ? (
         <View style={styles.iconBox}>
-          <Icon color={colors.primary} size={18} />
+          <Icon color={colors.primary} size={16} strokeWidth={1.8} />
         </View>
       ) : null}
-      <AppText style={styles.rowLabel} variant="button">{label}</AppText>
-      {value ? <AppText variant="body">{value}</AppText> : null}
-      {onPress ? <ChevronRight color={colors.mutedForeground} size={18} /> : null}
-    </View>
+      <AppText style={styles.rowLabel}>{label}</AppText>
+      {value ? (
+        <AppText color={colors.mutedForeground} numberOfLines={1} style={styles.rowValue}>
+          {value}
+        </AppText>
+      ) : null}
+      {onPress ? <ChevronRight color="#C7C7CC" size={16} strokeWidth={1.75} /> : null}
+      {!isLast ? <View style={[styles.rowDivider, Icon ? styles.rowDividerWithIcon : null]} testID="account-row-divider" /> : null}
+    </>
   );
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => pressed ? styles.rowPressed : null}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, pressed ? styles.rowPressed : null]}
+      >
         {content}
       </Pressable>
     );
   }
-  return content;
+  return <View style={styles.row}>{content}</View>;
 }
 
 export function Avatar({ size = 56, icon: Icon, uri }: { size?: number; icon?: any; uri?: string | null }) {
@@ -75,15 +101,54 @@ export function Avatar({ size = 56, icon: Icon, uri }: { size?: number; icon?: a
 
 const styles = StyleSheet.create({
   screen: { paddingTop: spacing[2] },
-  topbar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing[2], marginBottom: spacing[4] },
-  back: { alignItems: 'center', height: 42, justifyContent: 'center', width: 42, marginLeft: -spacing[2] },
-  topbarTitle: { fontFamily: fonts.serifSemibold, fontSize: 18 },
-  sectionLabel: { marginLeft: spacing[4], marginBottom: spacing[2], marginTop: spacing[6], letterSpacing: 1 },
-  rowGroup: { padding: 0, overflow: 'hidden' },
-  row: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], minHeight: 60, paddingHorizontal: spacing[4] },
-  rowBorder: { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth },
-  rowPressed: { backgroundColor: colors.secondary },
-  rowLabel: { flex: 1 },
-  iconBox: { alignItems: 'center', backgroundColor: colors.primary08, borderRadius: radii.lg, height: 36, justifyContent: 'center', width: 36 },
+  container: { alignSelf: 'center', maxWidth: 660, width: '100%' },
+  topbar: { marginBottom: spacing[2], marginHorizontal: -18 },
+  sectionLabel: {
+    letterSpacing: 0.065,
+    marginBottom: spacing[2],
+    marginLeft: 14,
+    marginTop: spacing[5],
+  },
+  rowGroup: {
+    backgroundColor: colors.card,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+  },
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing[3],
+    minHeight: 52,
+    paddingHorizontal: 15,
+    paddingVertical: spacing[3],
+    position: 'relative',
+  },
+  rowPressed: { backgroundColor: 'rgba(60, 60, 67, 0.06)' },
+  rowLabel: { color: colors.foreground, flex: 1, fontSize: 15.5, lineHeight: 21 },
+  rowValue: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+    lineHeight: 19,
+    maxWidth: '48%',
+    textAlign: 'right',
+  },
+  rowDivider: {
+    backgroundColor: colors.border,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
+    left: 15,
+    position: 'absolute',
+    right: 0,
+  },
+  rowDividerWithIcon: { left: 57 },
+  iconBox: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 122, 255, 0.11)',
+    borderRadius: 8.5,
+    height: 30,
+    justifyContent: 'center',
+    width: 30,
+  },
   avatar: { alignItems: 'center', backgroundColor: colors.primary10, justifyContent: 'center', overflow: 'hidden' },
 });

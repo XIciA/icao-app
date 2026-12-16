@@ -6,6 +6,7 @@ import { AUTH_VERIFIER, type AuthenticatedRequest, type AuthVerifier } from '../
 import { SessionSecurityService } from '../auth/session-security.service';
 import { AiService } from '../ai/ai.service';
 import { VoiceStudyService } from './voice-study.service';
+import { VoicePracticeService } from './practice.service';
 import { VoiceBillingService } from './voice-billing.service';
 import { ContentAccessService } from '../content-access/content-access.service';
 import { randomUUID } from 'node:crypto';
@@ -14,7 +15,7 @@ import { voiceRequestSchema } from './voice-protocol';
 @Controller('v1/voice-study')
 @UseGuards(RequireAuthGuard)
 export class VoiceStudyController {
-  constructor(private readonly billing: VoiceBillingService, private readonly contentAccess: ContentAccessService, private readonly voice: VoiceStudyService, private readonly ai: AiService, private readonly sessions: SessionSecurityService, @Inject(AUTH_VERIFIER) private readonly verifier: AuthVerifier) {}
+  constructor(private readonly billing: VoiceBillingService, private readonly contentAccess: ContentAccessService, private readonly voice: VoiceStudyService, private readonly ai: AiService, private readonly sessions: SessionSecurityService, @Inject(AUTH_VERIFIER) private readonly verifier: AuthVerifier, private readonly practice: VoicePracticeService) {}
   @Get('policy')
   async policy(@Req() request: AuthenticatedRequest, @Headers(COMMERCE_ENVIRONMENT_HEADER) header: string | undefined) {
     const environment = contentCommerceEnvironment(header);
@@ -26,6 +27,8 @@ export class VoiceStudyController {
   async create(@Body() body: unknown, @Req() request: AuthenticatedRequest,@Headers(COMMERCE_ENVIRONMENT_HEADER) environment:string|undefined) {
     const input = voiceRequestSchema.safeParse(body);
     if (!input.success) throw new BadRequestException('invalid_voice_session');
+    const { practiceReportId, ...session } = input.data;
+    if (practiceReportId) await this.practice.assertOpen(request.user!.id, practiceReportId);
     const commerceEnvironment = contentCommerceEnvironment(environment);
     await this.contentAccess.assertEnvironmentAuthorized(request.user!.id, request.auth!.sessionId, commerceEnvironment, new Date());
     const pricing = await this.billing.authorize(request.user!.id, commerceEnvironment, input.data.billingConsent, input.data.billingPointsPerMinute);
@@ -40,6 +43,11 @@ export class VoiceStudyController {
       // Membership is rechecked atomically with every metered wallet debit; the agreed rate stays fixed.
       grant = await this.ai.renewOperationGrant(request.user!.id, grant);
     };
-    return { requestId: request.id, data: this.voice.issue(request.user!.id, input.data, reauthorize, process.env.ICAO_DATA_ENVIRONMENT === 'testing' ? undefined : (sequence, open) => this.billing.charge(request.user!.id, commerceEnvironment, `voice:${billingSession}:${sequence}`, open, pricing.pointsPerMinute, pricing.ruleVersion), pricing.metered ? 60000 / pricing.pointsPerMinute : undefined, usage => this.billing.recordSession(request.user!.id, billingSession, usage)) };
+    return { requestId: request.id, data: this.voice.issue(request.user!.id, session, reauthorize, process.env.ICAO_DATA_ENVIRONMENT === 'testing' ? undefined : (sequence, open) => this.billing.charge(request.user!.id, commerceEnvironment, `voice:${billingSession}:${sequence}`, open, pricing.pointsPerMinute, pricing.ruleVersion), pricing.metered ? 60000 / pricing.pointsPerMinute : undefined, async usage => {
+      await Promise.all([
+        this.billing.recordSession(request.user!.id, billingSession, usage),
+        practiceReportId && this.practice.recordDuration(request.user!.id, practiceReportId, usage.durationMs),
+      ]);
+    }) };
   }
 }

@@ -1,12 +1,15 @@
 import Storage from '@/platform/storage';
 import { Platform } from 'react-native';
 import type { RecordingAsset } from '../recording/types';
+import type { MockReportQueue } from '@/features/mock-exam/ai-report-queue';
 import type { LearningRecord } from '../types';
 import { captureStudyReview, getStudyReview } from '../lib/study-review.native';
 
 export const LEARNING_RECORDS_KEY = 'icao.learning.v1.records';
 export const RECORDING_DETAIL_PREFIX = `${LEARNING_RECORDS_KEY}.recordings.`;
 export const recordingDetailKey = (id: string) => `${RECORDING_DETAIL_PREFIX}${id}`;
+const reportPrefix = LEARNING_RECORDS_KEY + '.mock-report.';
+const reportKey = (id: string) => reportPrefix + id;
 const aiDetailKey = (id: string) => `${LEARNING_RECORDS_KEY}.ai.${id}`;
 const detailKey = (id: string) => `${LEARNING_RECORDS_KEY}.review.${id}`;
 const deletedKey = (id: string) => `${LEARNING_RECORDS_KEY}.deleted.${id}`;
@@ -100,7 +103,8 @@ export async function loadLearningRecordReview(record: LearningRecord): Promise<
       ? entry.id === aiResult.itemId : entry.card.id === result.cardId);
     if (item) studyFeedback[item.id] = aiResult;
   }
-  return { ...saved, studyFeedback };
+  const hasMockReport = saved.recordType === 'mock_exam' && Boolean(await Storage.getItem(reportKey(record.id)));
+  return { ...saved, studyFeedback, ...(hasMockReport ? { hasMockReport: true } : {}) };
 }
 
 /** Recovery reads only its existing attempt row; a deleted result cannot become a new row. */
@@ -123,7 +127,7 @@ async function writeLearningRecord(record: LearningRecord, assertCurrent: () => 
     assertCurrent();
   }
   // Feedback is derived from separately owned per-attempt AI data on read.
-  const { studyFeedback: _feedback, ...clean } = record;
+  const { studyFeedback: _feedback, hasMockReport: _frozen, mockReportError: _error, ...clean } = record;
   const review = clean.studyReview
     ? captureStudyReview(clean.studyReview.items, clean.studyReview.states, clean.studyReview.answers) : undefined;
   if (clean.studyReview && !getStudyReview({ ...clean, studyReview: review })) throw new Error('study_review_invalid');
@@ -145,9 +149,13 @@ export async function upsertLearningRecord(record: LearningRecord, assertCurrent
 }
 
 async function readRecordings(recordId: string): Promise<Record<string, RecordingAsset>> {
-  if (Platform.OS === 'web') return {};
   const raw = await Storage.getItem(recordingDetailKey(recordId));
   if (!raw) return {};
+  if (Platform.OS === 'web') {
+    const assets = JSON.parse(raw) as Record<string, RecordingAsset>;
+    return Object.fromEntries(Object.entries(assets).filter(([, value]) =>
+      value.storageKind === 'web-blob' && /^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?;base64,/i.test(value.uri)));
+  }
   const { recordingRepository } = require('../recording/recording-repository') as typeof import('../recording/recording-repository');
   const references = JSON.parse(raw) as Record<string, Omit<RecordingAsset, 'uri'>>;
   return Object.fromEntries(Object.entries(references).flatMap(([id, reference]) => {
@@ -175,11 +183,30 @@ export async function saveLearningRecordRecordings(
   assertCurrent: () => void,
   requireRecord = false,
 ): Promise<Record<string, RecordingAsset>> {
-  if (Platform.OS === 'web') return recordings;
   return queued(async () => {
     assertCurrent();
     if (await Storage.getItem(deletedKey(recordId))) throw new Error('learning_record_deleted');
     if (requireRecord && !(await readSummaries()).some(record => record.id === recordId)) throw new Error('learning_record_missing');
+    if (Platform.OS === 'web') {
+      // The recording repository revokes the blob URLs at session cleanup. Only this
+      // device's existing IndexedDB workspace receives the durable recording data.
+      const retained: Record<string, RecordingAsset> = {};
+      for (const [id, asset] of Object.entries(recordings)) {
+        if (asset.storageKind !== 'web-blob' || !asset.uri.startsWith('blob:')) throw new Error('recording_source_missing');
+        const blob = await (await fetch(asset.uri)).blob();
+        if (!blob.size || blob.size !== asset.byteSize) throw new Error('recording_source_missing');
+        const uri = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(blob);
+        });
+        retained[id] = { ...asset, uri };
+      }
+      assertCurrent();
+      await Storage.setItem(recordingDetailKey(recordId), JSON.stringify(retained));
+      return retained;
+    }
     const previous = await readRecordings(recordId);
     const { recordingRepository } = require('../recording/recording-repository') as typeof import('../recording/recording-repository');
     const next: Record<string, RecordingAsset> = {};
@@ -239,7 +266,7 @@ export async function deleteLearningRecord(recordId: string, descriptor?: Pick<L
     ];
     if (commit) await commit(entries, removed);
     else await Storage.multiSet(entries);
-    await Storage.multiRemove(Array.from(ids).flatMap((id) => [detailKey(id), aiDetailKey(id), recordingDetailKey(id)]));
+    await Storage.multiRemove(Array.from(ids).flatMap((id) => [detailKey(id), aiDetailKey(id), recordingDetailKey(id), reportKey(id)]));
     await discardRecordings(recordings.flatMap(Object.values));
   });
 }
@@ -262,7 +289,32 @@ export async function clearAiResultRecords() {
       [LEARNING_RECORDS_KEY, JSON.stringify(records.filter((record) => record.recordType !== 'ai_result'))],
       ...removed.map((record) => [deletedKey(record.id), '1'] as [string, string]),
     ]);
-    if (removed.length) await Storage.multiRemove(removed.map((record) => aiDetailKey(record.id)));
+    const reports = (await Storage.getAllKeys()).filter((key) => key.startsWith(reportPrefix));
+    if (removed.length || reports.length) await Storage.multiRemove([...reports, ...removed.map((record) => aiDetailKey(record.id))]);
+  });
+}
+
+export async function loadMockReport(recordId: string): Promise<MockReportQueue | undefined> {
+  await writeQueue;
+  const raw = await Storage.getItem(reportKey(recordId));
+  if (!raw || await Storage.getItem(deletedKey(recordId))) return undefined;
+  const report = JSON.parse(raw) as MockReportQueue;
+  return report.recordId === recordId ? report : undefined;
+}
+
+// Only local operation metadata. Feedback belongs to its existing ai_result row.
+// Compare the prior snapshot under the record lock to reject stale writers.
+export function storeMockReport(report: MockReportQueue, previous: MockReportQueue | undefined, assertCurrent: () => void) {
+  return queued(async () => {
+    assertCurrent();
+    const key = reportKey(report.recordId);
+    const raw = await Storage.getItem(key);
+    if ((raw ?? undefined) !== JSON.stringify(previous) || await Storage.getItem(deletedKey(report.recordId))
+      || await Storage.getItem(deletedSessionKey(report.sessionId))
+      || !(await readSummaries()).some((item) => item.id === report.recordId && item.sessionId === report.sessionId
+        && item.recordType === 'mock_exam')) throw new Error('mock_report_stale');
+    assertCurrent();
+    await Storage.setItem(key, JSON.stringify(report));
   });
 }
 

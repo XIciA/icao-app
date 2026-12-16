@@ -8,7 +8,7 @@ const [source, appJsonSource, nativeProducts, serverProducts, profileSource, acc
   readFile(new URL('app.json', root), 'utf8'),
   readFile(new URL('src/features/native-commercial-testflight/membership-products.native.ts', root), 'utf8'),
   readFile(new URL('services/api/src/commerce/product-catalog.ts', root), 'utf8'),
-  readFile(new URL('src/features/profile/ProfileHomeScreen.tsx', root), 'utf8'),
+  readFile(new URL('src/features/profile/ProfileHomeScreen.native.tsx', root), 'utf8'),
   readFile(new URL('src/features/account/AccountScreen.tsx', root), 'utf8'),
   readFile(new URL('docs/records/decisions/native-commercialization/d9-release-channels.md', root), 'utf8'),
   readFile(new URL('docs/workstreams/app-store-1.0.0-final-release/requirements.md', root), 'utf8'),
@@ -278,8 +278,7 @@ for (const aiDisclosure of [
 }
 
 for (const sourcePath of [
-  [profileSource, "{ slug: 'settings', label: '设置'"],
-  [profileSource, "router.push('/account/settings')"],
+  [profileSource, `<ServiceRow label="设置" icon={Settings} tone="slate" onPress={() => router.push('/account/settings')}`],
   [accountSource, 'label="账号安全" onPress={() => router.push(\'/account/security\')}'],
   [accountSource, 'label="注销账号" hint="永久删除账号与活跃数据"'],
 ]) {

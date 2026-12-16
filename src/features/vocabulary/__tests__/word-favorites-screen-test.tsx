@@ -120,7 +120,30 @@ describe('WordFavoritesScreen', () => {
     mockUseWordFavorites.mockReturnValue({ ready: true, state: stateFor([]), setFavorite: mockSetFavorite });
     const screen = await renderScreen();
 
-    await waitFor(() => expect(screen.getByText('暂无内容')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('暂无单词收藏')).toBeTruthy());
+    expect(screen.getByText('单词收藏')).toBeTruthy();
+    expect(screen.getAllByLabelText('返回')).toHaveLength(1);
+    expect(screen.queryByText('返回')).toBeNull();
+  });
+
+  it('keeps the header while loading without announcing an empty collection', async () => {
+    mockUseWordFavorites.mockReturnValue({ ready: false, state: stateFor([]), setFavorite: mockSetFavorite });
+    const screen = await renderScreen(320);
+    expect(screen.getByText('单词收藏')).toBeTruthy();
+    expect(screen.getByLabelText('正在加载单词收藏…')).toBeTruthy();
+    expect(screen.getAllByLabelText('返回')).toHaveLength(1);
+    expect(screen.queryByText('暂无单词收藏')).toBeNull();
+  });
+
+  it('offers a books retry instead of a false empty state when no favorites can be resolved', async () => {
+    mockLoadVocabulary.mockRejectedValueOnce(new Error('offline'));
+    mockUseWordFavorites.mockReturnValue({ ready: true, state: stateFor([]), setFavorite: mockSetFavorite });
+    const screen = await renderScreen(320);
+    await waitFor(() => expect(screen.getByText('暂时没有可显示的收藏')).toBeTruthy());
+    expect(screen.queryByText('暂无单词收藏')).toBeNull();
+    await fireEvent.press(screen.getByText('重试加载词书'));
+    await waitFor(() => expect(screen.getByText('暂无单词收藏')).toBeTruthy());
+    expect(mockLoadVocabulary).toHaveBeenCalledTimes(2);
   });
 
   it('keeps lookup favorites visible when vocabulary loading fails', async () => {

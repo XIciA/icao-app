@@ -1,12 +1,15 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
+import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { Platform } from 'react-native';
 import { AppDownloadScreen } from '@/features/content/AppDownloadScreen';
 import { useAuth } from '@/features/auth/AuthProvider';
 
 export default function DownloadPage() {
-  const router = useRouter();
+  const router = useAppRouter();
   const auth = useAuth();
-  return Platform.OS === 'web'
-    ? <AppDownloadScreen onBack={() => router.replace(auth.canAccessApp ? '/(tabs)/discover' : '/auth/login')} />
-    : <Redirect href="/" />;
+  if (Platform.OS !== 'web') return <Redirect href="/" />;
+  return <AppDownloadScreen onBack={() => {
+    if (router.canGoBack()) router.back();
+    else router.replace(auth.canAccessApp ? '/(tabs)/discover' : '/auth/login');
+  }} />;
 }

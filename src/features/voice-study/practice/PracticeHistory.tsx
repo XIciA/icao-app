@@ -4,6 +4,7 @@ import { AppText } from '@/components/ui';
 import { ChevronRight, Mic, Sparkles } from '@/components/ui/icons';
 import { RecordIcon } from '@/components/visual/ServiceIcon';
 import { colors } from '@/theme';
+import { practiceDuration } from './duration';
 
 export type HistoryFilter = 'all' | 'exam' | 'practice';
 const options = [
@@ -13,11 +14,10 @@ const options = [
 function subtitle(report: PracticeReportSummary) {
   const date = new Date(report.createdAt);
   if (!Number.isFinite(date.getTime())) return '';
-  const duration = Math.max(0, Math.floor((Date.parse(report.endedAt ?? report.updatedAt) - date.getTime()) / 1000));
+  const duration = practiceDuration(report.duration);
   const pad = (value: number) => String(value).padStart(2, '0');
   const time = date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
-  if (!report.endedAt || !Number.isFinite(duration)) return time;
-  return time + ' · ' + Math.floor(duration / 60) + ' 分 ' + duration % 60 + ' 秒';
+  return report.endedAt && duration ? time + ' · ' + duration.label + ' ' + duration.value : time;
 }
 
 export function PracticeHistory({ items, filter, onFilter, currentId, onOpen, onDelete }: {

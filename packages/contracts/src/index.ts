@@ -797,40 +797,43 @@ export function isTencentAsrModel(value: unknown): value is TencentAsrModel {
   return typeof value === 'string' && TENCENT_ASR_MODELS.includes(value as TencentAsrModel);
 }
 
-export const CURRENT_AI_CONSENT_POLICY_VERSION = 'ai-learning-privacy-v4' as const;
-export const CURRENT_AI_CONSENT_FLOW_REVISION = 'native-explicit-consent-v1' as const;
+export const CURRENT_AI_CONSENT_POLICY_VERSION = 'ai-learning-privacy-v5' as const;
+export const CURRENT_AI_CONSENT_FLOW_REVISION = 'native-explicit-consent-v2' as const;
+
+export type AiConsentPolicy = typeof CURRENT_AI_CONSENT_POLICY_VERSION | 'ai-learning-privacy-v4';
+export type AiConsentFlow = typeof CURRENT_AI_CONSENT_FLOW_REVISION | 'native-explicit-consent-v1';
 
 export type AiConsentRequest = {
-  policyVersion: typeof CURRENT_AI_CONSENT_POLICY_VERSION;
+  policyVersion: AiConsentPolicy;
   accepted: true;
-  flowRevision?: typeof CURRENT_AI_CONSENT_FLOW_REVISION;
+  flowRevision?: AiConsentFlow;
   challenge?: string;
 };
 
 export type AiConsentChallengeRequest = {
-  policyVersion: typeof CURRENT_AI_CONSENT_POLICY_VERSION;
-  flowRevision: typeof CURRENT_AI_CONSENT_FLOW_REVISION;
+  policyVersion: AiConsentPolicy;
+  flowRevision: AiConsentFlow;
 };
 
 export type AiConsentChallenge = {
-  policyVersion: typeof CURRENT_AI_CONSENT_POLICY_VERSION;
-  flowRevision: typeof CURRENT_AI_CONSENT_FLOW_REVISION;
+  policyVersion: AiConsentPolicy;
+  flowRevision: AiConsentFlow;
   challenge: string;
   expiresAt: string;
 };
 
 export type AiConsent = {
-  policyVersion: typeof CURRENT_AI_CONSENT_POLICY_VERSION;
+  policyVersion: AiConsentPolicy;
   acceptedAt: string;
 };
 
 export type AiConsentStatus = {
   accepted: true;
-  policyVersion: typeof CURRENT_AI_CONSENT_POLICY_VERSION;
+  policyVersion: AiConsentPolicy;
   acceptedAt: string;
 } | {
   accepted: false;
-  policyVersion: typeof CURRENT_AI_CONSENT_POLICY_VERSION;
+  policyVersion: AiConsentPolicy;
 };
 
 export type WordLookupRequest = {
@@ -915,8 +918,9 @@ export type AiReviewResult = {
     correctedText: string;
   };
   polishedText?: string;
-  promptVersion: 'deepseek-review:v1' | 'deepseek-review:v2';
+  promptVersion: 'deepseek-review:v1' | 'deepseek-review:v2' | 'learning-review:v3';
   analysis?: import('./learning-ai').LearningAnalysis;
+  display?: import('./learning-ai').LearningReview;
   aiPoints?: AiPointOperationSummary;
 };
 

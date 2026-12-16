@@ -12,7 +12,7 @@ export function CollectionRow({ children, last = false }: { children: ReactNode;
 }
 
 export const collectionStyles = StyleSheet.create({
-  surface: { backgroundColor: colors.card, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.xl, overflow: 'hidden' },
-  row: { paddingHorizontal: spacing[4], paddingVertical: spacing[5], gap: spacing[2] },
-  separator: { position: 'absolute', bottom: 0, left: spacing[4], right: spacing[4], height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  surface: { backgroundColor: colors.card, borderRadius: radii.xl, overflow: 'hidden' },
+  row: { paddingHorizontal: spacing[4], paddingVertical: spacing[3.5], gap: spacing[1.5], position: 'relative' },
+  separator: { position: 'absolute', bottom: 0, left: spacing[4], right: 0, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
 });

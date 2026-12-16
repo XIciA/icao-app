@@ -1,3 +1,4 @@
+import { TrainingSharing } from './TrainingSharing';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -51,6 +52,9 @@ export function StudentSharingOverview({ dashboard, onSync, onBack }: Props) {
         <AppText style={styles.note}>以上为当前账号的学习进度。老师可查看最近一次同步的内容。</AppText>
       </View>
     </View>
+    {relation && <View style={[styles.layout, {marginTop:16}]}>
+      <TrainingSharing key={relation.teacherId} teacherId={relation.teacherId} name={relation.name}/>
+    </View>}
   </Screen>;
 }
 

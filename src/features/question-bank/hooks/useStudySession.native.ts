@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { captureLearningWriteContext, assertLearningWriteContext, inLocalLearningWorkspace } from '@/features/sync/learning-sync.native';
+import { registerMockReport } from '@/features/mock-exam/report-runtime';
+import type { ReportPreview } from '@/features/mock-exam/ai-report';
 import { scoreListeningExam, type ListeningExamResult } from '@/features/mock-exam/listening-exam';
 import { resolveListeningExamRange } from '@/features/mock-exam/listening-session.native';
 
@@ -130,7 +132,7 @@ export function useStudySession(options: UseStudySessionOptions) {
   }, [historyRecord, packageInput]);
   const examMode = recordDescriptor?.recordType === 'mock_exam' && !historyRecord;
   const rememberPosition = progressMode === 'persistent' && !historyRecord && !examMode && (!packageInput || packageInput.resumePractice === true);
-  const retainMockRecordings = Platform.OS !== 'web' && (examMode || historyRecord?.recordType === 'mock_exam' || historyRecord?.source === 'mock-exam');
+  const retainMockRecordings = (Platform.OS !== 'web' || historyRecord?.hasMockReport) && (examMode || historyRecord?.recordType === 'mock_exam' || historyRecord?.source === 'mock-exam');
   const listeningRange = useMemo(() => resolveListeningExamRange(packageInput), [packageInput]);
   const startingIndex = Math.max(0, initialCardId ? items.findIndex((item) => packageInput ? item.id === initialCardId : item.card.id === initialCardId) : 0);
   const initialItem = items[startingIndex];
@@ -422,7 +424,7 @@ export function useStudySession(options: UseStudySessionOptions) {
   const recordAnswer = useCallback(async (recording: RecordingAsset) => {
     if (readOnly || !item) return;
     assertLearningWriteContext(writeContext);
-    if (historyRecord && retainMockRecordings) {
+    if (historyRecord && retainMockRecordings && !historyRecord.hasMockReport) {
       const retained = await inLocalLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
         historyRecord.id, { ...recordingsRef.current, [item.id]: recording },
         () => assertLearningWriteContext(writeContext), true,
@@ -436,14 +438,14 @@ export function useStudySession(options: UseStudySessionOptions) {
     const nextRecordings = { ...recordingsRef.current, [item.id]: recording };
     recordingsRef.current = nextRecordings;
     setRecordings(nextRecordings);
-    // A transcription checkpoint may start before React renders this replacement recording.
+    // An AI review checkpoint may start before React renders this replacement recording.
     answersRef.current = { ...answersRef.current, [item.id]: '' };
     setAnswers(answersRef.current);
     persistCard(item.id, { recorded: true, recordingDurationMillis: recording.durationMillis, completed: true });
     setCompletedCardIds((current) => new Set(current).add(item.id));
     if (!examMode) setRevealed(true);
     if (!examMode && behavior.workbenchTabs.includes('mine')) setActiveTab('mine');
-    if (previous && previous.id !== recording.id) recordingRepository.discard(previous);
+    if (previous && previous.id !== recording.id && !(historyRecord?.hasMockReport && previous.persistentPath)) recordingRepository.discard(previous);
     return recording;
   }, [behavior.workbenchTabs, examMode, item, persistCard, historyRecord, retainMockRecordings, writeContext, readOnly]);
 
@@ -452,7 +454,7 @@ export function useStudySession(options: UseStudySessionOptions) {
     const previous = recordingsRef.current[item.id];
     const nextRecordings = { ...recordingsRef.current };
     delete nextRecordings[item.id];
-    if (historyRecord && retainMockRecordings) {
+    if (historyRecord && retainMockRecordings && !historyRecord.hasMockReport) {
       await inLocalLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
         historyRecord.id, nextRecordings, () => assertLearningWriteContext(writeContext), true,
       ));
@@ -460,7 +462,7 @@ export function useStudySession(options: UseStudySessionOptions) {
     practiceStarted.current = true;
     recordingsRef.current = nextRecordings;
     setRecordings(nextRecordings);
-    if (previous) recordingRepository.discard(previous);
+    if (previous && !(historyRecord?.hasMockReport && previous.persistentPath)) recordingRepository.discard(previous);
     const answered = Boolean(answersRef.current[item.id]?.trim()) || statesRef.current[item.id]?.selectedChoiceIndex !== undefined;
     persistCard(item.id, { recorded: false, completed: answered });
     if (!answered) setCompletedCardIds((current) => { const next = new Set(current); next.delete(item.id); return next; });
@@ -483,7 +485,7 @@ export function useStudySession(options: UseStudySessionOptions) {
 
   const saveReport = useCallback(async (
     reason: 'abort' | 'complete',
-    metrics?: { annotationCount?: number; noteCount?: number; sessionRecap?: LearningRecord['sessionRecap'] },
+    metrics?: { annotationCount?: number; noteCount?: number; sessionRecap?: LearningRecord['sessionRecap']; mockReport?: ReportPreview },
     checkpoint = false,
   ) => {
     if (readOnly || (historyRecord && !practiceStarted.current)) return undefined;
@@ -543,7 +545,7 @@ export function useStudySession(options: UseStudySessionOptions) {
       source: descriptor.source ?? (isExam ? 'mock-exam' : 'question-bank'),
       ...(descriptor.hotspot ? { hotspot: descriptor.hotspot } : {}),
     };
-    if (retainMockRecordings && Object.keys(recordingsRef.current).length) {
+    if (retainMockRecordings && !historyRecord?.hasMockReport && Object.keys(recordingsRef.current).length) {
       const retained = await inLocalLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
         nextReport.id, recordingsRef.current, () => assertLearningWriteContext(writeContext),
       ));
@@ -555,10 +557,21 @@ export function useStudySession(options: UseStudySessionOptions) {
     }
     await store.addRecord(nextReport, writeContext);
     if (checkpoint) return nextReport;
-    committedReport.current = nextReport;
-    setReport(nextReport);
+    let finalReport = nextReport;
+    if (metrics?.mockReport && isExam && !historyRecord) {
+      try {
+        const registered = await registerMockReport(nextReport, metrics.mockReport, recordingsRef.current, writeContext);
+        finalReport = registered ? { ...nextReport, hasMockReport: true }
+          : { ...nextReport, mockReportError: '没有可评分的录音，本次未扣点。' };
+      } catch {
+        // Exam history must remain usable even if AI or local media storage is unavailable.
+        finalReport = { ...nextReport, mockReportError: '考试已保存，评分未启动，本次未扣点。' };
+      }
+    }
+    committedReport.current = finalReport;
+    setReport(finalReport);
     recordingRepository.cleanupSession(sessionId);
-    return nextReport;
+    return finalReport;
   }, [feedbackCardIds.size, historyRecord, items, legacyCategory?.name, legacyDataset?.id, legacyDataset?.title, legacyTopic?.name, recordDescriptor, sessionId, startedAt, store, visitedIndexes, writeContext, hydrated, loadError, flushProgress, retainMockRecordings, readOnly]);
 
   const saveCheckpoint = useCallback((): Promise<void> => {
@@ -573,7 +586,7 @@ export function useStudySession(options: UseStudySessionOptions) {
     return operation;
   }, [saveReport]);
 
-  const finish = useCallback((reason: 'abort' | 'complete', metrics?: { annotationCount?: number; noteCount?: number; sessionRecap?: LearningRecord['sessionRecap'] }) => {
+  const finish = useCallback((reason: 'abort' | 'complete', metrics?: { annotationCount?: number; noteCount?: number; sessionRecap?: LearningRecord['sessionRecap']; mockReport?: ReportPreview }) => {
     if (savingReport.current) return savingReport.current;
     const operation = savingCheckpoint.current
       ? savingCheckpoint.current.catch(() => undefined).then(() => saveReport(reason, metrics))

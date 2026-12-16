@@ -9,11 +9,12 @@ export function PracticeDimensions({ dimensions }: { dimensions: Dimensions }) {
     return <View key={key} style={s.dimension}>
       {index > 0 && <View style={s.divider} />}
       <View style={s.heading}><AppText style={s.title}>{labels[key]}</AppText>
-        {value.evidence === 'insufficient' ? <View style={s.badge}><AppText variant="caption" color={colors.mutedForeground}>证据不足</AppText></View> : null}
+        {value.evidence === 'insufficient' ? <View style={s.badge}><AppText variant="caption" color={colors.mutedForeground}>暂无法判断</AppText></View> : null}
       </View>
       <View style={s.content}>
-        <AppText style={s.description}>{value.description}</AppText>
-        <AppText style={s.tip}>建议：{value.suggestion}</AppText>
+        {value.evidence !== 'insufficient' ? <AppText style={s.description}>{value.description}</AppText> : null}
+        {value.evidence === 'insufficient' || value.suggestion.trim() !== value.description.trim()
+          ? <AppText style={s.tip}>{value.suggestion}</AppText> : null}
       </View>
     </View>;
   })}</View>;

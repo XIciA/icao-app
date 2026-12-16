@@ -1,5 +1,5 @@
 import { teachingSummary } from './teaching-summary';
-import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
+import { teachingExam, type TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
@@ -41,6 +41,7 @@ function Summary({ dashboard, open }: Pick<Props, 'dashboard' | 'open'>) {
   const profile = dashboard.profile!;
   const teacher = profile.role === 'teacher';
   const dossier = dashboard.dossiers?.find(d => d.studentId === profile.userId);
+  const exam = teachingExam(dossier);
   const mentor = dossier?.teacherName || dashboard.relations[0]?.name || '待分配教师';
   const identity = teacher ? '我的学生' : '我的档案';
   const { activeCount, passed, taught } = teachingSummary(dashboard);
@@ -72,7 +73,8 @@ function Summary({ dashboard, open }: Pick<Props, 'dashboard' | 'open'>) {
         </Pressable>
         <Pressable style={s.exam} accessibilityRole="button" onPress={() => open('dossier')}>
           <View style={s.separator} />
-          <AppText style={s.caption}>考试安排</AppText><AppText style={s.tileTitle} numberOfLines={1}>{dossier?.examTime || dossier?.examDate || (dossier?.examPassed ? '已通过' : '备考中')}</AppText>
+          <AppText style={s.caption}>考试安排</AppText><AppText style={s.tileTitle}>{exam.label}</AppText>
+          {exam.detail ? <AppText style={s.caption}>{exam.detail}</AppText> : null}
         </Pressable>
       </View>
       <BottomSheet visible={showMentor} accessibilityLabel="带教老师与身份" onClose={() => setShowMentor(false)}>
@@ -145,12 +147,12 @@ export function TeachingLanding({ dashboard, loading, open, onBack, onRefresh, o
       {teacher ? <Tile icon={FileText} label="填写课程单" caption="记录已结束课程" color="#007aff" plus onPress={() => open('lesson')}/>
         : <Tile icon={MessageSquareText} label="我的提问" caption={questionUnread ? '老师有新回复' : '直接提问或追问'} color="#007aff" unread={questionUnread} onPress={() => open('questions')}/>}
       <Tile icon={ClipboardList} label={teacher ? '作业管理' : '提交作业'} color="#ff9500"
-        caption={teacher ? (homeworkCount ? '待批阅' : '全部已批阅') : (homeworkCount ? '待提交' : '已全部提交')}
+        caption={teacher ? (homeworkCount ? '待批阅' : '暂无待批阅') : (homeworkCount ? '待提交' : '暂无待提交')}
         count={homeworkCount} unread={homeworkUnread} onPress={() => open('homework')}/>
       {teacher ? <Tile icon={MessageSquareText} label="答疑待办" caption={questionCount ? '待回答' : '暂无待回答'} color="#5856d6"
         count={questionCount} unread={questionUnread} onPress={() => open('questions')}/>
         : <LearningSyncTile dashboard={dashboard} open={open}/>}
-      <Tile icon={Route} label="专项训练" caption="数字 · 紧急词组" color="#34c759" onPress={onTraining}/>
+      <Tile icon={Route} label="专项训练" caption="听辨与词组 · 5 项" color="#34c759" onPress={onTraining}/>
     </View>
   </View>;
   return <Screen scroll header={<TopBar title="飞猪 ICAO" onBack={onBack} right={<Menu loading={loading} onRefresh={onRefresh} open={open}/>} />} contentStyle={s.page}>
@@ -162,24 +164,27 @@ export function TeachingRoster({ dashboard, open, onBack, showPassed, onFilter }
   showPassed: boolean; onFilter: (passed: boolean) => void;
 }) {
   const [query, setQuery] = useState('');
+  const [closed, setClosed] = useState(false);
   const students = roster(dashboard);
+  const graduated = students.filter(s => s.dossier?.graduated).length;
+  const showClosed = closed && !showPassed;
   const ids = students.map(student => student.studentId);
   const passed = students.filter(student => student.dossier?.examPassed).length;
   const keyword = query.trim().toLowerCase();
-  const shown = students.filter(({ name, dossier }) => !!dossier?.examPassed === showPassed &&
+  const shown = students.filter(({ name, dossier }) => (showPassed ? dossier?.examPassed : !!dossier?.graduated === showClosed) &&
     [name, dossier?.course, dossier?.studentNumber, dossier?.examTime, dossier?.examDate].join(' ').toLowerCase().includes(keyword));
   return <Screen scroll keyboard header={<TopBar title="我的学生" onBack={onBack}/>} contentStyle={s.rosterPage}>
-    <View style={s.segments}>{[`在读学生 (${students.length - passed})`, `已通过 (${passed})`].map((label, index) => {
-      const selected = showPassed === (index === 1);
-      return <Pressable key={index} accessibilityRole="tab" accessibilityState={{ selected }} style={[s.segment, selected && s.selected]} onPress={() => onFilter(index === 1)}>
+    <View style={s.segments}>{[`在读学生 (${students.length - graduated})`, `已通过 (${passed})`, `已结课 (${graduated})`].map((label, index) => {
+      const selected = index === (showPassed ? 1 : showClosed ? 2 : 0);
+      return <Pressable key={index} accessibilityRole="tab" accessibilityState={{ selected }} style={[s.segment, selected && s.selected]} onPress={() => { setClosed(index === 2); if (showPassed !== (index === 1)) onFilter(index === 1); }}>
         <AppText style={s.tileTitle}>{label}</AppText>
       </Pressable>;
     })}</View>
     <View style={s.search}><Search size={16} color="#8e8e93"/><TextInput accessibilityLabel="搜索学生" value={query} onChangeText={setQuery} style={s.input}
       placeholderTextColor="#8e8e93" placeholder="搜索学生姓名、学号或课程等级…" clearButtonMode="while-editing" returnKeyType="search"/></View>
     <View style={s.row}>
-      <AppText style={s.description}>{showPassed ? '已通过考试学生' : '在读学生'}</AppText>
-      <AppText style={s.caption}>{shown.length}{keyword ? ' 人匹配' : showPassed ? ' 位已通过' : ' 位在读'}</AppText>
+      <AppText style={s.description}>{showPassed ? '已通过考试学生' : showClosed ? '已结课学生' : '在读学生'}</AppText>
+      <AppText style={s.caption}>{shown.length}{keyword ? ' 人匹配' : showPassed ? ' 位已通过' : showClosed ? ' 位已结课' : ' 位在读'}</AppText>
     </View>
     <View style={s.card}>
       {shown.length ? shown.map(({studentId, name, dossier}, index) => {
@@ -189,7 +194,7 @@ export function TeachingRoster({ dashboard, open, onBack, showPassed, onFilter }
           <View style={[s.studentContent, index > 0 && s.border]}>
             <View style={s.copy}>
               <View style={s.link}><AppText style={s.tileTitle}>{name}</AppText><AppText style={s.caption}>{dossier?.studentNumber}</AppText></View>
-              <AppText style={s.caption}>{[dossier?.course, showPassed ? lessons : '', dossier?.examDate || dossier?.examTime || (showPassed ? '' : '备考中')].filter(Boolean).join(' · ')}</AppText>
+              <AppText style={s.caption}>{[dossier?.course, showPassed ? lessons : '', showPassed ? teachingExam(dossier).detail : teachingExam(dossier).summary].filter(Boolean).join(' · ')}</AppText>
             </View>
             <AppText style={showPassed ? s.passed : s.caption}>{showPassed ? '已通过' : lessons}</AppText>
             <ChevronRight size={16} color="#c7c7cc"/>

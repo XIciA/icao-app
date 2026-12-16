@@ -77,7 +77,7 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
   }
   async resource(uid:string,studentId:string,bankId:string,cardId:string,path:string){
     return this.database.db.transaction(async tx=>{
-      const profile=await this.collaboration.profile(uid);const self=uid===studentId;
+      const profile=await this.collaboration.profile(uid,undefined,tx);const self=uid===studentId;
       if(!self&&profile.role!=='teacher')throw new ForbiddenException();
       const links=await tx.select().from(teachingLinks).where(and(eq(teachingLinks.studentId,studentId),self?undefined:eq(teachingLinks.teacherId,uid))).for('update');
       if(!links.length)throw new ForbiddenException('未关联此学生');
@@ -156,11 +156,14 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
     const [row]=await tx.select().from(collaborationMedia).where(eq(collaborationMedia.id,id));if(!row)throw new NotFoundException();
     if(row.userId!==uid){
       if(row.bankId==='voice-practice')throw new ForbiddenException('私人对练录音');
+      // Suspension keeps historical links and items. Re-check the recipient on
+      // each new signed URL and serialize with access changes until signing ends.
+      await this.collaboration.profile(uid,undefined,tx);
       const links=await tx.select().from(teachingLinks).where(or(and(eq(teachingLinks.studentId,row.userId),eq(teachingLinks.teacherId,uid)),and(eq(teachingLinks.studentId,uid),eq(teachingLinks.teacherId,row.userId)))).for('update');
       if(!links.length)throw new ForbiddenException('未共享此录音');
       // A relationship is necessary but not sufficient: only explicitly shared versions are readable.
       const [snapshot]=await tx.select({id:teachingSnapshots.cardId}).from(teachingSnapshots).innerJoin(teachingLinks,and(eq(teachingLinks.studentId,teachingSnapshots.studentId),eq(teachingLinks.teacherId,teachingSnapshots.teacherId)))
-        .where(and(eq(teachingSnapshots.studentId,row.userId),eq(teachingSnapshots.teacherId,uid),sql`jsonb_path_exists(${teachingSnapshots.data}, '$.**.recordingIds[*] ? (@ == $id)', ${JSON.stringify({id})}::jsonb)`)).limit(1);
+        .where(and(eq(teachingSnapshots.studentId,row.userId),eq(teachingSnapshots.teacherId,uid),sql`(${teachingSnapshots.cardId} <> '__bank__' OR ${teachingLinks.sharedAt} IS NOT NULL)`,sql`jsonb_path_exists(${teachingSnapshots.data}, '$.**.recordingIds[*] ? (@ == $id)', ${JSON.stringify({id})}::jsonb)`)).limit(1);
       const [message]=await tx.select({id:teachingItems.id}).from(teachingItems).innerJoin(teachingLinks,and(eq(teachingLinks.studentId,teachingItems.studentId),eq(teachingLinks.teacherId,teachingItems.teacherId)))
         .where(and(or(eq(teachingItems.studentId,uid),eq(teachingItems.teacherId,uid)),or(eq(teachingItems.studentId,row.userId),eq(teachingItems.teacherId,row.userId)),
           sql`jsonb_path_exists(${teachingItems.data}, '$.**.mediaIds[*] ? (@ == $id)', ${JSON.stringify({id})}::jsonb)`)).limit(1);

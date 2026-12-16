@@ -1,28 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { useLocalSearchParams, type Href } from 'expo-router';
-import { useAppRouter } from '@/components/navigation/useAppRouter';
-import { safeAppDestination } from '@/features/auth/guest-access';
-import { RefreshCcw, ShieldCheck, Star, Zap } from '@/components/ui/icons';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import {
-  AccountScreen,
-  AccountTopBar,
-  Row,
-  RowGroup,
-  SectionLabel,
-} from '@/components/account/account-ui';
-import { AppText, Button, Card, Tag } from '@/components/ui';
-import { colors, radii, spacing } from '@/theme';
+import { useAppRouter } from '@/components/navigation/useAppRouter';
+import { AppText, BottomSheet, Button } from '@/components/ui';
+import { safeAppDestination } from '@/features/auth/guest-access';
+import { colors, spacing } from '@/theme';
 
 import { useCommerceRuntime } from './CommerceRuntimeProvider';
+import type { CommerceRuntimeOffering, CommerceRuntimeValue } from './commerce-runtime-types';
+import { listMembershipProducts } from './membership-products.native';
 import { membershipReleaseCopy } from './membership-release-copy';
+import { MembershipPresentation, PlanDuration, PurchaseNote, planStyles } from './MembershipPresentation';
 
-function formatDate(value: string | null | undefined) {
-  if (!value) return '未开通';
+function formatDate(value: string | number | null | undefined) {
+  if (value == null) return undefined;
   const parsed = new Date(value);
-  if (!Number.isFinite(parsed.getTime())) return '同步中';
+  if (!Number.isFinite(parsed.getTime())) return undefined;
   return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric',
     month: '2-digit',
@@ -32,22 +27,31 @@ function formatDate(value: string | null | undefined) {
   }).format(parsed);
 }
 
+function isActiveEntitlement(entitlement: CommerceRuntimeValue['entitlement']) {
+  if (entitlement?.membership.active !== true) return false;
+  const expiresAt = entitlement.membership.expiresAt;
+  if (!expiresAt) return true;
+  const expiryMs = Date.parse(expiresAt);
+  const referenceMs = entitlement.serverTime ? Date.parse(entitlement.serverTime) : Date.now();
+  if (!Number.isFinite(expiryMs) || !Number.isFinite(referenceMs)) return true;
+  return expiryMs > referenceMs;
+}
+
 export function MembershipPage() {
   const commerce = useCommerceRuntime();
   const router = useAppRouter();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const focused = useIsFocused();
   const resumed = useRef(false);
-  const working = commerce.phase === 'purchasing' || commerce.phase === 'restoring';
-  const reconciling = commerce.phase === 'reconciling';
+  const [selectedKey, setSelectedKey] = useState<CommerceRuntimeOffering['productKey']>('membership_31d_v1');
+  const [showTerms, setShowTerms] = useState(false);
+
+  const busy = ['loading', 'purchasing', 'restoring', 'reconciling'].includes(commerce.phase);
   const purchasePending = commerce.phase === 'pending';
-  const loading = commerce.phase === 'loading';
-  const purchaseDisabled = commerce.phase !== 'ready';
-  // Pending blocks another purchase. Refresh and explicit Restore Purchases
-  // remain available because either action can resolve the pending state.
-  const managementDisabled = loading || working || reconciling;
-  const active = commerce.entitlement?.membership.active === true
-    && (!commerce.entitlement.membership.expiresAt || Date.parse(commerce.entitlement.membership.expiresAt) > Date.now());
+  const unavailable = !commerce.supported || commerce.phase === 'unavailable';
+  const active = isActiveEntitlement(commerce.entitlement);
+  const statusLoading = !commerce.entitlement && (commerce.phase === 'loading' || commerce.phase === 'reconciling');
+
   useEffect(() => {
     if (!focused) { resumed.current = false; return; }
     const target = safeAppDestination(next);
@@ -56,127 +60,179 @@ export function MembershipPage() {
       router.replace(target as Href);
     }
   }, [active, focused, next, router]);
+
+  const products = commerce.offerings.length > 0
+    ? commerce.offerings.map((offering) => ({ key: offering.productKey, durationDays: offering.durationDays }))
+    : listMembershipProducts();
+  const selected = commerce.offerings.find((offering) => offering.productKey === selectedKey);
+  const expiry = commerce.entitlement?.membership.expiresAt;
+  const expiresLabel = formatDate(expiry);
+  const renewalLabel = active && selected && expiry
+    ? formatDate(Date.parse(expiry) + selected.durationDays * 86_400_000)
+    : undefined;
+  const canPurchase = commerce.supported && commerce.phase === 'ready' && Boolean(selected) && !busy;
   const statusMessage = commerce.error?.userMessage ?? commerce.message;
+  const isErrorStatus = commerce.phase === 'error' && commerce.error?.code !== 'purchase-cancelled';
+
+  const ctaLabel = busy
+    ? commerce.phase === 'restoring'
+      ? '正在恢复购买…'
+      : commerce.phase === 'purchasing'
+        ? '正在确认购买…'
+        : '正在核对…'
+    : purchasePending
+      ? '等待购买确认'
+      : unavailable
+        ? '当前暂不可购买'
+        : selected
+          ? `${active ? '续费' : '开通'}${selected.durationDays}天会员 · ${selected.localizedPrice}`
+          : '暂时无法购买';
 
   return (
-    <AccountScreen>
-      <AccountTopBar title="会员与购买" />
-      <Card elevated style={styles.hero}>
-        <View style={styles.heroIcon}><ShieldCheck color={colors.primary} size={25} /></View>
-        <View style={styles.flex}>
-          <View style={styles.titleRow}>
-            <AppText variant="sectionTitle">{active ? '会员已生效' : '开通会员'}</AppText>
-            {commerce.entitlementEnvironment === 'sandbox' ? <Tag>{membershipReleaseCopy.sandboxLabel}</Tag> : null}
-          </View>
-          <AppText variant="caption">
-            {active
-              ? `有效期至 ${formatDate(commerce.entitlement?.membership.expiresAt)}`
-              : '选择使用天数，一次购买一次生效，不会自动续期。'}
+    <MembershipPresentation active={active} expiresLabel={expiresLabel} statusLoading={statusLoading} actions={<>
+    <PurchaseNote renewal={renewalLabel?.split(' ')[0]} waiting={purchasePending} />
+    <Button
+        disabled={!canPurchase}
+        loading={busy}
+        onPress={() => { if (selected) void commerce.purchase(selected.productKey); }}
+        size="lg"
+        style={styles.purchase}
+        testID="membership-purchase"
+      >
+        {ctaLabel}
+      </Button>
+
+      {!commerce.supported ? (
+        <View style={styles.noticeCard}>
+          <AppText style={styles.noticeTitle}>{membershipReleaseCopy.unsupportedTitle}</AppText>
+          <AppText color={colors.mutedForeground} variant="caption">
+            {membershipReleaseCopy.unsupportedDescription}
           </AppText>
         </View>
-      </Card>
-
-      <View style={styles.summary}>
-        <Card style={styles.summaryCard}>
-          <AppText color={colors.primary} variant="pageTitle">{commerce.entitlement?.aiPoints.available ?? 0}</AppText>
-          <AppText variant="caption">可用 AI 点数</AppText>
-        </Card>
-        <Card style={styles.summaryCard}>
-          <AppText color={active ? colors.primary : colors.mutedForeground} variant="sectionTitle">{active ? '使用中' : '未开通'}</AppText>
-          <AppText variant="caption">会员状态</AppText>
-        </Card>
-      </View>
-
-      <SectionLabel title="选择使用天数" />
-      <View style={styles.offerings}>
-        {commerce.offerings.map((offering) => (
-          <Card key={offering.productKey} style={[styles.offering, offering.recommended ? styles.recommended : null]}>
-            <View style={styles.flex}>
-              <View style={styles.titleRow}>
-                <AppText variant="sectionTitle">{offering.displayName}</AppText>
-                {offering.recommended ? <Tag>推荐</Tag> : null}
-              </View>
-              <AppText variant="caption">购买后增加 {offering.durationDays} 天使用时间；重复购买会顺延。</AppText>
-            </View>
-            <Button
-              disabled={purchaseDisabled}
-              onPress={() => { void commerce.purchase(offering.productKey); }}
-              size="sm"
-            >
-              {commerce.phase === 'purchasing'
-                ? '处理中…'
-                : purchasePending ? '等待确认' : offering.localizedPrice}
-            </Button>
-          </Card>
-        ))}
-        {!commerce.supported ? (
-          <Card style={styles.notice}>
-            <AppText variant="button">{membershipReleaseCopy.unsupportedTitle}</AppText>
-            <AppText variant="caption">{membershipReleaseCopy.unsupportedDescription}</AppText>
-          </Card>
-        ) : null}
-        {commerce.supported && commerce.offerings.length === 0 ? (
-          <Card style={styles.notice}>
-            <AppText variant="button">
-              {loading
-                ? '正在读取 App Store 商品…'
-                : commerce.error?.code === 'catalog-invalid'
-                  ? 'App Store 商品配置正在同步'
-                  : '暂时无法读取 App Store 商品'}
-            </AppText>
-            <AppText variant="caption">
-              {commerce.error?.retryable === false
-                ? '商品信息尚未完全生效，请稍后再查看。'
-                : '请确认网络和 App Store 账号状态后刷新。'}
-            </AppText>
-          </Card>
-        ) : null}
-      </View>
-
-      {reconciling ? (
-        <AppText style={styles.message} variant="caption">正在核对会员与购买记录…</AppText>
-      ) : statusMessage ? (
-        <AppText style={styles.message} variant="caption">{statusMessage}</AppText>
       ) : null}
 
-      <SectionLabel title="购买管理" />
-      <RowGroup>
-        <Row
-          icon={RefreshCcw}
-          isLast={false}
-          label={reconciling ? '正在核对会员与点数…' : '刷新会员与点数'}
-          onPress={managementDisabled ? undefined : () => { void commerce.refresh(); }}
-        />
-        <Row
-          icon={Zap}
-          isLast
-          label={commerce.phase === 'restoring' ? '正在恢复购买…' : '恢复购买'}
-          onPress={managementDisabled ? undefined : () => { void commerce.restorePurchases(); }}
-        />
-      </RowGroup>
+      {statusMessage ? (
+        <AppText
+          accessibilityLiveRegion="polite"
+          accessibilityRole={isErrorStatus ? 'alert' : undefined}
+          color={isErrorStatus ? colors.destructive : colors.mutedForeground}
+          style={styles.center}
+          variant="caption"
+        >
+          {statusMessage}
+        </AppText>
+      ) : null}
 
-      <Card style={styles.rules}>
-        <Star color={colors.primary} size={18} />
-        <View style={styles.flex}>
-          <AppText variant="button">购买说明</AppText>
-          <AppText variant="caption">所有档位均为非自动续期商品。价格以 App Store 当前显示为准；购买成功后，会员时间会添加到现有有效期之后。</AppText>
+      {commerce.supported && (purchasePending || (['error', 'unavailable'].includes(commerce.phase) && commerce.error?.retryable !== false)) ? (
+        <Button
+          disabled={busy}
+          onPress={() => { void commerce.refresh(); }}
+          surface="grouped"
+          variant="secondary"
+        >
+          {purchasePending ? '检查购买结果' : '重新检查'}
+        </Button>
+      ) : null}
+
+      <View style={styles.footer}>
+        {commerce.supported ? (
+          <Button
+            disabled={busy}
+            onPress={() => { void commerce.restorePurchases(); }}
+            size="sm"
+            textColor={colors.mutedForeground}
+            variant="ghost"
+          >
+            恢复购买
+          </Button>
+        ) : null}
+        <Button
+          onPress={() => setShowTerms(true)}
+          size="sm"
+          textColor={colors.mutedForeground}
+          variant="ghost"
+        >
+          购买须知
+        </Button>
+      </View>
+
+      <BottomSheet accessibilityLabel="购买须知" onClose={() => setShowTerms(false)} visible={showTerms}>
+        <View style={styles.terms}>
+          <AppText variant="sectionTitle">购买须知</AppText>
+          <AppText style={styles.termsText}>一次购买，到期不自动续费。</AppText>
+          <AppText style={styles.termsText}>所有档位均为非自动续期商品。价格以支付平台当前显示为准；购买成功后，会员时间会顺延添加到现有有效期之后。</AppText>
+          <AppText style={styles.termsText}>购买和恢复的权益归属原购买账号。会员到期后保留学习数据；会员题面、参考答案和音频按当前权限开放。</AppText>
+          <Button onPress={() => setShowTerms(false)} variant="secondary">关闭</Button>
         </View>
-      </Card>
-    </AccountScreen>
+      </BottomSheet>
+  </>}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="选择会员方案" style={styles.plans}>
+        {products.map((product) => {
+          const offering = commerce.offerings.find((item) => item.productKey === product.key);
+          const chosen = selectedKey === product.key;
+          const definition = listMembershipProducts().find((item) => item.key === product.key);
+          const originalPrice = offering?.currencyCode === 'CNY'
+            ? definition?.originalPriceCny
+            : offering?.currencyCode === 'USD'
+              ? definition?.referencePriceUsd
+              : undefined;
+          const usd = offering?.currencyCode === 'USD';
+          return (
+            <Pressable
+              key={product.key}
+              accessibilityLabel={`${product.durationDays}天会员`}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: chosen, selected: chosen, disabled: busy || purchasePending || unavailable }}
+              disabled={busy || purchasePending || unavailable}
+              onPress={() => setSelectedKey(product.key)}
+              style={({ pressed }) => [
+                styles.plan,
+                chosen && styles.selectedPlan,
+                pressed && styles.pressed,
+              ]}
+            >
+              <PlanDuration days={product.durationDays} selected={chosen} />
+              <View style={styles.priceGroup}>
+                <AppText color={chosen ? colors.primary : colors.foreground} numberOfLines={1} adjustsFontSizeToFit style={styles.price}>
+                  {offering?.localizedPrice ?? '—'}
+                </AppText>
+                {originalPrice != null ? (
+                  <AppText
+                    accessibilityLabel={usd ? `换算参考价${originalPrice}美元` : `原价${originalPrice}元`}
+                    color={colors.mutedForeground}
+                    style={styles.originalPrice}
+                    variant="caption"
+                  >
+                    {usd ? 'US$' : '¥'}{originalPrice}
+                  </AppText>
+                ) : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+  </MembershipPresentation>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
-  heroIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.xl, height: 52, justifyContent: 'center', width: 52 },
-  flex: { flex: 1 },
-  titleRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  summary: { flexDirection: 'row', gap: spacing[3], marginTop: spacing[3] },
-  summaryCard: { alignItems: 'center', flex: 1, gap: spacing[1], paddingVertical: spacing[3] },
-  offerings: { gap: spacing[3] },
-  offering: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
-  recommended: { backgroundColor: colors.primary08, borderColor: colors.primary },
-  notice: { gap: spacing[1] },
-  message: { marginTop: spacing[3], textAlign: 'center' },
-  rules: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[3], marginTop: spacing[5] },
+  ...planStyles,
+  pressed: { opacity: 0.8 },
+  purchase: { borderRadius: 999 },
+  center: { textAlign: 'center' },
+  noticeCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    gap: 6,
+    padding: 16,
+  },
+  noticeTitle: {
+    color: colors.foreground,
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 21,
+  },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4], justifyContent: 'center' },
+  terms: { gap: spacing[3] },
+  termsText: { color: '#3a3a3c', fontSize: 14.5, lineHeight: 22 },
 });

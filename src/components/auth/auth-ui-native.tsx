@@ -43,13 +43,13 @@ export function AuthHeading({ title, subtitle, icon }: { title: string; subtitle
 }
 
 export function AuthField({
-  label, icon: Icon, prefix, trailing, onFocus, onBlur, ...input
-}: TextInputProps & { label: string; icon?: typeof Eye; prefix?: string; trailing?: React.ReactNode }) {
+  label, icon: Icon, prefix, trailing, grouped = false, onFocus, onBlur, ...input
+}: TextInputProps & { label: string; icon?: typeof Eye; prefix?: string; trailing?: React.ReactNode; grouped?: boolean }) {
   const [focused, setFocused] = useState(false);
-  return <View style={styles.authField}>
-    <AppText style={styles.label} color={focused ? colors.primary : '#8e8e93'}>{label}</AppText>
+  return <View style={[styles.authField, !grouped && styles.authFieldStandalone, !grouped && focused && styles.authFieldFocused]}>
+    <AppText style={styles.label} color={focused ? colors.primary : '#6e6e73'}>{label}</AppText>
     <View style={styles.authInputWrapper}>
-      {prefix ? <AppText style={styles.prefix}>{prefix}</AppText> : null}
+      {prefix ? <View style={styles.prefixGroup}><AppText style={styles.prefix}>{prefix}</AppText><View style={styles.prefixDivider} /></View> : null}
       {Icon && !prefix ? <Icon color={colors.mutedForeground} size={20} /> : null}
       <TextInput accessibilityLabel={label} placeholderTextColor="#8e8e93" {...input}
         onFocus={event => { setFocused(true); onFocus?.(event); }} onBlur={event => { setFocused(false); onBlur?.(event); }}
@@ -60,10 +60,10 @@ export function AuthField({
 }
 
 export function PasswordField({
-  label, value, onChangeText, placeholder
-}: { label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; }) {
+  label, value, onChangeText, placeholder, grouped = false,
+}: { label: string; value: string; onChangeText: (v: string) => void; placeholder?: string; grouped?: boolean }) {
   const [visible, setVisible] = useState(false);
-  return <AuthField label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} secureTextEntry={!visible}
+  return <AuthField grouped={grouped} label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} secureTextEntry={!visible}
     trailing={<Pressable accessibilityRole="button" accessibilityLabel={visible ? '隐藏密码' : '显示密码'} hitSlop={10} onPress={() => setVisible(!visible)}>
       {visible ? <EyeOff color={colors.mutedForeground} size={17} /> : <Eye color={colors.mutedForeground} size={17} />}
     </Pressable>}
@@ -156,20 +156,24 @@ const styles = StyleSheet.create({
   heading: { gap: 8, paddingTop: 10, paddingBottom: 4, alignItems: 'center' },
   headingTitle: { fontSize: 22, lineHeight: 28, fontWeight: '700', textAlign: 'center' },
   subtitle: { fontSize: 14, lineHeight: 20, color: '#6e6e73', textAlign: 'center' },
-  authField: { gap: 3, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 12, borderRadius: 20, backgroundColor: '#f5f5f7' },
+  authField: { gap: 4, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 12, backgroundColor: 'transparent' },
+  authFieldStandalone: { borderRadius: radii.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(60, 60, 67, 0.16)' },
+  authFieldFocused: { borderColor: colors.primary },
   authInputWrapper: { alignItems: 'center', flexDirection: 'row', gap: 10, minHeight: 24 },
   label: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
-  prefix: { fontSize: 15, lineHeight: 20 },
-  rawInput: { color: colors.foreground, flex: 1, minWidth: 0, fontFamily: fonts.sansRegular, fontSize: 15.5, paddingTop: 2, paddingBottom: 0, paddingHorizontal: 0 },
+  prefixGroup: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+  prefix: { fontSize: 15.5, fontWeight: '600', lineHeight: 20, fontVariant: ['tabular-nums'] },
+  prefixDivider: { backgroundColor: 'rgba(60, 60, 67, 0.18)', height: 16, width: StyleSheet.hairlineWidth * 2 },
+  rawInput: { ...Platform.select({ web: { outlineWidth: 0, outlineStyle: 'solid' as const } }), color: colors.foreground, flex: 1, minWidth: 0, fontFamily: fonts.sansRegular, fontSize: 15.5, paddingTop: 2, paddingBottom: 0, paddingHorizontal: 0 },
   codeField: { position: 'relative' },
   codeBoxes: { flexDirection: 'row', gap: 8 },
-  codeBox: { alignItems: 'center', height: 54, backgroundColor: '#f5f5f7', borderColor: 'transparent', borderRadius: 14, borderWidth: 1.5, flex: 1, justifyContent: 'center' },
-  codeBoxActive: { borderColor: colors.primary, backgroundColor:'#fff', boxShadow: '0 2px 8px rgba(0,122,255,0.10)' },
+  codeBox: { alignItems: 'center', height: 54, backgroundColor: colors.card, borderColor: 'rgba(60, 60, 67, 0.16)', borderRadius: 14, borderWidth: 1.5, flex: 1, justifyContent: 'center' },
+  codeBoxActive: { borderColor: colors.primary, backgroundColor: colors.card },
   codeDigit: { fontSize: 23, fontVariant: ['tabular-nums'], fontWeight: '700', lineHeight: 28 },
   codeInput: { bottom: 0, height: 1, left: 0, opacity: 0.01, position: 'absolute', width: 1 },
   checkControl: { alignItems: 'center', flexDirection: 'row', gap: spacing[1.5], flexWrap: 'wrap' },
   checkInner: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
-  checkbox: { alignItems: 'center', borderColor: colors.input, borderRadius: radii.sm, borderWidth: 1, height: 18, justifyContent: 'center', width: 18 },
+  checkbox: { alignItems: 'center', borderColor: 'rgba(60, 60, 67, 0.34)', borderRadius: radii.full, borderWidth: 1.5, height: 18, justifyContent: 'center', width: 18 },
   checkboxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
   divider: { alignItems: 'center', flexDirection: 'row', gap: 12 },
   line: { backgroundColor: colors.border, flex: 1, height: 1 },

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { timed } from '../performance/request-performance';
 import { Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -27,6 +28,21 @@ export class ResourceService {
     this.storage = createClient(config.supabaseUrl, config.supabaseSecretKey, {
       auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: false },
     });
+  }
+
+  /** Called only with an image path from the authorized, versioned OPI topic. */
+  async reviewImage(publicPath: string, accountId: string, sessionId: string, environment: CommerceEnvironment) {
+    const [row] = await this.database.db.select().from(resourceObjects).where(and(
+      eq(resourceObjects.sourcePath,publicPath), eq(resourceObjects.status,'ready'), eq(resourceObjects.module,'opi'),
+    )).orderBy(desc(resourceObjects.createdAt)).limit(1);
+    if (!row || row.storageBucket !== 'question-bank-assets' || !['image/jpeg','image/png','image/webp'].includes(row.mimeType)
+      || row.sizeBytes < 1 || row.sizeBytes > 6*1024*1024) throw new NotFoundException('ai_insufficient_material');
+    await this.contentAccess.assertResourceAccess(accountId,'opi',publicPath,sessionId,environment);
+    const {data,error} = await this.storage.storage.from(row.storageBucket).download(row.objectKey);
+    if (error || !data || data.size !== row.sizeBytes) throw new ServiceUnavailableException('ai_insufficient_material');
+    const bytes = Buffer.from(await data.arrayBuffer());
+    if (createHash('sha256').update(bytes).digest('hex') !== row.checksum) throw new ServiceUnavailableException('ai_insufficient_material');
+    return {bytes,mimeType:row.mimeType};
   }
 
   async resolve(

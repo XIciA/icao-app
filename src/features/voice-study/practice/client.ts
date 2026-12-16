@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { randomUUID } from 'expo-crypto';
+import { CURRENT_AI_CONSENT_POLICY_VERSION } from '@icao/contracts';
 import type {
   PracticeReport,
   PracticeReportSummary,
@@ -67,6 +68,7 @@ export async function createPracticeReport(
   level: PracticeLevel,
   mode: PracticeMode,
   questions: PracticeQuestion[] = [],
+  topicCategoryIds?: string[],
 ) {
   const now = new Date().toISOString();
   return savePracticeReport({
@@ -74,6 +76,7 @@ export async function createPracticeReport(
     revision: 0,
     level,
     mode,
+    topicCategoryIds,
     title: mode === 'exam' ? 'OPI 模拟考试' : '口语对练',
     questions,
     attempts: [],
@@ -83,12 +86,15 @@ export async function createPracticeReport(
   });
 }
 export function summarizePracticeReport(id: string) {
-  return accountRequest<PracticeReport>(`${base}/${id}/summary/analyze`, {method:'POST'});
+  return accountRequest<PracticeReport>(`${base}/${id}/summary/analyze`, {
+    method: 'POST',
+    body: { policyVersion: CURRENT_AI_CONSENT_POLICY_VERSION },
+  });
 }
 export function analyzePracticeAttempt(id: string, aid: string) {
   return accountRequest<PracticeReport>(
     `${base}/${id}/attempts/${aid}/analyze`,
-    { method: 'POST' },
+    { method: 'POST', body: { policyVersion: CURRENT_AI_CONSENT_POLICY_VERSION } },
   );
 }
 type Pending = {

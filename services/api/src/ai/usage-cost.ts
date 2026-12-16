@@ -4,9 +4,16 @@
  * Input cache hits are not retained: estimate all input at cache-miss price.
  */
 export function estimateCostMicrounits(input: {
-  model: string; status: string; inputTokens?: number; outputTokens?: number;
+  model: string; status: string; inputTokens?: number; outputTokens?: number; audioTokens?: number;
   audioDurationSeconds?: number; at?: Date;
 }): number | null {
+  // https://docs.volcengine.com/docs/ark/model-pricing (2026-12-16). Audio is included in prompt tokens.
+  if (input.model === 'doubao-seed-2-2-turbo-261215') {
+    const { inputTokens, outputTokens, audioTokens } = input;
+    if (inputTokens == null || outputTokens == null || audioTokens == null ||
+        ![inputTokens, outputTokens, audioTokens].every(n => Number.isSafeInteger(n) && n >= 0) || audioTokens > inputTokens) return null;
+    return 3 * (inputTokens - audioTokens) + 45 * audioTokens + 15 * outputTokens;
+  }
   if (input.status !== 'success') return null;
   const audioRates: Record<string, number> = { '16k_en': 1.75, '16k_en_large': 2.4, '16k_zh_en_2.0': 0.8 };
   const rate = audioRates[input.model];

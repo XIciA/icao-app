@@ -28,6 +28,7 @@ export const PUBLIC_TABLE_ACCESS_CLASSIFICATION = Object.freeze({
   ai_usage_rule_versions: 'server_only',
   ai_consent_authorities: 'server_only',
   ai_consent_challenges: 'server_only',
+  ai_mock_reports: 'server_only',
   ai_consents: 'server_only',
   ai_point_batches: 'server_only',
   ai_point_ledger_entries: 'server_only',

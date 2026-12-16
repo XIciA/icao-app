@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { AudioLines, BookOpen, ChevronDown, ChevronRight, Headphones, MessageCircle, RadioTower } from '@/components/ui/icons';
+import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AudioLines, BookOpen, ChevronDown, ChevronRight, Headphones, Languages, MessageCircle, RadioTower, RefreshCw, Star } from '@/components/ui/icons';
 import { AppText, Button, Screen } from '@/components/ui';
 import { TopBar } from '@/components/navigation/TopBar';
+import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { colors, spacing } from '@/theme';
 import { useWordFavorites } from '@/features/vocabulary/progress-store.native';
 import { useSaveAction } from '@/features/vocabulary/use-save-action.native';
@@ -48,37 +49,67 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
     { kind: 'wrong', title: '错题', count: wrong.size },
     { kind: 'annotations', title: '已标注', count: annotatedItems.length },
   ] as const;
-  const words = [...new Map((record.sessionRecap?.words ?? []).map(item => [normalizeStaticLookupWord(item.word), item])).values()]
-    .filter(item => !onlyFavorites || favorites.isFavorite({ word: item.word }));
+  const allWords = useMemo(
+    () => [...new Map((record.sessionRecap?.words ?? []).map(item => [normalizeStaticLookupWord(item.word), item])).values()],
+    [record.sessionRecap?.words],
+  );
+  const hasLookedUpWords = allWords.length > 0;
+  const words = hasLookedUpWords
+    ? allWords.filter(item => !onlyFavorites || favorites.isFavorite({ word: item.word }))
+    : allWords;
   function remember(patch: Partial<SessionRecapViewState>) {
     viewState.current = { ...viewState.current, ...patch };
     onViewStateChange?.(viewState.current);
   }
-  const filter = <Pressable accessibilityRole="button" accessibilityLabel="仅收藏" accessibilityState={{ selected: onlyFavorites }}
-    onPress={() => { setOnlyFavorites(!onlyFavorites); remember({ onlyFavorites: !onlyFavorites }); }}
-    style={[styles.filter, onlyFavorites && styles.filterActive]}><AppText variant="caption" color={onlyFavorites ? colors.primary : colors.mutedForeground}>仅收藏</AppText></Pressable>;
-  const loading = kind === 'annotations' ? !annotations.hydrated : kind === 'words' ? !favorites.ready : false;
-  const loadError = kind === 'annotations' ? annotations.loadErrorMessage : kind === 'words' ? favorites.error : undefined;
+  const loading = kind === 'annotations' ? !annotations.hydrated : kind === 'words' ? hasLookedUpWords && !favorites.ready : false;
+  const loadError = kind === 'annotations' ? annotations.loadErrorMessage : kind === 'words' ? (hasLookedUpWords ? favorites.error : undefined) : undefined;
   const retry = () => { if (kind === 'annotations') void annotations.refresh(); else void favorites.retry(); };
   const empty = kind === 'words' ? !words.length : !items.length;
+  const showWordFilter = kind === 'words' && hasLookedUpWords && !loading && !loadError;
+  const wordsStateOnly = kind === 'words' && (loading || Boolean(loadError) || empty);
+  const lookupGuide = Platform.OS === 'web'
+    ? '做题时开启工具栏「查词」后，点击英文单词即可查看释义并收藏。'
+    : '做题时长按英文单词，或开启工具栏「查词」后轻触单词，即可查看释义并收藏。';
+  const filter = <Pressable accessibilityRole="button" accessibilityLabel="仅收藏" accessibilityState={{ selected: onlyFavorites }}
+    hitSlop={5}
+    onPress={() => { setOnlyFavorites(!onlyFavorites); remember({ onlyFavorites: !onlyFavorites }); }}
+    style={({ pressed }) => [styles.filter, onlyFavorites && styles.filterActive, pressed && styles.pressed]}>
+    <AppText numberOfLines={1} variant="caption" color={onlyFavorites ? colors.primary : colors.mutedForeground} style={onlyFavorites ? styles.filterTextActive : undefined}>仅收藏</AppText>
+  </Pressable>;
   return save.wrap(<Screen scroll canvas={reviewCanvas} contentStyle={reviewStyles.screen} scrollProps={{ contentOffset: loading || loadError ? undefined : initialOffset, scrollEventThrottle: 32,
     onScroll: event => { if (!loading && !loadError) remember({ scrollY: event.nativeEvent.contentOffset.y }); } }}
-    header={<TopBar style={reviewStyles.bar} title={title} onBack={onBack} actionWidth={kind === 'words' ? Math.min(96, Math.max(72, 64 * fontScale)) : undefined} right={kind === 'words' ? filter : undefined} />}>
+    header={<TopBar style={reviewStyles.bar} title={title} onBack={onBack} actionWidth={showWordFilter ? Math.min(112, Math.max(76, Math.ceil(68 * fontScale))) : undefined} right={showWordFilter ? filter : undefined} />}>
     {kind !== 'words' && onKindChange && <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel="回顾筛选">
       {tabs.map(tab => <Pressable key={tab.kind} style={[styles.tab, kind === tab.kind && styles.selected]} accessibilityRole="tab"
         accessibilityState={{ selected: kind === tab.kind }} onPress={() => onKindChange(tab.kind)}>
         <AppText style={styles.tabText}>{tab.title} ({tab.count})</AppText>
       </Pressable>)}
     </View>}
-    <View style={reviewStyles.group}>
-    <View style={styles.heading}>
+    <View style={[reviewStyles.group, wordsStateOnly && styles.wordsStateGroup]}>
+    {!wordsStateOnly && <View style={styles.heading}>
       <AppText style={reviewStyles.heading}>{kind === 'all' ? '全部练习记录' : kind === 'wrong' ? '错题列表' : kind === 'words' ? '本次查词' : '本次标注'}</AppText>
       <AppText style={styles.total}>{kind === 'words' ? words.length + ' 词' : items.length + ' 题'}</AppText>
-    </View>
-    {loadError ? <View style={styles.empty}><AppText>{kind === 'annotations' ? '标注暂时无法读取' : '收藏状态暂时无法读取'}</AppText><Button variant="outline" onPress={retry}>重试</Button></View>
-      : loading ? <View style={styles.empty}><AppText>正在读取{kind === 'words' ? '收藏状态' : '标注'}…</AppText></View>
-      : empty ? <View style={styles.empty}><AppText>{kind === 'words' ? onlyFavorites ? '本次查词中还没有已收藏的单词' : '本次没有查词记录' : kind === 'annotations' ? '本次没有标注题目' : kind === 'wrong' ? '本次没有错题' : '本次没有练习记录'}</AppText>
-        {kind === 'words' && onlyFavorites ? <Button variant="ghost" onPress={() => { setOnlyFavorites(false); remember({ onlyFavorites: false }); }}>查看本次查词</Button> : null}</View>
+    </View>}
+    {kind === 'words' && loadError ? <EmptyState icon={RefreshCw} tone="red" title="收藏状态暂时无法读取" description="请稍后重试，不会影响本次已查过的单词记录。" actionLabel="重试" onAction={retry} />
+      : kind === 'words' && loading ? <InlineLoadingState label="正在读取收藏状态…" />
+      : kind === 'words' && empty ? hasLookedUpWords && onlyFavorites
+        ? <EmptyState
+            icon={Star}
+            tone="amber"
+            title="本次查词中还没有已收藏的单词"
+            description={`本次共查过 ${allWords.length} 个单词，点击下方查看全部查词并点亮星标收藏。`}
+            actionLabel="查看本次查词"
+            onAction={() => { setOnlyFavorites(false); remember({ onlyFavorites: false }); }}
+          />
+        : <EmptyState
+            icon={Languages}
+            tone="cyan"
+            title="本次没有查词记录"
+            description={lookupGuide}
+          />
+      : loadError ? <View style={styles.empty}><AppText>标注暂时无法读取</AppText><Button variant="outline" onPress={retry}>重试</Button></View>
+      : loading ? <View style={styles.empty}><AppText>正在读取标注…</AppText></View>
+      : empty ? <View style={styles.empty}><AppText>{kind === 'annotations' ? '本次没有标注题目' : kind === 'wrong' ? '本次没有错题' : '本次没有练习记录'}</AppText></View>
       : <CollectionList style={reviewStyles.surface}>
         {kind === 'words' ? words.map(({ word }, index) => {
           const entry = findStaticWordLookup(word);
@@ -135,8 +166,10 @@ const styles = StyleSheet.create({
   tab: { flex: 1, justifyContent: 'center', alignItems: 'center', borderRadius: 9, paddingVertical: 7 },
   tabText: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
   selected: { backgroundColor: colors.card, boxShadow: '0px 1px 4px rgba(0,0,0,0.08)' },
-  filter: { minHeight: 34, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.card },
-  filterActive: { backgroundColor: colors.primary08 },
+  filter: { minHeight: 34, maxWidth: '100%', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(60, 60, 67, 0.12)' },
+  filterActive: { backgroundColor: colors.primary10, borderColor: colors.primary20 },
+  filterTextActive: { fontWeight: '600' },
+  wordsStateGroup: { flex: 1, justifyContent: 'center' },
   source: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[1], minHeight: 44 },
   sourceText: { flexShrink: 1 }, empty: { alignItems: 'center', gap: spacing[3], paddingVertical: spacing[8] },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },

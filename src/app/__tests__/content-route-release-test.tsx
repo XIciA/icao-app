@@ -3,7 +3,13 @@ import { fireEvent, render } from '@testing-library/react-native';
 import ContentRoute from '../content/[slug]';
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 
-jest.mock('@/features/auth/MemberFeatureGate.native', () => ({ MemberFeatureGate: ({children}: {children: React.ReactNode}) => children }));
+const mockGate = jest.fn();
+jest.mock('@/features/auth/MemberFeatureGate.native', () => ({
+  MemberFeatureGate: ({ children }: { children: React.ReactNode }) => {
+    mockGate();
+    return children;
+  },
+}));
 
 const mockSlug = jest.fn<string, []>();
 const mockDismissTo = jest.fn();
@@ -44,15 +50,22 @@ jest.mock('@/features/content/VocabScreen', () => {
 });
 
 describe('<ContentRoute /> Native 1.0.0 gates', () => {
-  beforeEach(() => mockDismissTo.mockClear());
+  beforeEach(() => { mockDismissTo.mockClear(); mockGate.mockClear(); });
 
   it.each(['ai-report'])('redirects a direct %s route before rendering hidden content', async (slug) => {
     mockSlug.mockReturnValue(slug);
     const screen = await render(<ContentRoute />);
 
     expect(screen.getByText('redirect:/(tabs)/discover')).toBeTruthy();
+    expect(mockGate).not.toHaveBeenCalled();
     expect(screen.queryByText('learning-report')).toBeNull();
     expect(screen.queryByText(`library:${slug}`)).toBeNull();
+  });
+
+  it('keeps visible mock exams behind the membership check', async () => {
+    mockSlug.mockReturnValue('mock-exam');
+    expect((await render(<ContentRoute />)).getByText('mock-exam')).toBeTruthy();
+    expect(mockGate).toHaveBeenCalled();
   });
 
   it('opens the course catalog through the existing library route', async () => {

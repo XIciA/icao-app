@@ -305,3 +305,32 @@ it('accepts an atomic exam save and does not mistake its new bridge for a stale 
   expect(navigate).not.toHaveBeenCalled();
   expect(mockPersistAnswer).toHaveBeenCalledTimes(2); // setup answer + this exam answer
 });
+
+it('allows one same-turn question registration after a depleted practice queue, never another answer', async () => {
+  mockSave.mockResolvedValue({ id: 'saved' });
+  await stopVoiceSession();
+  mockSave.mockClear();
+  const register = jest.fn(async () => 'registered');
+  const next = jest.fn(async () => {
+    unbind = bindVoiceStudyBridge({
+      key: 'topics:free', sessionId: 'topics', context: '{"question":""}',
+      awaitingQuestion: true, saveAnswer: mockPersistAnswer, execute: register,
+    });
+    return 'next';
+  });
+  unbind = bindVoiceStudyBridge({
+    key: 'topics:q1', sessionId: 'topics', context: '{"question":"Why?"}',
+    saveAnswer: mockPersistAnswer, execute: next,
+  });
+  await startVoiceSession('practice');
+  receive({ type: 'session.created' });
+  await settleTools();
+  speak('answer', 'My answer.');
+  receive({ type: 'response.function_call_arguments.done', items: [tool('finish_answer', 'answer')] });
+  await settleTools();
+  expect(next).toHaveBeenCalledWith({ action: 'next' });
+  receive({ type: 'response.function_call_arguments.done', items: [tool('add_question', 'command')] });
+  await settleTools();
+  expect(register).toHaveBeenCalledWith(expect.objectContaining({ action: 'add_question' }));
+  expect(mockSave).toHaveBeenCalledTimes(1);
+});

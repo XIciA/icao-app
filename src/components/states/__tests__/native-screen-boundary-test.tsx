@@ -80,12 +80,16 @@ it('never offers an exit that bypasses required login', async () => {
 });
 
 
-it('keeps the local system-back target while loading without any visible navigation', async () => {
+it.each(['header', 'system'])('retains the local %s back action while a review loads', async (control) => {
   const onBack = jest.fn();
-  const view = await render(<LocalBackLoadingScreen title="学习记录" onBack={onBack} />);
-  expect(view.queryByText('学习记录')).toBeNull();
-  expect(view.queryByRole('button')).toBeNull();
-  await act(async () => mockSystemBack?.());
+  const view = await render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 320, height: 568 }, insets: { top: 20, bottom: 0, left: 0, right: 0 } }}>
+    <LocalBackLoadingScreen title="学习记录" onBack={onBack} />
+  </SafeAreaProvider>);
+  expect(view.getByText('学习记录')).toBeTruthy();
+  expect(view.getByLabelText('正在加载…')).toBeTruthy();
+  expect(view.queryByTestId('global-loading-screen')).toBeNull();
+  if (control === 'header') await fireEvent.press(view.getByLabelText('返回'));
+  else await act(async () => mockSystemBack?.());
   expect(onBack).toHaveBeenCalledTimes(1);
   expect(mockBack).not.toHaveBeenCalled();
 });

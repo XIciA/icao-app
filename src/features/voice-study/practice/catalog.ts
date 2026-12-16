@@ -1,5 +1,6 @@
 import type { QuestionBankDataset } from '@/features/question-bank/types';
-import type { PracticeQuestion } from '@icao/contracts/voice-practice';
+import { PRACTICE_QUESTION_LIMIT, type PracticeQuestion } from '@icao/contracts/voice-practice';
+import { practiceExclusions } from './topic-queue';
 import {
   getEmbeddedQuestionBanks,
   loadQuestionBank,
@@ -51,7 +52,7 @@ export async function practiceTopic(
 }
 const EXAM_QUESTION_COUNT = 10;
 export const EXAM_DRAW_CANCELLED = 'exam_draw_cancelled';
-type ExamCandidate = {
+type DrawCandidate = {
   categoryId: string;
   topicId: string;
   /** Undrawn questions: the catalog count until hydrated, then the real remainder. */
@@ -90,7 +91,7 @@ export async function examQuestions(random = Math.random, signal?: AbortSignal) 
   const until = <T,>(work: Promise<T>) => Promise.race([work, cancelled]);
   const dataset = await until(practiceDirectory());
   assertActive();
-  const candidates: ExamCandidate[] = dataset.categories.flatMap((c) =>
+  const candidates: DrawCandidate[] = dataset.categories.flatMap((c) =>
     c.topics
       .map((t) => ({ categoryId: c.id, topicId: t.id, weight: mockExamTopicCardCount(dataset, t) }))
       .filter((t) => t.weight > 0),
@@ -98,7 +99,7 @@ export async function examQuestions(random = Math.random, signal?: AbortSignal) 
   const picked: PracticeQuestion[] = [];
   while (picked.length < EXAM_QUESTION_COUNT) {
     // Draw the missing slots without replacement, proportional to undrawn questions.
-    const slots = new Map<ExamCandidate, number>();
+    const slots = new Map<DrawCandidate, number>();
     for (let n = picked.length; n < EXAM_QUESTION_COUNT; n++) {
       const weights = candidates.map((c) => c.weight - (slots.get(c) ?? 0));
       const index = weightedIndex(weights, random);
@@ -154,28 +155,86 @@ export function practiceCategories() {
   return getEmbeddedQuestionBanks().find(bank => bank.id === 'opi')?.categories.map(({ id, name }) => ({ id, name })) ?? [];
 }
 
-export async function practiceSelection(categoryIds: readonly string[], random = Math.random) {
+
+const TOPIC_BATCH = 5;
+/**
+ * Choose the least represented category first (ties are random). Use the whole
+ * session for balancing so a batch boundary never favours the first selection.
+ * Reserve slots before loading anything: even one category can fetch in parallel.
+ */
+export async function practiceSelection(
+  categoryIds: readonly string[],
+  random = Math.random,
+  previous: readonly PracticeQuestion[] = [],
+) {
+  const ids = [...new Set(categoryIds)];
+  if (!ids.length) return [];
   const assertOwner = captureCollaborationOwner();
   const dataset = await practiceDirectory();
   assertOwner();
-  return Promise.all([...new Set(categoryIds)].map(async id => {
+  const used = practiceExclusions(previous);
+  const target = previous.length ? Math.min(TOPIC_BATCH, PRACTICE_QUESTION_LIMIT - previous.length)
+    : Math.max(TOPIC_BATCH, ids.length);
+  const groups = ids.map(id => {
     const category = dataset.categories.find(candidate => candidate.id === id);
     if (!category) throw new Error('OPI 分类已更新，请重新选择');
-    const weights = category.topics.map(topic => mockExamTopicCardCount(dataset, topic));
-    let denied: unknown;
-    for (let index = weightedIndex(weights, random); index >= 0; index = weightedIndex(weights, random)) {
-      weights[index] = 0;
-      try {
-        const choices = await practiceTopic(id, category.topics[index].id, dataset);
-        assertOwner();
-        if (choices.length > 0) return choices[Math.floor(random() * choices.length)];
-      } catch (error) {
-        assertOwner();
-        if (!isConfirmedMembershipError(error)) throw error;
-        denied = error;
-      }
+    const topics: DrawCandidate[] = category.topics.map(t => ({
+      categoryId: id, topicId: t.id, weight: mockExamTopicCardCount(dataset, t),
+    })).filter(t => t.weight > 0);
+    return {
+      category, topics, denied: undefined as unknown,
+      count: previous.filter(q => q.source?.categoryId === id).length,
+    };
+  });
+  const picked: PracticeQuestion[] = [];
+  while (picked.length < target) {
+    const slots: { group: typeof groups[number]; topic: DrawCandidate }[] = [];
+    for (let n = picked.length; n < target; n++) {
+      const available = groups.filter(g => g.topics.some(t => t.weight > 0));
+      if (!available.length) break;
+      const min = Math.min(...available.map(g => g.count));
+      const least = available.filter(g => g.count === min);
+      const group = least[Math.floor(random() * least.length)];
+      const topic = group.topics[weightedIndex(group.topics.map(t => t.weight), random)];
+      slots.push({ group, topic });
+      group.count++;
+      topic.weight--;
     }
-    if (denied) throw denied;
-    throw new Error('「' + category.name + '」暂无可用题目，请调整话题后重试');
-  }));
+    if (!slots.length) break;
+    const loading = new Map(slots.map(({ group, topic }) => [topic, group]));
+    await Promise.all([...loading].map(async ([topic, group]) => {
+      if (topic.questions) return;
+      try {
+        topic.questions = await practiceTopic(topic.categoryId, topic.topicId, dataset);
+      } catch (error) {
+        if (!isConfirmedMembershipError(error)) throw error;
+        group.denied = error;
+        topic.questions = [];
+      }
+    }));
+    assertOwner();
+    // Resolve collisions in draw order, never in network response order.
+    for (const { group, topic } of slots) {
+      const unseen = topic.questions!.filter(q => !used.has(q));
+      if (unseen.length) {
+        const [question] = unseen.splice(Math.floor(random() * unseen.length), 1);
+        used.add(question);
+        picked.push(question);
+      } else {
+        group.count--;
+      }
+      topic.questions = unseen;
+      topic.weight = unseen.length;
+    }
+  }
+  // Preserve the start-time permission check for every chosen category.
+  // Later an exhausted category simply yields its slots to other selected tags.
+  if (!previous.length) {
+    const empty = groups.find(group => !group.count);
+    if (empty) {
+      if (empty.denied) throw empty.denied;
+      throw new Error('「' + empty.category.name + '」暂无可用题目，请调整话题后重试');
+    }
+  }
+  return picked;
 }

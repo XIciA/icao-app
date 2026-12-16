@@ -5,8 +5,9 @@ import type {
   PracticeAttempt,
 } from '@icao/contracts/voice-practice';
 import { AppText, Button } from '@/components/ui';
-import { ChevronDown, Check, CheckCircle2, Clock, Trash2 } from '@/components/ui/icons';
+import { ChevronDown, ChevronRight, Check, CheckCircle2, Clock, Mic, Trash2 } from '@/components/ui/icons';
 import { RecordIcon } from '@/components/visual/ServiceIcon';
+import { AiGeneratedContentLabel } from '@/features/ai/AiGeneratedContentLabel';
 import { MediaAttachment } from '@/features/learning-collaboration/MediaAttachment';
 import { PracticeDimensions } from './PracticeDimensions';
 import { colors, spacing } from '@/theme';
@@ -34,20 +35,23 @@ function Attempt({
     ) : (
       <MediaAttachment id={attempt.mediaId} compact />
     )}
-    <AppText color={colors.foreground}>{attempt.transcript || '转写暂不可用，原始录音已保留。'}</AppText>
+    {attempt.transcript ? <AppText color={colors.foreground}>{attempt.transcript}</AppText> : null}
     {a ? <>
-      <AppText variant="cardTitle" style={{ marginTop: spacing[3] }}>本题点评</AppText>
+      <View style={[s.row, { marginTop: spacing[3] }]}>
+        <AppText variant="cardTitle">本题点评</AppText>
+        <AiGeneratedContentLabel />
+        {a.version === 4 || a.audioEvidence?.status === 'unavailable'
+          ? <AppText variant="caption" color={colors.mutedForeground}>基于文字</AppText> : null}
+      </View>
       {a.dimensions ? <PracticeDimensions dimensions={a.dimensions} /> : <View style={{gap:spacing[3]}}>
-        <AppText color={colors.mutedForeground}>以下为旧版文字点评，可更新为六项文字初评。</AppText>
-        <AppText>{a.content}</AppText><AppText>{a.language}</AppText><AppText>{a.organization}</AppText>
-        {!readOnly ? <Button variant="outline" size="sm" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在分析回答' : '生成六项点评'}</Button> : null}
+        {[a.content, a.language, a.organization].filter(Boolean).map((text, i) => <AppText key={i}>{text}</AppText>)}
       </View>}
-      {!readOnly && a.version !== 4 ? <Button style={{alignSelf:"flex-start"}} size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>{analyzing ? "正在更新点评" : "更新为文字初评"}</Button> : null}
-      <View style={s.improvement}>
+      {(a.polished || a.improvementNote) ? <View style={s.improvement}>
         <AppText variant="cardTitle">表达提升</AppText>
         {a.polished ? <AppText color={colors.foreground}>{a.polished}</AppText> : null}
         {a.improvementNote ? <AppText color={colors.mutedForeground}>{a.improvementNote}</AppText> : null}
-      </View>
+      </View> : null}
+      {!readOnly && (a.version ?? 0) < 4 ? <Button style={{ alignSelf: 'flex-start' }} size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在更新点评' : '更新本题点评'}</Button> : null}
     </> : !readOnly ? <Button size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>
       {analyzing ? '正在分析回答' : '生成本次点评'}
     </Button> : null}
@@ -76,6 +80,8 @@ function Answers({ attempts, locked, analyzing, readOnly = false, disableAudioPl
 export function PracticeReportView({
   report,
   analyzing,
+  queue = false,
+  busy = false,
   readOnly = false,
   disableAudioPlayback = false,
   onAnalyze,
@@ -84,6 +90,8 @@ export function PracticeReportView({
   onRetry,
 }: {
   report: PracticeReport;
+  queue?: boolean;
+  busy?: boolean;
   analyzing: string[];
   readOnly?: boolean;
   disableAudioPlayback?: boolean;
@@ -97,20 +105,22 @@ export function PracticeReportView({
   const exam = report.mode === 'exam',
     locked = exam && !report.endedAt;
   const all = report.questions.filter(q => !q.removed);
-  const pending = all.filter(q => !report.attempts.some(a => a.questionId === q.id));
-  const questions = filter === 'all' ? all : pending;
+  const pending = all.filter(q => q.kind === 'practice' && !report.attempts.some(a => a.questionId === q.id));
+  const live = queue && !report.endedAt && !readOnly;
+  const questions = live || filter === 'all' ? all : pending;
+  const positions = new Map(all.filter(q => q.kind === 'practice').map((q, i) => [q.id, i + 1]));
   const tabs = [
     { id: 'all', title: report.endedAt ? '全部题目' : '全部记录', count: all.length },
     { id: 'pending', title: '待练题目', count: pending.length },
   ] as const;
   return (
     <View style={s.panel}>
-      <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel="对练题目筛选">
+      {!live && <View style={s.tabs} accessibilityRole="tablist" accessibilityLabel="对练题目筛选">
         {tabs.map(tab => <Pressable key={tab.id} style={[s.tab, filter === tab.id && s.active]}
           accessibilityRole="tab" accessibilityState={{ selected: filter === tab.id }} onPress={() => setFilter(tab.id)}>
           <AppText style={s.tabText}>{tab.title} ({tab.count})</AppText>
         </Pressable>)}
-      </View>
+      </View>}
       <View style={s.list}>
       {!questions.length ? (
         <View style={s.empty}>
@@ -124,31 +134,45 @@ export function PracticeReportView({
       ) : (
         questions.map((q, index) => {
           const attempts = report.attempts.filter((a) => a.questionId === q.id);
-          const hidden =
-            locked && q.id !== report.currentId && !attempts.length;
+          const current = live && q.id === report.currentId;
+          const hidden = locked && q.id !== report.currentId && !attempts.length;
+          const canChoose = live && !exam && q.kind === 'practice' && !current && !!onChoose;
+          const details = () => setOpen(open === q.id ? undefined : q.id);
+          const Disclosure = open === q.id ? ChevronDown : ChevronRight;
+          const title = hidden ? '待作答' : q.text;
+          const status = current ? '进行中' : attempts.length ? '已完成' : '待开始';
           return (
-            <View key={q.id} style={s.item}>
+            <View key={q.id} style={[s.item, current && s.currentRow]}>
               {index > 0 && <View style={s.separator} />}
               <View style={s.row}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityState={{expanded:open===q.id}}
-                  disabled={hidden}
-                  onPress={() => setOpen(open === q.id ? undefined : q.id)}
+                  accessibilityLabel={canChoose ? '切换到第 ' + positions.get(q.id) + ' 题，' + title : undefined}
+                  accessibilityState={canChoose ? { disabled: busy } : { expanded: open === q.id, disabled: hidden || busy }}
+                  disabled={hidden || busy}
+                  onPress={canChoose ? () => onChoose?.(q.id) : details}
                   style={s.question}
                 >
-                  <RecordIcon icon={attempts.length ? CheckCircle2 : Clock} color={attempts.length ? '#1D7A36' : '#636366'} />
+                  <RecordIcon icon={current ? Mic : attempts.length ? CheckCircle2 : Clock} color={current ? colors.primary : attempts.length ? '#1D7A36' : '#636366'} />
                   <View style={s.copy}>
-                    <AppText style={s.questionText}>{hidden ? '待作答' : q.text}</AppText>
+                    <AppText style={s.questionText} numberOfLines={live && open !== q.id ? 2 : undefined}>
+                      {live && positions.has(q.id) ? positions.get(q.id) + '. ' : ''}{title}
+                    </AppText>
                     <AppText style={s.meta}>
                       {exam ? '模拟考试' : q.category}
                       {q.kind === 'discussion' ? ' · 答疑' : ''}
                     </AppText>
                   </View>
-                  <AppText style={[s.pill, !!attempts.length && s.answered]}>{attempts.length ? '已答' : '待练'}</AppText>
-                  <ChevronDown size={14} color="#C7C7CC" style={open === q.id ? s.open : s.closed} />
+                  {q.kind === 'practice' ? <AppText style={[s.pill, !!attempts.length && s.answered, current && s.inProgress]}>
+                    {live ? status : attempts.length ? '已答' : '待练'}
+                  </AppText> : null}
+                  {!hidden && !canChoose && <Disclosure size={15} color="#8E8E93" />}
                 </Pressable>
-                {!readOnly && !exam && !report.endedAt ? (
+                {canChoose && <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === q.id }}
+                  accessibilityLabel={'第 ' + positions.get(q.id) + ' 题详情'} onPress={details} style={s.detailButton}>
+                  <Disclosure size={17} color={colors.mutedForeground} />
+                </Pressable>}
+                {!live && !readOnly && !exam && !report.endedAt ? (
                   <Button
                     size="sm"
                     variant="outline"
@@ -171,7 +195,7 @@ export function PracticeReportView({
                   ) : null}
                   {!readOnly && !exam && q.kind === 'practice' ? (
                     <View style={s.row}>
-                      {!report.endedAt ? (
+                      {!report.endedAt && !live ? (
                         <Button
                           variant="outline"
                           size="sm"
@@ -183,10 +207,13 @@ export function PracticeReportView({
                       <Button
                         variant="outline"
                         size="sm"
+                        disabled={busy}
                         onPress={() => onRetry?.(q.id)}
                       >
                         {attempts.length ? '再答一次' : '录音作答'}
                       </Button>
+                      {live && onRemove && <Button size="sm" variant="outline" disabled={busy}
+                        accessibilityLabel={'移除题目 ' + q.text} onPress={() => onRemove(q.id)}>移出题单</Button>}
                     </View>
                   ) : null}
                 </View>
@@ -214,9 +241,10 @@ const s = StyleSheet.create({
   questionText: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
   meta: { fontSize: 12.5, lineHeight: 17, color: colors.mutedForeground },
   pill: { color: colors.mutedForeground, backgroundColor: 'rgba(118,118,128,0.11)', borderRadius: 999, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 4, fontSize: 12, lineHeight: 16 },
+  detailButton: { width: 34, marginRight: -6, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  currentRow: { backgroundColor: '#EDF5FF' },
+  inProgress: { color: '#0065CE', backgroundColor: 'rgba(0,122,255,.10)' },
   answered: { color: '#1D7A36', backgroundColor: 'rgba(36,138,61,0.11)' },
-  closed: { transform: [{ rotate: '-90deg' }] },
-  open: { transform: [{ rotate: '180deg' }] },
   improvement: { gap: 8, borderRadius: 16, backgroundColor: '#F5F5F7', padding: 14 },
   attempt: {
     gap: spacing[3],

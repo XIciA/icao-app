@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Switch } from '@/components/ui/Switch';
 import { AppText, BottomSheet } from '@/components/ui';
 import { X } from '@/components/ui/icons';
-import { AutoTranscriptionSetting } from '@/features/ai/AutoTranscriptionSetting';
 import { colors } from '@/theme';
 
 type Props = {
@@ -10,7 +9,7 @@ type Props = {
   memorize: boolean; onMemorizeChange: (value: boolean) => void;
   autoPlay: boolean; onAutoPlayChange: (value: boolean) => void;
   showTranslation: boolean; onTranslationChange: (value: boolean) => void;
-  supportsRecording: boolean; error?: string;
+  error?: string;
 };
 type SettingProps = { title: string; hint?: string; enabled: boolean; onChange: (enabled: boolean) => void };
 function Setting({ title, hint, enabled, onChange }: SettingProps) {
@@ -23,7 +22,7 @@ function Setting({ title, hint, enabled, onChange }: SettingProps) {
   </View>;
 }
 
-export function StudySettingsSheet({ visible, onClose, memorize, onMemorizeChange, autoPlay, onAutoPlayChange, showTranslation, onTranslationChange, supportsRecording, error }: Props) {
+export function StudySettingsSheet({ visible, onClose, memorize, onMemorizeChange, autoPlay, onAutoPlayChange, showTranslation, onTranslationChange, error }: Props) {
   return <BottomSheet visible={visible} onClose={onClose} accessibilityLabel="学习设置" dismissOnHandleDrag>
     <View style={styles.header}>
       <AppText variant="sectionTitle">学习设置</AppText>
@@ -35,7 +34,6 @@ export function StudySettingsSheet({ visible, onClose, memorize, onMemorizeChang
       <Setting title="背题模式" hint="与「答案」联动，切题默认展开" enabled={memorize} onChange={onMemorizeChange} />
       <Setting title="切题后自动播放" enabled={autoPlay} onChange={onAutoPlayChange} />
       <Setting title="显示中文翻译" enabled={showTranslation} onChange={onTranslationChange} />
-      {supportsRecording && visible ? <AutoTranscriptionSetting /> : null}
     </View>
     {error ? <AppText accessibilityRole="alert" color={colors.destructive}>{error}</AppText> : null}
   </BottomSheet>;

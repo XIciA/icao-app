@@ -41,5 +41,5 @@ const styles = StyleSheet.create({
   card:{flexDirection:'row',alignItems:'center',gap:14,borderRadius:20,backgroundColor:'#f5f5f7',paddingVertical:15,paddingLeft:18,paddingRight:16,overflow:'hidden'},
   name:{fontSize:20,fontWeight:'600',letterSpacing:-.44,lineHeight:25},
   copy:{flex:1,minWidth:0,gap:4},badges:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},
-  role:{fontSize:13,fontWeight:'500',lineHeight:17},pressed:{backgroundColor:'#ececef'},
+  role:{fontSize:13,fontWeight:'500',lineHeight:17,fontVariant:['tabular-nums']},pressed:{backgroundColor:'#ececef'},
 });

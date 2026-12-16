@@ -59,7 +59,7 @@ function recordingErrorMessage(
       case 'recording_commit_failed':
         return `这次录音暂未完整保存，请再试一次。${preserved}`;
       case 'recording_asset_missing':
-        return '这段录音已不可回放，请重新录制；答案和转写结果仍会保留。';
+        return '这段录音已不可回放，请重新录制；回答和评分结果仍会保留。';
       default:
         return `暂时未能完成录音，请重新尝试。${preserved}`;
     }
@@ -72,11 +72,11 @@ function recordingErrorMessage(
 
 function playbackErrorMessage(error: ReturnType<typeof useRecordingPlayback>['error'], isWeb: boolean) {
   if (isWeb) {
-    if (error === 'asset_missing') return '这段录音已不可回放，请重新录制；答案和转写结果仍会保留。';
+    if (error === 'asset_missing') return '这段录音已不可回放，请重新录制；回答和评分结果仍会保留。';
     if (error === 'playback_load_failed' || error === 'playback_start_failed') return '录音回放暂未开始，请点击“重试回放”。';
     return undefined;
   }
-  if (error === 'asset_missing') return '本地录音文件已失效；答案和转写结果已保留，请重新录制。';
+  if (error === 'asset_missing') return '本地录音文件已失效；回答和评分结果已保留，请重新录制。';
   if (error === 'playback_load_failed') return '录音回放准备失败，可以重试回放。';
   if (error === 'playback_start_failed') return '录音回放启动失败，可以重试。';
   return undefined;

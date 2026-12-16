@@ -48,12 +48,22 @@ describe('AiController review endpoint', () => {
       flowRevision: 'native-explicit-consent-v1',
       policyVersion: 'ai-learning-privacy-v4',
     }, request() as never)).resolves.toEqual({ requestId: 'request-1', data: challenge });
-    expect(issueConsentChallenge).toHaveBeenCalledWith('user-1');
+    expect(issueConsentChallenge).toHaveBeenCalledWith('user-1', 'ai-learning-privacy-v4');
 
     await expect(controller.consentChallenge({
       flowRevision: 'legacy-auto-consent-v0',
       policyVersion: 'ai-learning-privacy-v4',
     }, request() as never)).rejects.toThrow('invalid_ai_consent_challenge');
+  });
+
+  it('does not send a new consent holder to the retired speech or text providers', async () => {
+    const file = vi.fn();
+    const review = vi.fn();
+    const controller = new AiController({admitOperation: async () => ({policyVersion:'ai-learning-privacy-v5'}), review} as never);
+    await expect(controller.transcribe({...request(), file} as never)).rejects.toThrow('ai_consent_required');
+    await expect(controller.review({} as never, request() as never)).rejects.toThrow('ai_consent_required');
+    expect(file).not.toHaveBeenCalled();
+    expect(review).not.toHaveBeenCalled();
   });
 
   it('passes a valid unified review request to the service', async () => {
@@ -98,7 +108,7 @@ describe('AiController review endpoint', () => {
   });
 
   it('rejects an OPI review with a non-OPI module', async () => {
-    const controller = new AiController({ admitOperation: vi.fn(async () => ({})), review: vi.fn() } as never);
+    const controller = new AiController({ admitOperation: vi.fn(async () => ({policyVersion:'ai-learning-privacy-v4'})), review: vi.fn() } as never);
     await expect(controller.review({
       mode: 'opi', module: 'atc', questionId: 'q-2', transcript: 'Ready.',
     }, request() as never)).rejects.toThrow('invalid_ai_review');
@@ -118,7 +128,7 @@ describe('AiController authorized commerce environment and combined request', ()
   });
 
   it('passes one multipart audio, validated review context and stable operation id', async () => {
-    const grant = { environment: 'sandbox' };
+    const grant = { environment: 'sandbox', policyVersion: 'ai-learning-privacy-v4' };
     const admitOperation = vi.fn(async () => grant);
     const transcribeReview = vi.fn(async () => ({ transcript: 'Ready.', review: {} }));
     const authorize = vi.fn(async () => undefined);

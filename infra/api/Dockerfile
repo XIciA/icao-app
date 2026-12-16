@@ -1,5 +1,8 @@
 FROM node:22-alpine
 
+# Decode mobile M4A and browser WebM recordings locally before sending bounded PCM.
+RUN apk add --no-cache ffmpeg
+
 ARG ICAO_NPM_REGISTRY=https://registry.npmmirror.com
 
 RUN COREPACK_NPM_REGISTRY="$ICAO_NPM_REGISTRY" corepack enable \

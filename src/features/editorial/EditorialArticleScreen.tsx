@@ -10,12 +10,13 @@ import { classifyRequestError, requestErrorActionLabel } from '@/platform/reques
 import { AppText, Screen, Tag } from '@/components/ui';
 import { colors, fonts, radii, spacing } from '@/theme';
 import { useEditorialArticle } from './use-editorial';
-import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+import { InlineLoadingState } from '@/components/states/EmptyState';
 
 function ArticleLoginState({ action, actionLabel, kind, slug }: { action: 'login' | 'membership'; actionLabel?: string; kind: 'login' | 'membership'; slug: string }) {
   const login = useLoginEntry();
   return (
     <CenteredState
+      allowReturn={false}
       kind={kind}
       actionLabel={actionLabel}
       onAction={() => login(action === 'membership' ? '/account/membership' : `/content/resources/${encodeURIComponent(slug)}`)}
@@ -30,17 +31,19 @@ export function EditorialArticleScreen({ slug }: { slug: string }) {
     try { await Linking.openURL(url); setFailedSource(undefined); }
     catch { setFailedSource(url); }
   };
-  if (state.status === 'loading') return <Screen ><GlobalLoadingScreen /></Screen>;
-  if (state.status === 'empty') return <Screen ><CenteredState   kind="unavailable" /></Screen>;
+  const header = <TopBar title="备考文章" />;
+  if (state.status === 'loading') return <Screen header={header}><InlineLoadingState label="正在加载文章…" /></Screen>;
+  if (state.status === 'empty') return <Screen header={header}><CenteredState allowReturn={false} kind="unavailable" /></Screen>;
   if (state.status === 'error') {
     const classified = classifyRequestError('error' in state ? state.error : undefined);
     const actionLabel = requestErrorActionLabel(classified.action);
     if (classified.action === 'login' || classified.action === 'membership') {
-      return <Screen><ArticleLoginState action={classified.action} actionLabel={actionLabel} kind={classified.action} slug={slug} /></Screen>;
+      return <Screen header={header}><ArticleLoginState action={classified.action} actionLabel={actionLabel} kind={classified.action} slug={slug} /></Screen>;
     }
     return (
-      <Screen>
+      <Screen header={header}>
         <CenteredState
+          allowReturn={false}
           kind={classified.kind}
           actionLabel={actionLabel}
           onAction={classified.action === 'none' ? undefined : state.retry}
@@ -50,7 +53,7 @@ export function EditorialArticleScreen({ slug }: { slug: string }) {
   }
   const article = state.value;
   return (
-    <Screen scroll contentStyle={styles.screen} header={<TopBar title="备考文章" />}>
+    <Screen scroll contentStyle={styles.screen} header={header}>
       {state.warning ? (
         <View style={styles.cacheNotice}>
           <WifiOff color={colors.accent} size={16} />

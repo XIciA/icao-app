@@ -1,7 +1,8 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
+import type { TeachingDashboard, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { TeachingScreen } from '../TeachingScreen';
+import { trainingTopics } from '../../content/training/catalog';
 
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 
@@ -144,6 +145,7 @@ it('presents role as one field and submits the chosen identity with the other ap
 it.each(['teacher', 'student'] as const)('opens specialist training from the %s workspace', async role => {
   mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, role } };
   const screen = await render(<TeachingScreen />);
+  expect(screen.getByText(`听辨与词组 · ${trainingTopics.length} 项`)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: '专项训练' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith('/content/training');
 });
@@ -187,10 +189,13 @@ it('shows only the signed-in teacher’s regular lessons in totals and filters t
   await fireEvent.changeText(screen.getByLabelText('搜索学生'), 'icao 5');
   expect(screen.getByText('学生乙')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('搜索学生'), '');
-  await fireEvent.press(screen.getByText('在读学生 (1)'));
+  await fireEvent.press(screen.getByText('在读学生 (2)'));
   await screen.rerender(<TeachingScreen />);
   expect(screen.getByText('学生甲')).toBeTruthy();
+  expect(screen.getByText('学生乙')).toBeTruthy();
+  await fireEvent.press(screen.getByText('已结课 (0)'));
   expect(screen.queryByText('学生乙')).toBeNull();
+  expect(screen.queryByText('学生甲')).toBeNull();
 });
 
 it('does not expose classroom or roster links to an approved but suspended account', async () => {
@@ -200,4 +205,175 @@ it('does not expose classroom or roster links to an approved but suspended accou
   expect(screen.getByText(/教学权限已暂停/)).toBeTruthy();
   expect(screen.queryByText('学生甲')).toBeNull();
   expect(screen.queryByText('进入我的教学')).toBeNull();
+});
+
+it('F07 reflects the active exam and pass date on the student home without presenting unknown as failure', async () => {
+  const dossier = {
+    studentId: 'student-a', name: '学生甲', phone: '', studentNumber: 'A01', course: 'ICAO 4', enrolledAt: '',
+    historicalLessons: 0, completedLessons: 0, graduated: false, learningSummary: '', examinations: [], followups: [],
+  };
+  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, userId:'student-a', role:'student' },
+    relations: [{ ...teacherDashboard.relations[0], name: '老师' }], dossiers: [dossier] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('待报名')).toBeTruthy();
+  expect(screen.queryByText('未通过')).toBeNull();
+  mockDashboard.dossiers = [{...dossier, examDate:'2099-03-20'}];
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('待考试')).toBeTruthy();
+  expect(screen.getByText('2099-03-20')).toBeTruthy();
+  mockDashboard.dossiers = [{...dossier, examDate:'2020-01-01'}];
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('待出成绩')).toBeTruthy();
+  mockDashboard.dossiers = [{...dossier, examPassed:true, examDate:'2020-01-01', passDate:'2020-01-02'}];
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('已通过')).toBeTruthy();
+  expect(screen.getByText('通过于 2020-01-02')).toBeTruthy();
+  expect(screen.queryByText('2020-01-01')).toBeNull();
+  await fireEvent.press(screen.getByText('考试安排'));
+  expect(mockHistory.at(-1)?.view).toBe('dossier');
+});
+
+it('F01 blocks blank and malformed fields, preserves input after a failed request, allows an empty note and blocks double submit', async () => {
+  mockDashboard = { profile: null, relations: [], items: [] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('申请资料')).toBeTruthy();
+  for (const [name, phone] of [[' ', '13900000000'], ['学生甲', '  '], ['学生甲', 'abc']]) {
+    await fireEvent.changeText(screen.getByLabelText('姓名'), name);
+    await fireEvent.changeText(screen.getByLabelText('联系手机号'), phone);
+    await fireEvent.press(screen.getByText('提交申请'));
+  }
+  expect(mockRequest).not.toHaveBeenCalled();
+  expect(Alert.alert).toHaveBeenCalledTimes(3);
+  await fireEvent.changeText(screen.getByLabelText('联系手机号'), '13900000000');
+  mockRequest.mockRejectedValueOnce(new Error('网络异常'));
+  await fireEvent.press(screen.getByText('提交申请'));
+  await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('未能提交', expect.any(String)));
+  expect(screen.getByLabelText('姓名').props.value).toBe('学生甲');
+  expect(screen.getByLabelText('联系手机号').props.value).toBe('13900000000');
+  let finish!: () => void;
+  mockRequest.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve; }));
+  await fireEvent.press(screen.getByText('提交申请'));
+  const submitting = screen.getByRole('button', { busy: true });
+  expect(submitting).toBeDisabled();
+  await fireEvent.press(submitting);
+  expect(mockRequest).toHaveBeenCalledTimes(2);
+  expect(mockRequest).toHaveBeenLastCalledWith('/apply', { method: 'POST', body: {
+    role: 'student', name: '学生甲', phone: '13900000000', applicationNote: '',
+  } });
+  await act(async () => finish());
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+});
+
+it('F01 pending is read-only, rejection permits correction and approved accounts re-enter teaching', async () => {
+  const profile = { ...teacherDashboard.profile!, phone: '13900000000', applicationNote: '保留备注' };
+  mockDashboard = { ...teacherDashboard, profile: { ...profile, status: 'pending' } };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.queryByLabelText('姓名')).toBeNull();
+  expect(screen.queryByText('修改申请')).toBeNull();
+  await fireEvent.press(screen.getByText('刷新审核状态'));
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+  mockDashboard.profile = { ...profile, status: 'rejected', rejectionReason: '修改姓名' };
+  await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('修改申请'));
+  expect(screen.getByLabelText('申请备注').props.value).toBe('保留备注');
+  await fireEvent.changeText(screen.getByLabelText('姓名'), '修正姓名');
+  await fireEvent.press(screen.getByText('提交申请'));
+  expect(mockRequest).toHaveBeenCalledWith('/apply', expect.objectContaining({ body: expect.objectContaining({ name: '修正姓名' }) }));
+  mockHistory = [{ view: 'account' }];
+  mockDashboard.profile = profile;
+  await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('进入我的教学'));
+  expect(mockRouter.replace).toHaveBeenCalledWith('/teaching');
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('教学功能')).toBeTruthy();
+});
+
+it('F03 assigned and unassigned students can return from their own dossier and open homework', async () => {
+  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, role: 'student', userId: 'student-a' }, relations: [] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('待分配教师')).toBeTruthy();
+  mockDashboard.relations = [{ ...teacherDashboard.relations[0], name: '合成教师' }];
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('合成教师')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: '我的档案' }));
+  expect(mockHistory.at(-1)?.view).toBe('dossier');
+  await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('离开档案'));
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('学习功能')).toBeTruthy();
+  await fireEvent.press(screen.getByText('提交作业'));
+  expect(mockHistory.at(-1)?.view).toBe('homework');
+});
+
+it('F04 handles empty and single rosters, disambiguates identical names by number and keeps graduates in history', async () => {
+  mockHistory = [{ view: 'students' }];
+  mockDashboard = { ...teacherDashboard, relations: [] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('暂无学生')).toBeTruthy();
+  const relations = teacherDashboard.relations.map(r => ({ ...r, name: '同名学员' }));
+  const dossiers = relations.map(({ studentId, name }, n) => ({
+    studentId, name, phone: '', studentNumber: 'AB0' + n, course: '', enrolledAt: '',
+    historicalLessons: 0, completedLessons: 1, graduated: false, learningSummary: '', examinations: [], followups: [],
+  }));
+  mockDashboard = { ...teacherDashboard, relations: relations.slice(0, 1), dossiers: dossiers.slice(0, 1) };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('同名学员')).toBeTruthy();
+  mockDashboard = { ...teacherDashboard, relations, dossiers };
+  await screen.rerender(<TeachingScreen />);
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), '同名');
+  expect(screen.getAllByText('同名学员')).toHaveLength(2);
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), 'ab01');
+  expect(screen.queryByText('AB00')).toBeNull();
+  await fireEvent.press(screen.getByText('AB01'));
+  expect(mockHistory.at(-1)).toMatchObject({ view: 'dossier', studentId: 'student-b' });
+  mockHistory.pop();
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), '');
+  mockDashboard = { ...mockDashboard, dossiers: dossiers.map(d => ({ ...d, graduated: d.studentId === 'student-b' })) };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.queryByText('AB01')).toBeNull();
+  await fireEvent.press(screen.getByText('已结课 (1)'));
+  expect(screen.getByText('AB01')).toBeTruthy();
+  expect(screen.queryByText('AB00')).toBeNull();
+});
+
+
+it.each(['teacher', 'student'] as const)('shows only current work on the %s landing page, including an empty first visit', async role => {
+  const teacher = role === 'teacher';
+  const at = '2026-12-16T00:00:00.000Z';
+  const homework: TeachingItem = {
+    id: 'work', kind: 'homework', teacherId: 'teacher', studentId: 'student-a', status: 'pending',
+    title: '练习', createdAt: at, updatedAt: at, data: { tasks: [{ id: 'task', text: '任务', submissions: [] }] },
+  };
+  const question: TeachingItem = { ...homework, id: 'question', kind: 'question', title: '问题', data: {} };
+  mockDashboard = {
+    profile: { ...teacherDashboard.profile!, role, userId: teacher ? 'teacher' : 'student-a' },
+    relations: [{ ...teacherDashboard.relations[0], name: teacher ? '学生甲' : '老师' }],
+    items: [],
+  };
+  const screen = await render(<TeachingScreen />);
+  const noPending = teacher ? '暂无待批阅' : '暂无待提交';
+  expect(screen.getByText(noPending)).toBeTruthy();
+  expect(screen.getByText(teacher ? '暂无待回答' : '直接提问或追问')).toBeTruthy();
+  expect(screen.queryByText(/已全部提交|全部已批阅/)).toBeNull();
+
+  mockDashboard = { ...mockDashboard, items: [homework, question] };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText(teacher ? noPending : '待提交')).toBeTruthy();
+  expect(screen.getByText(teacher ? '待回答' : '直接提问或追问')).toBeTruthy();
+
+  const submitted: TeachingItem = {
+    ...homework, status: 'submitted', data: { tasks: [{
+      id: 'task', text: '任务',
+      submissions: [{ id: 'reply', by: 'student-a', role: 'student', text: '完成', mediaIds: [], createdAt: at }],
+    }] },
+  };
+  mockDashboard = { ...mockDashboard, items: [submitted, { ...question, status: 'replied', unread: !teacher }] };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText(teacher ? '待批阅' : noPending)).toBeTruthy();
+  expect(screen.getByText(teacher ? '暂无待回答' : '老师有新回复')).toBeTruthy();
+
+  mockDashboard = { ...mockDashboard, items: [{ ...submitted, status: 'void' }, { ...question, status: 'void', unread: true }] };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText(noPending)).toBeTruthy();
+  expect(screen.getByText(teacher ? '暂无待回答' : '直接提问或追问')).toBeTruthy();
 });

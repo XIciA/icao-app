@@ -25,14 +25,22 @@ export function WebEntitlementProvider({ children }: PropsWithChildren) {
   const [errorCause, setErrorCause] = useState<unknown>(undefined);
   const [message, setMessage] = useState<string>();
   const valid = useCallback((owner: Owner) => ownerRef.current === owner && currentAccount.current === owner.id, []);
-  const refresh = useCallback(async () => {
+  const sync = useCallback(async (prepare: boolean) => {
     const owner = ownerRef.current;
-    const accessToken = token.current;
-    if (!owner?.ready || !accessToken || busy.current === owner || !valid(owner)) return;
+    if (!owner || busy.current === owner || !valid(owner)) return;
+    if (owner.ready ? !token.current : !prepare) return;
     busy.current = owner;
     setErrorCause(undefined);
-    setPhase('reconciling');
     try {
+      if (!owner.ready) {
+        setPhase('loading');
+        setMessage(undefined);
+        await Promise.all([activateQuestionBankContentAccount(owner.id), activateNativeCommerceEnvironment(owner.id, 'production')]);
+        if (!valid(owner)) return;
+        owner.ready = true;
+        if (!token.current) return;
+      }
+      setPhase('reconciling');
       // The shared client refreshes expired sessions; owner validation below
       // rejects any response that outlives the account which requested it.
       const response = await apiRequest<CommerceEntitlementsResponse>('/v1/commerce/entitlements/current');
@@ -41,9 +49,14 @@ export function WebEntitlementProvider({ children }: PropsWithChildren) {
         environment: 'production', snapshot: response.production, reason: 'manual-refresh' }));
       setErrorCause(undefined); setMessage(undefined); setPhase('ready');
     } catch (error) {
-      if (valid(owner)) { setErrorCause(error); setPhase('error'); setMessage('暂时无法同步会员权益，请检查网络后重新同步。'); }
+      if (valid(owner)) {
+        setErrorCause(error); setPhase('error');
+        setMessage(owner.ready ? '暂时无法同步会员权益，请检查网络后重新同步。' : '会员状态准备失败，请重新同步权益。');
+      }
     } finally { if (busy.current === owner) busy.current = undefined; }
   }, [valid]);
+  // Only initial setup and explicit refreshes may retry local preparation.
+  const refresh = useCallback(() => sync(true), [sync]);
 
   useEffect(() => {
     setChange(undefined); setErrorCause(undefined); setMessage(undefined); setPhase(accountId ? 'loading' : 'unavailable');
@@ -52,19 +65,17 @@ export function WebEntitlementProvider({ children }: PropsWithChildren) {
     const initial = beginCommerceEntitlementGeneration(accountId, 'production');
     const owner: Owner = { id: accountId, generation: initial.generation, ready: false };
     ownerRef.current = owner; setChange(initial);
-    void Promise.all([activateQuestionBankContentAccount(accountId), activateNativeCommerceEnvironment(accountId, 'production')])
-      .then(() => { if (valid(owner)) { owner.ready = true; return refresh(); } })
-      .catch((error) => { if (valid(owner)) { setErrorCause(error); setPhase('error'); setMessage('会员状态准备失败，请刷新页面重试。'); } });
-    const foreground = AppState.addEventListener('change', (state) => { if (state === 'active') void refresh(); });
-    const interval = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState === 'visible') void refresh(); }, 60_000);
-    const online = () => { void refresh(); };
+    void refresh();
+    const foreground = AppState.addEventListener('change', (state) => { if (state === 'active') void sync(false); });
+    const interval = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState === 'visible') void sync(false); }, 60_000);
+    const online = () => { void sync(false); };
     if (typeof window !== 'undefined') window.addEventListener('online', online);
     return () => {
       foreground.remove(); clearInterval(interval);
       if (typeof window !== 'undefined') window.removeEventListener('online', online);
       if (ownerRef.current === owner) { ownerRef.current = undefined; deactivateNativeCommerceEnvironment(owner.id); clearCommerceEntitlementGeneration(); }
     };
-  }, [accountId, refresh, valid]);
+  }, [accountId, refresh, sync]);
 
   useEffect(() => {
     const owner = ownerRef.current;

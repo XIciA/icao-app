@@ -49,6 +49,7 @@ type StudyAudioPlayerProps = {
   generatedAudio?: boolean;
   playbackKey: string;
   autoPlayRequest?: number;
+  attemptInitialAutoPlay?: boolean;
   tagColors?: string[];
   resolving?: boolean;
   onRetry?: () => void;
@@ -137,6 +138,7 @@ export function StudyAudioPlayer({
   generatedAudio = false,
   playbackKey,
   autoPlayRequest = 0,
+  attemptInitialAutoPlay = false,
   tagColors = [],
   resolving = false,
   onRetry,
@@ -496,9 +498,11 @@ export function StudyAudioPlayer({
       // The first explicit play() remains the authoritative load attempt.
     }
 
-    const autoPlayTimer = autoPlayRequest > 0 && webAudioUnlockedRef.current
+    const autoPlayTimer = autoPlayRequest > 0 && (attemptInitialAutoPlay || webAudioUnlockedRef.current)
       ? setTimeout(() => {
-        if (isCurrentSource()) void startBestEffortAutoPlay(media, sourceGeneration);
+        if (isCurrentSource() && appStateRef.current === 'active' && playbackPhaseRef.current === 'ready') {
+          void startBestEffortAutoPlay(media, sourceGeneration);
+        }
       }, 0)
       : undefined;
 
@@ -515,6 +519,7 @@ export function StudyAudioPlayer({
       media.removeEventListener('error', onError);
     };
   }, [
+    attemptInitialAutoPlay,
     autoPlayRequest,
     durationHint,
     failPlayback,

@@ -1,3 +1,5 @@
+import { lessonClock, lessonCalendarDay } from "../lesson-clock";
+import { teachingRecordTitle } from "@icao/contracts/learning-collaboration";
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
@@ -93,4 +95,53 @@ it('returns a lesson opened from the workbench to its originating page', async (
  const screen=await render(<TeachingLessons dashboard={{...dashboard,items:[lesson]}} initialItemId="direct" onBack={onBack} onCreate={jest.fn()}/>);
  await fireEvent.press(screen.getByLabelText('返回'));
  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it('F08 crosses a calendar year then returns to the empty current month', async () => {
+  const screen = await render(<TeachingLessons dashboard={dashboard} onBack={jest.fn()} onCreate={jest.fn()}/>);
+  const now = new Date();
+  for (let i = 0; i <= now.getMonth(); i++) await fireEvent.press(screen.getByLabelText('上个月'));
+  expect(screen.getByText((now.getFullYear() - 1) + ' 年 12 月')).toBeTruthy();
+  expect(screen.getByText('本月 0 节')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('下个月'));
+  expect(screen.getByText(now.getFullYear() + ' 年 1 月')).toBeTruthy();
+  await fireEvent.press(screen.getByText('本月'));
+  expect(screen.getByText(now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月')).toBeTruthy();
+});
+
+it('keeps Beijing midnight consistent with the course calendar even while abroad', () => {
+  const before = new Date('2026-12-31T15:30:00.000Z');
+  const after = new Date('2026-12-31T16:30:00.000Z');
+  expect(lessonClock(before)).toEqual({ date: '2026-12-31', time: '23:30' });
+  expect(lessonClock(after)).toEqual({ date: '2027-01-01', time: '00:30' });
+  expect(lessonCalendarDay(after)).toEqual(new Date(2027, 0, 1));
+});
+
+it('keeps historical serials distinct from regular lesson totals', () => {
+  const old = { kind: 'lesson' as const, title: '第 2 课时', data: { number: 2 } };
+  expect(teachingRecordTitle(old)).toBe('第 2 课时');
+  expect(teachingRecordTitle({...old, data: { number: 2, lessonType: 'observation' }})).toBe('旁听课 · 记录 2');
+  expect(teachingRecordTitle({...old, data: { number: 2, lessonType: 'test' }})).toBe('测试课 · 记录 2');
+  expect(teachingRecordTitle({...old, kind: 'homework'})).toBe(old.title);
+});
+
+it('suggests separate serials and remembers teacher edits per lesson type', async () => {
+  const old = { id: 'old', kind: 'lesson' as const, studentId: student, teacherId: teacher, title: '第 2 课时', status: 'completed', createdAt: '', updatedAt: '' };
+  const items = [{...old, data: {lessonType: 'test' as const, number: 2}}, {...old, id:'regular', data:{number:1}}];
+  const screen = await render(<TeachingLessons dashboard={{...dashboard, items}} onBack={jest.fn()} onCreate={jest.fn()} initialMode="create" />);
+  const choose = async (name: string) => {
+    await fireEvent.press(screen.getByLabelText('课程类型'));
+    await fireEvent.press(screen.getByText(name));
+  };
+  expect(screen.getByLabelText('第几课时').props.value).toBe('2');
+  await choose('测试课');
+  expect(screen.getByLabelText('测试课记录序号').props.value).toBe('3');
+  await fireEvent.changeText(screen.getByLabelText('测试课记录序号'), '8');
+  await choose('旁听课');
+  expect(screen.getByLabelText('旁听课记录序号').props.value).toBe('1');
+  expect(screen.getByText('单独记录，不计入常规课时')).toBeTruthy();
+  await choose('测试课');
+  expect(screen.getByLabelText('测试课记录序号').props.value).toBe('8');
+  await choose('常规课');
+  expect(screen.getByLabelText('第几课时').props.value).toBe('2');
 });

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountScreen } from '@/features/account/AccountScreen';
@@ -251,6 +251,39 @@ describe('base flow parity screens', () => {
     expect(mockRouterDismissTo).toHaveBeenCalledWith('/account/security');
   });
 
+  it.each(['recent_social_auth_required', 'wechat_auth_configuration_mismatch'])('guides a Web-only WeChat verification failure (%s) to the app without a binding grant', async code => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    try {
+      mockParams = { slug: 'bind-phone' };
+      mockAccount = { accountId: 'account-wechat', phoneBound: false, providers: ['wechat'] };
+      mockRequestPhoneBindingOtp.mockRejectedValue(new Error(code));
+      const screen = await render(withSafeArea(<AccountScreen />));
+      await fireEvent.changeText(screen.getByPlaceholderText('请输入11位手机号'), '13800138000');
+      await fireEvent.press(screen.getByText('获取验证码'));
+      expect(screen.getByText(/使用微信登录后前往「账号安全」完成手机号绑定/)).toBeTruthy();
+      expect(screen.queryByText('重新验证身份')).toBeNull();
+      expect(screen.queryByText('验证并完成绑定')).toBeNull();
+      expect(screen.queryByText(/已绑定其他账号|已有账号/)).toBeNull();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+    }
+  });
+
+  it('requires app verification when a Web account only has WeChat for deletion', async () => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    try {
+      mockParams = { slug: 'delete-account' };
+      mockAccount = { accountId: 'account-wechat', phoneBound: false, providers: ['wechat'] };
+      const screen = await render(withSafeArea(<AccountScreen />));
+      expect(screen.getByText(/使用微信登录后前往「账号安全」验证身份/)).toBeTruthy();
+      expect(screen.getByText('验证身份并继续')).toBeDisabled();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+    }
+  });
+
   it('asks for fresh social verification without revealing phone occupancy', async () => {
     mockParams = { slug: 'bind-phone' };
     mockAuthSession = {
@@ -438,8 +471,12 @@ describe('base flow parity screens', () => {
     expect(screen.queryByText(/导出账号和学习数据/u)).toBeNull();
     expect(screen.getByText(/删除学习记录/u)).toBeTruthy();
     expect(screen.getByText(/清除学习数据仍保留账号、会员和订单/u)).toBeTruthy();
-    expect(screen.getAllByText(/DeepSeek-V4-Flash-0731/u).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Beijing-DeepseekChat-202404280016/u).length).toBeGreaterThan(0);
+    expect(screen.getByText(/点击“AI 评分”才会将原录音.*发送至火山方舟的豆包模型/u)).toBeTruthy();
+    expect(screen.getByText(/看图题会一并发送对应题图/u)).toBeTruthy();
+    expect(screen.getByText(/修改后重评只提交新的文字回答，不上传原录音/u)).toBeTruthy();
+    expect(screen.getByText(/模拟练习的 AI 报告默认关闭/u)).toBeTruthy();
+    expect(screen.getByText(/火山引擎的豆包实时语音与火山方舟服务/u)).toBeTruthy();
+    expect(screen.getByText(/仍在使用旧客户端的用户.*腾讯云语音识别.*DeepSeek 开放平台处理/u)).toBeTruthy();
     expect(screen.getByText(/即时结果区和学习记录中持续显示“AI 辅助生成”/u)).toBeTruthy();
   });
 

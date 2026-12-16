@@ -31,6 +31,7 @@ export function StudyAudioPlayer({
   generatedAudio = false,
   playbackKey,
   autoPlayRequest = 0,
+  attemptInitialAutoPlay = false,
   tagColors = [],
   resolving = false,
   resourceError,
@@ -55,6 +56,7 @@ export function StudyAudioPlayer({
   generatedAudio?: boolean;
   playbackKey: string;
   autoPlayRequest?: number;
+    attemptInitialAutoPlay?: boolean;
   tagColors?: string[];
   resolving?: boolean;
   resourceError?: string;
@@ -223,7 +225,7 @@ export function StudyAudioPlayer({
     const shouldRequestAutoPlay = autoPlayRequest > 0;
     const shouldGateWebAutoPlay = Platform.OS === 'web'
       && shouldRequestAutoPlay
-      && !webAudioUnlockedRef.current;
+      && !attemptInitialAutoPlay && !webAudioUnlockedRef.current;
     cancelWebStartAttempt(shouldGateWebAutoPlay ? 'needs-gesture' : 'idle');
     tryPausePlayer();
     void releaseAudioLease();
@@ -245,7 +247,7 @@ export function StudyAudioPlayer({
       // The source can still play at the native default rate.
     }
     pendingAutoPlayRef.current = shouldRequestAutoPlay && !shouldGateWebAutoPlay;
-  }, [autoPlayRequest, cancelWebStartAttempt, onSeekInteractionChange, playbackKey, releaseAudioLease, tryPausePlayer, tryReplacePlayer, trySeekPlayer, trySetPlaybackRate, uri]);
+  }, [attemptInitialAutoPlay, autoPlayRequest, cancelWebStartAttempt, onSeekInteractionChange, playbackKey, releaseAudioLease, tryPausePlayer, tryReplacePlayer, trySeekPlayer, trySetPlaybackRate, uri]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || webStartState !== 'starting') return;

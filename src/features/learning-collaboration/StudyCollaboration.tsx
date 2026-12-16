@@ -1,4 +1,6 @@
 import { GlassSurface } from '@/components/visual/GlassSurface';
+import { InlineLoadingState } from '@/components/states/EmptyState';
+import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
 import { circumference, ringHit, ringSegments } from './community-ring';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -175,6 +177,7 @@ export function CommunityCard({ item, embedded = false, blockedExternalGesture, 
 }
 export function AskTeacherButton({ item, answerText, selectedChoiceIndex, recording }: { item: QuestionBankStudyItem; answerText?: string; selectedChoiceIndex?: number; recording?: RecordingAsset }) {
   const owner = useSyncExternalStore(subscribeNativeCommerceEnvironment, getNativeCommerceEnvironmentState, getNativeCommerceEnvironmentState);
+  const { height } = useAppViewportDimensions();
   const { dashboard, refresh, error: dashboardError, errorCause: dashboardErrorCause } = useTeachingDashboard(); const router = useAppRouter(); const login = useLoginEntry();
   const [open, setOpen] = useState(false); const [question, setQuestion] = useState<CollaborationQuestion>(); const [error, setError] = useState(''); const [errorCause, setErrorCause] = useState<unknown>(undefined);
   const [teacherId, setTeacherId] = useState(''); const messageId = useRef(Crypto.randomUUID()); const preparing = useRef(false); const requestVersion = useRef(0);
@@ -192,13 +195,96 @@ export function AskTeacherButton({ item, answerText, selectedChoiceIndex, record
     try { if (recording) await queueStudentRecording(recording, item); await flushStudentRecordings(true); assertOwner(); const next = await captureCollaborationQuestion(item, answerText, selectedChoiceIndex); if (version === requestVersion.current) setQuestion(next); } catch (cause) { if (version === requestVersion.current) { setErrorCause(cause); setError(formatInlineRequestError(cause, '题目状态或录音暂未保存完成，请联网后重试。') || '题目状态或录音暂未保存完成，请联网后重试。'); } } finally { if (version === requestVersion.current) preparing.current = false; }
   }
   const askError = error ? classifyRequestError(errorCause) : undefined;
-  return <><Pressable accessibilityLabel="答疑" accessibilityRole="button" hitSlop={5} onPress={() => { void prepare(); }} style={studyMaterial.pill}><GlassSurface /><MessageCircle size={14} color={studyInk} /><AppText style={studyMaterial.pillText}>答疑</AppText></Pressable><BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel="答疑" dismissOnHandleDrag><View style={styles.row}><AppText variant="sectionTitle">答疑</AppText><Button variant="ghost" size="sm" onPress={() => setOpen(false)}><X size={18} /></Button></View><ScrollView style={{ maxHeight: 560 }} contentContainerStyle={styles.section} keyboardShouldPersistTaps="handled"><AppText variant="caption">同时分享本题的作答、录音、标签、高亮和笔记。</AppText>{!linked.length && dashboard ? <><AppText>尚未分配老师，请联系管理员。</AppText><Button onPress={() => { setOpen(false); router.push('/teaching?view=home'); }}>查看飞猪账号</Button></> : error ? <><AppText>{error}</AppText>{askError?.action === 'login' ? <Button onPress={() => { setOpen(false); login('/teaching?view=account'); }}>重新登录</Button> : askError?.action === 'none' ? null : <Button onPress={() => { void refresh().then(() => prepare()).catch((cause) => { setErrorCause(cause); setError(formatInlineRequestError(cause, '答疑信息暂时无法读取，请重试。') || '答疑信息暂时无法读取，请重试。'); }); }}>重试</Button>}</> : !question ? <ActivityIndicator color={colors.primary} /> : <>{linked.length > 1 ? linked.map(row => <Button key={row.teacherId} variant={teacherId === row.teacherId ? 'primary' : 'outline'} onPress={() => setTeacherId(row.teacherId)}>{row.name}</Button>) : <AppText variant="caption">接收老师：{linked[0].name}</AppText>}<SharedQuestionView question={question} /><AudioMessageComposer label="发送提问" onSubmit={async (text, mediaIds) => { const version = requestVersion.current; const assertOwner = captureCollaborationOwner(); if (recording) await queueStudentRecording(recording, item); await flushStudentRecordings(true); assertOwner(); const latestQuestion = await captureCollaborationQuestion(item, answerText, selectedChoiceIndex); assertOwner(); if (version !== requestVersion.current) throw new Error('题目已切换，请重新提问'); await collaborationRequest('/questions', { method: 'POST', body: { id: messageId.current, teacherId, question: latestQuestion, message: { id: messageId.current, text, mediaIds } } }); await refresh(); setOpen(false); }} /></>}</ScrollView></BottomSheet></>;
+  const scrollMaxHeight = Math.max(260, Math.min(height * 0.72, 620));
+  return (
+    <>
+      <Pressable accessibilityLabel="答疑" accessibilityRole="button" hitSlop={5} onPress={() => { void prepare(); }} style={studyMaterial.pill}>
+        <GlassSurface />
+        <MessageCircle size={14} color={studyInk} />
+        <AppText style={studyMaterial.pillText}>答疑</AppText>
+      </Pressable>
+      <BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel="答疑" dismissOnHandleDrag keyboard scrollable={false}>
+        <View style={styles.sheetHeader}>
+          <AppText variant="sectionTitle">答疑</AppText>
+          <Pressable
+            accessibilityLabel="关闭答疑"
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => setOpen(false)}
+            style={({ pressed }) => [styles.sheetClose, pressed ? styles.pressed : null]}
+          >
+            <X size={16} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
+        <ScrollView
+          style={[styles.sheetScroll, { maxHeight: scrollMaxHeight }]}
+          contentContainerStyle={styles.sheetBody}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <AppText color={colors.mutedForeground} variant="caption">同时分享本题的作答、录音、标签、高亮和笔记。</AppText>
+          {!linked.length && dashboard ? (
+            <View style={styles.sheetNotice}>
+              <AppText>尚未分配老师，请联系管理员。</AppText>
+              <Button onPress={() => { setOpen(false); router.push('/teaching?view=home'); }}>查看飞猪账号</Button>
+            </View>
+          ) : error ? (
+            <View style={styles.sheetNotice}>
+              <AppText accessibilityRole="alert" color={colors.destructive} variant="caption">{error}</AppText>
+              {askError?.action === 'login' ? (
+                <Button onPress={() => { setOpen(false); login('/teaching?view=account'); }}>重新登录</Button>
+              ) : askError?.action === 'none' ? null : (
+                <Button onPress={() => { void refresh().then(() => prepare()).catch((cause) => { setErrorCause(cause); setError(formatInlineRequestError(cause, '答疑信息暂时无法读取，请重试。') || '答疑信息暂时无法读取，请重试。'); }); }}>重试</Button>
+              )}
+            </View>
+          ) : !question ? (
+            <InlineLoadingState compact label="正在整理题目快照…" />
+          ) : (
+            <>
+              {linked.length > 1 ? (
+                <View style={styles.teacherList}>
+                  {linked.map(row => (
+                    <Button key={row.teacherId} size="sm" variant={teacherId === row.teacherId ? 'primary' : 'secondary'} onPress={() => setTeacherId(row.teacherId)}>
+                      {row.name}
+                    </Button>
+                  ))}
+                </View>
+              ) : (
+                <AppText color={colors.mutedForeground} variant="caption">接收老师：{linked[0].name}</AppText>
+              )}
+              <SharedQuestionView question={question} />
+              <AudioMessageComposer
+                label="发送提问"
+                onSubmit={async (text, mediaIds) => {
+                  const version = requestVersion.current; const assertOwner = captureCollaborationOwner();
+                  if (recording) await queueStudentRecording(recording, item);
+                  await flushStudentRecordings(true); assertOwner();
+                  const latestQuestion = await captureCollaborationQuestion(item, answerText, selectedChoiceIndex);
+                  assertOwner();
+                  if (version !== requestVersion.current) throw new Error('题目已切换，请重新提问');
+                  await collaborationRequest('/questions', { method: 'POST', body: { id: messageId.current, teacherId, question: latestQuestion, message: { id: messageId.current, text, mediaIds } } });
+                  await refresh(); setOpen(false);
+                }}
+              />
+            </>
+          )}
+        </ScrollView>
+      </BottomSheet>
+    </>
+  );
 }
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingTop: 16, paddingBottom: 8, paddingHorizontal: 18 },
   meta: { fontSize: 12.5, fontWeight: '500', lineHeight: 17, fontVariant: ['tabular-nums'] },
   body: { minHeight: 184, justifyContent: 'center', paddingTop: 4, paddingHorizontal: 18, paddingBottom: 12, gap: 10 },
   section: { gap: spacing[4] },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: spacing[3] },
+  sheetClose: { alignItems: 'center', backgroundColor: 'rgba(118, 118, 128, 0.12)', borderRadius: 16, height: 32, justifyContent: 'center', width: 32 },
+  sheetScroll: { flexShrink: 1 },
+  sheetBody: { gap: spacing[3.5], paddingBottom: spacing[4] },
+  sheetNotice: { gap: spacing[3] },
+  teacherList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
+  pressed: { opacity: 0.72 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   center: { alignItems: 'center', gap: 12, paddingVertical: 2 },
   ringLabel: { position: 'absolute', width: 108, height: 108, borderRadius: 54, top: 44, left: 44, alignItems: 'center', justifyContent: 'center', gap: 2 },

@@ -48,12 +48,47 @@ it('never shows the previous account allowance while the next owner loads, inclu
   expect(screen.queryByRole('button')).toBeNull();
 });
 
-it('shows unavailable on failure, without fabricating a balance or manual refresh button', async () => {
-  mockApiRequest.mockRejectedValue(new Error('offline'));
+it.each([false, true])('explains how to recover an inactive native owner without starting a request (compact %s)', async (compact) => {
+  mockEnvironment = { ...mockEnvironment, status: 'inactive' };
+  const screen = await render(<AiAllowanceCard compact={compact} />);
+  if (compact) await fireEvent.press(screen.getByLabelText('本周 AI 额度'));
+  expect(screen.getByText(/请完全关闭 App 后重新打开/u)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: '重试' })).toBeNull();
+  expect(mockApiRequest).not.toHaveBeenCalled();
+});
+
+it('shows unavailable on failure without fabricating a balance and allows retrying to recover', async () => {
+  mockApiRequest.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(response(75, 'weekly'));
   const screen = await render(<AiAllowanceCard />);
   await waitFor(() => expect(screen.getByText('暂时无法读取')).toBeTruthy());
   expect(screen.queryByRole('progressbar')).toBeNull();
+  const retryButton = screen.getByRole('button', { name: '重试' });
+  expect(retryButton).toBeTruthy();
+  await fireEvent.press(retryButton);
+  await waitFor(() => expect(screen.getByText('剩余 75%')).toBeTruthy());
+  expect(screen.getByRole('progressbar')).toBeTruthy();
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+it('renders exhausted, low-warning, and expired membership states cleanly', async () => {
+  mockApiRequest.mockResolvedValueOnce(response(0, 'weekly'));
+  const screen = await render(<AiAllowanceCard />);
+  await waitFor(() => expect(screen.getByText('剩余 0%')).toBeTruthy());
+  expect(screen.getByText('本周已用完')).toBeTruthy();
+  expect(screen.getByRole('progressbar')).toBeTruthy();
+
+  mockApiRequest.mockResolvedValueOnce(response(8, 'weekly'));
+  mockEnvironment = { ...mockEnvironment, generation: 2 };
+  await screen.rerender(<AiAllowanceCard />);
+  await waitFor(() => expect(screen.getByText('剩余 8%')).toBeTruthy());
+  expect(screen.getByText('即将用完')).toBeTruthy();
+
+  mockApiRequest.mockResolvedValueOnce(response(0, 'expired'));
+  mockEnvironment = { ...mockEnvironment, generation: 3 };
+  await screen.rerender(<AiAllowanceCard />);
+  await waitFor(() => expect(screen.getByText('会员已到期')).toBeTruthy());
+  expect(screen.getByText('已到期')).toBeTruthy();
+  expect(screen.queryByRole('progressbar')).toBeNull();
 });
 
 it('keeps a positive sub-one-percent amount visible and ends a partial week at membership expiry', () => {

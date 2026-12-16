@@ -33,3 +33,9 @@
 
 .ops-content:has(.teaching-page){max-width:1328px}.ops-shell:has(.teaching-page)>.ops-header{padding:14px max(24px,calc((100vw - 1280px)/2))}
 .teaching-page .teaching-students td:last-child button{white-space:nowrap;min-width:88px;padding:9px 10px}.teaching-page .teaching-students th:last-child{width:112px}
+.teaching-page .form-stack select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 32px 10px 12px;border:1px solid #c9cdd5;border-radius:12px;background-color:white;color:#212733;font:inherit;text-overflow:ellipsis}
+.teaching-page .form-stack label{min-width:0}
+.teaching-page .form-stack small,.teaching-balance small{display:block;color:#586373;font-weight:400}
+.teaching-balance{display:flex;flex-wrap:wrap;gap:10px 24px;padding:16px;background:#f3f6fb;border-radius:16px;margin:16px 0}
+.teaching-balance strong,.teaching-balance small{flex-basis:100%}
+.teaching-balance .quota-warning{color:#a33509;font-weight:650}

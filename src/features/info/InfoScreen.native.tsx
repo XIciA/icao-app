@@ -51,8 +51,9 @@ const CATEGORY_OPTIONS: { label: string; value: FeedbackCategory }[] = [
 export function InfoScreen() {
   const params = useLocalSearchParams<FeedbackParams & { slug: InfoSlug }>();
   const { slug } = params;
+  const page: InfoSlug = pages.includes(slug) ? slug : 'help';
   const resetKey = JSON.stringify([slug, params.source, params.sourceRoute, params.bankId, params.categoryId, params.topicId, params.cardId, params.bankVersion, params.bankChecksum, params.correlationId, params.feature]);
-  return <NativeScreenBoundary title={slug === 'about' ? '关于听你五个' : slug === 'feedback' ? '意见反馈' : slug === 'tutorial' ? '新手教程' : slug === 'help' || slug === 'guide' ? '使用指南' : '政策与条款'} fallbackHref={slug === 'about' ? '/account/settings' : '/(tabs)/profile'} resetKey={resetKey}><InfoContent /></NativeScreenBoundary>;
+  return <NativeScreenBoundary title={page === 'about' ? '关于听你五个' : page === 'feedback' ? '意见反馈' : page === 'tutorial' ? '新手教程' : page === 'help' || page === 'guide' ? '使用指南' : '政策与条款'} fallbackHref={page === 'about' ? '/account/settings' : '/(tabs)/profile'} resetKey={resetKey}><InfoContent /></NativeScreenBoundary>;
 }
 
 function InfoContent() {
@@ -111,7 +112,7 @@ function FeedbackPage() {
   const initialDescription = diagnosticFeature === 'recording'
     ? '录音功能出现异常，请协助排查。'
     : diagnosticFeature === 'ai'
-      ? 'AI 转写或分析功能出现异常，请协助排查。'
+      ? 'AI 评分出现异常，请协助排查。'
       : '';
   const question = useMemo<VersionedFeedbackQuestionContext | undefined>(() => (
     source === 'study' && params.bankId && params.categoryId && params.topicId && params.cardId
@@ -267,12 +268,12 @@ function FeedbackPage() {
 
   if (ticketNumber) {
     return (
-      <Page title={kind === 'opinion' ? '提交反馈' : feedbackTitle(kind)} scroll={false}>
+      <Page title={kind === 'opinion' ? '提交反馈' : feedbackTitle(kind)}>
         <View style={styles.result}>
           <View style={styles.resultIcon}><CheckCircle2 color={colors.primary} size={38} /></View>
           <AppText variant="sectionTitle">反馈已收到</AppText>
 
-          <View style={styles.ticket}><AppText color={colors.primary} variant="cardTitle">{ticketNumber}</AppText></View>
+          <View style={styles.ticket}><AppText color={colors.primary} style={styles.tabular} variant="cardTitle">{ticketNumber}</AppText></View>
           <View style={styles.resultActions}>
             <Button onPress={() => {
               if (source === 'study' && router.canGoBack()) { router.back(); return; }
@@ -281,7 +282,7 @@ function FeedbackPage() {
               else if (kind === 'opinion') router.dismissTo('/info/feedback');
               else router.dismissTo({ pathname: '/info/[slug]', params: { slug: 'feedback', source: kind } });
             }} size="lg">{source === 'study' ? '返回学习' : '查看反馈记录'}</Button>
-            <Button onPress={reset} size="lg" variant="outline">再提一条</Button>
+            <Button onPress={reset} size="lg" surface="grouped" variant="secondary">再提一条</Button>
           </View>
         </View>
       </Page>
@@ -298,7 +299,7 @@ function FeedbackPage() {
             Alert.alert('放弃本次反馈？','切换后未提交的内容不会保留。',[
               {text:'继续填写',style:'cancel'}, {text:'放弃',style:'destructive',onPress:() => setTab(i)},
             ]);
-          }}><AppText variant="button">{label}</AppText></Pressable>)}
+          }}><AppText style={[styles.tabText, tab === i && styles.tabTextActive]}>{label}</AppText></Pressable>)}
         </View>}
         {question ? (
           <View style={styles.context}>
@@ -317,10 +318,10 @@ function FeedbackPage() {
             </View>
           </View>
         ) : null}
-        {center && tab === 2 ? <AppText variant="caption">请注明题库、题号或题目原文。也可以在学习页纠错，自动关联题目。</AppText> : kind === 'opi_hotspot' ? <AppText variant="caption">OPI 热点 · 提交后由团队整理审核</AppText> : <Choice disabled={submitting} options={kind === 'exam_report' ? examFeedbackOptions : CATEGORY_OPTIONS} value={category} onChange={setCategory} />}
+        {center && tab === 2 ? <AppText color={colors.mutedForeground} variant="caption">请注明题库、题号或题目原文。也可以在学习页纠错，自动关联题目。</AppText> : kind === 'opi_hotspot' ? <AppText color={colors.mutedForeground} variant="caption">OPI 热点 · 提交后由团队整理审核</AppText> : <Choice disabled={submitting} options={kind === 'exam_report' ? examFeedbackOptions : CATEGORY_OPTIONS} value={category} onChange={setCategory} />}
         {kind === 'exam_report' && <>
           <FeedbackDateField value={examDate} onChange={setExamDate} disabled={submitting} />
-          <TextField label="考点名称" accessibilityLabel="考点名称" value={examCenter} onChangeText={setExamCenter} maxLength={100} editable={!submitting} />
+          <TextField label="考点名称" accessibilityLabel="考点名称" placeholder="例如：上海、北京、广州考点（选填）" value={examCenter} onChangeText={setExamCenter} maxLength={100} editable={!submitting} />
         </>}
         <TextField
           editable={!submitting}
@@ -333,11 +334,11 @@ function FeedbackPage() {
           style={styles.textarea}
           value={description}
         />
-        <AppText style={styles.count} variant="micro">{description.length} / 500</AppText>
+        <AppText color={colors.mutedForeground} style={styles.count} variant="micro">{description.length} / 500</AppText>
         <View style={styles.uploadGroup}>
           <View style={styles.imageHeader}>
-            <AppText variant="button">添加图片（选填）</AppText>
-            <AppText variant="micro">{images.length} / 3 · 每张不超过 5 MB</AppText>
+            <AppText style={styles.fieldHeading} variant="button">添加图片（选填）</AppText>
+            <AppText color={colors.mutedForeground} style={styles.tabular} variant="micro">{images.length} / 3 · 每张不超过 5 MB</AppText>
           </View>
           <View style={styles.imageList}>
             {images.map((image, index) => (
@@ -348,23 +349,23 @@ function FeedbackPage() {
                   disabled={submitting}
                   hitSlop={8}
                   onPress={() => setImages((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-                  style={styles.removeImage}
+                  style={({ pressed }) => [styles.removeImage, pressed ? styles.pressed : null]}
                 >
-                  <X color={colors.primaryForeground} size={13} />
+                  <X color={colors.primaryForeground} size={12} strokeWidth={2.5} />
                 </Pressable>
               </View>
             ))}
             {images.length < MAX_IMAGE_COUNT ? (
-              <Pressable accessibilityLabel="添加反馈图片" disabled={submitting} onPress={() => void chooseImages()} style={styles.upload}>
-                <ImagePlus color={colors.mutedForeground} size={20} />
-                <AppText variant="micro">添加</AppText>
+              <Pressable accessibilityLabel="添加反馈图片" disabled={submitting} onPress={() => void chooseImages()} style={({ pressed }) => [styles.upload, pressed ? styles.pressed : null]}>
+                <ImagePlus color={colors.primary} size={20} />
+                <AppText color={colors.mutedForeground} variant="micro">添加</AppText>
               </Pressable>
             ) : null}
           </View>
         </View>
         <TextField
           editable={!submitting}
-          label="联系方式（选填）" style={{ fontSize: 16 }}
+          label="联系方式（选填）"
           maxLength={100}
           onChangeText={setContact}
           placeholder="手机号、邮箱或其他方便联系你的方式"
@@ -375,10 +376,10 @@ function FeedbackPage() {
             <AppText color={colors.destructive} variant="caption">{error}</AppText>
           </View>
         ) : null}
-        <Button disabled={description.trim().length < 5 || submitting} onPress={() => void submit()} size="lg" testID="feedback-submit">
+        <Button disabled={description.trim().length < 5 || submitting} loading={submitting} onPress={() => void submit()} size="lg" testID="feedback-submit">
           {submitting ? '正在提交…' : '提交反馈'}
         </Button>
-        {center && <Button variant="outline" disabled={submitting} onPress={() => router.push({pathname:'/info/[slug]',params:{slug:'feedback',source:kind === 'exam_report' ? 'exam_report' : 'profile'}})}>查看历史反馈记录</Button>}
+        {center && <Button surface="grouped" variant="secondary" disabled={submitting} onPress={() => router.push({pathname:'/info/[slug]',params:{slug:'feedback',source:kind === 'exam_report' ? 'exam_report' : 'profile'}})}>查看历史反馈记录</Button>}
       </View>
     </Page>
   );
@@ -431,7 +432,7 @@ function Choice({
 }) {
   return (
     <View style={styles.choice}>
-      <AppText variant="button">反馈类型</AppText>
+      <AppText style={styles.fieldHeading} variant="button">反馈类型</AppText>
       <View style={styles.chips}>
         {options.map((option) => (
           <Pressable
@@ -440,9 +441,9 @@ function Choice({
             disabled={disabled}
             key={option.value}
             onPress={() => onChange(option.value)}
-            style={[styles.chip, option.value === value && styles.chipSelected]}
+            style={({ pressed }) => [styles.chip, option.value === value && styles.chipSelected, pressed && !disabled ? styles.pressed : null]}
           >
-            <AppText color={option.value === value ? colors.primary : colors.mutedForeground} variant="micro">{option.label}</AppText>
+            <AppText style={[styles.chipText, option.value === value && styles.chipTextSelected]}>{option.label}</AppText>
           </Pressable>
         ))}
       </View>
@@ -451,44 +452,45 @@ function Choice({
 }
 
 const styles = StyleSheet.create({
-  legal: { paddingHorizontal: 0, width: '100%', alignSelf: 'center', maxWidth: 696, paddingBottom: 56 },
-  tabs:{flexDirection:'row',backgroundColor:'rgba(118,118,128,.12)',borderRadius:12,padding:3,gap:3},
-  tab:{flex:1,alignItems:'center',justifyContent:'center',minHeight:34,borderRadius:9},
-  activeTab:{backgroundColor:'#fff'},
+  legal: { paddingHorizontal: 0, width: '100%', alignSelf: 'center', maxWidth: 716, paddingBottom: 56 },
+  tabs: { flexDirection: 'row', width: '100%', maxWidth: 380, alignSelf: 'center', backgroundColor: 'rgba(118,118,128,0.12)', borderRadius: 12, padding: 3, gap: 3 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36, borderRadius: 9, paddingHorizontal: 6 },
+  activeTab: {
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  tabText: { fontSize: 13.5, lineHeight: 18, fontWeight: '500', color: colors.mutedForeground },
+  tabTextActive: { fontWeight: '600', color: colors.foreground },
+  fieldHeading: { fontSize: 13.5, lineHeight: 18, fontWeight: '600', color: colors.foreground },
+  tabular: { fontVariant: ['tabular-nums'] },
+  pressed: { opacity: 0.78 },
   screen: { paddingHorizontal: 0, alignSelf: 'center', width: '100%', maxWidth: 696 },
-  content: { gap: spacing[5], padding: spacing[4] },
-  section: { gap: spacing[2] },
-  rows: { padding: 0 },
-  menuRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], minHeight: 58, paddingHorizontal: spacing[3] },
-  border: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
-  menuIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 34, justifyContent: 'center', width: 34 },
   flex: { flex: 1 },
-  row: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] },
   feedback: { gap: 16, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 48 },
-  context: { backgroundColor: colors.primary06, borderColor: colors.primary, borderRadius: radii.md, borderWidth: 1, gap: spacing[1], padding: spacing[3] },
-  diagnosticNotice: { alignItems: 'flex-start', backgroundColor: colors.primary06, borderColor: colors.primary20, borderRadius: radii.md, borderWidth: 1, flexDirection: 'row', gap: spacing[2.5], padding: spacing[3] },
+  context: { backgroundColor: colors.card, borderColor: 'rgba(0, 122, 255, 0.20)', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, gap: spacing[1], paddingHorizontal: 14, paddingVertical: 12 },
+  diagnosticNotice: { alignItems: 'flex-start', backgroundColor: colors.card, borderColor: 'rgba(0, 122, 255, 0.20)', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: spacing[2.5], paddingHorizontal: 14, paddingVertical: 12 },
   choice: { gap: spacing[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  chip: { backgroundColor: '#fff', borderRadius: radii.full, paddingHorizontal: spacing[3], paddingVertical: spacing[2] },
+  chip: { backgroundColor: colors.card, borderColor: 'rgba(60, 60, 67, 0.14)', borderRadius: radii.full, borderWidth: 1, justifyContent: 'center', minHeight: 36, paddingHorizontal: spacing[3.5], paddingVertical: spacing[1.5] },
   chipSelected: { backgroundColor: colors.primary10, borderColor: colors.primary },
-  textarea: { fontSize: 16, lineHeight: 24, minHeight: 112, textAlignVertical: 'top' },
-  count: { marginTop: -spacing[3], textAlign: 'right' },
-  uploadGroup: { gap: 12, borderRadius: 20, backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 12 },
-  imageHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  imageList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
-  upload: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.md, borderStyle: 'dashed', borderWidth: 1, gap: spacing[1], height: 78, justifyContent: 'center', width: 78 },
-  preview: { height: 78, position: 'relative', width: 78 },
-  previewImage: { borderRadius: radii.md, height: 78, width: 78 },
-  removeImage: { alignItems: 'center', backgroundColor: colors.foreground, borderRadius: radii.full, height: 24, justifyContent: 'center', position: 'absolute', right: -5, top: -5, width: 24 },
-  error: { backgroundColor: 'rgba(219,43,51,0.08)', borderRadius: radii.md, padding: spacing[3] },
-  result: { alignItems: 'center', flex: 1, gap: spacing[3], justifyContent: 'center', padding: spacing[8] },
+  chipText: { fontSize: 13.5, lineHeight: 18, fontWeight: '500', color: colors.foreground },
+  chipTextSelected: { fontWeight: '600', color: colors.primary },
+  textarea: { fontSize: 15.5, lineHeight: 23, minHeight: 112, textAlignVertical: 'top' },
+  count: { fontVariant: ['tabular-nums'], marginTop: -spacing[2.5], textAlign: 'right' },
+  uploadGroup: { gap: 12, borderRadius: 20, backgroundColor: colors.card, padding: 16 },
+  imageHeader: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing[2] },
+  imageList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2.5] },
+  upload: { alignItems: 'center', backgroundColor: colors.secondary, borderColor: 'rgba(60, 60, 67, 0.18)', borderRadius: radii.md, borderStyle: 'dashed', borderWidth: 1, gap: spacing[1], height: 82, justifyContent: 'center', width: 82 },
+  preview: { height: 82, position: 'relative', width: 82 },
+  previewImage: { borderColor: colors.border, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, height: 82, width: 82 },
+  removeImage: { alignItems: 'center', backgroundColor: 'rgba(29, 29, 31, 0.84)', borderColor: colors.card, borderRadius: radii.full, borderWidth: 1.5, height: 22, justifyContent: 'center', position: 'absolute', right: -6, top: -6, width: 22 },
+  error: { backgroundColor: 'rgba(215, 0, 21, 0.08)', borderColor: 'rgba(215, 0, 21, 0.18)', borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, padding: spacing[3] },
+  result: { alignItems: 'center', flexGrow: 1, gap: spacing[3], justifyContent: 'center', paddingHorizontal: 24, paddingVertical: spacing[8] },
   resultIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 80, justifyContent: 'center', width: 80 },
-  ticket: { backgroundColor: colors.primary06, borderRadius: radii.md, marginTop: spacing[2], paddingHorizontal: spacing[5], paddingVertical: spacing[3] },
-  center: { textAlign: 'center' },
-  resultActions: { gap: spacing[2.5], marginTop: spacing[4], width: '100%' },
-  aboutHero: { alignItems: 'center', gap: spacing[2], paddingTop: spacing[8] },
-  logo: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: radii.full, height: 62, justifyContent: 'center', width: 62 },
-  versionPill: { backgroundColor: colors.secondary, borderRadius: radii.full, marginTop: spacing[1], paddingHorizontal: spacing[3], paddingVertical: spacing[1.5] },
-  copyright: { lineHeight: 18, marginTop: spacing[4], textAlign: 'center' },
-
+  ticket: { backgroundColor: colors.card, borderColor: 'rgba(0, 122, 255, 0.18)', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, marginTop: spacing[2], paddingHorizontal: spacing[5], paddingVertical: spacing[3] },
+  resultActions: { gap: spacing[2.5], marginTop: spacing[4], maxWidth: 360, width: '100%' },
 });

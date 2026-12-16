@@ -102,7 +102,7 @@ function failurePolicy(code: string, fallbackStage: AiFailureStage) {
       stage: 'upload' as const,
       retryable: true,
       userAction: 'record_again' as const,
-      userMessage: '录音文件格式无效，请重新录制后转写。',
+      userMessage: '录音文件格式无效，请重新录制后重试。',
     };
   }
   if (code === 'api_not_configured') {

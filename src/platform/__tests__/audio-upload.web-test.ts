@@ -39,7 +39,19 @@ describe('Web audio upload', () => {
     expect(upload.fetch).toEqual(expect.any(Function));
   });
 
-  it.each(['transcribe', 'transcribe-review'])('preserves the browser receiver and request for %s', async (operation) => {
+  it('puts the versioned topic and optional exam binding before the recording', async () => {
+    const blob = new Blob([new Uint8Array(600)], { type: 'audio/mp4' });
+    const append = jest.fn();
+    Object.defineProperty(globalThis, 'FormData', { configurable: true, value: jest.fn(() => ({ append })) });
+    Object.defineProperty(globalThis, 'fetch', {
+      configurable: true, value: jest.fn(async () => ({ blob: async () => blob, ok: true })),
+    });
+    const fields = { source: '{"version":1}', questionId: 'q', mock: '{"sessionId":"exam"}' };
+    await createAudioUploadForm('blob:answer', fields);
+    expect(append.mock.calls).toEqual([...Object.entries(fields), ['audio', blob, 'recording.m4a']]);
+  });
+
+  it.each(['practice-transcribe', 'learning-review'])('preserves the browser receiver and request for %s', async (operation) => {
     const blob = new Blob([new Uint8Array(600)], { type: 'audio/mp4' });
     const response = { ok: true, status: 201 };
     const fetchMock = jest.fn(function (this: unknown, input: RequestInfo | URL, _init?: RequestInit) {

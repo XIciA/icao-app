@@ -10,7 +10,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, canGoBack:
 jest.mock('lucide-react-native', () => {
   const { View } = jest.requireActual('react-native');
   const Icon = (props: object) => <View {...props} />;
-  return { ArrowLeft: Icon, X: Icon };
+  return { ChevronLeft: Icon, X: Icon };
 });
 
 describe('<TopBar />', () => {

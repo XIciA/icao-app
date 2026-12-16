@@ -22,7 +22,21 @@ export type CollaborationStudyCatalog<Dataset = Record<string, unknown>> = {
 };
 export type CollaborationMedia = { id: string; name: string; mimeType: string; durationMillis: number; createdAt?: string; url?: string };
 export type TeachingMessage = { id: string; by: string; role: TeachingRole; text: string; mediaIds: string[]; createdAt: string; updatedAt?: string };
-export type TeachingTask = { id: string; text: string; submissions: TeachingMessage[] };
+export const teachingTrainingCounts: Readonly<Record<string, number>> = {
+  frequency: 36, runway: 36, distance: 36, procedure: 36, phrases: 225,
+};
+export type TeachingTrainingGoal = { topicId: string; count: number };
+export type TeachingTrainingMarks = Record<string, { understood: boolean; updatedAt: string }>;
+export type TeachingTrainingSharing = {
+  enabled: boolean; teacherId: string | null;
+  topics: { topicId: string; practiced: number; weak: number; weakIds: string[] }[];
+};
+export type TeachingTask = {
+  id: string; text: string; submissions: TeachingMessage[];
+  training?: TeachingTrainingGoal;
+  /** Student-only projection. Progress is never stored in shared item history. */
+  trainingProgress?: number;
+};
 export type TeachingItem = {
   id: string; kind: 'lesson' | 'homework' | 'question'; studentId: string; teacherId: string;
   title: string; status: string; createdAt: string; updatedAt: string; unread?: boolean; unreadVersion?: number;
@@ -45,10 +59,11 @@ export type TeachingLearningRevision = {
   id: string; before: string; after: string; by: string; author: string;
   role: 'teacher' | 'admin'; at: string; source?:'spreadsheet'; color?:string;
 };
-export type TeachingDossier = {
+export * from './teaching-exam.ts';
+export type TeachingDossier = import('./teaching-exam.ts').TeachingExamFields & {
   studentId: string; name: string; phone: string; studentNumber: string; teacherId?: string; teacherName?: string; supervisorName?: string;
   course: string; enrolledAt: string; historicalLessonsPending?:boolean; historicalLessons: number; completedLessons: number; graduated: boolean;
-  nameInitials?: string; examTime?: string; examDate?: string; examPassed?: boolean; alertsPausedUntil?: string; learningHistory?: TeachingLearningRevision[];
+  nameInitials?: string; alertsPausedUntil?: string; learningHistory?: TeachingLearningRevision[];
   learningSummary: string; summaryHistory?: { text: string; by: string; at: string }[];
   examinations: { id: string; time: string; status: '备考中' | '已报名' | '已考待结果' | '已出结果'; result: string; note: string }[];
   followups: TeachingFollowup[];
@@ -86,6 +101,13 @@ export function teachingHomeworkStatus(item: Pick<TeachingItem, 'status' | 'data
 export type TeachingLessonType = 'regular' | 'observation' | 'test';
 export const teachingLessonTypes: Record<TeachingLessonType,string> = {regular:'常规课',observation:'旁听课',test:'测试课'};
 export function teachingStudentNumber(initials:string,date:string) { return `${initials.trim().toUpperCase()}${date ? date.replaceAll('-','') : '待补日期'}`; }
+// Older records use the regular-lesson title for every type. Keep their stored serial intact.
+export function teachingRecordTitle({kind, data, title}: Pick<TeachingItem, 'kind' | 'data' | 'title'>): string {
+  const type = data.lessonType;
+  if (kind !== 'lesson' || !type || type === 'regular') return title;
+  return teachingLessonTypes[type] + (data.number ? ` · 记录 ${data.number}` : '');
+}
+
 export function countsAsRegularLesson(item: Pick<TeachingItem,'kind'|'status'|'data'>) { return item.kind==='lesson' && item.status==='completed' && (item.data.lessonType??'regular')==='regular'; }
 export type TeachingAlertRules = {
  exam: {enabled:boolean;days:number};
@@ -109,4 +131,21 @@ export function teachingTimeLabel(value: string, now = new Date()): string {
 }
 export function directTeachingQuestionTitle(text: string) {
   return text.trim().split(/[\n。！？!?]/u)[0]?.trim().slice(0,80) || (text.trim() ? text.trim().slice(0,80) : '语音提问');
+}
+
+// Public course names only. Package terms belong exclusively to teaching operations.
+export const teachingCourseNames = [
+  'ICAO 4 初考基础班', 'ICAO 4 初考包过班', 'ICAO 4 初考冲刺班',
+  'ICAO 4 复考基础班', 'ICAO 4 复考包过班', 'ICAO 4 复考冲刺班',
+  'ICAO 4 预习课程', 'OPI 专项深测', '全板块深测',
+] as const;
+export type TeachingCourseName = typeof teachingCourseNames[number];
+export function isTeachingCourse(value: string): value is TeachingCourseName {
+  return teachingCourseNames.some(name => name === value);
+}
+
+// Teaching contact numbers may include a country prefix and visual separators.
+// Login/identity matching must never use this editable contact field.
+export function isTeachingContact(value: string) {
+  return /^\+?[0-9][0-9 -]{5,18}[0-9]$/.test(value) && /^\+?\d{7,15}$/.test(value.replace(/[ -]/g, ''));
 }

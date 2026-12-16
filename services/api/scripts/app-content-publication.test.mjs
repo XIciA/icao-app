@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { prepareAiLegal, updateAiLegal } from './update-ai-legal.mjs';
 import { prepareAppContent, publishAppContent, rollbackDeploymentAppContent } from './import-app-content.mjs';
 
 const repo = new URL('../../../', import.meta.url);
@@ -175,4 +176,67 @@ it('packages fixed content for deployment and both migration paths, and activate
   expect(deploy.indexOf('--deployment-activate')).toBeLessThan(deploy.indexOf('cutover_started=1'));
   const cleanup = deploy.slice(deploy.indexOf('cleanup_release() {'), deploy.indexOf('trap cleanup_release EXIT'));
   expect(cleanup).toContain('--deployment-rollback');
+});
+
+describe('AI disclosure update', () => {
+  function legacy() {
+    const payload = structuredClone(snapshot);
+    payload.version = 120;
+    payload.help[0].answer = '运营已经发布的帮助内容';
+    payload.legal.agreement.version = 'v5.2';
+    payload.legal.agreement.sections.find(s => s.title === '学习服务与 AI 边界').body =
+      '本应用提供航空英语题库、音频、录音、转写和 AI 辅助反馈。练习结果仅供学习参考，不代表 ICAO、民航监管机构、考试机构或用人单位的官方评分、认证或专业结论。';
+    payload.legal.agreement.sections[0].body = '保留现有运营文本';
+    return prepareAppContent(payload);
+  }
+  it('previews read-only, requires exact digests and preserves unrelated edits, consent, and hotspots', async () => {
+    const current = legacy();
+    await publishAppContent(database, current);
+    const preview = await updateAiLegal(database);
+    expect(preview.activated).toBe(false);
+    expect(preview.updated).toEqual(['agreement/学习服务与 AI 边界']);
+    expect(await active()).toEqual(identity(current));
+    let checkpoint;
+    const approval = { previous: preview.previous, nextChecksum: preview.next.checksum, checkpoint: value => { checkpoint = value; } };
+    await expect(updateAiLegal(database, { ...approval, nextChecksum: '1'.repeat(64) })).rejects.toThrow('ai_legal_candidate_changed');
+    await expect(updateAiLegal(database, { ...approval, previous: { ...preview.previous, version: 123 } })).rejects.toThrow('ai_legal_release_changed');
+    expect(checkpoint).toBeUndefined();
+    expect((await updateAiLegal(database, approval)).activated).toBe(true);
+    const [saved] = await database`select * from app_content_releases where active = true`;
+    expect(saved.version).toBe(121);
+    expect(saved.payload.legal.agreement.sections[0].body).toBe('保留现有运营文本');
+    expect(saved.payload.legal.agreement.consentVersion).toBe(current.payload.legal.agreement.consentVersion);
+    expect(saved.payload.help).toEqual(current.payload.help);
+    expect(saved.payload.hotspots).toEqual(current.payload.hotspots);
+    expect((await updateAiLegal(database)).updated).toEqual([]);
+    await rollbackDeploymentAppContent(database, checkpoint);
+    expect(await active()).toEqual(identity(current));
+  });
+  it('stops on unreviewed changes and verifies the digest of the current payload', () => {
+    const current = legacy();
+    expect(() => prepareAiLegal({ ...current, checksum: '2'.repeat(64) })).toThrow('ai_legal_release_changed');
+    current.payload.legal.agreement.sections.find(s => s.title === '学习服务与 AI 边界').body += '新条款';
+    expect(() => prepareAiLegal(prepareAppContent(current.payload))).toThrow('ai_legal_section_edited');
+  });
+  it('rejects an intervening app-content publication under the activation lock', async () => {
+    const current = legacy();
+    const later = structuredClone(current.payload);
+    later.version++;
+    later.help[0].answer += '临时修订';
+    const competitor = prepareAppContent(later);
+    await publishAppContent(database, current);
+    const preview = await updateAiLegal(database);
+    const racing = new Proxy(database, { get(target, property) {
+      if (property !== 'begin') return target[property];
+      return async callback => {
+        await publishAppContent(database, competitor);
+        return database.begin(callback);
+      };
+    } });
+    let written = false;
+    await expect(updateAiLegal(racing, { previous: preview.previous, nextChecksum: preview.next.checksum,
+      checkpoint: () => { written = true; } })).rejects.toThrow(/ai_legal_release_changed|app_content_version_immutable/);
+    expect(written).toBe(false);
+    expect(await active()).toEqual(identity(competitor));
+  });
 });

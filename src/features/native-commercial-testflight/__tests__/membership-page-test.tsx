@@ -1,10 +1,11 @@
-jest.mock('@react-navigation/native', () => ({...jest.requireActual('@react-navigation/native'), useIsFocused:()=>true}));
 import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Platform } from 'react-native';
 
 import { MembershipPage } from '../MembershipPage.native';
+
+jest.mock('@react-navigation/native', () => ({...jest.requireActual('@react-navigation/native'), useIsFocused:()=>true}));
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -84,7 +85,12 @@ describe('Native membership purchase page', () => {
     for (const title of ['完整会员题库', '每周 AI 学习额度', '随身听会员音频', '模拟考试练习', 'OPI 热点练习', '题库离线下载']) expect(screen.getByText(title)).toBeTruthy();
     expect(screen.getByText('会员权益')).toBeTruthy();
     expect(screen.queryByText('权益相同，仅时长不同')).toBeNull();
-    expect(screen.queryByText(/到期不自动续费/u)).toBeNull();
+    expect(screen.getByText('一次购买，到期不自动续费')).toBeTruthy();
+    expect(screen.getByText('会员专享权益')).toBeTruthy();
+    expect(screen.getByText(/用于 AI 评分/u)).toBeTruthy();
+    expect(screen.queryByText(/录音转写/u)).toBeNull();
+    expect(screen.getByLabelText('选择会员方案')).toHaveStyle({ flexDirection: 'row' });
+    expect(screen.queryByText(/全题库 · AI 考官/u)).toBeNull();
     expect(screen.getAllByRole('radio')).toHaveLength(3);
     expect(screen.getByRole('radio', { name: '31天会员' }).props.accessibilityState.selected).toBe(true);
     expect(screen.queryByText('推荐')).toBeNull();
@@ -103,7 +109,7 @@ describe('Native membership purchase page', () => {
     expect(mockRestore).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByText('购买须知'));
     expect(screen.getByText(/有效期内续费将顺延会员时间/u)).toBeTruthy();
-    expect(screen.getAllByText(/到期不自动续费/u)).toHaveLength(1);
+    expect(screen.getByText('一次购买，到期不自动续费。')).toBeTruthy();
     expect(screen.queryByText(/权益相同/u)).toBeNull();
     expect(mockRefresh).not.toHaveBeenCalled();
   });
@@ -143,13 +149,27 @@ describe('Native membership purchase page', () => {
   it('shows renewal dates in the same page and does not return a My-page visitor automatically', async () => {
     mockCommerce = runtimeValue({ entitlement: { membership: { active: true, expiresAt: '2027-01-01T00:00:00Z' } } });
     const screen = await render(<Page />);
-    expect(screen.getByText('会员续费')).toBeTruthy();
+    expect(screen.getByText('选择会员方案')).toBeTruthy();
     expect(screen.getByText('会员权益')).toBeTruthy();
-    expect(screen.queryByText(/权益相同|到期不自动续费/u)).toBeNull();
+    expect(screen.getByText(/续费后预计至.*到期不自动续费/u)).toBeTruthy();
     expect(screen.getByText(/当前有效期至/u)).toBeTruthy();
     expect(screen.getByText(/续费后预计至/u)).toBeTruthy();
     expect(screen.queryByText(/^有效期至/u)).toBeNull();
     expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  it('never reports active membership while entitlement is still loading and never stays on price-loading copy when unavailable', async () => {
+    mockCommerce = runtimeValue({ phase: 'loading', offerings: [], entitlement: undefined });
+    const screen = await render(<Page />);
+    expect(screen.getByText('状态核对中')).toBeTruthy();
+    expect(screen.queryByText('会员续费')).toBeNull();
+    expect(screen.queryByText(/已开通/u)).toBeNull();
+
+    mockCommerce = runtimeValue({ supported: false, phase: 'unavailable', offerings: [], entitlement: undefined });
+    await screen.rerender(<Page />);
+    expect(screen.getByText('当前暂不可购买')).toBeTruthy();
+    expect(screen.queryByText(/正在读取套餐价格/u)).toBeNull();
+    expect(screen.getAllByText('—')).toHaveLength(3);
   });
 
   it('returns to the requesting learning page after the shared entitlement becomes active', async () => {

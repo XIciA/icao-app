@@ -114,25 +114,68 @@ export function GuideOverlay({ prompt, nodes, layer, topLayer, backdrop, backdro
     {drawBackdrop ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, !size.height && { backgroundColor: colors.foreground, opacity: 0.68 }]} testID="guide-backdrop"><Svg testID="guide-mask" pointerEvents="none" width={size.width} height={size.height} style={StyleSheet.absoluteFill}>
       <Defs><Mask id={maskId}><Rect width={size.width} height={size.height} fill="white" />{show ? <Rect x={target.x} y={target.y} width={target.width} height={target.height} rx={radii.md} fill="black" /> : null}</Mask></Defs>
       <Rect width={size.width} height={size.height} fill={colors.foreground} fillOpacity={0.68} mask={`url(#${maskId})`} />
-      {show && !backdropOnly ? <><Line x1={lineX} y1={lineStart} x2={lineX} y2={lineEnd} stroke={colors.card} strokeWidth={1} /><Circle cx={lineX} cy={lineStart} r={2} fill={colors.card} /></> : null}
+      {show ? <Rect x={target.x} y={target.y} width={target.width} height={target.height} rx={radii.md} fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth={1.5} /> : null}
+      {show && !backdropOnly ? <><Line x1={lineX} y1={lineStart} x2={lineX} y2={lineEnd} stroke="rgba(255,255,255,0.88)" strokeWidth={1.5} /><Circle cx={lineX} cy={lineStart} r={2.5} fill={colors.card} /></> : null}
     </Svg></View> : null}
     {!backdropOnly && foregroundSurface && blocks.map((block, index) => <View key={index} accessible={false} pointerEvents={layer !== 'root' || target && (prompt.reading || prompt.interactive) ? 'none' : 'auto'} style={[styles.block, block]} />)}
-    {!drawBackdrop && show ? <Svg pointerEvents="none" width={size.width} height={size.height} style={StyleSheet.absoluteFill}><Line x1={lineX} y1={lineStart} x2={lineX} y2={lineEnd} stroke={colors.card} strokeWidth={1} /><Circle cx={lineX} cy={lineStart} r={2} fill={colors.card} /></Svg> : null}
+    {!drawBackdrop && show ? <Svg pointerEvents="none" width={size.width} height={size.height} style={StyleSheet.absoluteFill}><Line x1={lineX} y1={lineStart} x2={lineX} y2={lineEnd} stroke="rgba(255,255,255,0.88)" strokeWidth={1.5} /><Circle cx={lineX} cy={lineStart} r={2.5} fill={colors.card} /></Svg> : null}
     {showHint ? <View onLayout={e => setTextHeight(e.nativeEvent.layout.height)} style={[styles.hint, { left: hintPosition.x, top: hintPosition.y, width: hintPosition.width }]} testID="guide-hint" accessibilityState={{ busy: prompt.activity === 'waiting' }}>
-      <AppText color={colors.card} variant="button" style={styles.center}>{prompt.title}</AppText>
-      <AppText accessibilityLiveRegion="polite" color={colors.card} variant="body" style={styles.center}>{status && !interrupted && !constrained ? '当前目标尚未就绪，可返回重试或跳过教学。' : prompt.text}</AppText>
-      {prompt.error ? <AppText color={colors.card} variant="caption">{prompt.error}</AppText> : null}
-      {waiting && !interrupted ? <Pressable accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={styles.action}><AppText color={colors.card}>重新定位</AppText></Pressable> : null}
-      {prompt.next && (!status || interrupted || constrained) ? <Pressable accessibilityRole="button" onPress={prompt.next} style={styles.action}><AppText color={colors.card} variant="button">{prompt.nextLabel ?? '继续'}</AppText></Pressable> : null}
+      {prompt.title || prompt.total > 1 ? (
+        <View style={styles.hintHeader}>
+          {prompt.title ? <AppText color={colors.foreground} style={styles.hintTitle}>{prompt.title}</AppText> : null}
+          {prompt.total > 1 ? (
+            <View style={styles.stepPill}>
+              <AppText color={colors.primary} style={styles.stepPillText}>{prompt.index + 1} / {prompt.total}</AppText>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      <AppText accessibilityLiveRegion="polite" color="#3a3a3c" style={styles.hintBody}>{status && !interrupted && !constrained ? '当前目标尚未就绪，可返回重试或跳过教学。' : prompt.text}</AppText>
+      {prompt.error ? <AppText color={colors.destructive} variant="caption">{prompt.error}</AppText> : null}
+      {waiting && !interrupted || prompt.next && (!status || interrupted || constrained) ? (
+        <View style={styles.hintActions}>
+          {prompt.next && (!status || interrupted || constrained) ? (
+            <Pressable accessibilityRole="button" onPress={prompt.next} style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}>
+              <AppText color={colors.primaryForeground} variant="button">{prompt.nextLabel ?? '继续'}</AppText>
+            </Pressable>
+          ) : null}
+          {waiting && !interrupted ? (
+            <Pressable accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}>
+              <AppText color={colors.foreground} style={styles.secondaryActionText}>重新定位</AppText>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </View> : null}
-    {!backdropOnly && foregroundSurface ? <Pressable accessibilityRole="button" accessibilityLabel="跳过教学" onPress={prompt.skip} style={[styles.skip, { left: skipBox.x, top: skipBox.y, width: skipBox.width }]}><AppText color={colors.card} variant="caption">跳过教学</AppText></Pressable> : null}
+    {!backdropOnly && foregroundSurface ? <Pressable accessibilityRole="button" accessibilityLabel="跳过教学" onPress={prompt.skip} style={({ pressed }) => [styles.skip, { left: skipBox.x, top: skipBox.y, width: skipBox.width }, pressed && styles.pressed]}><AppText color={colors.card} style={styles.skipText} variant="caption">跳过教学</AppText></Pressable> : null}
   </View>;
 }
 const styles = StyleSheet.create({
   root: { ...StyleSheet.absoluteFillObject, zIndex: 10000 },
   block: { position: 'absolute' },
-  hint: { position: 'absolute', gap: spacing[2] },
-  center: { textAlign: 'center' },
-  action: { minHeight: 44, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: spacing[4], borderRadius: radii.md, borderWidth: 1, borderColor: colors.card, backgroundColor: 'rgba(255,255,255,0.12)' },
-  skip: { position: 'absolute', minHeight: 44, alignItems: 'center', paddingHorizontal: spacing[3], borderRadius: radii.full, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.card, justifyContent: 'center' },
+  hint: {
+    position: 'absolute',
+    backgroundColor: 'rgba(255, 255, 255, 0.97)',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 22,
+    elevation: 8,
+  },
+  hintHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  hintTitle: { flex: 1, fontSize: 16, fontWeight: '700', lineHeight: 22, letterSpacing: -0.24 },
+  stepPill: { backgroundColor: colors.primary10, borderRadius: radii.full, paddingHorizontal: 9, paddingVertical: 3 },
+  stepPillText: { fontSize: 12, fontWeight: '600', lineHeight: 16, fontVariant: ['tabular-nums'] },
+  hintBody: { fontSize: 14, lineHeight: 20.5 },
+  hintActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2], marginTop: 2 },
+  primaryAction: { flex: 1, minHeight: 40, minWidth: 112, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing[3.5], borderRadius: 12, backgroundColor: colors.primary },
+  secondaryAction: { minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing[3.5], borderRadius: 12, backgroundColor: colors.secondary },
+  secondaryActionText: { fontSize: 14, fontWeight: '600' },
+  skip: { position: 'absolute', minHeight: 44, alignItems: 'center', paddingHorizontal: spacing[3], borderRadius: radii.full, borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: 'rgba(255,255,255,0.20)', justifyContent: 'center' },
+  skipText: { fontWeight: '600' },
+  pressed: { opacity: 0.78 },
 });

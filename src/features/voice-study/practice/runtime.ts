@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto';
+import { PRACTICE_QUESTION_LIMIT } from '@icao/contracts/voice-practice';
 import type {
   PracticeReport,
   PracticeQuestion,
@@ -9,6 +10,10 @@ import type { RecordingAsset } from '@/features/question-bank/recording/types';
 import { bindVoiceStudyBridge, type StudyVoiceAction } from '../study-bridge';
 import { captureCollaborationOwner } from '@/features/learning-collaboration/client';
 import * as api from './client';
+import { practiceSelection } from './catalog';
+import { pendingQuestions, practiceExclusions, selectedTopics } from './topic-queue';
+
+const REFILL_AT = 3;
 export type PracticeState = {
   report?: PracticeReport;
   error: string;
@@ -24,6 +29,9 @@ export class PracticeRuntime {
   private unbind?: () => void;
   private disposed = false;
   private discussionId?: string;
+  private replayId?: string;
+  private refill?: Promise<void>;
+  private exhausted = false;
   private assertOwner = captureCollaborationOwner();
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -53,29 +61,70 @@ export class PracticeRuntime {
     this.chain = next;
     return next;
   }
+  /** Keep directory/topic I/O outside the mutation queue. Only append against the
+   * latest revision, since the user can finish, remove or add while drawing. */
+  private replenish(report: PracticeReport) {
+    const ids = report.topicCategoryIds;
+    if (this.refill || this.exhausted || report.endedAt || report.mode !== 'list' ||
+        !ids?.length || report.questions.length >= PRACTICE_QUESTION_LIMIT ||
+        pendingQuestions(report).length > REFILL_AT) return;
+    const draw = practiceSelection(ids, Math.random, report.questions)
+      .then(async questions => {
+        if (this.refill !== draw) return;
+        if (!questions.length) {
+          this.exhausted = true;
+          return;
+        }
+        await this.serial(async () => {
+          const latest = this.state.report;
+          if (this.refill !== draw || latest?.id !== report.id || latest.endedAt ||
+              latest.mode !== 'list' || pendingQuestions(latest).length > REFILL_AT) return;
+          const used = practiceExclusions(latest.questions);
+          const added = questions.filter(q => !used.has(q))
+            .slice(0, PRACTICE_QUESTION_LIMIT - latest.questions.length);
+          if (!added.length) return;
+          const saved = await api.savePracticeReport({ ...latest, questions: [...latest.questions, ...added] });
+          if (this.refill === draw) this.accept(saved);
+        });
+      })
+      .catch(() => {
+        // Keep the existing queue playable. Retry on progress or reconnect.
+        if (this.refill === draw && !pendingQuestions(this.current()).length)
+          this.emit({ error: '补题暂未成功，重新连接后会再试。' });
+      })
+      .finally(() => { if (this.refill === draw) this.refill = undefined; });
+    this.refill = draw;
+  }
   private accept(report: PracticeReport) {
     if (this.disposed) return;
     this.assertOwner();
+    const previous = this.state.report;
+    if (previous?.id !== report.id || this.replayId !== report.currentId) this.replayId = undefined;
+    if (previous?.id !== report.id || report.endedAt || report.mode !== 'list') {
+      this.refill = undefined;
+      this.exhausted = false;
+    }
     this.emit({ report, error: '', ...(this.state.report?.id !== report.id ? {analyzing:[],summarizing:false} : {}) });
     this.unbind?.();
     if (report.endedAt) return;
     const q = report.questions.find(
       (q) => q.id === report.currentId && !q.removed,
     );
+    const active = report.questions.filter(v => v.kind === 'practice' && !v.removed);
     this.unbind = bindVoiceStudyBridge({
       key: `${report.id}:${q?.id ?? 'free'}`,
       sessionId: report.id,
       advancesOnSave: report.mode === 'exam',
+      awaitingQuestion: report.mode !== 'exam' && !q,
       context: JSON.stringify({
         flow: 'continuous',
         mode: report.mode === 'exam' ? 'exam' : q ? 'list' : 'free',
         current:
           report.mode === 'exam'
             ? report.attempts.length + 1
-            : report.questions.findIndex((v) => v.id === q?.id) + 1,
-        total: report.questions.filter(
-          (q) => !q.removed && q.kind === 'practice',
-        ).length,
+            : active.findIndex((v) => v.id === q?.id) + 1,
+        total: active.length,
+        topicCategories: selectedTopics(report),
         question: q?.text ?? '',
         title: q?.topic ?? q?.category,
         kind: q?.kind,
@@ -105,14 +154,17 @@ export class PracticeRuntime {
       },
       execute: (action) => this.action(action),
     });
+    if (report.topicCategoryIds && (previous?.id !== report.id || previous.mode !== report.mode ||
+        pendingQuestions(report).length < pendingQuestions(previous).length)) this.replenish(report);
   }
   async create(
     level: PracticeLevel,
     mode: PracticeMode,
     questions: PracticeQuestion[],
+    topicCategoryIds?: string[],
   ) {
     return this.serial(async () => {
-      const r = await api.createPracticeReport(level, mode, questions);
+      const r = await api.createPracticeReport(level, mode, questions, topicCategoryIds);
       this.accept(r);
       return r;
     });
@@ -123,7 +175,7 @@ export class PracticeRuntime {
       catch(error){if((error as {status?:number}).status===404&&this.state.report?.id===id)this.reset();throw error;}
     });
   }
-  reset(){this.unbind?.();this.discussionId=undefined;this.emit({report:undefined,error:'',analyzing:[],summarizing:false});}
+  reset(){this.refill=undefined;this.unbind?.();this.discussionId=undefined;this.emit({report:undefined,error:'',analyzing:[],summarizing:false});}
   async refresh() {
     return this.serial(async () => {
       if (this.state.report)
@@ -139,32 +191,40 @@ export class PracticeRuntime {
     return this.serial(async () => {
       const r = this.current();
       if (r.endedAt) throw new Error('本轮已结束');
-      this.accept(await api.savePracticeReport(fn(r)));
+      const next = fn(r);
+      if (next !== r) this.accept(await api.savePracticeReport(next));
     });
   }
   async add(questions: PracticeQuestion[]) {
     await this.change((r) => {
       if (r.mode === 'exam') throw new Error('模考不能添加题目');
       const next = [...r.questions];
+      // Explicit picks go ahead of the random backlog without interrupting the current answer.
+      const pending = r.topicCategoryIds && pendingQuestions(r).find(q => q.id !== r.currentId);
+      let position = pending ? next.indexOf(pending) : next.length;
       for (const q of questions) {
         const i = next.findIndex((v) => v.id === q.id);
-        if (i < 0) next.push(q);
+        if (i < 0) next.splice(position++, 0, q);
         else if (next[i].removed) next[i] = { ...next[i], removed: false };
       }
+      if (next.length > PRACTICE_QUESTION_LIMIT) throw new Error('本轮题目过多，请减少选题或开始新一轮。');
       return {
         ...r,
         questions: next,
-        currentId: r.currentId ?? next.find((q) =>
-          !q.removed && q.kind === 'practice' && !r.attempts.some((a) => a.questionId === q.id),
-        )?.id,
+        currentId: r.currentId ?? (r.mode === 'free' && r.topicCategoryIds
+          ? questions[0]?.id : pendingQuestions({ ...r, questions: next })[0]?.id),
       };
     });
   }
   async choose(id: string) {
     await this.change((r) => {
       if (r.mode === 'exam') throw new Error('模考不能跳题');
+      if (!r.questions.some(q => q.id === id && q.kind === 'practice' && !q.removed)) {
+        throw new Error('这道题已不在当前题单中');
+      }
       return { ...r, currentId: id };
     });
+    if (this.state.report?.attempts.some(a => a.questionId === id)) this.replayId = id;
   }
   async prepareConversation() {
     const r = this.current();
@@ -178,10 +238,20 @@ export class PracticeRuntime {
       }
       return;
     }
-    if (r.currentId) return;
-    const pending = r.questions.find((q) => !q.removed && q.kind === 'practice' &&
-      !r.attempts.some((a) => a.questionId === q.id));
+    this.replenish(r);
+    // Reconnecting between the durable answer and the next tool call should
+    // resume at the next pending question. An explicit replay takes precedence.
+    if (r.currentId && (!selectedTopics(r) || this.replayId === r.currentId ||
+        !r.attempts.some(a => a.questionId === r.currentId))) return;
+    if (!pendingQuestions(r).length) await this.refill;
+    const latest = this.state.report;
+    if (latest?.id !== r.id || latest.endedAt || latest.currentId !== r.currentId) return;
+    const pending = latest.mode === 'free' && latest.topicCategoryIds ? undefined : pendingQuestions(latest)[0];
     if (pending) await this.choose(pending.id);
+    else if (latest.questions.length >= PRACTICE_QUESTION_LIMIT)
+      throw new Error('本轮题目已满，请开始新一轮。');
+    else if (selectedTopics(r)) throw new Error(this.exhausted
+      ? '已练完所选话题的题库题目，可以添加题目或开始新一轮。' : '暂时无法补题，请稍后重试。');
     else await this.add([{
       id: randomUUID(),
       text: r.attempts.length
@@ -216,20 +286,12 @@ export class PracticeRuntime {
     await this.change((r) => {
       if (r.mode === 'exam') throw new Error('模考进行中');
       if (r.mode === mode) return r;
+      const pending = pendingQuestions(r);
       return {
         ...r,
         mode,
-        queueId: mode === 'free' ? r.currentId : r.queueId,
-        currentId:
-          mode === 'list'
-            ? (r.queueId ??
-              r.questions.find(
-                (q) =>
-                  !q.removed &&
-                  q.kind === 'practice' &&
-                  !r.attempts.some((a) => a.questionId === q.id),
-              )?.id)
-            : undefined,
+        queueId: mode === 'free' ? r.currentId : undefined,
+        currentId: mode === 'list' ? (pending.find(q => q.id === r.queueId) ?? pending[0])?.id : undefined,
       };
     });
   }
@@ -237,6 +299,7 @@ export class PracticeRuntime {
     await this.serial(async () => {
       const r = this.current();
       const next = await api.savePracticeAnswer(r, id, asset, transcript);
+      if (this.replayId === id) this.replayId = undefined;
       this.accept(next);
       if(next.mode==='exam'&&next.endedAt){for(const attempt of next.attempts.filter(a=>!a.analysis))void this.analyze(attempt.id);}
       else if (next.mode !== 'exam') void this.analyze(next.attempts.at(-1)!.id);
@@ -260,6 +323,7 @@ export class PracticeRuntime {
         const analysis = updated.attempts.find((a) => a.id === id)?.analysis;
         this.accept({
           ...current,
+          duration: updated.duration ?? current.duration,
           overall: undefined,
           attempts: current.attempts.map((a) =>
             a.id === id ? { ...a, analysis } : a,
@@ -279,7 +343,7 @@ export class PracticeRuntime {
   }
   async summarize() {
     const r = this.state.report;
-    if (!r?.endedAt || !r.attempts.length || r.overall?.version === 4 || this.state.summarizing || this.state.analyzing.length) return;
+    if (!r?.endedAt || !r.attempts.length || (r.overall?.version ?? 0) >= 4 || this.state.summarizing || this.state.analyzing.length) return;
     this.emit({summarizing:true,error:''});
     try {
       await Promise.all(r.attempts.filter(a=>!a.analysis).map(a=>this.analyze(a.id)));
@@ -288,7 +352,7 @@ export class PracticeRuntime {
       await this.serial(async()=>{
         const current = this.state.report;
         if (current?.id !== r.id || current.attempts.map(a=>a.id).join() !== updated.overall?.attemptIds.join()) return;
-        this.accept({...current, overall:updated.overall});
+        this.accept({...current, duration:updated.duration ?? current.duration, overall:updated.overall});
       });
     } catch {
       if (this.state.report?.id===r.id) this.emit({error:'本轮总评暂未完成，可重试生成；原始记录已保留。'});
@@ -335,17 +399,32 @@ export class PracticeRuntime {
         kind: action.kind === 'discussion' ? 'discussion' : 'practice',
       };
       let queued = false;
+      let retry = false;
       // Check inside the mutation queue: the user may select questions while
       // the provider is preparing its next tool call.
       await this.change((latest) => {
-        queued = q.kind === 'practice' && !!latest.currentId &&
-          !latest.attempts.some((a) => a.questionId === latest.currentId);
+        if (q.kind === 'practice') {
+          const scope = selectedTopics(latest);
+          const pending = pendingQuestions(latest);
+          queued = pending.some(v => v.id === latest.currentId);
+          if (scope && !queued) {
+            if (pending.length) {
+              queued = true;
+              return { ...latest, currentId: pending[0].id };
+            }
+            if (!scope.includes(q.category) || practiceExclusions(latest.questions).has(q)) {
+              retry = true;
+              return latest;
+            }
+          }
+        }
         return queued ? latest : {
           ...latest,
           questions: [...latest.questions, q],
           currentId: q.kind === 'practice' ? q.id : latest.currentId,
         };
       });
+      if (retry) return '请从 topicCategories 选择一个分类，用原分类名登记未问过的相关问题。';
       if (queued) return '已有待练的当前题，请按当前题原文提问，不另加问题。';
       if (q.kind === 'discussion') this.discussionId = q.id;
       return q.kind === 'discussion'
@@ -355,10 +434,18 @@ export class PracticeRuntime {
     if (action.action === 'next') {
       if (r.currentId && !r.attempts.some((a) => a.questionId === r.currentId))
         return '当前回答尚未保存，请先完成当前题。';
+      // The normal case never waits for the background draw. Only join it if
+      // the last pending question was consumed while loading.
+      if (this.refill && !pendingQuestions(r).length) await this.refill;
+      if (this.state.report?.id !== r.id || this.state.report.endedAt) return '本轮已结束。';
       let nextId: string | undefined;
       await this.change((latest) => {
-        nextId = latest.questions.find((q) => !q.removed && q.kind === 'practice' &&
-          !latest.attempts.some((a) => a.questionId === q.id))?.id;
+        if (latest.currentId !== r.currentId) {
+          nextId = latest.currentId;
+          return latest;
+        }
+        if (latest.mode === 'free' && latest.topicCategoryIds) return { ...latest, currentId: undefined };
+        nextId = pendingQuestions(latest)[0]?.id;
         return { ...latest, currentId: nextId, queueId: undefined };
       });
       if (!nextId) {
@@ -366,6 +453,9 @@ export class PracticeRuntime {
           await this.finish();
           return '模拟考试已结束，请告知学生查看报告。';
         }
+        if (r.questions.length >= PRACTICE_QUESTION_LIMIT)
+          return '本轮题目已满，请提示学生结束本轮后再开始练习，不再出题。';
+        if (selectedTopics(r)) return '本轮对练继续。只在 topicCategories 所选范围内登记下一道新题再提问。';
         return '待练题目已完成，本轮对练继续。简短衔接后，按当前话题或学生意愿登记下一道问题再提问，无需切换模式或询问是否继续。';
       }
       return '已切换到当前题，请按原文自然提问。';
@@ -374,6 +464,7 @@ export class PracticeRuntime {
   }
   dispose() {
     this.disposed = true;
+    this.refill = undefined;
     this.unbind?.();
     this.listeners.clear();
   }

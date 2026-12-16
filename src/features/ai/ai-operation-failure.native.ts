@@ -47,6 +47,10 @@ function rawCode(error: unknown) {
 }
 
 function failurePolicy(code: string, fallbackStage: AiFailureStage) {
+  if (code === 'ai_pricing_changed') return { stage: 'api' as const, retryable: true, userAction: 'retry' as const,
+    userMessage: '已更新本题点数，请确认后再次评分。' };
+  if (code === 'ai_pricing_unavailable') return { stage: 'api' as const, retryable: true, userAction: 'retry' as const,
+    userMessage: '暂时无法获取评分点数，请稍后重试。' };
   if (code === 'invalid_asr_model') {
     return { stage: 'api' as const, retryable: false, userAction: 'contact_support' as const,
       userMessage: '语音识别配置异常，暂时无法处理录音，请提交诊断。' };
@@ -72,7 +76,7 @@ function failurePolicy(code: string, fallbackStage: AiFailureStage) {
   if (['ai_insufficient_material', 'ai_material_too_long'].includes(code)) return { stage: 'response_validation' as const, retryable: false, userAction: 'none' as const, userMessage: '当前题目材料不足或过长，暂时无法可靠分析。录音和回答已保留。' };
   if (code === 'ai_input_too_long') return { stage: 'response_validation' as const, retryable: false, userAction: 'none' as const, userMessage: '回答过长，请编辑后再进行比较。' };
   if (code === 'ai_invalid_answer') return { stage: 'response_validation' as const, retryable: false, userAction: 'none' as const, userMessage: '当前回答无法分析，请编辑文字或重新录音后再试。' };
-  if (code === 'ai_partial_recovered') return { stage: 'api' as const, retryable: true, userAction: 'retry' as const, userMessage: '转写已恢复，上次组合任务未扣费。再次评分将按完整转写加分析任务结算，不重复上传录音。' };
+  if (code === 'ai_partial_recovered') return { stage: 'api' as const, retryable: true, userAction: 'retry' as const, userMessage: '上次评分未完成，已保留回答。' };
   if (code === 'learning_save_failed') {
     return { stage: 'api' as const, retryable: true, userAction: 'retry' as const,
       userMessage: '本次学习暂未保存，尚未发起 AI 处理，请重试。' };
@@ -122,7 +126,7 @@ function failurePolicy(code: string, fallbackStage: AiFailureStage) {
       stage: 'upload' as const,
       retryable: true,
       userAction: 'record_again' as const,
-      userMessage: '录音文件格式无效，请重新录制后转写。',
+      userMessage: '录音文件格式无效，请重新录制后重试。',
     };
   }
   if (code === 'api_not_configured') {

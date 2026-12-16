@@ -41,3 +41,53 @@ it('drops draft UI on account switch and cannot submit old audio after an in-fli
   expect(onSubmit).not.toHaveBeenCalled();
   expect(mockCleanup).toHaveBeenCalled();
 });
+
+it('places recording/file tools on the left and the submit button on the right in one toolbar', async () => {
+  const screen = await render(<AudioMessageComposer allowFiles onSubmit={jest.fn()} label="发送回复" />);
+  const toolbar = screen.getByTestId('audio-composer-toolbar');
+  const tools = screen.getByTestId('audio-composer-tools');
+  const submit = screen.getByTestId('audio-composer-submit');
+  expect(toolbar.children[0]).toBe(tools);
+  expect(toolbar.children[1]).toBe(submit);
+  expect(screen.getByText('test-record')).toBeTruthy();
+  expect(screen.getByText('添加附件')).toBeTruthy();
+  expect(screen.getByText('发送回复')).toBeTruthy();
+});
+
+let mockFileId = 0;
+jest.mock('../TeachingFilePicker', () => ({
+  TeachingFilePicker: ({ disabled, onUploaded }: { disabled: boolean; onUploaded: (id: string, name: string) => void }) => {
+    const { Button } = jest.requireActual('react-native');
+    return <Button title="添加附件" disabled={disabled} onPress={() => onUploaded('file-' + ++mockFileId, '文档' + mockFileId)} />;
+  },
+}));
+it('F11 blocks whitespace, sends trimmed text only once and can re-record after removal', async () => {
+  let resolve!: () => void;
+  const onSubmit = jest.fn(() => new Promise<void>(end => { resolve = end; }));
+  const screen = await render(<AudioMessageComposer onSubmit={onSubmit} />);
+  await fireEvent.changeText(screen.getByLabelText('文字内容'), '   ');
+  await fireEvent.press(screen.getByText('发送'));
+  expect(onSubmit).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText('文字内容'), ' 作业内容 ');
+  await fireEvent.press(screen.getByText('发送'));
+  await fireEvent.press(screen.getByRole('button', { busy: true }));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  expect(onSubmit).toHaveBeenCalledWith('作业内容', []);
+  await act(async () => resolve());
+  await fireEvent.press(screen.getByText('test-record'));
+  await fireEvent.press(screen.getByText('移除语音'));
+  expect(screen.queryByText('移除语音')).toBeNull();
+  await fireEvent.press(screen.getByText('test-record'));
+  expect(screen.getByText('移除语音')).toBeTruthy();
+});
+it('F11 enforces nine attachments, removes by position and accepts a files-only message', async () => {
+  const onSubmit = jest.fn().mockResolvedValue(undefined);
+  mockFileId = 0;
+  const screen = await render(<AudioMessageComposer allowFiles onSubmit={onSubmit} />);
+  for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByText('添加附件'));
+  expect(screen.getAllByText('移除附件')).toHaveLength(9);
+  await fireEvent.press(screen.getAllByText('移除附件')[1]);
+  await fireEvent.press(screen.getByText('添加附件'));
+  await fireEvent.press(screen.getByText('发送'));
+  expect(onSubmit).toHaveBeenCalledWith('', [1,3,4,5,6,7,8,9,10].map(i => 'file-' + i));
+});

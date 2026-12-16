@@ -4881,8 +4881,8 @@ test('AI consent challenges are account-bound, one-time, and explicit after with
   const challenge = await ai.issueConsentChallenge(firstAccountId);
   const acceptance = {
     accepted: true,
-    policyVersion: 'ai-learning-privacy-v4',
-    flowRevision: 'native-explicit-consent-v1',
+    policyVersion: 'ai-learning-privacy-v5',
+    flowRevision: 'native-explicit-consent-v2',
     challenge: challenge.challenge,
   };
 
@@ -4899,15 +4899,15 @@ test('AI consent challenges are account-bound, one-time, and explicit after with
   await assert.rejects(
     ai.acceptConsent(firstAccountId, {
       accepted: true,
-      policyVersion: 'ai-learning-privacy-v4',
+      policyVersion: 'ai-learning-privacy-v5',
     }),
     (error) => error?.getStatus?.() === 428,
   );
   const renewedChallenge = await ai.issueConsentChallenge(firstAccountId);
   const renewedAcceptance = {
     accepted: true,
-    policyVersion: 'ai-learning-privacy-v4',
-    flowRevision: 'native-explicit-consent-v1',
+    policyVersion: 'ai-learning-privacy-v5',
+    flowRevision: 'native-explicit-consent-v2',
     challenge: renewedChallenge.challenge,
   };
   const concurrentAcceptance = await Promise.allSettled([
@@ -4931,7 +4931,7 @@ test('five concurrent AI requests release the five-connection pool before provid
   await serviceDatabase.insert(databaseSchema.aiConsentAuthorities).values(
     accountIds.map((userId) => ({
       userId,
-      policyVersion: 'ai-learning-privacy-v4',
+      policyVersion: 'ai-learning-privacy-v5',
       revision: 1,
       active: true,
       updatedAt: acceptedAt,
@@ -4940,7 +4940,7 @@ test('five concurrent AI requests release the five-connection pool before provid
   await serviceDatabase.insert(databaseSchema.aiConsents).values(
     accountIds.map((userId) => ({
       userId,
-      policyVersion: 'ai-learning-privacy-v4',
+      policyVersion: 'ai-learning-privacy-v5',
       acceptedAt,
       revision: 1,
       revokedAt: null,
@@ -5012,14 +5012,14 @@ test('AI runtime reserves, settles and replays the priced weekly allowance witho
   await serviceDatabase.insert(databaseSchema.accounts).values({ id: accountId });
   await serviceDatabase.insert(databaseSchema.aiConsentAuthorities).values({
     userId: accountId,
-    policyVersion: 'ai-learning-privacy-v4',
+    policyVersion: 'ai-learning-privacy-v5',
     revision: 1,
     active: true,
     updatedAt: now,
   });
   await serviceDatabase.insert(databaseSchema.aiConsents).values({
     userId: accountId,
-    policyVersion: 'ai-learning-privacy-v4',
+    policyVersion: 'ai-learning-privacy-v5',
     acceptedAt: now,
     revision: 1,
     revokedAt: null,

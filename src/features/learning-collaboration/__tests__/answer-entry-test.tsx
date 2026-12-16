@@ -33,4 +33,8 @@ it('keeps an approved unassigned student from submitting and explains the missin
 });
 it('captures the current question for an assigned approved student',async()=>{
  mockDashboard={profile:{role:'student',status:'approved'},relations:[{teacherId:'t',name:'老师'}]};const screen=await render(<AskTeacherButton item={item}/>);await fireEvent.press(screen.getByLabelText('答疑'));await waitFor(()=>expect(mockCapture).toHaveBeenCalledWith(item,undefined,undefined));
+ expect(screen.getByText('同时分享本题的作答、录音、标签、高亮和笔记。')).toBeTruthy();
+ expect(screen.getByText('接收老师：老师')).toBeTruthy();
+ expect(screen.getByLabelText('关闭答疑')).toBeTruthy();
+ await fireEvent.press(screen.getByLabelText('关闭答疑'));
 });

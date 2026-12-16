@@ -6,7 +6,8 @@ export function teachingSummary(dashboard: TeachingDashboard) {
   const students = dashboard.relations ?? [];
   const passedIds = new Set(dashboard.dossiers?.filter(d => d.examPassed).map(d => d.studentId));
   const passed = students.filter(s => passedIds.has(s.studentId)).length;
-  const activeCount = students.length - passed;
+  const closed = new Set(dashboard.dossiers?.filter(d => d.graduated).map(d => d.studentId));
+  const activeCount = students.filter(s => !closed.has(s.studentId)).length;
   const active = (dashboard.items ?? []).filter(item => item.status !== 'void');
   // Historical credits may belong to a different instructor.
   const taught = active.filter(item => item.teacherId === dashboard.profile?.userId && countsAsRegularLesson(item)).length;

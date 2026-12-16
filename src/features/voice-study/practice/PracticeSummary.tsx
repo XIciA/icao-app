@@ -1,21 +1,25 @@
 import { View, StyleSheet } from 'react-native';
 import type { PracticeReport } from '@icao/contracts/voice-practice';
 import { AppText, Button } from '@/components/ui';
+import { AiGeneratedContentLabel } from '@/features/ai/AiGeneratedContentLabel';
 import { colors } from '@/theme';
 import { PracticeDimensions } from './PracticeDimensions';
+import { practiceDuration } from './duration';
 
 export function PracticeSummary({ report, analyzing, summarizing, onSummarize, readOnly = false }: {
   report: PracticeReport; analyzing: string[]; summarizing: boolean; onSummarize?: () => void; readOnly?: boolean;
 }) {
   const questions = report.questions.filter(q => !q.removed && q.kind === 'practice');
   const answered = questions.filter(q => report.attempts.some(a => a.questionId === q.id));
-  const duration = Math.max(0, Math.floor((Date.parse(report.endedAt ?? report.updatedAt) - Date.parse(report.createdAt)) / 1000));
+  const duration = practiceDuration(report.duration);
+  const stats = [[`${answered.length}/${questions.length}`, '完成题目']];
+  if (duration) stats.push([duration.value, duration.label]);
   return <View style={s.root}>
     <AppText style={s.meta}>
       {new Date(report.createdAt).toLocaleString()} · {report.mode === 'exam' ? 'OPI 模拟考试' : '口语对练'}
     </AppText>
     <View style={s.stats}>
-      {[[`${answered.length}/${questions.length}`, '完成题目'], [`${Math.floor(duration / 60)} 分 ${duration % 60} 秒`, '本轮时长']].map(([value, label], index) =>
+      {stats.map(([value, label], index) =>
         <View key={label} style={s.stat}>
           {index > 0 && <View style={s.divider} />}
           <AppText style={s.value} numberOfLines={1} adjustsFontSizeToFit>{value}</AppText>
@@ -24,18 +28,26 @@ export function PracticeSummary({ report, analyzing, summarizing, onSummarize, r
     </View>
     <AppText style={s.heading}>本轮总评</AppText>
     {report.overall ? <>
-      <View style={s.card}><AppText style={s.overview}>{report.overall.overview}</AppText></View>
-      <AppText style={s.heading}>六项维度初评</AppText>
+      <View style={s.card}>
+        <View style={s.metaRow}>
+          <AiGeneratedContentLabel />
+          {report.overall.version === 4 || report.overall.basis === 'text' ? <AppText variant="caption" color={colors.mutedForeground}>基于文字</AppText> : null}
+        </View>
+        <AppText style={s.overview}>{report.overall.overview}</AppText>
+      </View>
+      <AppText style={s.heading}>分项建议</AppText>
       <PracticeDimensions dimensions={report.overall.dimensions} />
-      {!readOnly && report.overall.version !== 4 ? <Button style={{alignSelf:"flex-start"}} variant="outline" size="sm" disabled={summarizing || !!analyzing.length} onPress={onSummarize}>{summarizing ? "正在更新总评" : "更新为文字初评"}</Button> : null}
+      {!readOnly && (report.overall.version ?? 0) < 4 ? <Button style={{ alignSelf: 'flex-start' }} variant="outline" size="sm" disabled={summarizing || !!analyzing.length} onPress={onSummarize}>{summarizing ? '正在更新总评' : '更新本轮总评'}</Button> : null}
     </> : <View style={s.card}>
-      <AppText style={s.overview} color={colors.mutedForeground}>{!report.attempts.length ? '本轮尚无有效回答，暂无总评。' : readOnly ? '各题原始回答保存在下方。' : analyzing.length ? '正在分析各题回答…' : summarizing ? '正在整理本轮总评…' : '各题原始回答已保存在下方，可生成本轮总评。'}</AppText>
-      {!readOnly && report.attempts.length && !analyzing.length && !summarizing ? <Button variant="outline" onPress={onSummarize}>生成本轮总评</Button> : null}
+      {!readOnly && report.attempts.length > 0 && !analyzing.length && !summarizing
+        ? <Button variant="outline" onPress={onSummarize}>生成本轮总评</Button>
+        : <AppText style={s.overview} color={colors.mutedForeground}>{!report.attempts.length ? '本轮尚未作答。' : readOnly ? '暂无总评' : analyzing.length ? '正在分析各题回答…' : '正在整理本轮总评…'}</AppText>}
     </View>}
   </View>;
 }
 const s = StyleSheet.create({
   root: { gap: 16 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   meta: { fontSize: 13, lineHeight: 18, color: colors.mutedForeground, paddingHorizontal: 2, fontVariant: ['tabular-nums'] },
   stats: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 18, borderRadius: 22, backgroundColor: '#F5F5F7' },
   stat: { flex: 1, alignItems: 'center', gap: 4 },

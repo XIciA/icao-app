@@ -1,6 +1,7 @@
 import { AnnotationQuestionRow } from './AnnotationQuestionRow.native';
 import { CollectionList, CollectionRow } from '@/components/learning/CollectionList.native';
-import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+import { EmptyState as SharedEmptyState, InlineLoadingState } from '@/components/states/EmptyState';
+import { LocalBackLoadingScreen } from '@/components/states/LocalBackLoadingScreen.native';
 import { studyDatasetIcons as bankIcons } from '@/features/profile/StudyBankIcon';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
@@ -8,8 +9,8 @@ import { useFocusEffect } from 'expo-router';
 import { BookOpenText, Highlighter, NotebookPen, Search, Tag as TagIcon, type LucideIcon } from '@/components/ui/icons';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { AppText, Button, Card, Screen } from '@/components/ui';
-import { colors, fonts, radii, spacing } from '@/theme';
+import { AppText, Screen } from '@/components/ui';
+import { colors, radii, spacing } from '@/theme';
 
 import { getEmbeddedQuestionBanks } from '../data/repository';
 import type { QuestionBankId, QuestionBankStudyPackage } from '../types';
@@ -127,56 +128,61 @@ export function MyAnnotationsScreen() {
   const visibleEntries = segment === 'tags' ? visibleTagEntries : segment === 'highlights' ? visibleHighlightEntries : noteEntries;
   useEffect(() => { if (guide?.current === 'recap' && guide.step !== 'recap-record' && annotations.hydrated && !annotations.loadErrorMessage) guide.checkpoint({ recapEmpty: visibleEntries.length === 0 }); }, [annotations.hydrated, annotations.loadErrorMessage, guide, visibleEntries.length]);
 
-  if (studyPackage) return <Suspense fallback={<GlobalLoadingScreen />}><CollectionStudyScreen studyPackage={studyPackage}
+  if (studyPackage) return <Suspense fallback={<LocalBackLoadingScreen title="我的标注" onBack={() => setStudyPackage(undefined)} />}><CollectionStudyScreen studyPackage={studyPackage}
     sourceRoute="/annotations" returnTo="annotations" returnLabel="返回我的标注" onReturn={() => { setStudyPackage(undefined); void refreshAnnotations(); }} /></Suspense>;
 
   return (
-    <Screen contentStyle={styles.screen}>
-      <QuestionBankSwitcherHeader items={switcherItems} onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')} onSelect={chooseBank} value={bankId} />
-
+    <Screen
+      canvas={colors.grouped}
+      contentStyle={styles.screen}
+      header={<QuestionBankSwitcherHeader items={switcherItems} onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')} onSelect={chooseBank} value={bankId} />}
+    >
       <ScrollView contentOffset={{ x: 0, y: scrollY.current }} onScroll={event => { scrollY.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.segmented}><GuideAnchor id="recap-filter" />
-          {segments.map((item) => {
-            const active = segment === item.id;
-            return (
-              <Pressable accessibilityState={{ selected: active }} key={item.id} onPress={() => chooseSegment(item.id)} style={[styles.segment, active ? styles.segmentActive : null]}>
-                <AppText color={active ? colors.primary : colors.mutedForeground} variant="button">{item.label}</AppText>
-                <View style={[styles.count, active ? styles.countActive : null]}><AppText color={active ? colors.primary : colors.mutedForeground} style={styles.countText} variant="micro">{countForSegment(item.id)}</AppText></View>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {colorOptions.length ? (
-          <View style={styles.filters}>
-            <Pressable accessibilityState={{ selected: colorFilter.length === 0 }} onPress={() => setColorFilter([])} style={[styles.allFilter, colorFilter.length === 0 ? styles.filterActive : null]}>
-              <AppText color={colorFilter.length === 0 ? colors.primary : colors.mutedForeground} variant="caption">全部</AppText>
-            </Pressable>
-            {colorOptions.map((option) => {
-              const active = selectedColors.has(option.id);
+        <View style={styles.wrap}>
+          <View style={styles.segmented}><GuideAnchor id="recap-filter" />
+            {segments.map((item) => {
+              const active = segment === item.id;
               return (
-                <Pressable accessibilityLabel={`筛选${option.label}`} accessibilityState={{ selected: active }} key={option.id} onPress={() => toggleColor(option.id)} style={[styles.colorFilter, active ? styles.filterActive : null]}>
-                  <View style={[segment === 'highlights' ? styles.filterLine : styles.filterDot, { backgroundColor: annotationToneColors[option.tone] }]} />
-                  <AppText color={active ? colors.primary : colors.foreground} variant="caption">{option.label}</AppText>
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} key={item.id} onPress={() => chooseSegment(item.id)} style={[styles.segment, active ? styles.segmentActive : null]}>
+                  <AppText style={[styles.segmentLabel, active ? styles.segmentLabelActive : null]} variant="button">{item.label}</AppText>
+                  <View style={[styles.count, active ? styles.countActive : null]}><AppText color={active ? colors.primary : colors.mutedForeground} style={styles.countText} variant="micro">{countForSegment(item.id)}</AppText></View>
                 </Pressable>
               );
             })}
           </View>
-        ) : null}
 
-        {!annotations.hydrated ? <LoadingState /> : annotations.loadErrorMessage ? (
-          <StateCard icon={Search} title="本机标注读取失败" description={annotations.loadErrorMessage} action={<Button onPress={() => void annotations.refresh()} variant="outline">重试</Button>} />
-        ) : visibleEntries.length ? (
-          <CollectionList style={styles.list}>
-            {visibleEntries.map((entry, index) => <PersonalAnnotationRow entry={entry} segment={segment}
-              tagDefinitions={tagDefinitionMap} highlightDefinitions={highlightDefinitionMap} colorFilter={selectedColors}
-              resolution={references.values?.get(cardIdentityKey(entry))} key={questionBankCardTargetKey(entry)}
-              last={index === visibleEntries.length - 1} onPress={() => openEntry(entry)} />)}
-          </CollectionList>
-        ) : segment === 'notes' && recoveredNotes.length ? null : <EmptyState allBanks={bankId === 'all'} filtered={colorFilter.length > 0} segment={segment} />}
-        {segment === 'notes' && recoveredNotes.length ? <CollectionList style={styles.list}>{recoveredNotes.map((note, index) => <CollectionRow key={note.id} last={index === recoveredNotes.length - 1}><AppText selectable>{note.note}</AppText><AppText variant="micro">{note.reason === 'retired' ? '原题已不可用' : '冲突副本'}</AppText></CollectionRow>)}</CollectionList> : null}
+          {colorOptions.length ? (
+            <View style={styles.filters}>
+              <Pressable accessibilityRole="button" accessibilityState={{ selected: colorFilter.length === 0 }} onPress={() => setColorFilter([])} style={[styles.allFilter, colorFilter.length === 0 ? styles.filterActive : null]}>
+                <AppText color={colorFilter.length === 0 ? colors.primary : colors.mutedForeground} variant="caption">全部</AppText>
+              </Pressable>
+              {colorOptions.map((option) => {
+                const active = selectedColors.has(option.id);
+                return (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`筛选${option.label}`} accessibilityState={{ selected: active }} key={option.id} onPress={() => toggleColor(option.id)} style={[styles.colorFilter, active ? styles.filterActive : null]}>
+                    <View style={[segment === 'highlights' ? styles.filterLine : styles.filterDot, { backgroundColor: annotationToneColors[option.tone] }]} />
+                    <AppText color={active ? colors.primary : colors.foreground} variant="caption">{option.label}</AppText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {!annotations.hydrated ? <InlineLoadingState label="正在加载我的标注…" /> : annotations.loadErrorMessage ? (
+            <SharedEmptyState actionLabel="重试" description={annotations.loadErrorMessage} icon={Search} onAction={() => void annotations.refresh()} title="本机标注读取失败" tone="red" />
+          ) : visibleEntries.length ? (
+            <CollectionList style={styles.list}>
+              {visibleEntries.map((entry, index) => <PersonalAnnotationRow entry={entry} segment={segment}
+                tagDefinitions={tagDefinitionMap} highlightDefinitions={highlightDefinitionMap} colorFilter={selectedColors}
+                resolution={references.values?.get(cardIdentityKey(entry))} key={questionBankCardTargetKey(entry)}
+                last={index === visibleEntries.length - 1} onPress={() => openEntry(entry)} />)}
+            </CollectionList>
+          ) : segment === 'notes' && recoveredNotes.length ? null : (
+            <AnnotationEmptyState allBanks={bankId === 'all'} filtered={colorFilter.length > 0} onClearFilter={() => setColorFilter([])} segment={segment} />
+          )}
+          {segment === 'notes' && recoveredNotes.length ? <CollectionList style={styles.list}>{recoveredNotes.map((note, index) => <CollectionRow key={note.id} last={index === recoveredNotes.length - 1}><AppText selectable>{note.note}</AppText><AppText variant="micro">{note.reason === 'retired' ? '原题已不可用' : '冲突副本'}</AppText></CollectionRow>)}</CollectionList> : null}
+        </View>
       </ScrollView>
-
     </Screen>
   );
 }
@@ -215,43 +221,36 @@ function formatRelativeTime(value: string) {
   return new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' }).format(new Date(value));
 }
 
-function LoadingState() {
-  return <GlobalLoadingScreen />;
-}
-
-function EmptyState({ allBanks, filtered, segment }: { allBanks: boolean; filtered: boolean; segment: AnnotationSegment }) {
+function AnnotationEmptyState({ allBanks, filtered, onClearFilter, segment }: { allBanks: boolean; filtered: boolean; onClearFilter: () => void; segment: AnnotationSegment }) {
   const label = segment === 'tags' ? '标签' : segment === 'highlights' ? '高亮' : '笔记';
-  return <StateCard description={filtered ? '试试切换或清除颜色筛选。' : `在做题时给题目添加${label}，就会汇总到这里。`} icon={Search} title={filtered ? `没有匹配该颜色的${label}` : `${allBanks ? '全部题库' : '这个题库'}还没有${label}`} />;
-}
-
-function StateCard({ action, description, icon: Icon, title }: { action?: React.ReactNode; description: string; icon: LucideIcon; title: string }) {
   return (
-    <Card style={styles.stateCard}>
-      <View style={styles.stateIcon}><Icon color={colors.mutedForeground} size={22} /></View>
-      <AppText variant="cardTitle">{title}</AppText>
-      <AppText style={styles.stateDescription}>{description}</AppText>
-      {action}
-    </Card>
+    <SharedEmptyState
+      actionLabel={filtered ? '清除筛选' : undefined}
+      description={filtered ? '试试切换或清除颜色筛选。' : `在做题时给题目添加${label}，就会汇总到这里。`}
+      icon={Search}
+      onAction={filtered ? onClearFilter : undefined}
+      title={filtered ? `没有匹配该颜色的${label}` : `${allBanks ? '全部题库' : '这个题库'}还没有${label}`}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   screen: { paddingHorizontal: 0 },
-  scroll: { flexGrow: 1, paddingBottom: spacing[8], paddingHorizontal: spacing[5], paddingTop: spacing[4] },
-  segmented: { backgroundColor: colors.muted, borderRadius: radii.lg, flexDirection: 'row', gap: spacing[1], marginTop: 0, padding: spacing[1] },
-  segment: { alignItems: 'center', borderRadius: radii.md, flex: 1, flexDirection: 'row', gap: spacing[1.5], justifyContent: 'center', minHeight: 42, paddingHorizontal: spacing[2] },
-  segmentActive: { backgroundColor: colors.card },
-  count: { alignItems: 'center', backgroundColor: colors.secondary, borderRadius: radii.full, minWidth: 20, paddingHorizontal: 5, paddingVertical: 2 },
+  scroll: { flexGrow: 1, paddingBottom: spacing[8], paddingHorizontal: 18, paddingTop: 10 },
+  wrap: { width: '100%', maxWidth: 680, alignSelf: 'center', flex: 1 },
+  segmented: { width: '100%', maxWidth: 380, alignSelf: 'center', backgroundColor: 'rgba(118, 118, 128, 0.12)', borderRadius: 12, flexDirection: 'row', gap: 3, marginTop: 0, padding: 3 },
+  segment: { alignItems: 'center', borderRadius: 9, flex: 1, flexDirection: 'row', gap: 5, justifyContent: 'center', minHeight: 34, paddingHorizontal: spacing[2] },
+  segmentActive: { backgroundColor: colors.card, shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segmentLabel: { fontSize: 13.5, lineHeight: 18, fontWeight: '500', color: '#3a3a3c' },
+  segmentLabelActive: { fontWeight: '600', color: '#1d1d1f' },
+  count: { alignItems: 'center', backgroundColor: 'rgba(60, 60, 67, 0.08)', borderRadius: radii.full, minWidth: 20, paddingHorizontal: 5, paddingVertical: 1.5 },
   countActive: { backgroundColor: colors.primary10 },
-  countText: { fontFamily: fonts.monoRegular },
+  countText: { fontVariant: ['tabular-nums'], fontWeight: '600' },
   filters: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1.5], marginTop: spacing[3] },
-  allFilter: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, justifyContent: 'center', minHeight: 34, paddingHorizontal: spacing[2] },
-  colorFilter: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: spacing[1], minHeight: 34, paddingHorizontal: spacing[2] },
-  filterActive: { backgroundColor: colors.primary06, borderColor: colors.primary },
+  allFilter: { alignItems: 'center', backgroundColor: colors.card, borderColor: 'rgba(60, 60, 67, 0.12)', borderRadius: radii.full, borderWidth: 1, justifyContent: 'center', minHeight: 34, paddingHorizontal: 12 },
+  colorFilter: { alignItems: 'center', backgroundColor: colors.card, borderColor: 'rgba(60, 60, 67, 0.12)', borderRadius: radii.full, borderWidth: 1, flexDirection: 'row', gap: 6, minHeight: 34, paddingHorizontal: 12 },
+  filterActive: { backgroundColor: 'rgba(0, 122, 255, 0.11)', borderColor: colors.primary },
   filterLine: { borderRadius: radii.full, height: 6, width: 16 },
-  filterDot: { borderRadius: radii.full, height: 14, width: 14 },
+  filterDot: { borderRadius: radii.full, height: 10, width: 10 },
   list: { marginTop: spacing[4] },
-  stateCard: { alignItems: 'center', borderStyle: 'dashed', gap: spacing[3], marginTop: spacing[8], paddingHorizontal: spacing[6], paddingVertical: spacing[8] },
-  stateIcon: { alignItems: 'center', backgroundColor: colors.secondary, borderRadius: radii.full, height: 54, justifyContent: 'center', width: 54 },
-  stateDescription: { maxWidth: 260, textAlign: 'center' },
 });

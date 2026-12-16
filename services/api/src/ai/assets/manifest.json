@@ -4,8 +4,8 @@
   "assets": [
     {
       "path": "capabilities/README.md",
-      "bytes": 1083,
-      "sha256": "2bab0f5fadf42217088c097af4c8ddcbac4716eca80d38373f6b70dd301b2bef"
+      "bytes": 1093,
+      "sha256": "dc7194238bd689e4a64d60911ba5d3c710865581bd28c8aee374771bc2627237"
     },
     {
       "path": "capabilities/transcribe-hints-v1.md",
@@ -54,8 +54,8 @@
     },
     {
       "path": "shared/output-quality-rules-v1.md",
-      "bytes": 877,
-      "sha256": "2253dca8e32c24290cb52402d6e3f250ab3e6c993d89dbf396f7fac579dc6647"
+      "bytes": 872,
+      "sha256": "17a74ae6f2368b273f916407b3f9b6a0797558949cccfc91b687209df5ed42df"
     }
   ],
   "stableIds": [
