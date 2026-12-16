@@ -5,6 +5,7 @@ import { useSaveAction } from './use-save-action.native';
 import { RefreshCw, Star } from '@/components/ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TopBar } from '@/components/navigation/TopBar';
 import { CenteredState } from '@/components/states/CenteredState';
 import { AppText, Button, Screen } from '@/components/ui';
@@ -22,6 +23,7 @@ export function WordFavoritesScreen() {
   const lookupRevision = useWordLookupUpdates();
   const favorites = useWordFavorites();
   const auth = useAuth();
+  const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState<string>();
   const [removed, setRemoved] = useState<{ item: WordFavoriteItem; context: ReturnType<typeof captureLearningWriteContext> }>();
   useEffect(() => { setRemoved(undefined); setExpanded(undefined); }, [auth.account?.accountId]);
@@ -92,15 +94,16 @@ export function WordFavoritesScreen() {
       ) : (
         <EmptyState icon={Star} tone="amber" title="暂无单词收藏" description="在题库查词或单词学习时，点击星标即可收藏单词。" />
       )}
-      {removed ? <View style={styles.undo}><AppText variant="caption" style={{flex:1}}>已取消收藏 {removed.item.word}</AppText><Button variant="ghost" size="sm" onPress={() => void save.run(() => favorites.setFavorite({word:removed.item.word,wordId:removed.item.wordIds[0]},true),()=>setRemoved(undefined),removed.context)}>撤销</Button><Button variant="ghost" size="sm" onPress={()=>setRemoved(undefined)}>关闭</Button></View> : null}
+      {removed ? <View style={[styles.undoWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}><View style={styles.undo}><AppText numberOfLines={1} variant="caption" style={{flex:1}}>已取消收藏 {removed.item.word}</AppText><Button variant="ghost" size="sm" onPress={() => void save.run(() => favorites.setFavorite({word:removed.item.word,wordId:removed.item.wordIds[0]},true),()=>setRemoved(undefined),removed.context)}>撤销</Button><Button variant="ghost" size="sm" onPress={()=>setRemoved(undefined)}>关闭</Button></View></View> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { paddingHorizontal: 0 },
-  listContent: { marginHorizontal: spacing[5], marginTop: spacing[5], marginBottom: spacing[8] },
-  resourceAction: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing[1], minHeight: 44 },
-  undo:{flexDirection:'row',alignItems:'center',gap:spacing[2],padding:spacing[3],backgroundColor:colors.card},
+  listContent: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: 18, marginTop: 12, marginBottom: spacing[8] },
+  resourceAction: { flexDirection: 'row', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'flex-end', gap: 4, minHeight: 44 },
+  undoWrap: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 6 },
+  undo: { flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.card, shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   emptyList: { flexGrow: 1 },
 });
