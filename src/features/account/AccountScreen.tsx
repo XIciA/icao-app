@@ -1,3 +1,4 @@
+import { AutoTranscriptionSetting } from '@/features/ai/AutoTranscriptionSetting';
 import { AiAllowanceCard } from '@/features/profile/AiAllowanceCard.native';
 import { StudyPreferencesSheet } from '@/features/profile/StudyPreferencesSheet.native';
 import { StudyStatisticsScreen } from '@/features/profile/StudyStatistics.native';
@@ -167,6 +168,10 @@ function SettingsPage() {
         <StudyPreferencesSheet visible={!!editing && editing === auth.account?.accountId} accountId={auth.account?.accountId} profile={profile} onClose={() => setEditing(undefined)} />
         <Section title="通用与隐私">
           <AutoPlayRow key={auth.account?.accountId} />
+          <View style={styles.embeddedRow}>
+            <View pointerEvents="none" style={[styles.rowDivider, styles.rowDividerPlain]} />
+            <AutoTranscriptionSetting key={auth.account?.accountId} />
+          </View>
           <Row label="隐私与数据" hint="共学匿名设置、AI 授权与清除数据" onPress={() => router.push('/account/privacy')} />
         </Section>
         <Section title="关于与帮助">
