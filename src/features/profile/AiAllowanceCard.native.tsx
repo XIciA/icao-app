@@ -1,14 +1,15 @@
 import { COMMERCE_ENVIRONMENT_HEADER } from '@icao/contracts';
 import type { AiAllowanceResponse, AiAllowanceSummary } from '@icao/contracts/commerce-rules';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-native';
 
 import { AppText, BottomSheet, Button, Card } from '@/components/ui';
 import { DetailRow } from '@/components/ui/DetailGroup';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { subscribeCommerceEntitlementChanges } from '@/features/native-commercial-testflight/commerce-entitlement-events';
 import { getNativeCommerceEnvironmentState, subscribeNativeCommerceEnvironment } from '@/features/native-commercial-testflight/commerce-environment.native';
+import { CommerceRuntimeContext } from '@/features/native-commercial-testflight/commerce-runtime-context.native';
 import { apiRequest } from '@/platform/api-client';
 import { colors, radii, spacing } from '@/theme';
 
@@ -46,11 +47,14 @@ export function AiAllowanceCard({ compact = false, serviceRow }: { compact?: boo
   const mountedRef = useRef(true);
   const refreshRef = useRef<(() => Promise<void>) | undefined>(undefined);
   const { account, accountReady } = useAuth();
+  const commerce = useContext(CommerceRuntimeContext);
   const environment = useSyncExternalStore(subscribeNativeCommerceEnvironment, getNativeCommerceEnvironmentState);
   const accountId = accountReady ? account?.accountId : undefined;
   const ownerKey = `${accountId ?? ''}:${environment.environment}:${environment.generation}`;
   const ready = !!accountId && environment.accountId === accountId && environment.status === 'active';
   const envFailed = !!accountId && environment.accountId === accountId && environment.status === 'inactive';
+  const retryEnvironment = envFailed && Platform.OS === 'web' && commerce?.entitlementChange?.accountId === accountId
+    ? commerce.refresh : undefined;
   const [result, setResult] = useState<{ key: string; allowance?: AiAllowanceSummary; failed?: boolean }>();
 
   useEffect(() => {
@@ -107,13 +111,13 @@ export function AiAllowanceCard({ compact = false, serviceRow }: { compact?: boo
   }, [accountId, environment.environment, ownerKey, ready]));
 
   const handleRetry = useCallback(() => {
-    const fn = refreshRef.current;
+    const fn = envFailed ? retryEnvironment : refreshRef.current;
     if (!fn || retrying) return;
     setRetrying(true);
     void fn().finally(() => {
       if (mountedRef.current) setRetrying(false);
     });
-  }, [retrying]);
+  }, [envFailed, retryEnvironment, retrying]);
 
   const visible = ready && result?.key === ownerKey ? result : undefined;
   const allowance = visible?.allowance;
@@ -123,7 +127,10 @@ export function AiAllowanceCard({ compact = false, serviceRow }: { compact?: boo
       || visible?.failed
       || (allowance?.mode === 'unavailable' && allowance.reason !== 'trial_already_claimed' && !hasPositiveBonus),
   );
-  const canRetry = Boolean(ready && isLoadError);
+  const canRetry = Boolean(retryEnvironment || (ready && isLoadError));
+  const recoveryHint = Platform.OS === 'web'
+    ? (retryEnvironment ? '暂时无法读取本地数据，请重试。' : '请刷新页面重试。')
+    : '暂时无法读取本机数据，请完全关闭 App 后重新打开。';
   const isLoading = !visible && !envFailed;
   const copy = allowance ? allowanceCopy(allowance) : {
     title: 'AI 每周使用限额', value: isLoadError ? '暂时无法读取' : '正在读取…', detail: '',
@@ -159,6 +166,7 @@ export function AiAllowanceCard({ compact = false, serviceRow }: { compact?: boo
               {copy.value}
             </AppText>
             {copy.detail ? <AppText style={styles.tabular} variant="caption">{copy.detail}</AppText> : null}
+            {envFailed ? <AppText color={colors.mutedForeground} variant="caption">{recoveryHint}</AppText> : null}
             {showProgress && hasPositiveBonus ? (
               <AppText style={styles.tabular} variant="caption">
                 额外赠送额度可用{allowance?.bonus?.expiresAt ? ` · 最早到期：${localTime(allowance.bonus.expiresAt)}` : ''}
@@ -211,7 +219,7 @@ export function AiAllowanceCard({ compact = false, serviceRow }: { compact?: boo
           <View style={styles.errorCopy}>
             <AppText style={styles.statusValue}>{copy.value}</AppText>
             <AppText color={colors.mutedForeground} variant="caption">
-              请检查网络连接后重试
+              {envFailed ? recoveryHint : '请检查网络连接后重试'}
             </AppText>
           </View>
           {canRetry ? (

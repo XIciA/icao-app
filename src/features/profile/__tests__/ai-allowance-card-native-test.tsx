@@ -48,6 +48,15 @@ it('never shows the previous account allowance while the next owner loads, inclu
   expect(screen.queryByRole('button')).toBeNull();
 });
 
+it.each([false, true])('explains how to recover an inactive native owner without starting a request (compact %s)', async (compact) => {
+  mockEnvironment = { ...mockEnvironment, status: 'inactive' };
+  const screen = await render(<AiAllowanceCard compact={compact} />);
+  if (compact) await fireEvent.press(screen.getByLabelText('本周 AI 额度'));
+  expect(screen.getByText(/请完全关闭 App 后重新打开/u)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: '重试' })).toBeNull();
+  expect(mockApiRequest).not.toHaveBeenCalled();
+});
+
 it('shows unavailable on failure without fabricating a balance and allows retrying to recover', async () => {
   mockApiRequest.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(response(75, 'weekly'));
   const screen = await render(<AiAllowanceCard />);
