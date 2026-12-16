@@ -219,6 +219,9 @@ export class PracticeRuntime {
   async choose(id: string) {
     await this.change((r) => {
       if (r.mode === 'exam') throw new Error('模考不能跳题');
+      if (!r.questions.some(q => q.id === id && q.kind === 'practice' && !q.removed)) {
+        throw new Error('这道题已不在当前题单中');
+      }
       return { ...r, currentId: id };
     });
     if (this.state.report?.attempts.some(a => a.questionId === id)) this.replayId = id;

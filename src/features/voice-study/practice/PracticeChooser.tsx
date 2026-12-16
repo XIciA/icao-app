@@ -66,11 +66,10 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
   const available = path.questions?.filter(q => !used.has(q.id)) ?? [];
   const all = !!available.length && available.every(q => selected[q.id]);
   const category = directory?.categories.find(c => c.id === path.category);
-  const title = path.title ?? category?.name ?? (path.mode === 'bank' ? '题库' : path.mode === 'hotspot' ? '热点日期' : '添加题目');
+  const title = path.title ?? category?.name ?? '添加本轮题目';
   function back() {
     if (path.title) setPath({ mode: path.mode, category: path.category });
     else if (path.category) setPath({ mode: path.mode });
-    else if (path.mode) setPath({});
     else onBack?.();
     setError('');
     setErrorCause(undefined);
@@ -119,9 +118,24 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
   }
   return <View style={[s.root, { height: height * 0.74 }]}>
     <View style={s.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel={path.mode ? '返回上一层' : '返回本轮记录'} disabled={busy} onPress={back} style={s.back}><ChevronLeft size={20} color={colors.foreground} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={path.title || path.category ? '返回上一层' : '返回本轮记录'} disabled={busy} onPress={back} style={s.back}><ChevronLeft size={20} color={colors.foreground} /></Pressable>
       <AppText variant="sectionTitle" style={s.grow}>{title}</AppText>
     </View>
+    {!path.questions && !category && <View style={s.sources} accessibilityRole="tablist">
+      {(['bank', 'hotspot'] as const).map(mode => {
+        const label = mode === 'bank' ? 'OPI 题库' : '热点日期';
+        const detail = mode === 'bank' ? '题库，' + (directory?.categories.length ?? 0) + ' 个分类' : '热点日期，' + hotspots.length + ' 个日期';
+        const selected = (path.mode ?? 'bank') === mode;
+        return <Pressable key={mode} accessibilityRole="tab" accessibilityLabel={detail} disabled={busy}
+          accessibilityState={{ selected }} style={[s.source, selected && s.on]}
+          onPress={() => { if (!directory) { void load(retry.current); return; } setPath({ mode }); }}>
+          <AppText style={s.sourceText}>{label}</AppText>
+        </Pressable>;
+      })}
+      {onCustom && <Pressable accessibilityRole="button" style={s.source} onPress={onCustom} disabled={busy}>
+        <AppText style={s.sourceText}>说出题目</AppText>
+      </Pressable>}
+    </View>}
     <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ gap: 6 }}>
     {busy ? <ActivityIndicator accessibilityLabel="正在加载题目" color={colors.primary} /> : null}
     {error ? (
@@ -151,10 +165,6 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
         </Pressable>;
       })}
       {!path.questions.length && !busy ? <AppText color={colors.mutedForeground}>当前没有可添加的题目。</AppText> : null}
-    </> : !path.mode ? <>
-      {row('bank', '题库', `${directory?.categories.length ?? 0} 个分类`, () => setPath({ mode: 'bank' }))}
-      {row('hotspot', '热点日期', `${hotspots.length} 个日期`, () => setPath({ mode: 'hotspot' }))}
-      {onCustom ? <Button variant="outline" onPress={onCustom} disabled={busy}>说出题目</Button> : null}
     </> : path.mode === 'hotspot' ? <>
       {hotspots.map(h => row(h.id, h.date, h.title, () => openHotspot(h)))}
       {!hotspots.length && !busy && !error ? <AppText color={colors.mutedForeground}>暂无热点题目</AppText> : null}
@@ -187,6 +197,10 @@ export function PracticeChooser({ onAdd, onBack, existing = [], answeredIds = []
   </View>;
 }
 const s = StyleSheet.create({
+  sources: { backgroundColor: 'rgba(118,118,128,.12)', padding: 3, borderRadius: 12, flexDirection: 'row' },
+  source: { flex: 1, minHeight: 34, justifyContent: 'center', alignItems: 'center', borderRadius: 9 },
+  sourceText: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  on: { backgroundColor: colors.card, boxShadow: '0px 1px 4px rgba(0,0,0,0.08)' },
   root: { gap: spacing[3] }, grow: { flex: 1, minWidth: 0, gap: spacing[1] },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   label: { fontSize: 15, fontWeight: '500', lineHeight: 20 },

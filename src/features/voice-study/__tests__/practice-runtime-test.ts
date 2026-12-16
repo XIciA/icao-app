@@ -99,6 +99,16 @@ it('free mode retains the original queue position and removal can be undone', as
   await runtime.remove('first', false);
   expect(runtime.snapshot().report?.questions[0].removed).toBe(false);
 });
+it('switches without inventing an answer and rejects a stale selection after removal', async () => {
+  await runtime.choose('second');
+  expect(runtime.snapshot().report).toMatchObject({ currentId: 'second', attempts: [] });
+  await runtime.remove('first');
+  const saved = jest.mocked(api.savePracticeReport).mock.calls.length;
+  await expect(runtime.choose('first')).rejects.toThrow('已不在当前题单');
+  expect(runtime.snapshot().report).toMatchObject({ currentId: 'second', attempts: [] });
+  expect(api.savePracticeReport).toHaveBeenCalledTimes(saved);
+});
+
 it('late analysis cannot replace newer questions or the current position', async () => {
   let resolve!: (r: PracticeReport) => void;
   jest.mocked(api.analyzePracticeAttempt).mockImplementation(

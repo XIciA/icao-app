@@ -508,18 +508,24 @@ function OwnedPracticeScreen({
       if (mounted.current) setExamStep(undefined);
     }
   }
-  function reportView() {
+  function reportView(queue = false) {
     return r ? (
       <PracticeReportView
         report={r}
+        queue={queue}
+        busy={busy}
+        disableAudioPlayback={active}
         analyzing={analyzing}
         onAnalyze={(id) => {
           void runtime.analyze(id);
         }}
         onChoose={(id) => {
           void run(async () => {
+            const stillCurrent = voiceStartGuard();
             await pause();
+            if (!stillCurrent() || runtime.snapshot().report?.id !== r.id) return;
             await runtime.choose(id);
+            if (!stillCurrent()) return;
             setSheet(undefined);
           });
         }}
@@ -858,13 +864,27 @@ function OwnedPracticeScreen({
           {sheet === 'report' ? (
             <>
               <View style={s.progress}>
-                <AppText variant="sectionTitle">本轮记录 · 已练 {done} 题</AppText>
-                {!exam ? <Pressable accessibilityRole="button" accessibilityLabel="添加题目" style={s.icon} disabled={busy} onPress={() => setSheet('add')}><Plus size={22} color={colors.primary} /></Pressable> : null}
+                <AppText variant="sectionTitle" style={s.queueTitle}>本轮记录与题单</AppText>
                 <Pressable accessibilityRole="button" accessibilityLabel="收起本轮记录" style={s.icon} onPress={() => setSheet(undefined)}>
                   <ChevronDown size={22} color={colors.foreground} />
                 </Pressable>
               </View>
-              {reportView()}
+              <View style={s.progress}>
+                <AppText variant="caption" color={colors.mutedForeground} style={s.queueTitle}>
+                  {exam ? '15 分钟 OPI 模拟考试 · 共 ' + visible.length + ' 题' : '已练 ' + done + ' / ' + visible.length + ' 题'}
+                </AppText>
+                {exam ? <AppText style={s.examLock}>模考不可加题</AppText> :
+                  <Pressable accessibilityRole="button" accessibilityLabel="添加题目" style={s.addQuestion}
+                    disabled={busy} onPress={() => setSheet('add')}>
+                    <Plus size={15} color={colors.primary} />
+                    <AppText variant="caption" color={colors.primary}>添加题目</AppText>
+                  </Pressable>}
+              </View>
+              {!exam && visible.some(q => q.id !== current?.id) && <AppText variant="caption" color={colors.mutedForeground}>
+                {active ? '轻点其他题目可切题。通话将暂停，点「继续练习」接着答。' : '轻点其他题目可切题，点右侧箭头查看详情。'}
+              </AppText>}
+              {error ? <AppText accessibilityRole="alert" color={colors.destructive}>{error}</AppText> : null}
+              {reportView(true)}
             </>
           ) : null}
           {sheet === 'add' ? (
@@ -1044,6 +1064,9 @@ const s = StyleSheet.create({
   hangup: { transform: [{ rotate: '135deg' }] },
   dockLabel: { fontSize: 11.5, lineHeight: 16, color: 'rgba(235,235,245,0.72)', fontWeight: '500' },
   dockHint: { textAlign: 'center', fontSize: 12.5, lineHeight: 18, color: 'rgba(235,235,245,0.52)' },
+  queueTitle: { flex: 1, minWidth: 0 },
+  addQuestion: { flexDirection: 'row', gap: 4, borderRadius: 999, backgroundColor: colors.primary08, paddingHorizontal: 13, alignItems: 'center', minHeight: 36 },
+  examLock: { color: '#935300', backgroundColor: '#FFF3DD', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, fontSize: 12, lineHeight: 16, overflow: 'hidden' },
   progress: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   historyPage: { width: '100%', alignSelf: 'center', maxWidth: 680, gap: 16, paddingBottom: 32 },
   historyDetail: { maxWidth: 940 },

@@ -95,6 +95,32 @@ it('disables audio playback in readOnly mode when a live call is active', async 
   expect(screen.getByText('通话进行中，结束通话后可回放历史录音。')).toBeTruthy();
 });
 
+it('switches directly from the live queue, keeps details separate and never exposes a future exam prompt', async () => {
+  const choose = jest.fn();
+  const remove = jest.fn();
+  const live: PracticeReport = { ...report, endedAt: undefined, currentId: 'q2', questions: [
+    ...report.questions,
+    { id: 'old', kind: 'practice', text: 'Removed prompt', category: 'Hidden', removed: true },
+    { id: 'q2', kind: 'practice', text: 'Current prompt', category: 'Weather' },
+    { id: 'q3', kind: 'practice', text: 'Future prompt', category: 'Weather' },
+  ] };
+  const queue = (value: PracticeReport) => <PracticeReportView queue report={value} analyzing={[]} onChoose={choose} onRemove={remove} />;
+  const screen = await render(queue(live));
+  expect(screen.queryByText(/Removed prompt/)).toBeNull();
+  for (const state of ['已完成', '进行中', '待开始']) expect(screen.getByText(state)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('第 3 题详情'));
+  expect(screen.getByText('尚未回答')).toBeTruthy();
+  expect(choose).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByText('3. Future prompt'));
+  expect(choose).toHaveBeenCalledWith('q3');
+  await screen.rerender(queue({ ...live, mode: 'exam' }));
+  expect(screen.queryByText(/Future prompt/)).toBeNull();
+  expect(screen.queryByText('移出题单')).toBeNull();
+  expect(screen.queryByLabelText(/切换到第/)).toBeNull();
+  expect(screen.getByText('3. 待作答')).toBeTruthy();
+  expect(remove).not.toHaveBeenCalled();
+});
+
 it('keeps discussion in the complete record only and out of the pending count', async () => {
   const mixed: PracticeReport = { ...report, questions: [
     ...report.questions,

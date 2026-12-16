@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, type Href } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
-import { MembershipPresentation, PlanDuration, planStyles } from './MembershipPresentation';
+import { MembershipPresentation, PlanDuration, PurchaseNote, planStyles } from './MembershipPresentation';
 import { AppText, BottomSheet, Button } from '@/components/ui';
 import { colors, spacing } from '@/theme';
 import { useCommerceRuntime } from './CommerceRuntimeProvider';
@@ -92,28 +92,8 @@ function MembershipContent() {
     : selected ? `${active ? '续费' : '开通'}${selected.durationDays}天会员 · ${selected.localizedPrice}`
     : '暂时无法购买';
 
-  return <MembershipPresentation active={active} statusLoading={statusLoading}>
-    <View accessibilityRole="radiogroup" style={styles.plans}>
-      {products.map((product) => {
-        const offering = commerce.offerings.find((item) => item.productKey === product.key);
-        const selected = selectedKey === product.key;
-        const definition = listMembershipProducts().find((item) => item.key === product.key);
-        const originalPrice = offering?.currencyCode === 'CNY' ? definition?.originalPriceCny
-          : offering?.currencyCode === 'USD' ? definition?.referencePriceUsd : undefined;
-        const usd = offering?.currencyCode === 'USD';
-        return <Pressable key={product.key} accessibilityRole="radio" accessibilityLabel={`${product.durationDays}天会员`}
-          accessibilityState={{ selected, disabled: busy || pending }} disabled={busy || pending}
-          onPress={() => setSelectedKey(product.key)} style={({ pressed }) => [styles.plan, selected && styles.selectedPlan, pressed && styles.pressed]}>
-          <PlanDuration days={product.durationDays} selected={selected} />
-          <View style={styles.priceGroup}>
-            <AppText color={selected ? colors.primary : colors.foreground} style={styles.price}>{offering?.localizedPrice ?? '—'}</AppText>
-            {originalPrice != null ? <AppText color={colors.mutedForeground} variant="caption" style={styles.originalPrice}
-              accessibilityLabel={usd ? `换算参考价${originalPrice}美元` : `原价${originalPrice}元`}>{usd ? 'US$' : '¥'}{originalPrice}</AppText> : null}
-          </View>
-        </Pressable>;
-      })}
-    </View>
-    {active && expiresLabel ? <View style={styles.validity}><AppText color={colors.mutedForeground} variant="caption" style={[styles.center, styles.tabular]}>当前有效期至 {expiresLabel}</AppText>{renewalLabel ? <AppText color={colors.mutedForeground} variant="caption" style={[styles.center, styles.tabular]}>续费后预计至 {renewalLabel}</AppText> : null}</View> : null}
+  return <MembershipPresentation active={active} expiresLabel={expiresLabel} statusLoading={statusLoading} actions={<>
+    <PurchaseNote renewal={renewalLabel?.split(' ')[0]} waiting={pending} />
     <Button disabled={!canPurchase} loading={busy} onPress={() => { if (selected) { trackProductClick('purchase', selected.productKey); void run(() => commerce.purchase(selected.productKey)); } }} size="lg" style={styles.purchase} testID="membership-purchase">{label}</Button>
     {status ? <AppText accessibilityLiveRegion="polite" accessibilityRole={isErrorStatus ? 'alert' : undefined} color={isErrorStatus ? colors.destructive : colors.mutedForeground} style={styles.center} variant="caption">{status}</AppText> : null}
     {!commerce.supported ? <AppText color={colors.mutedForeground} style={styles.center} variant="caption">当前设备暂不支持购买。已购买的权益以账号实际状态为准。</AppText> : null}
@@ -135,14 +115,33 @@ function MembershipContent() {
         <Button onPress={() => setShowTerms(false)} variant="secondary">关闭</Button>
       </View>
     </BottomSheet>
+  </>}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="选择会员方案" style={styles.plans}>
+      {products.map((product) => {
+        const offering = commerce.offerings.find((item) => item.productKey === product.key);
+        const selected = selectedKey === product.key;
+        const definition = listMembershipProducts().find((item) => item.key === product.key);
+        const originalPrice = offering?.currencyCode === 'CNY' ? definition?.originalPriceCny
+          : offering?.currencyCode === 'USD' ? definition?.referencePriceUsd : undefined;
+        const usd = offering?.currencyCode === 'USD';
+        return <Pressable key={product.key} accessibilityRole="radio" accessibilityLabel={`${product.durationDays}天会员`}
+          accessibilityState={{ checked: selected, selected, disabled: busy || pending }} disabled={busy || pending}
+          onPress={() => setSelectedKey(product.key)} style={({ pressed }) => [styles.plan, selected && styles.selectedPlan, pressed && styles.pressed]}>
+          <PlanDuration days={product.durationDays} selected={selected} />
+          <View style={styles.priceGroup}>
+            <AppText color={selected ? colors.primary : colors.foreground} numberOfLines={1} adjustsFontSizeToFit style={styles.price}>{offering?.localizedPrice ?? '—'}</AppText>
+            {originalPrice != null ? <AppText color={colors.mutedForeground} variant="caption" style={styles.originalPrice}
+              accessibilityLabel={usd ? `换算参考价${originalPrice}美元` : `原价${originalPrice}元`}>{usd ? 'US$' : '¥'}{originalPrice}</AppText> : null}
+          </View>
+        </Pressable>;
+      })}
+    </View>
   </MembershipPresentation>;
 }
 
 const styles = StyleSheet.create({
   ...planStyles, pressed: { opacity: 0.8 },
-  validity: { gap: spacing[1] },
-  tabular: { fontVariant: ['tabular-nums'] },
-  purchase: { marginTop: spacing[1] }, center: { textAlign: 'center' },
+  purchase: { borderRadius: 999 }, center: { textAlign: 'center' },
   footer: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: spacing[4] },
   terms: { gap: spacing[3] },
   termsText: { color: '#3a3a3c', fontSize: 14.5, lineHeight: 22 },

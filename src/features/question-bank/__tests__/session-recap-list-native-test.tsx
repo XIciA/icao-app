@@ -1,4 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { SessionRecapList, type SessionRecapViewState } from '../components/SessionRecapList.native';
 import { AnnotationText } from '../components/AnnotationText';
 import { contentFingerprint } from '../annotations/text';
@@ -9,6 +10,9 @@ import data from '../data/question-bank.json';
 
 let mockEntries: Record<string, QuestionAnnotationEntry> = {};
 let mockFavorites: Record<string, boolean> = {};
+let mockFavoritesReady = true;
+let mockFavoritesError: string | undefined;
+const mockRetryFavorites = jest.fn(async () => undefined);
 const mockPersistFavorite = jest.fn(async () => undefined);
 jest.mock('../annotations/use-question-annotations-with-save.native', () => ({ useQuestionAnnotations: () => ({
   hydrated: true, store: { entries: mockEntries }, tagDefinitions: mockTagDefinitions, highlightDefinitions: mockHighlightDefinitions,
@@ -16,9 +20,15 @@ jest.mock('../annotations/use-question-annotations-with-save.native', () => ({ u
 jest.mock('@/features/vocabulary/progress-store.native', () => ({ useWordFavorites: () => {
   const { useState } = jest.requireActual('react');
   const [favorites, setFavorites] = useState(mockFavorites);
-  return { ready: true, isFavorite: ({ word }: { word: string }) => !!favorites[word], setFavorite: async ({ word }: { word: string }, value: boolean) => {
-    await mockPersistFavorite(); setFavorites((current: Record<string, boolean>) => ({ ...current, [word]: value }));
-  } };
+  return {
+    ready: mockFavoritesReady,
+    error: mockFavoritesError,
+    retry: mockRetryFavorites,
+    isFavorite: ({ word }: { word: string }) => !!favorites[word],
+    setFavorite: async ({ word }: { word: string }, value: boolean) => {
+      await mockPersistFavorite(); setFavorites((current: Record<string, boolean>) => ({ ...current, [word]: value }));
+    },
+  };
 } }));
 jest.mock('@/features/sync/learning-sync.native', () => ({ captureLearningWriteContext: () => ({}), assertLearningWriteContext: () => undefined }));
 jest.mock('../components/LookupPronunciation', () => ({ LookupPronunciation: () => null }));
@@ -34,7 +44,14 @@ const makeRecord = (items: QuestionBankStudyItem[] = [item]): LearningRecord => 
   studyReview: { schemaVersion: 1, items, states: {}, answers: {} },
 });
 const definitions = new Map(mockHighlightDefinitions.map(d => [d.id, d]));
-beforeEach(() => { mockEntries = {}; mockFavorites = { terrain: true, diversion: false }; mockPersistFavorite.mockReset().mockResolvedValue(undefined); });
+beforeEach(() => {
+  mockEntries = {};
+  mockFavorites = { terrain: true, diversion: false };
+  mockFavoritesReady = true;
+  mockFavoritesError = undefined;
+  mockRetryFavorites.mockReset().mockResolvedValue(undefined);
+  mockPersistFavorite.mockReset().mockResolvedValue(undefined);
+});
 
 it('merges a question once with original-text highlights, tags and its note, including marked options', async () => {
   const entry: QuestionAnnotationEntry = { bankId: dataset.id, categoryId: category.id, topicId: topic.id, cardId: card.id, tagIds: ['memory', 'confused'], note: '注意备降表达', updatedAt: '2026-11-04', highlights: [
@@ -96,4 +113,121 @@ it('collapses multiple matching sources and includes words found in options', as
   await fireEvent.press(screen.getAllByText('来源：Sentence647 等 2 题')[0]);
   await fireEvent.press(screen.getByLabelText('查看来源 Sentence748'));
   expect(open).toHaveBeenCalledWith('second');
+});
+
+it('shows a true empty lookup guide with no dead filter or button when 0 words were looked up, even in onlyFavorites mode', async () => {
+  const onBack = jest.fn();
+  const emptyRecord: LearningRecord = {
+    ...makeRecord(),
+    sessionRecap: { annotatedCardIds: [], words: [] },
+  };
+  const screen = await render(
+    <SessionRecapList
+      kind="words"
+      record={emptyRecord}
+      onBack={onBack}
+      onOpen={jest.fn()}
+      initialViewState={{ onlyFavorites: true, scrollY: 0 }}
+    />,
+  );
+  expect(screen.getByText('本次没有查词记录')).toBeTruthy();
+  expect(screen.getByText(/做题时长按英文单词，或开启工具栏「查词」后轻触单词/)).toBeTruthy();
+  expect(screen.queryByText('本次查词中还没有已收藏的单词')).toBeNull();
+  expect(screen.queryByText('查看本次查词')).toBeNull();
+  expect(screen.queryByLabelText('仅收藏')).toBeNull();
+  expect(screen.queryByText('0 词')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('返回'));
+  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it('shows platform-accurate click guidance on web when 0 words were looked up', async () => {
+  const originalOS = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+  try {
+    const emptyRecord: LearningRecord = {
+      ...makeRecord(),
+      sessionRecap: { annotatedCardIds: [], words: [] },
+    };
+    const screen = await render(
+      <SessionRecapList kind="words" record={emptyRecord} onBack={jest.fn()} onOpen={jest.fn()} />,
+    );
+    expect(screen.getByText('本次没有查词记录')).toBeTruthy();
+    expect(screen.getByText(/做题时开启工具栏「查词」后，点击英文单词/)).toBeTruthy();
+    expect(screen.queryByText(/长按/)).toBeNull();
+  } finally {
+    Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
+  }
+});
+
+it('keeps the tinted recovery action and filter when session has looked-up words but no favorites', async () => {
+  mockFavorites = { terrain: false, diversion: false };
+  const remember = jest.fn();
+  const screen = await render(
+    <SessionRecapList
+      kind="words"
+      record={makeRecord()}
+      onBack={jest.fn()}
+      onOpen={jest.fn()}
+      initialViewState={{ onlyFavorites: true, scrollY: 0 }}
+      onViewStateChange={remember}
+    />,
+  );
+  expect(screen.getByText('本次查词中还没有已收藏的单词')).toBeTruthy();
+  expect(screen.getByText(/本次共查过 2 个单词/)).toBeTruthy();
+  expect(screen.getByLabelText('仅收藏')).toBeTruthy();
+  expect(screen.queryByText('0 词')).toBeNull();
+
+  const cta = screen.getByRole('button', { name: '查看本次查词' });
+  const ctaStyle = StyleSheet.flatten(
+    typeof cta.props.style === 'function' ? cta.props.style({ pressed: false }) : cta.props.style,
+  );
+  expect(ctaStyle?.backgroundColor).toBe('rgba(0, 122, 255, 0.11)');
+
+  await fireEvent.press(cta);
+  expect(screen.getByText('terrain')).toBeTruthy();
+  expect(screen.getByText('diversion')).toBeTruthy();
+  expect(screen.getByText('2 词')).toBeTruthy();
+  expect(remember).toHaveBeenLastCalledWith(expect.objectContaining({ onlyFavorites: false }));
+});
+
+it('shows inline loading and retryable error states for non-empty lookup sessions without blocking empty sessions', async () => {
+  mockFavoritesReady = false;
+  const loadingScreen = await render(<SessionRecapList kind="words" record={makeRecord()} onBack={jest.fn()} onOpen={jest.fn()} />);
+  expect(loadingScreen.getByText('正在读取收藏状态…')).toBeTruthy();
+  expect(loadingScreen.queryByLabelText('仅收藏')).toBeNull();
+  await loadingScreen.unmount();
+
+  mockFavoritesReady = true;
+  mockFavoritesError = 'favorites_read_failed';
+  const errorScreen = await render(<SessionRecapList kind="words" record={makeRecord()} onBack={jest.fn()} onOpen={jest.fn()} />);
+  expect(errorScreen.getByText('收藏状态暂时无法读取')).toBeTruthy();
+  await fireEvent.press(errorScreen.getByRole('button', { name: '重试' }));
+  expect(mockRetryFavorites).toHaveBeenCalledTimes(1);
+  await errorScreen.unmount();
+
+  const emptyRecord: LearningRecord = { ...makeRecord(), sessionRecap: { annotatedCardIds: [], words: [] } };
+  const emptyStillShows = await render(<SessionRecapList kind="words" record={emptyRecord} onBack={jest.fn()} onOpen={jest.fn()} />);
+  expect(emptyStillShows.getByText('本次没有查词记录')).toBeTruthy();
+  expect(emptyStillShows.queryByText('收藏状态暂时无法读取')).toBeNull();
+});
+
+it('leaves other recap categories unchanged when empty', async () => {
+  const emptyRecord: LearningRecord = {
+    ...makeRecord([]),
+    sessionRecap: { annotatedCardIds: [], words: [] },
+  };
+  const wrongScreen = await render(
+    <SessionRecapList kind="wrong" onKindChange={jest.fn()} record={emptyRecord} onBack={jest.fn()} onOpen={jest.fn()} />,
+  );
+  expect(wrongScreen.getByText('错题列表')).toBeTruthy();
+  expect(wrongScreen.getByText('0 题')).toBeTruthy();
+  expect(wrongScreen.getByText('本次没有错题')).toBeTruthy();
+  await wrongScreen.unmount();
+
+  const annotatedScreen = await render(
+    <SessionRecapList kind="annotations" onKindChange={jest.fn()} record={emptyRecord} onBack={jest.fn()} onOpen={jest.fn()} />,
+  );
+  expect(annotatedScreen.getByText('本次标注')).toBeTruthy();
+  expect(annotatedScreen.getByText('0 题')).toBeTruthy();
+  expect(annotatedScreen.getByText('本次没有标注题目')).toBeTruthy();
 });

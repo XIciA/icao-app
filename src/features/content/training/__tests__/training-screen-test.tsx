@@ -15,8 +15,8 @@ jest.mock('../emergency-audio-assets', () => ({ emergencyAudioAssets: {} }));
 jest.mock('../audio-assets', () => ({ trainingAudioAssets: { 'frequency-0': 1 } }));
 jest.mock('expo-asset', () => ({ Asset: { fromModule: () => ({ downloadAsync: async () => ({ uri: 'file:///frequency-0.m4a' }) }) } }));
 jest.mock('../progress', () => ({ savePhrasePosition: jest.fn(async () => undefined), readPhrasePosition: jest.fn(async () => undefined), readTrainingProgress: jest.fn(async () => ({})), saveTrainingMark: jest.fn(async () => ({ 'frequency-0': { understood: true, updatedAt: '2026-12-01T00:00:00Z' } })) }));
-jest.mock('@/features/question-bank/components/StudyAudioPlayer', () => ({ StudyAudioPlayer: ({ uri, onPlayed }: { uri?: string; onPlayed: () => void }) => {
-  const { Text } = jest.requireActual('react-native'); return <Text onPress={onPlayed}>{uri ?? 'loading'}</Text>;
+jest.mock('@/features/question-bank/components/StudyAudioPlayer', () => ({ StudyAudioPlayer: ({ uri, onPlayed, autoPlayRequest, attemptInitialAutoPlay, playbackKey }: { uri?: string; autoPlayRequest?: number; attemptInitialAutoPlay?: boolean; playbackKey: string; onPlayed: () => void }) => {
+  const { Text } = jest.requireActual('react-native'); return <Text accessibilityLabel={uri && attemptInitialAutoPlay && autoPlayRequest === 1 ? playbackKey : undefined} onPress={onPlayed}>{uri ?? 'loading'}</Text>;
 } }));
 
 it('plays the supplied asset, reveals only after saving the self-assessment, and resets when the account changes', async () => {
@@ -100,6 +100,20 @@ it('has distinct recall, listening and recognition modes without leaking the ans
   expect(screen.getByText('空调、客舱增压与烟雾火情')).toBeTruthy();
 });
 
+it.each(['中译英', '听音辨义', '看词记忆'])('requests audio on entry and every new phrase in %s', async mode => {
+  const screen = await render(<TrainingEntry topicId="phrases" />);
+  await fireEvent.press(await screen.findByText(mode));
+  await fireEvent.press(await screen.findByLabelText('training:phrases-0'));
+  await fireEvent.press(screen.getByText('会了'));
+  await fireEvent.press(await screen.findByText('下一条'));
+  expect(await screen.findByLabelText('training:phrases-1')).toBeTruthy();
+  expect(screen.queryByLabelText('training:phrases-0')).toBeNull();
+  await fireEvent.press(screen.getByText('词组目录'));
+  expect(screen.queryByLabelText('training:phrases-1')).toBeNull();
+  await fireEvent.press(screen.getByText('空调系统'));
+  expect(await screen.findByLabelText('training:phrases-0')).toBeTruthy();
+});
+
 it.each(['frequency', 'runway', 'distance', 'procedure'])('advances through all 12 items for %s, re-rates and opens only weak items', async topicId => {
   const marks: Record<string, { understood: boolean; updatedAt: string }> = {};
   jest.mocked(saveTrainingMark).mockImplementation(async (_owner, itemId, understood) => {
@@ -109,7 +123,7 @@ it.each(['frequency', 'runway', 'distance', 'procedure'])('advances through all 
   const screen = await render(<TrainingEntry topicId={topicId} />);
   for (let index = 0; index < 12; index++) {
     expect(await screen.findByText(`${index + 1}/12`)).toBeTruthy();
-    await fireEvent.press(await screen.findByText('file:///frequency-0.m4a'));
+    await fireEvent.press(await screen.findByLabelText(`training:${topicId}-${index}`));
     await fireEvent.press(screen.getByText('听清了'));
     if (index === 0) {
       await fireEvent.press(screen.getByText('重新选择'));
