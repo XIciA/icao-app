@@ -10,11 +10,11 @@ const fields = [
   { key: 'weeklyAllowance', label: '会员每周额度', min: 1, max: 1_000_000 },
   { key: 'trialAllowance', label: '免费体验额度', min: 0, max: 1_000_000 },
   { key: 'voice_realtime', label: '实时对练（点／分钟）', min: 1, max: 120 },
-  { key: 'transcription', label: '语音转写', min: 1, max: 100_000 },
-  { key: 'grammar_correction', label: '语法纠错', min: 1, max: 100_000 },
-  { key: 'opi_refinement', label: '表达润色', min: 1, max: 100_000 },
-  { key: 'transcription_grammar', label: '转写＋语法纠错', min: 1, max: 100_000 },
-  { key: 'transcription_opi', label: '转写＋表达润色', min: 1, max: 100_000 },
+  { key: 'transcription', label: '900 句评分／对练语音识别', min: 1, max: 100_000 },
+  { key: 'grammar_correction', label: '陆空与故事文字评分', min: 1, max: 100_000 },
+  { key: 'opi_refinement', label: 'OPI 文字评分／对练点评', min: 1, max: 100_000 },
+  { key: 'transcription_grammar', label: '陆空与故事录音评分', min: 1, max: 100_000 },
+  { key: 'transcription_opi', label: 'OPI 录音评分', min: 1, max: 100_000 },
 ] as const;
 type Field = typeof fields[number]['key'];
 type Draft = Record<Field, string>;

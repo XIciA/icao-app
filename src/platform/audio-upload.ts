@@ -1,9 +1,8 @@
-import type { TencentAsrModel } from '@icao/contracts';
+import { createAudioForm, type AudioUploadFields } from './audio-upload-form';
 
-export async function createAudioUploadForm(uri: string, model: TencentAsrModel) {
+export async function createAudioUploadForm(uri: string, fields?: AudioUploadFields) {
   const [{ File }, { fetch: expoFetch }] = await Promise.all([import('expo-file-system'), import('expo/fetch')]);
-  const form = new FormData();
-  form.append('model', model);
+  const form = createAudioForm(fields);
   form.append('audio', new File(uri));
   return { fetch: expoFetch as typeof fetch, form };
 }

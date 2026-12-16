@@ -21,9 +21,9 @@ export const practiceDimensions = ['pronunciation', 'structure', 'vocabulary', '
 export type PracticeDimension = typeof practiceDimensions[number];
 export type PracticeFeedback = { description: string; suggestion: string; evidence: 'observed' | 'limited' | 'insufficient' };
 export type PracticeDimensions = Record<PracticeDimension, PracticeFeedback>;
-export type PracticeOverall = { version?: 4; overview: string; dimensions: PracticeDimensions; attemptIds: string[] };
+export type PracticeOverall = { version?: 4 | 5; basis?: 'audio' | 'text'; overview: string; dimensions: PracticeDimensions; attemptIds: string[] };
 export type PracticeAnalysis = {
-  version?: 3 | 4;
+  version?: 3 | 4 | 5;
   dimensions?: PracticeDimensions;
   audioEvidence?: { status: 'reviewed' | 'unavailable'; reason?: string; durationMillis?: number };
   improvementNote?: string;
@@ -59,6 +59,8 @@ export type PracticeReport = {
   queueId?: string;
   createdAt: string;
   updatedAt: string;
+  /** Server-measured connected time, or recorded answer lengths for legacy reports. */
+  duration?: { kind: 'call' | 'answers'; millis: number };
   deadline?: string;
   endedAt?: string;
 };
@@ -70,6 +72,7 @@ export type PracticeReportSummary = Pick<
   | 'mode'
   | 'createdAt'
   | 'updatedAt'
+  | 'duration'
   | 'endedAt'
   | 'deadline'
 > & { answered: number; total: number };

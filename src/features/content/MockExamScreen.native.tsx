@@ -7,13 +7,16 @@ import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { classifyRequestError, formatInlineRequestError } from '@/platform/request-error';
 import { AudioLines, BookOpen, Check, Headphones, History, MessageCircle, RadioTower, type LucideIcon } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { AppText, Button, Screen } from '@/components/ui';
 import { buildMockExamSession, toQuestionBankStudyPackage } from '@/features/mock-exam/build-session.native';
 import { discardLegacyMockExamDraft } from '@/features/mock-exam/legacy-draft-cleanup';
+import { useReportSetup } from '@/features/mock-exam/use-report-setup';
+import { startQuotedMockExam } from '@/features/mock-exam/ai-report';
+import { LearningReviewConsent } from '@/features/ai/LearningReviewConsent';
 import { MOCK_EXAM_MODULES } from '@/features/mock-exam/rules.native';
 import type { MockExamModuleId, MockExamType } from '@/features/mock-exam/types.native';
 import { QuestionBankStudyScreen } from '@/features/question-bank/components/QuestionBankStudyScreen';
@@ -79,6 +82,7 @@ function MockExamContent() {
   }, [bankId, profile.target]);
   const allowed = MOCK_EXAM_MODULES[examType];
   const selectedIds = allowed.filter((id) => selected.has(id));
+  const report = useReportSetup({ examType, modules: selectedIds });
   useGuideConfirmation('mock-scope', selectedIds.length > 0);
   useGuideAvailability('mock-exam', error);
   const toggleModule = (id: MockExamModuleId) => {
@@ -95,12 +99,22 @@ function MockExamContent() {
   };
   const chooseType = (next: MockExamType) => { if (busy) return; touchedType.current = true; setExamType(next); setSelected(new Set(MOCK_EXAM_MODULES[next])); setError(undefined); setErrorCause(undefined); };
   const start = async () => {
-    if (!selectedIds.length || starting.current) return;
+    if (!selectedIds.length || starting.current || report.blocked) return;
     starting.current = true;
     touchedType.current = true;
     const request = ++generation.current;
     setBusy(true); setError(undefined); setErrorCause(undefined);
-    try { const next = await buildMockExamSession({ examType, modules: selectedIds }); if (generation.current === request) { setStudyPackage(toQuestionBankStudyPackage(next)); guide?.event('mock-start'); } }
+    try {
+      const config = { examType, modules: selectedIds };
+      const next = report.paper && report.quote
+        ? startQuotedMockExam(report.paper, config, report.quote, new Date())
+        : await buildMockExamSession(config);
+      if (generation.current === request) {
+        setStudyPackage({ ...toQuestionBankStudyPackage(next), mockReportQuote: report.quote });
+        report.switchReport(false);
+        guide?.event('mock-start');
+      }
+    }
     catch (cause) { if (generation.current === request) { setErrorCause(cause); setError(mockExamFailureMessage(cause)); } }
     finally { if (generation.current === request) { starting.current = false; setBusy(false); } }
   };
@@ -148,11 +162,41 @@ function MockExamContent() {
           })}
         </View>
       </View>
+      {report.allowed.length > 0 ? <View style={styles.section}>
+        <View style={styles.list}>
+          <View style={styles.module}>
+            <AppText style={styles.title}>交卷后生成 AI 评分报告</AppText>
+            <Switch accessibilityLabel="交卷后生成 AI 评分报告" disabled={busy} value={report.active} onValueChange={report.switchReport} />
+          </View>
+          {report.active && report.allowed.map((id) => {
+            const checked = report.selected.includes(id);
+            const row = report.all?.modules.find((entry) => entry.moduleId === id);
+            return <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{ checked }}
+              accessibilityLabel={modules[id].title + '评分'} disabled={busy} onPress={() => report.toggle(id)}
+              style={({ pressed }) => [styles.module, pressed && styles.pressed]}>
+              <View style={styles.separator} />
+              <View style={[styles.checkBox, checked && styles.checkBoxActive]}>
+                {checked && <Check color={colors.primaryForeground} size={13} strokeWidth={2.6} />}
+              </View>
+              <AppText style={styles.title}>{modules[id].title}</AppText>
+              {row && <AppText style={styles.meta}>{row.count} 题 × {row.unitPoints} 点　{checked ? row.points : 0} 点</AppText>}
+            </Pressable>;
+          })}
+        </View>
+        {report.active && (report.error ? <>
+          <AppText color={colors.destructive} variant="caption">{report.error}</AppText>
+          <Button variant="outline" size="sm" onPress={report.retry}>重新计算</Button>
+        </> : report.quote ? <>
+          <AppText style={styles.label}>预计最多 {report.quote.points} 点 · 可用 {report.quote.available} 点</AppText>
+          <AppText style={styles.label}>{report.quote.affordable ? '只评有录音的题，按实际成功题数扣点。' : '点数不足，可减少评分板块或关闭报告。'}</AppText>
+        </> : <AppText style={styles.label}>正在准备试卷和计算点数…</AppText>)}
+        {report.consent && <LearningReviewConsent visible onChoice={(accepted) => void report.chooseConsent(accepted)} />}
+      </View> : selectedIds.length ? <AppText style={styles.label}>听力自动计分，不消耗 AI 点数。</AppText> : null}
       {error && <View style={styles.section}>
         <AppText color={colors.destructive} variant="caption" accessibilityRole="alert">{error}</AppText>
         {errorAction && <MockExamErrorAction action={errorAction} />}
       </View>}
-      <Button guideId="mock-start" disabled={!selectedIds.length || busy} onPress={() => void start()} size="lg" style={styles.start}>
+      <Button guideId="mock-start" disabled={!selectedIds.length || busy || report.blocked} onPress={() => void start()} size="lg" style={styles.start}>
         {busy ? '正在生成试卷…' : selectedIds.length ? '开始模拟' : '请至少选择 1 个板块'}
       </Button>
     </View>

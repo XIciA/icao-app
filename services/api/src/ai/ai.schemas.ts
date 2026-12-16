@@ -1,17 +1,15 @@
 import { z } from 'zod';
 import { CURRENT_AI_CONSENT_FLOW_REVISION, CURRENT_AI_CONSENT_POLICY_VERSION } from '@icao/contracts';
 
-export const consentChallengeSchema = z.object({
-  policyVersion: z.literal(CURRENT_AI_CONSENT_POLICY_VERSION),
-  flowRevision: z.literal(CURRENT_AI_CONSENT_FLOW_REVISION),
-}).strict();
-
-export const consentSchema = z.object({
-  accepted: z.literal(true),
-  policyVersion: z.literal(CURRENT_AI_CONSENT_POLICY_VERSION),
-  flowRevision: z.literal(CURRENT_AI_CONSENT_FLOW_REVISION).optional(),
-  challenge: z.string().trim().min(32).max(128).optional(),
-}).strict();
+const challenge = (policy: typeof CURRENT_AI_CONSENT_POLICY_VERSION | 'ai-learning-privacy-v4',
+  flow: typeof CURRENT_AI_CONSENT_FLOW_REVISION | 'native-explicit-consent-v1') =>
+  z.object({policyVersion:z.literal(policy),flowRevision:z.literal(flow)}).strict();
+const current = challenge(CURRENT_AI_CONSENT_POLICY_VERSION,CURRENT_AI_CONSENT_FLOW_REVISION);
+const legacy = challenge('ai-learning-privacy-v4','native-explicit-consent-v1');
+export const consentChallengeSchema = z.union([current,legacy]);
+const confirmation = { accepted: z.literal(true), challenge:z.string().trim().min(32).max(128).optional() };
+export const consentSchema = z.union([current.partial({flowRevision:true}).extend(confirmation),
+  legacy.partial({flowRevision:true}).extend(confirmation)]);
 
 export const grammarSchema = z.object({
   module: z.enum(['atc', 'story', 'opi']),

@@ -19,6 +19,7 @@ import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.n
 import { loadLearningRecordReview } from '../platform/learning-record-storage.native';
 import { getStudyReview, toStudyReviewPackage } from '../lib/study-review.native';
 import type { LearningRecord, QuestionBankStudyPackage, StudyInteraction, QuestionBankStudyItem } from '../types';
+const MockReport = lazy(() => import('@/features/mock-exam/MockReport').then(module => ({ default: module.MockReport })));
 const HistoryScreen = lazy(() => import('./QuestionBankStudyScreen.native').then(module => ({ default: module.QuestionBankStudyScreen })));
 export function StudyReport({ answerScope, localReturn, record, onReturn, returnLabel, interaction, onContinue, onEnd, onExitWithoutSave, busy, error: externalError }: { answerScope?: { items: QuestionBankStudyItem[]; current: number }; localReturn?: boolean; onContinue?: () => void; onEnd?: () => void; onExitWithoutSave?: () => void; busy?: boolean; error?: string; record: LearningRecord; noteCount: number; onReturn: () => void; interaction: StudyInteraction; returnLabel?: string }) {
   const guide = useGuide();
@@ -146,6 +147,11 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, return
         </View>
       </>}
     </View>
+    {exam && !onContinue && record.mockReportError && <AppText variant="caption">{record.mockReportError}</AppText>}
+    {exam && !onContinue && (record.hasMockReport || Boolean(Object.keys(record.studyFeedback ?? {}).length)) &&
+      <Suspense fallback={<AppText variant="caption">正在加载评分报告…</AppText>}>
+        <MockReport record={record} onOpen={(id) => void open(id)} />
+      </Suspense>}
     {externalError ? <AppText style={styles.detail} color={colors.destructive} variant="caption">学习记录尚未保存，请重试</AppText> : null}
     {error || externalError ? <AppText color={colors.destructive} variant="caption">{error || externalError}</AppText> : null}
     {externalError && onExitWithoutSave ? <Button disabled={busy} onPress={onExitWithoutSave} variant="ghost">仍然返回</Button> : null}

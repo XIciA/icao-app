@@ -1,3 +1,5 @@
+import * as turbo from '../src/ai/turbo-provider';
+import { turboMaterials } from '../src/ai/turbo-review';
 import { VoiceBillingService } from '../src/voice-study/voice-billing.service';
 import { AdminGlobalResetService } from '../src/admin/admin-global-reset.service';
 import { AdminUsersController } from '../src/admin/admin-users.controller';
@@ -555,3 +557,74 @@ it('pauses and resumes exact time under the account lock, preserving purchases a
     expect(events.map(e=>e.action).sort()).toEqual(['ops.entitlement.pause','ops.entitlement.pause','ops.entitlement.resume']);
   } finally {vi.useRealTimers();}
 }));
+
+describe('Turbo review and mock report ledger', () => {
+  it('binds the provider, price, input and replay to the accepted consent and frozen recording', () => scenario(async tx => {
+    const owner = await account(tx);
+    await member(tx, owner, new Date(Date.now() - 60_000), new Date(Date.now() + 86_400_000));
+    const ai = new AiService({ db: tx } as never, {} as never, {} as never, benefits);
+    const source = {bankId:'sentences900' as const, categoryId:'c', topicId:'t', version:1, checksum:'a'.repeat(64)};
+    const questionId = 'q1';
+    const mock = {sessionId:randomUUID(), itemId:'one', recordingId:'private-recording-id'};
+    const topic = {cards:[{id:questionId, audioText:'FL310.'}]};
+    const submission = {source, questionId, mock};
+    const answer = 'Flight level three one zero.';
+    const written = {source, questionId, transcript:answer};
+    const response = {status:'complete',answer,issues:[]};
+    const audio = {mimeType:'audio/mp4',bytes:Buffer.from('private-test-audio')};
+    const generate = vi.spyOn(turbo,'generateTurbo').mockImplementation(async input =>
+      ({data:input.validate(response),meta:{inputTokens:120,outputTokens:20,audioTokens:12}}));
+    vi.stubEnv('ARK_API_KEY','local-test-no-network');
+    try {
+      const accept = async (version: 'ai-learning-privacy-v4'|'ai-learning-privacy-v5') => {
+        const {policyVersion,flowRevision,challenge} = await ai.issueConsentChallenge(owner,version);
+        await ai.acceptConsent(owner,{policyVersion,flowRevision,challenge,accepted:true});
+        return ai.admitOperation(owner);
+      };
+      const legacy = await accept('ai-learning-privacy-v4');
+      const grade = (grant:typeof legacy, op:string, clip=audio) => ai.learningReview(owner,randomUUID(),op,grant,
+        submission,turboMaterials(submission,topic),clip,async()=>[]);
+      await expect(grade(legacy,randomUUID())).rejects.toThrow('ai_consent_required');
+      expect(generate).not.toHaveBeenCalled();
+      const grant = await accept('ai-learning-privacy-v5');
+      const quote = () => ai.pricing(owner,'production');
+      const start = await quote();
+      const price = start.costs.transcription;
+      const ready = [{source,questionId,itemId:mock.itemId,recordingId:mock.recordingId,unitPoints:price}];
+      const scope = {ready,sessionId:mock.sessionId,ruleVersion:start.ruleVersion,points:price};
+      await expect(ai.freezeMockReport(owner,grant,{...scope,points:price+1})).rejects.toThrow('mock_report_quote_changed');
+      await ai.freezeMockReport(owner,grant,scope);
+      await ai.freezeMockReport(owner,grant,scope);
+      await expect(ai.freezeMockReport(owner,grant,{...scope,ready:[{...ready[0]!,questionId:'other'}]})).rejects.toThrow('mock_report_scope_changed');
+      generate.mockImplementationOnce(async input=>({data:input.validate({status:'unclear',answer:'',issues:[]}),meta:{}}));
+      const failed = randomUUID();
+      await expect(grade(grant,failed)).rejects.toThrow('no_speech_detected');
+      expect(await ai.operationResult(owner,'production',failed)).toMatchObject({state:'released'});
+      expect((await quote()).available).toBe(start.available);
+      await expect(grade(grant,randomUUID(),{...audio,bytes:Buffer.from('other')})).rejects.toThrow('mock_report_scope_changed');
+      const op = randomUUID();
+      const paid = await grade(grant,op);
+      expect(paid).toMatchObject({aiPoints:{charged:price},review:{display:{basis:'audio',answerText:answer}}});
+      expect(await grade(grant,op)).toEqual(paid);
+      expect(await ai.operationResult(owner,'production',op)).toMatchObject({state:'completed',result:paid});
+      await expect(grade(grant,randomUUID())).rejects.toThrow('mock_review_already_claimed');
+      expect(generate).toHaveBeenCalledTimes(2);
+      const saved = await tx.select().from(schema.aiMockReports).where(eq(schema.aiMockReports.accountId,owner));
+      expect(JSON.stringify(saved)).not.toMatch(/private-test-audio|private-recording-id|Flight level/);
+      const reviewText = (id:string) => ai.learningReview(owner,randomUUID(),id,grant,written,
+        turboMaterials(written,topic),undefined,async()=>[]);
+      expect(await reviewText(randomUUID())).toMatchObject({aiPoints:{charged:price},review:{display:{basis:'text'}}});
+      generate.mockImplementationOnce(async input => {
+        await ai.revokeConsent(owner);
+        return {data:input.validate(response),meta:{}};
+      });
+      const revoked = randomUUID();
+      await expect(reviewText(revoked)).rejects.toThrow('ai_consent_required');
+      expect(await ai.operationResult(owner,'production',revoked)).toEqual({state:'released'});
+      expect((await quote()).available).toBe(start.available - 2*price);
+    } finally {
+      generate.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  }));
+});

@@ -126,3 +126,18 @@ it('identifies text-based reviews and avoids empty improvement sections', async 
   expect(screen.getByText('基于文字')).toBeTruthy();
   expect(screen.queryByText('更新本轮总评')).toBeNull();
 });
+
+it('does not turn days between visits into practice minutes, or mislabel audio coaching as text', async () => {
+  const old = { ...report, createdAt: '2026-01-01T00:00:00Z', endedAt: '2026-01-06T00:00:00Z' };
+  const summary = await render(<PracticeSummary report={old} analyzing={[]} summarizing={false} readOnly />);
+  expect(summary.queryByText(/7200 分/)).toBeNull();
+  expect(summary.queryByText('通话时长')).toBeNull();
+  await summary.rerender(<PracticeSummary report={{ ...old, duration: { kind: 'answers', millis: 12500 } }} analyzing={[]} summarizing={false} readOnly />);
+  expect(summary.getByText('作答时长')).toBeTruthy();
+  expect(summary.getByText('0 分 13 秒')).toBeTruthy();
+  await summary.rerender(<PracticeSummary report={{ ...old, duration: { kind: 'call', millis: 91000 },
+    overall: { ...old.overall!, version: 5, basis: 'audio' } }} analyzing={[]} summarizing={false} readOnly />);
+  expect(summary.getByText('通话时长')).toBeTruthy();
+  expect(summary.getByText('1 分 31 秒')).toBeTruthy();
+  expect(summary.queryByText('基于文字')).toBeNull();
+});

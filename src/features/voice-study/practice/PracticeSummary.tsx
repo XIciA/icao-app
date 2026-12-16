@@ -4,19 +4,22 @@ import { AppText, Button } from '@/components/ui';
 import { AiGeneratedContentLabel } from '@/features/ai/AiGeneratedContentLabel';
 import { colors } from '@/theme';
 import { PracticeDimensions } from './PracticeDimensions';
+import { practiceDuration } from './duration';
 
 export function PracticeSummary({ report, analyzing, summarizing, onSummarize, readOnly = false }: {
   report: PracticeReport; analyzing: string[]; summarizing: boolean; onSummarize?: () => void; readOnly?: boolean;
 }) {
   const questions = report.questions.filter(q => !q.removed && q.kind === 'practice');
   const answered = questions.filter(q => report.attempts.some(a => a.questionId === q.id));
-  const duration = Math.max(0, Math.floor((Date.parse(report.endedAt ?? report.updatedAt) - Date.parse(report.createdAt)) / 1000));
+  const duration = practiceDuration(report.duration);
+  const stats = [[`${answered.length}/${questions.length}`, '完成题目']];
+  if (duration) stats.push([duration.value, duration.label]);
   return <View style={s.root}>
     <AppText style={s.meta}>
       {new Date(report.createdAt).toLocaleString()} · {report.mode === 'exam' ? 'OPI 模拟考试' : '口语对练'}
     </AppText>
     <View style={s.stats}>
-      {[[`${answered.length}/${questions.length}`, '完成题目'], [`${Math.floor(duration / 60)} 分 ${duration % 60} 秒`, '本轮时长']].map(([value, label], index) =>
+      {stats.map(([value, label], index) =>
         <View key={label} style={s.stat}>
           {index > 0 && <View style={s.divider} />}
           <AppText style={s.value} numberOfLines={1} adjustsFontSizeToFit>{value}</AppText>
@@ -28,7 +31,7 @@ export function PracticeSummary({ report, analyzing, summarizing, onSummarize, r
       <View style={s.card}>
         <View style={s.metaRow}>
           <AiGeneratedContentLabel />
-          {report.overall.version === 4 ? <AppText variant="caption" color={colors.mutedForeground}>基于文字</AppText> : null}
+          {report.overall.version === 4 || report.overall.basis === 'text' ? <AppText variant="caption" color={colors.mutedForeground}>基于文字</AppText> : null}
         </View>
         <AppText style={s.overview}>{report.overall.overview}</AppText>
       </View>

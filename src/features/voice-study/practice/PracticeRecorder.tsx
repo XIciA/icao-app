@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { AppText, Button } from '@/components/ui';
+import { AI_REVIEW_CONSENT_DESCRIPTION } from '@/features/ai/ai-consent-description';
 import { TeachingRecordingControl } from '@/features/learning-collaboration/TeachingRecordingControl';
 import { recordingRepository } from '@/features/question-bank/recording/recording-repository';
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
@@ -9,7 +10,8 @@ import { StudyAudioPlayer } from '@/features/question-bank/components/StudyAudio
 import {
   acceptAiConsent,
   hasAiConsent,
-  transcribeRecording,
+  lookupAiOperation,
+  transcribePracticeRecording,
 } from '@/features/ai/ai-client.native';
 import { captureCollaborationOwner } from '@/features/learning-collaboration/client';
 export function PracticeRecorder({
@@ -20,7 +22,8 @@ export function PracticeRecorder({
   label: string;
 }) {
   const session = useRef(randomUUID()).current,
-    operation = useRef<{ id: string; asset: string } | undefined>(undefined);
+    operation = useRef<{ id: string; asset: string; text?: string } | undefined>(undefined),
+    pending = useRef<AbortController | undefined>(undefined);
   const [asset, setAsset] = useState<RecordingAsset>(),
     [busy, setBusy] = useState(false),
     [text, setText] = useState(''),
@@ -28,33 +31,47 @@ export function PracticeRecorder({
     [consented, setConsented] = useState(false);
   useEffect(
     () => () => {
+      pending.current?.abort();
       recordingRepository.cleanupSession(session);
     },
     [session],
   );
   async function submit(value: RecordingAsset) {
+    if (pending.current) return;
     const assertOwner = captureCollaborationOwner();
+    const controller = new AbortController();
+    pending.current = controller;
     setAsset(value);
     setBusy(true);
     setError('');
     try {
-      if (operation.current?.asset !== value.id)
+      if (operation.current?.asset !== value.id) {
+        setText('');
         operation.current = { id: randomUUID(), asset: value.id };
-      const result = await transcribeRecording(
-        value.uri,
-        undefined,
-        operation.current.id,
-      );
+      } else if (!operation.current.text) {
+        // A lost response may already have been charged. Only a released
+        // operation may be replaced, never an uncertain or pending one.
+        const existing = await lookupAiOperation(operation.current.id, controller.signal);
+        assertOwner();
+        if (existing.state === 'released') operation.current.id = randomUUID();
+        if (existing.state === 'completed' && existing.capability === 'transcription' && 'transcript' in existing.result)
+          operation.current.text = existing.result.transcript;
+      }
+      const current = operation.current;
+      current.text ??= (await transcribePracticeRecording(value.uri, controller.signal, current.id)).transcript;
       assertOwner();
-      if (!result.transcript.trim()) throw new Error('没有识别到文字，请重录');
-      setText(result.transcript);
-      await onSave(value, result.transcript);
+      if (controller.signal.aborted) return;
+      if (!current.text.trim()) throw new Error('没有听清，请重新录音。');
+      setText(current.text);
+      await onSave(value, current.text);
       assertOwner();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '未保存，请重试');
+      if (!controller.signal.aborted)
+        setError(e instanceof Error && /[\u4e00-\u9fff]/u.test(e.message) ? e.message : '未保存，请重试。');
       throw e;
     } finally {
-      setBusy(false);
+      pending.current = undefined;
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
   return (
@@ -63,8 +80,9 @@ export function PracticeRecorder({
       {!consented ? (
         <>
           <AppText variant="caption">
-            录音将上传用于转写与保存，文字仅供查看；录音结束后自动保存。
+            录音将发送至火山方舟识别语音。录音结束后自动保存，识别会消耗 AI 点数。
           </AppText>
+          <AppText variant="caption">{AI_REVIEW_CONSENT_DESCRIPTION}</AppText>
           <Button
             onPress={() => {
               setBusy(true);

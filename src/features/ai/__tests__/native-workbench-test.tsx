@@ -12,12 +12,14 @@ jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({canAccessApp
 jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => mockLoginEntry }));
 const mockHasConsent = jest.fn(async () => true);
 const mockAcceptConsent = jest.fn(async () => undefined);
-const mockTranscribe = jest.fn();
+const mockPrice = jest.fn();
+const quote = {
+  accountId: 'a', environment: 'sandbox', ruleVersion: 'r1', available: 90,
+  costs: { transcription: 9, opi_refinement: 3, transcription_opi: 12, grammar_correction: 2, transcription_grammar: 11 },
+};
 const mockReview = jest.fn();
 const mockCombined = jest.fn();
 const mockLookup = jest.fn();
-const mockAuto = jest.fn(async () => false);
-const mockPartial = jest.fn(async (...args: unknown[]) => ({ aiOperation: { operationId: args[1], environment: 'sandbox', status: 'complete' } }));
 const mockSave = jest.fn(async (..._args: unknown[]) => undefined);
 const mockFeedback = jest.fn();
 const mockCheckpoint = jest.fn(async (): Promise<void> => undefined);
@@ -25,18 +27,18 @@ const mockAnswer = jest.fn();
 const mockPush = jest.fn();
 const mockPending = jest.fn(async (_record: unknown, operationId: string) => ({ operationId, environment: 'sandbox', status: 'pending' }));
 let mockUuidSequence = 0;
-jest.mock('@/features/ai/auto-transcription.native', () => ({ autoTranscriptionEnabled: () => mockAuto() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `operation-${++mockUuidSequence}` }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), usePathname: () => '/question-bank/opi/categories/a/topics/b/study' }));
 jest.mock('@/features/ai/ai-client.native', () => ({
   lookupAiOperation: (...args: unknown[]) => mockLookup(...args),
   hasAiConsent: () => mockHasConsent(), acceptAiConsent: () => mockAcceptConsent(),
-  transcribeRecording: (...args: unknown[]) => mockTranscribe(...args),
-  reviewExpression: (...args: unknown[]) => mockReview(...args),
-  transcribeAndReviewRecording: (...args: unknown[]) => mockCombined(...args),
+  getLearningReviewPricing: () => mockPrice(),
+  learningReviewCost: (costs: typeof quote.costs, id: string, basis: string) =>
+    id === 'sentences900' ? costs.transcription : basis === 'audio' ? costs.transcription_opi : costs.opi_refinement,
+  reviewLearningAnswer: async (answer: { transcript?: string; recordingUri?: string }, ...args: unknown[]) =>
+    answer.recordingUri ? mockCombined(answer, ...args) : { transcript: answer.transcript, review: await mockReview(answer, ...args) },
 }));
 jest.mock('@/features/ai/ai-operation-recovery.native', () => ({
-  recoverPartialAiOperation: (...args: unknown[]) => mockPartial(...args),
   savePendingAiOperation: (...args: [unknown, string]) => mockPending(...args),
   completePendingAiOperation: async (_recordId: string, operationId: string) => ({ aiOperation: { operationId, environment: 'sandbox', status: 'complete' } }),
   abandonPendingAiOperation: jest.fn(async () => undefined),
@@ -65,7 +67,7 @@ function Harness({ readOnly = false, kind = 'opi-analysis', card = 'q1', recordi
   const answer = answers[answerKey] ?? initialAnswer;
   const [editingTab, setEditingTab] = useState<'mine' | 'notes'>();
   return <StudyWorkbench readOnly={readOnly} activeTab={notes === undefined ? 'mine' : 'notes'} answerText={answer} bankId={kind === 'exact-match' ? 'sentences900' : 'opi'} bankTitle="OPI" cardKey={card}
-    sourceCardId="original-q" newRecordingToken={token} reviewSource={withReviewSource ? { bankId: 'opi', categoryId: 'c', topicId: 't', version: 1, checksum: 'a'.repeat(64) } : undefined} categoryTitle="运行" topicTitle="飞行" questionText="Question" noteText={notes ?? ''} referenceContent={null} referenceLabel="参考答案"
+    sourceCardId="original-q" newRecordingToken={token} reviewSource={withReviewSource ? { bankId: kind === 'exact-match' ? 'sentences900' : 'opi', categoryId: 'c', topicId: 't', version: 1, checksum: 'a'.repeat(64) } : undefined} categoryTitle="运行" topicTitle="飞行" questionText="Question" noteText={notes ?? ''} referenceContent={null} referenceLabel="参考答案"
     reviewKind={kind} recordingUri={recording} sessionId={sessionId} sessionStartedAt={new Date().toISOString()} tabs={['mine']}
     initialFeedback={initialFeedback} feedbackCacheRef={feedbackCacheRef} ref={workbenchRef} editingTab={editingTab}
     swipeGesture={Gesture.Pan().enabled(false)} learningStore={{ addRecord: mockSave }}
@@ -73,9 +75,8 @@ function Harness({ readOnly = false, kind = 'opi-analysis', card = 'q1', recordi
     onNoteCompleted={onNoteCompleted} onNoteChange={onNoteChange} onRetrySave={jest.fn()} onEditingTabChange={setEditingTab} onTabChange={jest.fn()} />;
 }
 beforeEach(() => {
-  jest.clearAllMocks(); mockAuthenticated = true; mockHasConsent.mockResolvedValue(true); mockAuto.mockResolvedValue(false); mockLookup.mockResolvedValue({ state: 'missing' });
+  jest.clearAllMocks(); mockAuthenticated = true; mockHasConsent.mockResolvedValue(true); mockPrice.mockResolvedValue(quote); mockLookup.mockResolvedValue({ state: 'missing' });
   mockCombined.mockResolvedValue({ transcript: 'We are ready.', review, aiPoints: { charged: 10, remaining: 90 } });
-  mockTranscribe.mockResolvedValue({ transcript: 'Standalone transcript.' });
   mockReview.mockResolvedValue(review);
 });
 
@@ -94,11 +95,11 @@ it('keeps the note editor and blurred content ahead of delayed storage without a
   expect(mockAnswer).not.toHaveBeenCalled();
   expect(mockCombined).not.toHaveBeenCalled();
 });
-it('defaults to no upload and two actions, then combines transcription and analysis for an empty answer', async () => {
+it('leaves fresh recordings local and uploads once for a requested review', async () => {
   const screen = await render(<Harness initialAnswer="" token="fresh1" />);
-  expect(mockCombined).not.toHaveBeenCalled(); expect(mockTranscribe).not.toHaveBeenCalled();
+  expect(mockCombined).not.toHaveBeenCalled();
   expect(screen.queryByLabelText('转写')).toBeNull();
-  expect(screen.getByLabelText('编辑我的回答').props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByLabelText('编辑我的回答').props.accessibilityState.disabled).toBe(false);
   await score(screen);
   await waitFor(() => expect(mockCombined).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(screen.getAllByText('We are ready.').length).toBeGreaterThan(0));
@@ -110,31 +111,18 @@ it('analyzes current editable text, never overwrites it with another transcripti
   await fireEvent.changeText(screen.getByLabelText('我的回答'), 'Edited answer.');
   await fireEvent(screen.getByLabelText('我的回答'), 'blur');
   await score(screen);
-  await waitFor(() => expect(mockReview).toHaveBeenCalledWith(expect.objectContaining({ transcript: 'Edited answer.', analysisVersion: 2 }), expect.any(AbortSignal), expect.any(String)));
-  expect(mockCombined).not.toHaveBeenCalled(); expect(mockTranscribe).not.toHaveBeenCalled();
+  await waitFor(() => expect(mockReview).toHaveBeenCalledWith(expect.objectContaining({ transcript: 'Edited answer.', source: expect.objectContaining({ bankId: 'opi' }) }), expect.any(AbortSignal), expect.any(String)));
+  expect(mockCombined).not.toHaveBeenCalled();
 });
-it('auto-transcribes only a fresh recording and waits for the same operation before requested review', async () => {
-  mockAuto.mockResolvedValue(true);
-  let resolve!: (value: { transcript: string }) => void;
-  mockTranscribe.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
+it('never uploads automatically on recording, remount, or review restoration', async () => {
   const cache = { current: undefined as StudyWorkbenchFeedbackCache | undefined };
   const screen = await render(<Harness initialAnswer="" token="fresh2" feedbackCacheRef={cache} />);
-  await waitFor(() => expect(mockTranscribe).toHaveBeenCalledTimes(1));
-  await score(screen); await score(screen);
-  expect(mockCombined).not.toHaveBeenCalled(); expect(mockReview).not.toHaveBeenCalled();
-  await act(() => resolve({ transcript: 'New response.' }));
-  await waitFor(() => expect(mockReview).toHaveBeenCalledTimes(1));
-  expect(mockReview).toHaveBeenCalledWith(expect.objectContaining({ transcript: 'New response.' }), expect.any(AbortSignal), expect.any(String));
   await screen.unmount();
-  const second = await render(<Harness initialAnswer="New response." token="fresh2" feedbackCacheRef={cache} />);
-  expect(mockTranscribe).toHaveBeenCalledTimes(1);
+  const second = await render(<Harness initialAnswer="" token="fresh2" feedbackCacheRef={cache} />);
+  expect(mockCombined).not.toHaveBeenCalled();
+  expect(mockReview).not.toHaveBeenCalled();
+  expect(mockHasConsent).not.toHaveBeenCalled();
   await second.unmount();
-});
-it('does not upload restored recordings merely because auto mode is enabled', async () => {
-  mockAuto.mockResolvedValue(true);
-  const screen = await render(<Harness initialAnswer="" />);
-  expect(mockTranscribe).not.toHaveBeenCalled();
-  await screen.unmount();
 });
 it('requires first manual consent, and cancellation retains the recording without a cloud request', async () => {
   mockHasConsent.mockResolvedValue(false);
@@ -145,27 +133,39 @@ it('requires first manual consent, and cancellation retains the recording withou
   await fireEvent.press(screen.getByText('暂不使用'));
   expect(mockAcceptConsent).not.toHaveBeenCalled(); expect(mockCombined).not.toHaveBeenCalled();
 });
-it('does not silently reacquire consent during automatic transcription after revocation', async () => {
-  mockHasConsent.mockResolvedValue(false); mockAuto.mockResolvedValue(true);
-  const screen = await render(<Harness initialAnswer="" token="fresh3" />);
-  await waitFor(() => expect(screen.getByText(/同意已撤回/)).toBeTruthy());
-  expect(mockTranscribe).not.toHaveBeenCalled(); expect(mockAcceptConsent).not.toHaveBeenCalled();
-});
-it('keeps 900 comparison local, including when transcription is needed first', async () => {
-  const screen = await render(<Harness kind="exact-match" initialAnswer="" />);
+it.each(['', 'New text.'])('uses cloud scoring and the same price for 900 audio and text %s', async initialAnswer => {
+  const screen = await render(<Harness kind="exact-match" initialAnswer={initialAnswer} />);
+  expect(screen.getByText('AI评分 · 9 点')).toBeTruthy();
   await score(screen);
-  await waitFor(() => expect(screen.getByText(/缺失 .*多余/)).toBeTruthy());
-  expect(mockTranscribe).toHaveBeenCalledTimes(1); expect(mockReview).not.toHaveBeenCalled(); expect(mockCombined).not.toHaveBeenCalled();
+  const sent = initialAnswer ? mockReview : mockCombined;
+  await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+  const input = sent.mock.calls[0][0];
+  expect(input.source.bankId).toBe('sentences900');
+  if (initialAnswer) {
+    expect(input.transcript).toBe(initialAnswer);
+    expect(input.recordingUri).toBeUndefined();
+  } else {
+    expect(input.recordingUri).toBe('file:///one.m4a');
+    expect(input.transcript).toBeUndefined();
+  }
 });
-it('recovers intermediate transcription and resumes without uploading twice', async () => {
+it('shows a price change before requesting a new review', async () => {
+  const screen = await render(<Harness />);
+  mockPrice.mockResolvedValue({ ...quote, costs: { ...quote.costs, opi_refinement: 5 } });
+  await score(screen);
+  expect(mockReview).not.toHaveBeenCalled();
+  expect(screen.getByText('AI评分 · 5 点')).toBeTruthy();
+  await score(screen);
+  await waitFor(() => expect(mockReview).toHaveBeenCalledTimes(1));
+});
+it('recovers the first completed result after an uncertain request without uploading again', async () => {
   mockCombined.mockRejectedValueOnce(new ApiClientError('ai_timeout', 503));
-  mockLookup.mockResolvedValue({ state: 'released', partialTranscription: { transcript: 'Recovered words.', rawTranscript: 'Recovered words.', input: {} } });
   const screen = await render(<Harness initialAnswer="" />);
   await score(screen);
-  await waitFor(() => expect(mockAnswer).toHaveBeenCalledWith('Recovered words.'));
-  expect(mockPartial).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(screen.getByTestId('study-workbench-ai-retry')).toBeTruthy());
+  mockLookup.mockResolvedValue({ state: 'completed', result: { transcript: 'Recovered words.', review } });
   await score(screen);
-  await waitFor(() => expect(mockReview).toHaveBeenCalledWith(expect.objectContaining({ transcript: 'Recovered words.', resumeOperationId: expect.any(String) }), expect.any(AbortSignal), expect.any(String)));
+  await waitFor(() => expect(mockAnswer).toHaveBeenCalledWith('Recovered words.'));
   expect(mockCombined).toHaveBeenCalledTimes(1);
 });
 it('queries uncertain operations before retry and does not duplicate a pending provider task', async () => {
@@ -262,7 +262,7 @@ it('saves before asking a guest to log in, without uploading audio or consuming 
   await score(screen);
   await waitFor(() => expect(mockLoginEntry).toHaveBeenCalled());
   expect(mockReview).not.toHaveBeenCalled();
-  expect(mockTranscribe).not.toHaveBeenCalled();
+
   expect(mockCombined).not.toHaveBeenCalled();
 });
 it('keeps guest answers and recording on a failed login handoff and allows retry without AI upload', async () => {
@@ -277,31 +277,24 @@ it('keeps guest answers and recording on a failed login handoff and allows retry
   await fireEvent.press(screen.getByTestId('study-workbench-ai-retry'));
   await waitFor(() => expect(mockLoginEntry).toHaveBeenCalledWith(expect.stringContaining('loginResume=saved-study'), expect.any(String)));
   expect(mockReview).not.toHaveBeenCalled();
-  expect(mockTranscribe).not.toHaveBeenCalled();
+
   expect(mockCombined).not.toHaveBeenCalled();
 });
 
 
-it('returns the actual local comparison to voice and saves that result before resolving', async () => {
+it('shares 900 cloud feedback with voice only after saving and reuses the assessed version', async () => {
   const ref = createRef<StudyWorkbenchHandle>();
-  await render(<Harness kind="exact-match" initialAnswer="Question" workbenchRef={ref} />);
-  let result: string | undefined;
-  await act(async () => { result = await ref.current!.reviewFromVoice(); });
-  expect(result).toContain('与原文逐词一致');
-  expect(result).toContain('不评价发音');
-  expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ feedbackCount: 1, aiResult: expect.objectContaining({ transcript: 'Question', analyzedTranscript: 'Question' }) }), expect.anything());
-  expect(mockReview).not.toHaveBeenCalled();
-});
-
-it('awaits recovered transcription and the subsequent comparison for a voice review', async () => {
-  mockTranscribe.mockResolvedValueOnce({ transcript: 'Question' });
-  const ref = createRef<StudyWorkbenchHandle>();
+  const display = { version: 1, basis: 'audio', answerText: 'Question', status: 'completed',
+    blocks: [{ kind: 'text', text: '缺少呼号', fallback: '缺少呼号' }] };
+  mockCombined.mockResolvedValueOnce({ transcript: 'Question', review: { ...review, display } });
   await render(<Harness kind="exact-match" initialAnswer="" workbenchRef={ref} />);
   let result: string | undefined;
   await act(async () => { result = await ref.current!.reviewFromVoice(); });
-  expect(result).toContain('与原文逐词一致');
-  expect(mockTranscribe).toHaveBeenCalledTimes(1);
-  expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ feedbackCount: 1, aiResult: expect.objectContaining({ transcript: 'Question' }) }), expect.anything());
+  expect(result).toContain('缺少呼号');
+  await act(async () => { await ref.current!.reviewFromVoice(); });
+  expect(mockCombined).toHaveBeenCalledTimes(1);
+  expect(mockReview).not.toHaveBeenCalled();
+  expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ feedbackCount: 1, aiResult: expect.objectContaining({ transcript: 'Question', display }) }), expect.anything());
 });
 
 it('returns existing cloud analysis to voice only after saving the same feedback', async () => {
@@ -334,7 +327,7 @@ it('reports unavailable voice scoring without inventing a result after provider 
 
 
 it('keeps shared answers and notes readable while blocking edits, AI and automatic uploads', async () => {
-  mockAuto.mockResolvedValue(true);
+
   const screen = await render(<Harness readOnly initialAnswer="Student answer" token="student-recording" />);
   expect(screen.getByText('Student answer')).toBeTruthy();
   expect(screen.getByLabelText('编辑我的回答').props.accessibilityState.disabled).toBe(true);
@@ -344,7 +337,7 @@ it('keeps shared answers and notes readable while blocking edits, AI and automat
   await screen.rerender(<Harness readOnly notes="Student note" />);
   expect(screen.getByText('Student note')).toBeTruthy();
   expect(screen.getByLabelText('编辑我的笔记').props.accessibilityState.disabled).toBe(true);
-  expect(mockCombined).not.toHaveBeenCalled(); expect(mockTranscribe).not.toHaveBeenCalled();
+  expect(mockCombined).not.toHaveBeenCalled();
   expect(mockReview).not.toHaveBeenCalled(); expect(mockSave).not.toHaveBeenCalled();
 });
 
@@ -385,4 +378,54 @@ it('restores display-only results and never labels a later edit as reviewed', as
   await screen.rerender(<Harness initialFeedback={initialFeedback} initialAnswer="Changed elsewhere." />);
   expect(screen.queryByText('描述与画面一致。')).toBeNull();
   expect(mockReview).not.toHaveBeenCalled();
+});
+
+it('keeps live captions attached to audio and sends only text after a manual change', async () => {
+  const screen = await render(<Harness initialAnswer="Live caption." token="raw-recording" />);
+  await score(screen);
+  expect(mockCombined).toHaveBeenCalledTimes(1);
+  expect(mockCombined.mock.calls[0][0].transcript).toBeUndefined();
+  expect(mockReview).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText('编辑我的回答'));
+  await fireEvent.changeText(screen.getByLabelText('我的回答'), 'My correction.');
+  await fireEvent(screen.getByLabelText('我的回答'), 'blur');
+  expect(screen.getByText('AI评分 · 3 点')).toBeTruthy();
+  await score(screen);
+  expect(mockReview).toHaveBeenCalledTimes(1);
+  expect(mockReview.mock.calls[0][0].recordingUri).toBeUndefined();
+  expect(mockReview.mock.calls[0][0].transcript).toBe('My correction.');
+  expect(mockCombined).toHaveBeenCalledTimes(1);
+});
+
+it('does not fall back to sending a recording if a learner erases edited text', async () => {
+  const screen = await render(<Harness />);
+  await fireEvent.press(screen.getByLabelText('编辑我的回答'));
+  await fireEvent.changeText(screen.getByLabelText('我的回答'), '');
+  await fireEvent(screen.getByLabelText('我的回答'), 'blur');
+  expect(screen.getByLabelText('AI评分').props.accessibilityState.disabled).toBe(true);
+  await score(screen);
+  expect(mockCombined).not.toHaveBeenCalled();
+  expect(mockReview).not.toHaveBeenCalled();
+});
+
+it('never submits a recording on insufficient credit and requires an explicit retry', async () => {
+  mockPrice.mockResolvedValue({ ...quote, available: 1 });
+  const screen = await render(<Harness initialAnswer="" />);
+  await score(screen);
+  expect(screen.getByText(/当前 AI 额度不足/)).toBeTruthy();
+  expect(mockCombined).not.toHaveBeenCalled();
+  expect(mockPending).not.toHaveBeenCalled();
+});
+
+it('drops a late response when a new recording replaces the current answer', async () => {
+  let finish!: (response: unknown) => void;
+  mockCombined.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const screen = await render(<Harness initialAnswer="" token="old" />);
+  await score(screen);
+  await waitFor(() => expect(mockCombined).toHaveBeenCalledTimes(1));
+  await screen.rerender(<Harness initialAnswer="" token="new" recording="file:///different.m4a" />);
+  await act(() => finish({ transcript: 'Old answer.', review }));
+  expect(screen.queryByText('Old answer.')).toBeNull();
+  expect(mockAnswer).not.toHaveBeenCalled();
+  expect(mockFeedback).not.toHaveBeenCalled();
 });

@@ -76,9 +76,9 @@ describe('AI allowance editor', () => {
     expect(element.querySelector('dialog')).toBeNull();
     expect(dirty).toHaveBeenLastCalledWith(true);
     expect(mocks.api.mock.calls.filter(([path]) => path === '/v1/admin/ai-rules')).toHaveLength(1);
-    await input('语音转写', '0');
+    await input('900 句评分／对练语音识别', '0');
     expect(button('预览并保存').disabled).toBe(true);
-    expect(field('语音转写').getAttribute('aria-invalid')).toBe('true');
+    expect(field('900 句评分／对练语音识别').getAttribute('aria-invalid')).toBe('true');
   });
 });
 

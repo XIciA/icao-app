@@ -1,11 +1,22 @@
 /** Version 2 is opt-in; clients without this capability retain the v1 review. */
 export type LearningReviewSource = {
-  bankId: 'radiotelephony' | 'storytelling' | 'opi';
+  bankId: 'sentences900' | 'radiotelephony' | 'storytelling' | 'opi';
   categoryId: string;
   topicId: string;
   version: number;
   checksum: string;
 };
+
+/** Existing wallet keys remain stable for historical prices and operation recovery. */
+export const recordingReviewCosts = {
+  sentences900: 'transcription', radiotelephony: 'transcription_grammar',
+  storytelling: 'transcription_grammar', opi: 'transcription_opi',
+} as const;
+
+export function billableReview(bank: LearningReviewSource['bankId'], audio: boolean) {
+  if (audio || bank === 'sentences900') return recordingReviewCosts[bank];
+  return bank === 'opi' ? 'opi_refinement' : 'grammar_correction';
+}
 
 export type LearningReviewMaterials = {
   questionText: string;

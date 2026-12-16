@@ -303,7 +303,8 @@ export async function startVoiceSession(mode: State['mode'], billing?: VoiceBill
     await sessionAudio.requestCapturePermission?.();
     if (generation !== epoch) return;
     const requestedContext = voiceStudyContext((mode !== 'free' ? getVoiceStudyBridge()?.context : scenarioContext) ?? '');
-    const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json', [COMMERCE_ENVIRONMENT_HEADER]:owner.environment }, body: JSON.stringify({ voiceConsent: true, ...(billing ? { billingConsent: billing.version, billingPointsPerMinute: billing.pointsPerMinute } : {}), mode, context: requestedContext }) });
+    const practiceReportId = mode === 'practice' ? getVoiceStudyBridge()?.sessionId : undefined;
+    const ticket = await apiRequest<{ ticket: string; socketPath: string }>('/v1/voice-study/session', { method: 'POST', headers: { 'Content-Type': 'application/json', [COMMERCE_ENVIRONMENT_HEADER]:owner.environment }, body: JSON.stringify({ voiceConsent: true, ...(billing ? { billingConsent: billing.version, billingPointsPerMinute: billing.pointsPerMinute } : {}), mode, practiceReportId, context: requestedContext }) });
     if (generation !== epoch) return;
     const unregister = audioManager().register('voice', { deactivate: async () => {
       // Manual capture/playback must not race an old tool call or overwrite an unsaved answer.

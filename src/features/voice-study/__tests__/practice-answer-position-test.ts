@@ -1,6 +1,6 @@
 import type { PracticeReport } from '@icao/contracts/voice-practice';
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
-import { savePracticeAnswer } from '../practice/client';
+import { analyzePracticeAttempt, savePracticeAnswer, summarizePracticeReport } from '../practice/client';
 
 const mockData = new Map<string, string>();
 const mockRequest = jest.fn();
@@ -37,6 +37,15 @@ beforeEach(() => {
     }
     return stored;
   });
+});
+it('declares the v5 policy on both review requests, including historical reports', async () => {
+  await analyzePracticeAttempt('report', 'answer');
+  await summarizePracticeReport('report');
+  const request = { method: 'POST', body: { policyVersion: 'ai-learning-privacy-v5' } };
+  expect(mockRequest.mock.calls).toEqual([
+    ['/v1/voice-practice/reports/report/attempts/answer/analyze', request],
+    ['/v1/voice-practice/reports/report/summary/analyze', request],
+  ]);
 });
 it('saves each answer and the next position in one write, through all ten questions', async () => {
   for (let i = 0; i < 10; i++) {

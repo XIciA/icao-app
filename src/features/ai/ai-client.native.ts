@@ -1,11 +1,10 @@
 import {
   COMMERCE_ENVIRONMENT_HEADER, CURRENT_AI_CONSENT_FLOW_REVISION, CURRENT_AI_CONSENT_POLICY_VERSION,
-  type AiConsent, type AiConsentChallenge, type AiConsentStatus, type AiReviewRequest,
-  type GrammarReviewRequest, type PolishRequest,
+  type AiConsent, type AiConsentChallenge, type AiConsentStatus, type CommerceEnvironment,
 } from '@icao/contracts';
 import type {
-  AiAllowanceResponse, AiOperationLookup, MeteredAiReviewResult, MeteredGrammarReviewResult, MeteredPolishResult,
-  MeteredTranscribeResult, TranscribeReviewRequest, TranscribeReviewResult,
+  AiAllowanceResponse, AiOperationLookup, AiRuleCosts,
+  MeteredTranscribeResult, TranscribeReviewResult,
 } from '@icao/contracts/commerce-rules';
 import { randomUUID } from 'expo-crypto';
 import Storage from '@/platform/storage';
@@ -14,7 +13,7 @@ import { emitAudioDiagnostic } from '@/platform/audio/audio-diagnostics';
 import { createAudioUploadForm } from '@/platform/audio-upload';
 import { getNativeCommerceEnvironmentState, subscribeNativeCommerceEnvironment } from '@/features/native-commercial-testflight/commerce-environment.native';
 import { AiOperationFailure, toAiOperationFailure, type AiCapability } from './ai-operation-failure.native';
-import { getAsrModel } from './asr-model-preference';
+import { billableReview, type LearningReviewSource } from '@icao/contracts/learning-ai';
 
 const CONSENT_PREFIX = `icao.ai.consent.${CURRENT_AI_CONSENT_POLICY_VERSION}`;
 const consentKey = (accountId: string) => `${CONSENT_PREFIX}.${encodeURIComponent(getApiBaseUrl() ?? '')}.${accountId}`;
@@ -150,8 +149,13 @@ async function jsonOperation<T>(path: string, input: unknown, capability: AiCapa
   } catch (error) { throw toAiOperationFailure(error, capability); }
 }
 
-async function audioOperation<T>(uri: string, input: TranscribeReviewRequest | undefined, signal?: AbortSignal, operationId = createAiOperationId()): Promise<T> {
-  const capability = input?.mode === 'opi' ? 'polish' : input ? 'grammar' : 'transcribe';
+type ReviewMetadata = {
+  questionId: string;
+  source: LearningReviewSource;
+  mock?: { sessionId: string; itemId: string; recordingId: string };
+};
+async function audioOperation<T>(uri: string, input: ReviewMetadata | undefined, signal?: AbortSignal, operationId = createAiOperationId()): Promise<T> {
+  const capability = input?.source.bankId === 'opi' ? 'polish' : input ? 'grammar' : 'transcribe';
   try {
     return await withOwner(async (context) => {
       try {
@@ -159,17 +163,18 @@ async function audioOperation<T>(uri: string, input: TranscribeReviewRequest | u
         if (!baseUrl) throw new Error('api_not_configured');
         const token = await apiAccessToken();
         if (!token) throw new Error('missing_bearer_token');
-        const model = await getAsrModel();
         const send = async (accessToken: string) => {
           assertOwner(context.owner, context.signal);
           const preparationStarted = Date.now();
-          const upload = await createAudioUploadForm(uri, model);
+          const fields = input ? {
+            source: JSON.stringify(input.source),
+            questionId: input.questionId,
+            ...(input.mock ? { mock: JSON.stringify(input.mock) } : {}),
+          } : undefined;
+          const upload = await createAudioUploadForm(uri, fields);
           emitAudioDiagnostic({ code: 'ai_audio_prepared', scope: 'transcription', level: 'info', diagnosticId: operationId, elapsedMillis: Date.now() - preparationStarted });
-          if (input) for (const [key, value] of Object.entries(input)) {
-            if (value !== undefined) upload.form.append(key, typeof value === 'string' ? value : JSON.stringify(value));
-          }
           assertOwner(context.owner, context.signal);
-          return upload.fetch(`${baseUrl}/v1/ai/${input ? 'transcribe-review' : 'transcribe'}`, {
+          return upload.fetch(`${baseUrl}/v1/ai/${input ? 'learning-review' : 'practice-transcribe'}`, {
             method: 'POST', headers: { ...headers(context, operationId), accept: 'application/json', authorization: `Bearer ${accessToken}` },
             body: upload.form, signal: context.signal,
           }) as Promise<Response>;
@@ -185,20 +190,56 @@ async function audioOperation<T>(uri: string, input: TranscribeReviewRequest | u
   } catch (error) { throw toAiOperationFailure(error, capability); }
 }
 
-export function transcribeRecording(uri: string, signal?: AbortSignal, operationId?: string) {
+export function transcribePracticeRecording(uri: string, signal?: AbortSignal, operationId?: string) {
   return audioOperation<MeteredTranscribeResult>(uri, undefined, signal, operationId);
 }
-export function transcribeAndReviewRecording(uri: string, input: TranscribeReviewRequest, signal?: AbortSignal, operationId?: string) {
-  return audioOperation<TranscribeReviewResult>(uri, input, signal, operationId);
+
+export type LearningReviewPricing = {
+  accountId: string;
+  environment: CommerceEnvironment;
+  available: number;
+  costs: AiRuleCosts;
+  ruleVersion: string;
+};
+
+export function learningReviewCost(costs: AiRuleCosts, bankId: LearningReviewSource['bankId'], basis: 'audio' | 'text') {
+  return costs[billableReview(bankId, basis === 'audio')];
 }
-export function grammarReview(input: GrammarReviewRequest, signal?: AbortSignal, operationId?: string) {
-  return jsonOperation<MeteredGrammarReviewResult>('/v1/ai/grammar-review', input, 'grammar', signal, operationId);
+
+export function getLearningReviewPricing(signal?: AbortSignal) {
+  return withOwner(async context => {
+    const pricing = await apiRequest<LearningReviewPricing>('/v1/ai/pricing', {
+      headers: headers(context), signal: context.signal,
+    }, 8000);
+    if (pricing.accountId !== context.owner.accountId || pricing.environment !== context.owner.environment
+      || !pricing.ruleVersion || !pricing.costs || !Number.isFinite(pricing.available)
+      || ![pricing.costs.transcription, pricing.costs.transcription_grammar, pricing.costs.transcription_opi,
+        pricing.costs.grammar_correction, pricing.costs.opi_refinement].every(cost => Number.isSafeInteger(cost) && cost >= 0)) {
+      throw new Error('ai_pricing_unavailable');
+    }
+    return pricing;
+  }, signal, 8000);
 }
-export function polishExpression(input: PolishRequest, signal?: AbortSignal, operationId?: string) {
-  return jsonOperation<MeteredPolishResult>('/v1/ai/polish', input, 'polish', signal, operationId);
+
+export function freezeMockReport(input: {
+  sessionId: string; ruleVersion: string; points: number;
+  ready: { itemId: string; source: LearningReviewSource; questionId: string; recordingId: string; unitPoints: number }[];
+}, signal?: AbortSignal) {
+  return withOwner(context => apiRequest<{ sessionId: string; points: number }>('/v1/ai/mock-reports', {
+    method: 'POST', signal: context.signal, headers: { ...headers(context), 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  }, 30_000), signal, 30_000);
 }
-export function reviewExpression(input: AiReviewRequest, signal?: AbortSignal, operationId?: string) {
-  return jsonOperation<MeteredAiReviewResult>('/v1/ai/review', input, input.mode === 'opi' ? 'polish' : 'grammar', signal, operationId);
+
+/** Pass only one answer. The API resolves the material, including any OPI image, from the signed release. */
+export async function reviewLearningAnswer(input: ReviewMetadata & { recordingUri?: string; transcript?: string },
+  signal?: AbortSignal, operationId?: string): Promise<TranscribeReviewResult> {
+  const { recordingUri, transcript, source, questionId, mock } = input;
+  if (Boolean(recordingUri) === Boolean(transcript?.trim())) throw new Error('ai_invalid_answer');
+  const payload = { source, questionId, ...(mock ? { mock } : {}) };
+  if (recordingUri) return audioOperation<TranscribeReviewResult>(recordingUri, payload, signal, operationId);
+  return jsonOperation<TranscribeReviewResult>('/v1/ai/learning-review', { ...payload, transcript },
+    source.bankId === 'opi' ? 'polish' : 'grammar', signal, operationId);
 }
 
 /** Read a completed result without uploading audio or consuming new quota. */

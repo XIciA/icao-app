@@ -18,6 +18,8 @@ import { CenteredState } from '@/components/states/CenteredState';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { classifyRequestError, formatInlineRequestError, requestErrorActionLabel } from '@/platform/request-error';
 
+const MockHistory = lazy(() => import('./StudyReport.native').then(module => ({ default: module.StudyReport })));
+
 function RecordsLoginState({ actionLabel }: { actionLabel?: string }) {
   const login = useLoginEntry();
   return <CenteredState allowReturn={false} kind="login" actionLabel={actionLabel ?? '重新登录'} onAction={() => login('/learning-records')} />;
@@ -127,6 +129,14 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
     ]);
   }
   const returnToList = () => { restoreOffset.current = true; setReviewPackage(undefined); };
+  const exam = reviewPackage?.studyReviewRecord;
+  if (exam?.recordType === 'mock_exam' && (exam.hasMockReport || Object.keys(exam.studyFeedback ?? {}).length)) {
+    return <NativeScreenBoundary title="模拟练习历史" onExit={returnToList} resetKey={exam.id}>
+      <Suspense fallback={<LocalBackLoadingScreen title="模拟练习历史" onBack={returnToList} />}>
+        <MockHistory record={exam} localReturn onReturn={returnToList} noteCount={exam.noteCount ?? 0} interaction="speaking" />
+      </Suspense>
+    </NativeScreenBoundary>;
+  }
   if (reviewPackage) return <NativeScreenBoundary title="学习记录" onExit={returnToList} resetKey={reviewPackage.id}>
     <Suspense fallback={<LocalBackLoadingScreen title={title} onBack={returnToList} />}>
       <StudyHistoryScreen key={reviewPackage.id} onReturn={returnToList} returnLabel="返回学习记录" sourceRoute="/learning-records" studyPackage={reviewPackage} />

@@ -119,12 +119,13 @@ for (const id of ['agreement', 'privacy']) {
 const nativeText = JSON.stringify(legal);
 for (const fragment of [company, appName, 'iOS、Android 正式 App', '16周岁', '微信登录', '微信 OpenSDK',
   '腾讯云 EdgeOne', '腾讯云语音识别', 'DeepSeek 开放平台', '杭州深度求索人工智能基础技术研究有限公司',
-  modelDisclosure, aiLabel, '不得恶意删除、遮挡或隐匿', '单次最多 30 条', '本机最多保留 50 条',
+  '火山方舟', '豆包实时语音', '修改后重评只提交新的文字回答', '模拟练习的 AI 报告默认关闭', '看图题会一并发送对应题图',
+  aiLabel, '不得恶意删除、遮挡或隐匿', '单次最多 30 条', '本机最多保留 50 条',
   '诊断不包含录音、回答、文件地址（URI）、Token 或账号信息', '清除学习数据仍保留账号、会员和订单',
   '学习记录保存题目及本次文字作答，不保存用户录音', 'privacy@yunqihangke.com']) {
   requireFragment(nativeText, fragment, contentPath);
 }
-for (const retired of ['阿里云百炼', '通义千问', 'qwen', '导出账号和学习数据']) {
+for (const retired of ['录音后自动转写', '自动转写默认关闭', '阿里云百炼', '通义千问', 'qwen', '导出账号和学习数据']) {
   if (nativeText.toLowerCase().includes(retired.toLowerCase())) throw new Error(`Native legal text references retired capability: ${retired}`);
 }
 const rendererPath = path.join(root, 'src/features/app-content/LegalDocumentBody.native.tsx');

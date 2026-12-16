@@ -320,6 +320,7 @@ export class PracticeRuntime {
         const analysis = updated.attempts.find((a) => a.id === id)?.analysis;
         this.accept({
           ...current,
+          duration: updated.duration ?? current.duration,
           overall: undefined,
           attempts: current.attempts.map((a) =>
             a.id === id ? { ...a, analysis } : a,
@@ -339,7 +340,7 @@ export class PracticeRuntime {
   }
   async summarize() {
     const r = this.state.report;
-    if (!r?.endedAt || !r.attempts.length || r.overall?.version === 4 || this.state.summarizing || this.state.analyzing.length) return;
+    if (!r?.endedAt || !r.attempts.length || (r.overall?.version ?? 0) >= 4 || this.state.summarizing || this.state.analyzing.length) return;
     this.emit({summarizing:true,error:''});
     try {
       await Promise.all(r.attempts.filter(a=>!a.analysis).map(a=>this.analyze(a.id)));
@@ -348,7 +349,7 @@ export class PracticeRuntime {
       await this.serial(async()=>{
         const current = this.state.report;
         if (current?.id !== r.id || current.attempts.map(a=>a.id).join() !== updated.overall?.attemptIds.join()) return;
-        this.accept({...current, overall:updated.overall});
+        this.accept({...current, duration:updated.duration ?? current.duration, overall:updated.overall});
       });
     } catch {
       if (this.state.report?.id===r.id) this.emit({error:'本轮总评暂未完成，可重试生成；原始记录已保留。'});

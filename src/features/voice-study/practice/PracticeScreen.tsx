@@ -52,6 +52,7 @@ import {
 } from '@/platform/request-error';
 import { colors, spacing } from '@/theme';
 import { hasAiConsent, acceptAiConsent } from '@/features/ai/ai-client.native';
+import { AI_REVIEW_CONSENT_DESCRIPTION } from '@/features/ai/ai-consent-description';
 import {
   getNativeCommerceEnvironmentState,
   subscribeNativeCommerceEnvironment,
@@ -910,10 +911,10 @@ function OwnedPracticeScreen({
             <>
               <AppText variant="sectionTitle">开启语音对练</AppText>
               <AppText>
-                麦克风声音和练习内容将发送给豆包实时语音服务。原始回答录音、转写和
-                AI
-                建议保存在你的私人报告中，可跨端回看并删除，不会自动共享给老师。
+                麦克风声音和练习内容会发送至豆包实时语音服务。对练点评和总评会消耗 AI 点数。
+                录音及报告仅你可见，可跨端查看和删除。
               </AppText>
+              <AppText variant="caption">{AI_REVIEW_CONSENT_DESCRIPTION}</AppText>
               <AppText>{billing.message}</AppText>
               {renderRequestErrorAction(billing.errorCause, billing.retry)}
               <Button

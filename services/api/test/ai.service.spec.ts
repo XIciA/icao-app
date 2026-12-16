@@ -290,7 +290,9 @@ describe('AiService DeepSeek review capabilities', () => {
   });
 
   it('orders revoke before multipart admission so no file or provider is touched', async () => {
-    const fixture = consentDatabase();
+    const fixture = consentDatabase({
+      userId: 'user-1', policyVersion: 'ai-learning-privacy-v4', acceptedAt: new Date(), revision: 1, revokedAt: null,
+    });
     const asr = { transcribe: vi.fn() };
     const ai = new AiService(fixture.database as never, reviewProvider({}) as never, asr as never, pointBenefits() as never);
     const controller = new AiController(ai);
@@ -322,7 +324,9 @@ describe('AiService DeepSeek review capabilities', () => {
   });
 
   it('rechecks the grant after file intake and blocks a revoke that committed meanwhile', async () => {
-    const fixture = consentDatabase();
+    const fixture = consentDatabase({
+      userId: 'user-1', policyVersion: 'ai-learning-privacy-v4', acceptedAt: new Date(), revision: 1, revokedAt: null,
+    });
     const asr = { transcribe: vi.fn() };
     const ai = new AiService(fixture.database as never, reviewProvider({}) as never, asr as never, pointBenefits() as never);
     const controller = new AiController(ai);

@@ -314,6 +314,9 @@ it('orders old shared recording lists by capture time without revealing a newer 
 
 // Private voice reports share storage infrastructure, never teaching visibility.
 import { VoicePracticeService } from '../src/voice-study/practice.service';
+import { VoicePracticeController } from '../src/voice-study/practice.controller';
+import type { AuthenticatedRequest } from '../src/auth/auth.types';
+import type { ContentAccessService } from '../src/content-access/content-access.service';
 import type { AiService } from '../src/ai/ai.service';
 import type { PracticeReport } from '@icao/contracts/voice-practice';
 const practice=()=>new VoicePracticeService({db:database} as unknown as DatabaseService,new CollaborationMediaService({db:database} as unknown as DatabaseService,service(),config),{} as AiService);
@@ -474,21 +477,72 @@ it('persists administrator alert settings with stale-update protection and audit
  expect((await r.adminDashboard()).audit.some(a=>a.action==='teaching.alert_rules')).toBe(true);
 });
 
-it('upgrades legacy voice feedback from transcripts without loading audio and caches the new review',async()=>{
+it('accumulates only the owner’s practice call segments and derives legacy answer duration without mutating history', async () => {
+ const uid = await account(), other = await account(), api = practice();
+ const report = await api.save(uid, { ...reportSeed(), duration: { kind: 'call', millis: 999999 } }, 0);
+ expect(report.duration).toBeUndefined();
+ await api.assertOpen(uid, report.id);
+ await expect(api.assertOpen(other, report.id)).rejects.toThrow();
+ await api.recordDuration(other, report.id, 999999);
+ await Promise.all([api.recordDuration(uid, report.id, 22000), api.recordDuration(uid, report.id, 3000)]);
+ const ended = await api.save(uid, { ...report, endedAt: new Date().toISOString() }, 0);
+ expect(ended.duration).toEqual({ kind: 'call', millis: 25000 });
+ await expect(api.assertOpen(uid, report.id)).rejects.toThrow();
+ const legacy = await api.save(uid, reportSeed(), 0);
+ const first = await voiceAttempt(uid, legacy);
+ await voiceAttempt(uid, legacy);
+ await api.save(uid, { ...legacy, attempts: [first], endedAt: new Date().toISOString() }, 0);
+ const historical = await api.get(uid, legacy.id);
+ expect(historical.duration).toEqual({ kind: 'answers', millis: 1000 });
+ expect((await api.list(uid)).find(r => r.id === legacy.id)?.duration).toEqual(historical.duration);
+ const [stored] = await database.select().from(schema.voicePracticeReports).where(eq(schema.voicePracticeReports.id, legacy.id));
+ expect(stored!.data).not.toHaveProperty('duration');
+});
+
+it.each(['ai-learning-privacy-v4', 'ai-learning-privacy-v5'])('binds both practice POSTs to the requesting client with an account grant of %s', async (policyVersion) => {
  const uid=await account();
- const dimensions=Object.fromEntries(['pronunciation','structure','vocabulary','fluency','comprehension','interactions'].map(key=>[key,{description:'从转写看，表达基本连贯。',suggestion:'保持完整表达。',evidence:'limited'}]));
- const analysis={version:4,dimensions,content:'',language:'',organization:'',corrected:'Answer',polished:'Answer'};
- const ai={admitOperation:vi.fn(async()=>({})),practiceReview:vi.fn(async()=>analysis),practiceOverall:vi.fn(async()=>({version:4,overview:'文字总评',dimensions,attemptIds:[]}))};
+ const dimensions=Object.fromEntries(['pronunciation','structure','vocabulary','fluency','comprehension','interactions'].map(key=>[key,{description:'表达基本连贯。',suggestion:'保持完整表达。',evidence:'limited'}]));
+ const analysis={version:5,audioEvidence:{status:'reviewed'},dimensions,content:'',language:'',organization:'',corrected:'Answer',polished:'Answer'};
+ const legacy = policyVersion === 'ai-learning-privacy-v4';
+ const version = legacy ? 4 : 5;
+ const ai={admitOperation:vi.fn(async()=>({policyVersion})),practiceReview:vi.fn(async()=>({...analysis,version})),practiceOverall:vi.fn(async()=>({version,overview:'本轮总评',dimensions,attemptIds:[]}))};
  const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,service(),config);
- const read=vi.spyOn(media,'readPracticeAudio');
+ const read=vi.spyOn(media,'readPracticeAudio').mockResolvedValue({bytes:Buffer.from('audio'),mimeType:'audio/wav'});
  const api=new VoicePracticeService({db:database} as unknown as DatabaseService,media,ai as unknown as AiService);
  let r=await api.save(uid,reportSeed(),0);const a=await voiceAttempt(uid,r);r=await api.save(uid,{...r,attempts:[a],endedAt:new Date().toISOString()},0);
  await database.update(schema.voicePracticeReports).set({data:{...r,attempts:[{...a,analysis:{...analysis,version:3}}],overall:{overview:'旧听音结论',dimensions,attemptIds:[a.id]}}}).where(eq(schema.voicePracticeReports.id,r.id));
- const updated=await api.analyze(uid,r.id,a.id,'upgrade','production');
- expect(updated.attempts[0]!.analysis?.version).toBe(4);expect(updated.overall).toBeUndefined();expect(read).not.toHaveBeenCalled();
- await api.analyze(uid,r.id,a.id,'cached','production');expect(ai.practiceReview).toHaveBeenCalledTimes(1);
- expect((await api.summarize(uid,r.id,'summary','production')).overall?.version).toBe(4);
- await api.summarize(uid,r.id,'cached-summary','production');expect(ai.practiceOverall).toHaveBeenCalledTimes(1);
+ const controller = new VoicePracticeController(api, {
+   assertEnvironmentAuthorized: vi.fn(async () => undefined),
+ } as unknown as ContentAccessService, media);
+ const request = { id: randomUUID(), user: { id: uid }, auth: { sessionId: randomUUID() } } as unknown as AuthenticatedRequest;
+ const v5 = { policyVersion: 'ai-learning-privacy-v5' };
+ const matching = legacy ? undefined : v5;
+ const other = legacy ? v5 : undefined;
+ const analyze = (body?: unknown) => controller.analyze(request, r.id, a.id, 'production', body);
+ const summarize = (body?: unknown) => controller.summarize(request, r.id, 'production', body);
+ await expect(analyze({ policyVersion: 'unknown' })).rejects.toMatchObject({ status: 400 });
+ await expect(analyze(other)).rejects.toMatchObject({ status: 428 });
+ expect(read).not.toHaveBeenCalled();
+ expect(ai.practiceReview).not.toHaveBeenCalled();
+ await analyze(matching);
+ const updated = await api.get(uid, r.id);
+ expect(updated.attempts[0]!.analysis?.version).toBe(version);
+ expect(updated.overall).toBeUndefined();
+ expect(ai.practiceReview).toHaveBeenCalledWith(uid, request.id, expect.objectContaining(
+   legacy ? { answer: a.transcript } : { audio: expect.any(Object) }
+ ), { policyVersion }, expect.any(String));
+ if (!legacy) expect(read).toHaveBeenCalledWith(uid, r.id, a.mediaId);
+ await analyze(other);
+ expect(ai.practiceReview).toHaveBeenCalledTimes(1);
+ expect(read).toHaveBeenCalledTimes(legacy ? 0 : 1);
+ await expect(summarize({ policyVersion: null })).rejects.toMatchObject({ status: 400 });
+ await expect(summarize(other)).rejects.toMatchObject({ status: 428 });
+ expect(ai.practiceOverall).not.toHaveBeenCalled();
+ await summarize(matching);
+ expect((await api.get(uid,r.id)).overall?.version).toBe(version);
+ await summarize(other);
+ expect(ai.practiceOverall).toHaveBeenCalledTimes(1);
+ expect(ai.admitOperation).toHaveBeenCalledTimes(4);
 });
 
 it('creates direct text/voice questions without a bank snapshot and protects teacher/media ownership',async()=>{

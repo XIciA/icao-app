@@ -5,8 +5,9 @@ export const voiceRequestSchema = z.object({
   billingConsent: z.literal('voice-points-v1').optional(),
   billingPointsPerMinute: z.number().int().min(0).max(120).optional(),
   mode: z.enum(['free', 'opi', 'practice']),
+  practiceReportId: z.string().uuid().optional(),
   context: z.string().max(24_000).default(''),
-}).strict();
+}).strict().refine(value => !value.practiceReportId || value.mode === 'practice');
 export const voiceActions = ['finish_answer', 'review', 'next'] as const;
 export function voiceSession(mode: 'free' | 'opi' | 'practice', context: string, voice: string) {
   let continuous = false;
