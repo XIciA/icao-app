@@ -30,7 +30,7 @@ function renderScreen(hidePrices = false, catalog = webCoursePromoCatalog) {
 describe('<CourseCatalogScreen hidePrices={hidePrices} catalog={catalog} /> in the App', () => {
   beforeEach(() => { mockRouterBack.mockClear(); mockWidth = 390; });
 
-  it.each([320, 390])('renders the current content at width %s with the promotion shortcuts', async (width) => {
+  it.each([320, 390])('renders the current content at width %s without the removed hero shortcuts', async (width) => {
     mockWidth = width;
     const screen = await renderScreen();
     expect(screen.getByText('飞猪 ICAO 体系课程')).toBeTruthy();
@@ -40,19 +40,9 @@ describe('<CourseCatalogScreen hidePrices={hidePrices} catalog={catalog} /> in t
     expect(screen.getByText('6999')).toBeTruthy();
     expect(screen.queryByText('暑期特价小班基础班')).toBeNull();
     expect(screen.queryByText('7 大课程')).toBeNull();
-    expect(screen.getByLabelText('ICAO 4 课程：初考、复考、预习与专项培训')).toBeTruthy();
-    expect(screen.getByLabelText('核心优势：通过率、个性化与在职飞行员教学')).toBeTruthy();
+    expect(screen.queryByLabelText('ICAO 4 课程：初考、复考、预习与专项培训')).toBeNull();
     expect(screen.getByText('15736231388').props.selectable).toBe(true);
     expect(screen.getByText('17367473982').props.selectable).toBe(true);
-  });
-
-  it('opens the promoted level and resets ICAO 4 to the initial course', async () => {
-    const screen = await renderScreen(true);
-    await fireEvent.press(screen.getByLabelText('选择复考课程'));
-    await fireEvent.press(screen.getByLabelText('ICAO 5 课程：冲刺、基础与包过班'));
-    expect(screen.getByText('ICAO 5 包过班')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('ICAO 4 课程：初考、复考、预习与专项培训'));
-    expect(screen.getByText('ICAO 4 初考基础班')).toBeTruthy();
   });
 
   it('switches all five course views in place', async () => {

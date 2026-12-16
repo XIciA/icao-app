@@ -1,6 +1,6 @@
 # 项目管理概览与产品状态
 
-2026-12-16 [本地 Web 发现页](http://localhost:8083/discover)的「飞猪 ICAO」海报打开体系课程宣传页。「我的」保留教学入口。[浏览器核对结果与原生范围](../../workstreams/apple-ui-redesign/migration-2.0.md#发现页飞猪-icao-宣传入口)。用户验收待完成，本次未上传 TestFlight 或更新正式站点。
+2026-12-16 [本地 Web 发现页](http://localhost:8083/discover)的「飞猪 ICAO」海报打开上一版「体系课程」，课程卡片和详情仅显示课时，隐藏价格。「我的」保留教学入口。[浏览器核对结果与原生范围](../../workstreams/apple-ui-redesign/migration-2.0.md#发现页飞猪-icao-课程入口)。用户验收待完成，本次未上传 TestFlight 或更新正式站点。
 
 2026-12-16 iOS 2.0.0（3596190）已开放内部测试。会员学习权限按服务端确认结果生效。中国大陆三档价格不变，美国已按 Apple 自动价格开放同三档商品。App Store 正式安装包未更新。[交付与验证](../../workstreams/apple-ui-redesign/migration-2.0.md#ios-中美商店与会员访问修复)
 
