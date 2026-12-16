@@ -29,6 +29,8 @@ import type { VocabularyMigrationPolicy } from '@icao/contracts/vocabulary-live'
 
 import { emptyRetiredState, isRetiredCard, sanitizeRetiredAnnotations, sanitizeRetiredLearningRecord, sanitizeRetiredSyncPayload } from './retired-learning';
 
+import { TRAINING_DOCUMENT_KEY } from '../learning-collaboration/training-key';
+
 const VOCABULARY_DOCUMENT_KEY = 'vocabulary';
 const ACCOUNT_PROFILE_KEY = 'account_profile';
 const accountProfileSchema = z.object({
@@ -441,7 +443,7 @@ export class SyncService {
     mutation: DocumentMutation,
     policy?: VocabularyMigrationPolicy,
   ): Promise<SyncPushResult> {
-    if (mutation.payload.documentKey === 'legal-consent') throw new BadRequestException('reserved_document_key');
+    if (mutation.payload.documentKey === 'legal-consent' || mutation.payload.documentKey === TRAINING_DOCUMENT_KEY) throw new BadRequestException('reserved_document_key');
     if (mutation.payload.documentKey === ACCOUNT_PROFILE_KEY) {
       const profile = accountProfileSchema.safeParse(mutation.payload.document);
       if (!profile.success) throw new BadRequestException('invalid_account_profile');

@@ -78,3 +78,18 @@ it('round-trips exam details through real submission, idempotent retry, learner 
   }
   const legacy=await user.detail(accountId,'FB-legacy');expect(legacy).not.toHaveProperty('examDate');expect(legacy).not.toHaveProperty('examCenter');
 });
+
+it.each(['1.3.3','2.0.0'])('M04 accepts iOS %s submissions with and without exam fields and isolates history by account', async appDisplayVersion=>{
+  const user=new FeedbackService({db:database} as unknown as DatabaseService,{upload:vi.fn(async()=>[])} as never);
+  for(const extra of [{},{examDate:'2025-04-04',examCenter:'测试考点'}]){
+    const payload=feedbackSubmissionSchema.parse({clientSubmissionId:randomUUID(),source:'exam_report',category:'opi',description:'模拟考情反馈提交',sourceRoute:'/info/feedback',appDisplayVersion,platform:'ios',...extra});
+    const ticket=await user.submit(accountId,payload,[]);
+    const record=await user.detail(accountId,ticket.ticketNumber);
+    expect(record).toMatchObject({description:payload.description,...extra});
+    if(!extra.examDate){
+      expect(record).not.toHaveProperty('examDate');
+      expect(record).not.toHaveProperty('examCenter');
+    }
+    await expect(user.detail(randomUUID(),ticket.ticketNumber)).rejects.toThrow();
+  }
+});

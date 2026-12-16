@@ -214,7 +214,7 @@ it('durable media cleanup preserves pending work on storage failure and removes 
 });
 
 async function administrator(){return (await database.insert(schema.opsStaffAccounts).values({email:`${randomUUID()}@test.invalid`,role:'admin',passwordHash:'test',totpSecretCiphertext:'test',totpSecretIv:'test',totpSecretTag:'test',totpConfirmedAt:new Date()}).returning())[0]!.id;}
-const dossierInput={course:'ICAO 四级',enrolledAt:'2026-12-01',historicalLessons:3,graduated:false,examinations:[]};
+const dossierInput={course:'ICAO 4 初考基础班',enrolledAt:'2026-12-01',historicalLessons:3,graduated:false,examinations:[]};
 it('requires manual review, supports rejection/resubmission, assigns one teacher and keeps an audit',async()=>{
  const s=service(),r=records(),adminId=await administrator(),student=await account(),teacher=await account();
  await s.apply(teacher,{role:'teacher',name:'教师',phone:'13800000000'});await s.apply(student,{role:'student',name:'学生',phone:'13800000001'});
@@ -226,10 +226,11 @@ it('requires manual review, supports rejection/resubmission, assigns one teacher
  await r.review(teacher,{decision:'approved',reason:'欢迎开通'},adminId,randomUUID());
  expect((await s.dashboard(teacher)).profile?.reviewReply).toBe('欢迎开通');
  for(const field of ['course','enrolledAt']) await expect(r.review(student,{decision:'approved',reason:'欢迎',teacherId:teacher,dossier:{...dossierInput,[field]:''}},adminId,randomUUID())).rejects.toThrow('报名日期');
+ await expect(r.review(student,{decision:'approved',reason:'欢迎',teacherId:teacher,dossier:{...dossierInput,course:'自定义课程'}},adminId,randomUUID())).rejects.toThrow('从列表选择');
  await r.review(student,{decision:'rejected',reason:'补资料'},adminId,randomUUID());expect((await s.dashboard(student)).profile?.rejectionReason).toBe('补资料');
  await s.apply(student,{role:'student',name:'学生已更正',phone:'13800000001',applicationNote:'已补齐'});expect((await s.dashboard(student)).profile?.status).toBe('pending');
  await r.review(student,{decision:'approved',reason:'欢迎开通',teacherId:teacher,dossier:dossierInput},adminId,randomUUID());
- const board=await s.dashboard(student);expect(board.profile?.reviewReply).toBe('欢迎开通');expect(board.relations).toHaveLength(1);expect(board.dossiers?.[0]).toMatchObject({historicalLessons:3,teacherId:teacher,course:'ICAO 四级'});
+ const board=await s.dashboard(student);expect(board.profile?.reviewReply).toBe('欢迎开通');expect(board.relations).toHaveLength(1);expect(board.dossiers?.[0]).toMatchObject({historicalLessons:3,teacherId:teacher,course:'ICAO 4 初考基础班'});
  await expect(s.link(student,{code:'anything'})).rejects.toThrow();await expect(r.review(student,{decision:'approved',reason:'欢迎开通',teacherId:await account(),dossier:dossierInput},adminId,randomUUID())).rejects.toThrow('已审核通过');
  expect((await r.adminDashboard()).audit.some(a=>a.target===student)).toBe(true);
 });
@@ -389,7 +390,7 @@ it('keeps unified learning private, records authors and before/after edits, and 
  await r.updateLearning(admin,student,{kind:'summary',text:'管理员更新',previous:'教师更新'},true);
  await r.updateLearning(teacher,student,{kind:'exam',time:'预计明年三月',passed:true});
  const own=(await s.dashboard(student)).dossiers![0]!;
- expect(own).toMatchObject({learningSummary:'',followups:[],examTime:'预计明年三月',examPassed:true});expect(own.learningHistory).toBeUndefined();expect(own.summaryHistory).toBeUndefined();
+ expect(own).toMatchObject({learningSummary:'',followups:[],examTime:'预计明年三月',examPassed:true});expect(own.learningHistory).toBeUndefined();expect(own.summaryHistory).toBeUndefined();expect(own.examinations).toEqual([]);
  await expect(r.updateLearning(student,student,{kind:'exam',time:'篡改',passed:false})).rejects.toThrow();
  const updated=(await s.dashboard(teacher)).dossiers![0]!;
  expect(updated.learningHistory).toHaveLength(2);expect(updated.learningHistory![0]).toMatchObject({before:'旧学情',after:'教师更新',by:teacher,author:'Teacher',role:'teacher'});
@@ -473,20 +474,20 @@ it('persists administrator alert settings with stale-update protection and audit
  expect((await r.adminDashboard()).audit.some(a=>a.action==='teaching.alert_rules')).toBe(true);
 });
 
-it('upgrades legacy voice feedback from transcripts without loading audio and caches the new review',async()=>{
+it('uses the owner recording once on explicit legacy review and reuses completed audio evaluations',async()=>{
  const uid=await account();
- const dimensions=Object.fromEntries(['pronunciation','structure','vocabulary','fluency','comprehension','interactions'].map(key=>[key,{description:'从转写看，表达基本连贯。',suggestion:'保持完整表达。',evidence:'limited'}]));
- const analysis={version:4,dimensions,content:'',language:'',organization:'',corrected:'Answer',polished:'Answer'};
- const ai={admitOperation:vi.fn(async()=>({})),practiceReview:vi.fn(async()=>analysis),practiceOverall:vi.fn(async()=>({version:4,overview:'文字总评',dimensions,attemptIds:[]}))};
+ const dimensions=Object.fromEntries(['pronunciation','structure','vocabulary','fluency','comprehension','interactions'].map(key=>[key,{description:'表达基本连贯。',suggestion:'保持完整表达。',evidence:'limited'}]));
+ const analysis={version:5,audioEvidence:{status:'reviewed'},dimensions,content:'',language:'',organization:'',corrected:'Answer',polished:'Answer'};
+ const ai={admitOperation:vi.fn(async()=>({})),practiceReview:vi.fn(async()=>analysis),practiceOverall:vi.fn(async()=>({version:5,overview:'本轮总评',dimensions,attemptIds:[]}))};
  const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,service(),config);
- const read=vi.spyOn(media,'readPracticeAudio');
+ const read=vi.spyOn(media,'readPracticeAudio').mockResolvedValue({bytes:Buffer.from('audio'),mimeType:'audio/wav'});
  const api=new VoicePracticeService({db:database} as unknown as DatabaseService,media,ai as unknown as AiService);
  let r=await api.save(uid,reportSeed(),0);const a=await voiceAttempt(uid,r);r=await api.save(uid,{...r,attempts:[a],endedAt:new Date().toISOString()},0);
  await database.update(schema.voicePracticeReports).set({data:{...r,attempts:[{...a,analysis:{...analysis,version:3}}],overall:{overview:'旧听音结论',dimensions,attemptIds:[a.id]}}}).where(eq(schema.voicePracticeReports.id,r.id));
  const updated=await api.analyze(uid,r.id,a.id,'upgrade','production');
- expect(updated.attempts[0]!.analysis?.version).toBe(4);expect(updated.overall).toBeUndefined();expect(read).not.toHaveBeenCalled();
- await api.analyze(uid,r.id,a.id,'cached','production');expect(ai.practiceReview).toHaveBeenCalledTimes(1);
- expect((await api.summarize(uid,r.id,'summary','production')).overall?.version).toBe(4);
+ expect(updated.attempts[0]!.analysis?.version).toBe(5);expect(updated.overall).toBeUndefined();expect(read).toHaveBeenCalledWith(uid,r.id,a.mediaId);
+ await api.analyze(uid,r.id,a.id,'cached','production');expect(ai.practiceReview).toHaveBeenCalledTimes(1);expect(read).toHaveBeenCalledTimes(1);
+ expect((await api.summarize(uid,r.id,'summary','production')).overall?.version).toBe(5);
  await api.summarize(uid,r.id,'cached-summary','production');expect(ai.practiceOverall).toHaveBeenCalledTimes(1);
 });
 
@@ -589,4 +590,314 @@ it('suspends and restores teaching access from admin without deleting learning h
  await expect(r.setAccess(pending,{enabled:true,reason:'绕过审核'},adminId,randomUUID())).rejects.toThrow('申请审核');
  const audit=await database.select().from(schema.opsAuditEvents).where(eq(schema.opsAuditEvents.targetId,student));
  expect(audit.filter(row=>row.action==='teaching.access')).toHaveLength(2);
+});
+
+it('T06 merges independent marks, rejects stale generations and invalid or cross-account uploads',async()=>{
+  const {s,student,teacher}=await pair();
+  const mark=(understood:boolean,offset:number)=>({understood,updatedAt:new Date(Date.now()+offset).toISOString()});
+  const original=mark(true,-2000);
+  const input={accountId:student,dataGeneration:0,marks:{'frequency-0':original}};
+  await s.syncTraining(student,input);
+  const merged=await s.syncTraining(student,{...input,marks:{'frequency-0':mark(false,-6000),'phrases-224':mark(false,-1000)}});
+  expect(merged.marks).toEqual({'frequency-0':original,'phrases-224':expect.objectContaining({understood:false})});
+  await expect(s.syncTraining(teacher,input)).rejects.toThrow();
+  await expect(s.syncTraining(student,{...input,marks:{'runway-36':mark(false,0)}})).rejects.toThrow();
+  await expect(s.syncTraining(student,{...input,marks:{'runway-1':mark(false,120000)}})).rejects.toThrow();
+  const sync=new SyncService({db:database} as unknown as DatabaseService,{} as VocabularyLiveService);
+  await expect(sync.push(student,{mutations:[{
+    mutationId:randomUUID(),kind:'document',payload:{documentKey:'teaching-training-v1',document:{},version:2,updatedAt:new Date().toISOString()},
+  }]})).rejects.toThrow('reserved_document_key');
+  await s.setTrainingSharing(student,{teacherId:teacher,enabled:true});
+  await sync.clearLearningData(student,{confirmation:'清除学习数据',idempotencyKey:randomUUID()});
+  await expect(s.syncTraining(student,input)).rejects.toThrow();
+  expect((await s.syncTraining(student,{...input,dataGeneration:1,marks:{}})).marks).toEqual({});
+  expect(await s.trainingSharing(teacher,student)).toMatchObject({enabled:false,topics:[]});
+});
+
+it('T07 requires individual consent on the current link, respects revocation and never shares answer history',async()=>{
+  const {s,student,teacher}=await pair(), other=await pair();
+  await s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{
+    'frequency-1':{understood:false,updatedAt:new Date().toISOString()},
+    'frequency-2':{understood:true,updatedAt:new Date().toISOString()},
+  }});
+  expect(await s.trainingSharing(teacher,student)).toEqual({teacherId:teacher,enabled:false,topics:[]});
+  await expect(s.trainingSharing(other.teacher,student)).rejects.toThrow();
+  await expect(s.setTrainingSharing(student,{teacherId:other.teacher,enabled:true})).rejects.toThrow();
+  await expect(s.setTrainingSharing(teacher,{teacherId:teacher,enabled:true})).rejects.toThrow();
+  const enabled={teacherId:teacher,enabled:true};
+  await s.setTrainingSharing(student,enabled);
+  const shared=await s.trainingSharing(teacher,student);
+  expect(shared.topics[0]).toEqual({topicId:'frequency',practiced:2,weak:1,weakIds:['frequency-1']});
+  expect(JSON.stringify(shared)).not.toMatch(/understood|updatedAt|frequency-2/);
+  await database.update(schema.teachingProfiles).set({status:'rejected'}).where(eq(schema.teachingProfiles.userId,teacher));
+  await expect(s.trainingSharing(teacher,student)).rejects.toThrow();
+  await s.setTrainingSharing(student,{...enabled,enabled:false});
+  await database.update(schema.teachingProfiles).set({status:'approved'}).where(eq(schema.teachingProfiles.userId,teacher));
+  expect((await s.trainingSharing(teacher,student)).topics).toEqual([]);
+  await s.setTrainingSharing(student,enabled);
+  await database.update(schema.teachingLinks).set({createdAt:new Date(Date.now()+1000)}).where(eq(schema.teachingLinks.studentId,student));
+  expect((await s.trainingSharing(teacher,student)).enabled).toBe(false);
+});
+
+it('T08 counts distinct in-scope post-assignment marks, preserves goals on edit and submits once without disclosing self-assessment',async()=>{
+  const {s,teacher,student}=await pair();
+  const goal={topicId:'runway',count:2};
+  const create={id:randomUUID(),studentId:student,title:'专项练习',tasks:['两道跑道听辨'],trainings:[goal]};
+  await expect(s.homework(teacher,{...create,trainings:[]})).rejects.toThrow();
+  await expect(s.homework(teacher,{...create,trainings:[{...goal,count:37}]})).rejects.toThrow();
+  const hw=await s.homework(teacher,create),task=hw.data.tasks![0]!;
+  expect(task.training).toEqual(goal);
+  await expect(s.submitTask(student,hw.id,task.id,{id:randomUUID(),text:'手动完成'})).rejects.toThrow();
+  await records().editItem(teacher,hw.id,{kind:'requirements',title:'练习',tasks:[{id:task.id,text:'请听完'}]});
+  const mark={understood:false,updatedAt:new Date(Date.now()+50).toISOString()};
+  const first={accountId:student,dataGeneration:0,marks:{'runway-0':mark,'runway-1':{...mark,updatedAt:new Date(Date.now()-10000).toISOString()},'distance-0':mark}};
+  await s.syncTraining(student,first);
+  await s.syncTraining(student,first);
+  const view=async (uid:string)=>(await s.dashboard(uid)).items.find(i=>i.id===hw.id)!;
+  expect((await view(student)).data.tasks![0]).toMatchObject({training:goal,trainingProgress:1,submissions:[]});
+  expect((await view(teacher)).data.tasks![0]).not.toHaveProperty('trainingProgress');
+  const final={...first,marks:{'runway-1':mark}};
+  await Promise.all([s.syncTraining(student,final),s.syncTraining(student,final)]);
+  const submitted=await view(teacher);
+  expect(submitted.status).toBe('submitted');
+  expect(submitted.data.tasks![0]!.submissions).toHaveLength(1);
+  expect(submitted.unreadVersion).toBe(1);
+  expect(JSON.stringify(submitted.data)).not.toMatch(/understood|runway-1/);
+  expect((await s.trainingSharing(teacher,student)).topics).toEqual([]);
+  const message=submitted.data.tasks![0]!.submissions[0]!;
+  await expect(records().editItem(student,hw.id,{kind:'submission',taskId:task.id,message:{id:message.id,text:'编辑自动记录'}})).rejects.toThrow();
+  await s.message(teacher,hw.id,{id:randomUUID(),text:'完成'});
+  await s.syncTraining(student,{...first,marks:{'runway-2':mark}});
+  expect((await view(student)).status).toBe('completed');
+});
+
+it('F07 limits the student to their own exam, keeps failed results and does not graduate a passing student', async () => {
+  const { s, student, teacher } = await pair(), r = records(), other = await pair(), admin = await administrator();
+  const exam = {kind:'exam-status', choice:'scheduled', date:'2025-03-01', passDate:'', revision:''};
+  for (const patch of [{ date:'' }, {date:'2025-02-29'}, { graduated:true }, { historicalLessons:5 }, { learningSummary:'X' }, { choice:'passed',passDate:'2025-02-28' }]) {
+    await expect(r.updateLearning(student,student,{...exam,...patch})).rejects.toThrow();
+  }
+  for (const actor of [other.student,other.teacher]) await expect(r.updateLearning(actor,student,exam)).rejects.toThrow();
+  await r.updateLearning(student,student,exam);
+  const read = async (id: string) => (await s.dashboard(id)).dossiers![0]!;
+  const scheduled = await read(teacher);
+  expect(scheduled.examDate).toBe(exam.date);
+  await expect(r.updateLearning(teacher,student,exam)).rejects.toThrow('考试信息已更新');
+  await r.updateLearning(teacher,student,{...exam, choice:'failed', revision:scheduled.examRevision});
+  const failed = await read(student);
+  expect(failed).toMatchObject({examDate:'',examTime:'',examPassed:false,examResults:[{date:exam.date,result:'未通过'}]});
+  const passed = {...exam,choice:'passed',revision:failed.examRevision,date:'2025-05-01',passDate:'2025-05-02'};
+  await r.updateLearning(admin,student,passed,true);
+  const latest = await read(student);
+  expect(latest).toMatchObject({examPassed:true,graduated:false,passDate:'2025-05-02',examDate:'2025-05-01'});
+  await r.updateLearning(student,student,{...passed,revision:latest.examRevision});
+  expect((await read(teacher)).examResults).toHaveLength(2);
+  await database.update(schema.teachingProfiles).set({status:'rejected'}).where(eq(schema.teachingProfiles.userId,student));
+  await expect(r.updateLearning(student,student,{...exam,revision:(await read(teacher)).examRevision})).rejects.toThrow();
+});
+
+it('F01 F02 legacy phone formats and role retries remain stable while invalid contact edits fail',async()=>{
+ const r=records(),s=service(),student=await account(),admin=await administrator();
+ const body={role:'student',name:'A',phone:'+86 138-0000-0000'};
+ for (const phone of ['','       ','--------','+86 123','abcdefg']) {
+   await expect(s.apply(student,{...body,phone})).rejects.toThrow();
+ }
+ await expect(s.apply(student,{...body,name:' '})).rejects.toThrow();
+ const both=await Promise.all([s.apply(student,body),s.apply(student,body)]);
+ expect(both.map(p=>p.status)).toEqual(['pending','pending']);
+ expect(both[0].applicationNote).toBe('');
+ expect((await s.dashboard(student)).profile?.phone).toBe(body.phone);
+ await expect(r.review(student,{decision:'rejected',reason:'请核对电话',phone:'-------'},admin,randomUUID())).rejects.toThrow();
+ const {teacher}=await pair();
+ await expect(r.updateDossier(teacher,{name:'Teacher',phone:'---   --'},admin,randomUUID())).rejects.toThrow();
+});
+
+it('F05 F11 F12 F14 blocks new teaching attachment URLs during suspension and restores only linked recipients',async()=>{
+ const r=records(),{s,student,teacher}=await pair(),other=await pair(),admin=await administrator();
+ const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);
+ const upload=async(uid:string)=>media.upload(uid,{id:randomUUID(),name:'homework.txt',durationMillis:0,dataGeneration:0},Buffer.from('exercise'),'text/plain');
+ const file=await upload(student),reply=await upload(teacher);
+ const hw=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'书面',tasks:['练习']});
+ const task=hw.data.tasks![0]!;
+ const message={id:randomUUID(),mediaIds:[file.id]};
+ await expect(media.get(teacher,file.id)).rejects.toThrow();
+ await s.submitTask(student,hw.id,task.id,message);
+ await s.message(teacher,hw.id,{id:randomUUID(),mediaIds:[reply.id]});
+ await expect(media.get(other.teacher,file.id)).rejects.toThrow();
+ for(const [viewer,id] of [[teacher,file.id],[student,reply.id]] as const){
+   expect((await media.get(viewer,id)).id).toBe(id);
+   await r.setAccess(viewer,{enabled:false,reason:'暂停'},admin,randomUUID());
+   expect((await s.dashboard(viewer)).items).toEqual([]);
+   await expect(media.get(viewer,id)).rejects.toThrow();
+   await expect(upload(viewer)).rejects.toThrow();
+   await r.setAccess(viewer,{enabled:true,reason:'恢复'},admin,randomUUID());
+   expect((await media.get(viewer,id)).url).toContain('ttl=60');
+ }
+ await database.delete(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student));
+ await expect(media.get(teacher,file.id)).rejects.toThrow();
+ await expect(media.get(student,reply.id)).rejects.toThrow();
+});
+
+it('F11 F13 excludes private practice recordings from teaching homework and questions',async()=>{
+ const {s,teacher,student}=await pair();
+ const practiceAudio=await voiceAttempt(student,reportSeed());
+ const hw=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'练习',tasks:['一']});
+ const message={id:randomUUID(),mediaIds:[practiceAudio.id]};
+ await expect(s.submitTask(student,hw.id,hw.data.tasks![0]!.id,message)).rejects.toThrow();
+ await expect(s.createQuestion(student,{id:randomUUID(),teacherId:teacher,message})).rejects.toThrow();
+ expect(JSON.stringify(await s.dashboard(teacher))).not.toContain(practiceAudio.id);
+});
+
+it('F05 F16 legacy suspended flag alone locks dashboards and editing without losing archived data',async()=>{
+ const {s,teacher,student}=await pair(),r=records(),admin=await administrator();
+ const hw=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'练习',tasks:['一']});
+ await database.update(schema.teachingProfiles).set({dossier:{accessSuspended:true}}).where(eq(schema.teachingProfiles.userId,teacher));
+ expect((await s.dashboard(teacher)).items).toEqual([]);
+ await expect(s.message(teacher,hw.id,{id:randomUUID(),text:'收到'})).rejects.toThrow();
+ await expect(r.editItem(teacher,hw.id,{kind:'requirements',title:'修订',tasks:[{id:hw.data.tasks![0]!.id,text:'一'}]})).rejects.toThrow();
+ await r.setAccess(teacher,{enabled:true,reason:'恢复'},admin,randomUUID());
+ expect((await s.dashboard(teacher)).items[0]?.id).toBe(hw.id);
+});
+
+it('F02 F03 F04 F08 F09 F16 retains legacy course and isolates same-name students, year boundary lessons and historical counts',async()=>{
+ const {s,student,teacher}=await pair(),other=await account(),r=records(),admin=await administrator();
+ const legacy={...dossierInput,course:'icao4',historicalLessons:15};
+ await database.update(schema.teachingProfiles).set({dossier:legacy}).where(eq(schema.teachingProfiles.userId,student));
+ const edit=(graduated:boolean,course=legacy.course)=>r.updateDossier(student,{name:'Student',phone:'12345678900',dossier:{...legacy,course,graduated}},admin,randomUUID());
+ await edit(false);
+ await expect(edit(false,'随意改名')).rejects.toThrow('从列表选择');
+ await s.apply(other,{role:'student',name:'Student',phone:'12345678902'});
+ await r.review(other,{decision:'approved',reason:'欢迎',teacherId:teacher,dossier:dossierInput},admin,randomUUID());
+ expect(new Set((await s.dashboard(teacher)).dossiers?.filter(d=>d.name==='Student').map(d=>d.studentId))).toEqual(new Set([student,other]));
+ const base={id:randomUUID(),studentId:student,date:'2025-12-31',start:'23:45',end:'00:15',number:1,score:4.5};
+ for(const patch of [{score:-0.1},{score:5.1},{start:'24:00'},{date:'2025-02-29'},{end:base.start}]) await expect(s.lesson(teacher,{...base,...patch})).rejects.toThrow();
+ const first=await s.lesson(teacher,base);
+ expect(first.data.score).toBe(4.5);
+ await expect(s.lesson(teacher,base)).rejects.toThrow('课程单已提交');
+ await edit(false,dossierInput.course);
+ await s.lesson(teacher,{...base,id:randomUUID(),start:'12:00',end:'13:00',number:2});
+ expect((await s.dashboard(other)).items).toEqual([]);
+ const read=async()=>(await s.dashboard(student)).dossiers![0]!;
+ expect(await read()).toMatchObject({completedLessons:2,historicalLessons:15,course:dossierInput.course,graduated:false});
+ await r.voidItem(first.id,admin,'重复',randomUUID());
+ await edit(true,dossierInput.course);
+ expect(await read()).toMatchObject({completedLessons:1,historicalLessons:15,graduated:true});
+ await edit(false,dossierInput.course);
+ expect(await read()).toMatchObject({completedLessons:1,historicalLessons:15,graduated:false});
+});
+
+it('F06 F07 serializes concurrent staff changes and refuses stale free-text exam writes after structured rescheduling',async()=>{
+ const {s,student,teacher}=await pair(),admin=await administrator(),r=records();
+ const updates=await Promise.allSettled([teacher,admin].map((actor,i)=>r.updateLearning(actor,student,{kind:'summary',previous:'',text:'内部信息'+i},i===1)));
+ expect(updates.map(u=>u.status).sort()).toEqual(['fulfilled','rejected']);
+ expect((await s.dashboard(teacher)).dossiers?.[0]?.learningHistory).toHaveLength(1);
+ expect(JSON.stringify(await s.dashboard(student))).not.toContain('内部信息');
+ const old={kind:'exam',time:'待定',passed:false};
+ await r.updateLearning(teacher,student,old);
+ const read=async()=>(await s.dashboard(student)).dossiers![0]!;
+ expect((await read()).examTime).toBe(old.time);
+ const exam={kind:'exam-status',choice:'scheduled',date:'2025-03-01',passDate:'',revision:''};
+ await r.updateLearning(student,student,exam);
+ await r.updateLearning(student,student,{...exam,date:'2025-03-02',revision:(await read()).examRevision});
+ await expect(r.updateLearning(teacher,student,old)).rejects.toThrow('请更新客户端');
+ expect((await read()).examDate).toBe('2025-03-02');
+});
+
+it('F10 F11 F12 T08 keeps mixed homework retry-safe and requires a new review after supplemental work',async()=>{
+ const {s,student,teacher}=await pair(),other=await pair(),r=records();
+ const input={id:randomUUID(),studentId:student,title:'混合任务',tasks:['笔记','专项']};
+ await expect(s.homework(teacher,{...input,tasks:Array<string>(31).fill('任务')})).rejects.toThrow();
+ const hw=await s.homework(teacher,{...input,trainings:[null,{topicId:'runway',count:1}]});
+ const task=hw.data.tasks![0]!;
+ const audio=async(userId:string)=>{
+  const id=randomUUID();
+  await database.insert(schema.collaborationMedia).values({id,userId,objectKey:randomUUID(),mimeType:'audio/wav',name:'sample.wav',byteSize:100,durationMillis:1000});
+  return id;
+ };
+ const [one,two,reply,foreign]=await Promise.all([audio(student),audio(student),audio(teacher),audio(other.student)]);
+ const submit=(text:string,mediaIds:string[],id=randomUUID())=>s.submitTask(student,hw.id,task.id,{id,text,mediaIds});
+ await expect(submit('  ',[])).rejects.toThrow();
+ await expect(submit('内容',[foreign])).rejects.toThrow();
+ await expect(submit('内容',Array<string>(11).fill(one))).rejects.toThrow();
+ const key=randomUUID();
+ const commits=await Promise.all([submit('笔记',[one,two],key),submit('笔记',[one,two],key)]);
+ for(const item of commits){
+   expect(item.status).toBe('pending');
+   expect(item.data.tasks![0]!.submissions).toHaveLength(1);
+ }
+ await s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{'runway-0':{understood:true,updatedAt:new Date(Date.now()+50).toISOString()}}});
+ const view=async(uid:string)=>(await s.dashboard(uid)).items.find(i=>i.id===hw.id)!;
+ expect((await view(teacher)).status).toBe('submitted');
+ const feedback={id:randomUUID(),text:'',mediaIds:[reply]};
+ expect((await s.message(teacher,hw.id,feedback)).status).toBe('completed');
+ expect((await submit('补交',[])).status).toBe('submitted');
+ await r.editItem(teacher,hw.id,{kind:'feedback',message:{...feedback,text:'修订旧评语'}});
+ const updated=await view(student);
+ expect(updated.status).toBe('submitted');
+ expect(updated.data.messages?.[0]).toMatchObject({text:'修订旧评语',mediaIds:[reply]});
+ expect(updated.data.tasks![0]!.submissions).toHaveLength(2);
+ expect((await s.message(teacher,hw.id,{id:randomUUID(),text:'再次批阅'})).status).toBe('completed');
+});
+
+it('F02 F03 returns the selected course for every package without private pricing or allowance fields', async()=>{
+ const {teachingCourseNames}=await import('@icao/contracts/learning-collaboration');
+ const {s,teacher}=await pair(),admin=await administrator(),r=records();
+ expect(new Set(teachingCourseNames).size).toBe(9);
+ for(const course of teachingCourseNames){
+  const student=await account();
+  await s.apply(student,{role:'student',name:'测试',phone:'12345678901'});
+  await r.review(student,{decision:'approved',reason:'开通',teacherId:teacher,dossier:{...dossierInput,course,historicalLessonsPending:true}},admin,randomUUID());
+  const dashboard=await s.dashboard(student);
+  expect(dashboard.dossiers?.[0]).toMatchObject({course,historicalLessonsPending:true,enrolledAt:dossierInput.enrolledAt});
+  expect(JSON.stringify(dashboard)).not.toMatch(/"(price|allowance|lessonLimit|package|mockTests|coursePrice)"|元\/|无限课时/);
+ }
+});
+
+it('T06 T07 concurrent marks survive across devices without leaking progress during teacher suspension',async()=>{
+ const {s,teacher,student}=await pair(),r=records(),admin=await administrator();
+ const base={accountId:student,dataGeneration:0};
+ const newer={understood:true,updatedAt:new Date(Date.now()-10).toISOString()};
+ const older={understood:false,updatedAt:new Date(Date.now()-1000).toISOString()};
+ await Promise.all([
+  s.syncTraining(student,{...base,marks:{'frequency-0':older,'distance-2':older}}),
+  s.syncTraining(student,{...base,marks:{'frequency-0':newer,'runway-2':newer}}),
+ ]);
+ expect((await s.syncTraining(student,{...base,marks:{}})).marks).toEqual({'frequency-0':newer,'distance-2':older,'runway-2':newer});
+ await s.setTrainingSharing(student,{teacherId:teacher,enabled:true});
+ await r.setAccess(teacher,{enabled:false,reason:'暂停教学'},admin,randomUUID());
+ await expect(s.trainingSharing(teacher,student)).rejects.toThrow();
+ await s.setTrainingSharing(student,{teacherId:teacher,enabled:false});
+ await r.setAccess(teacher,{enabled:true,reason:'恢复教学'},admin,randomUUID());
+ expect(await s.trainingSharing(teacher,student)).toMatchObject({enabled:false,topics:[]});
+});
+
+it('F12 T08 simultaneous teacher feedback and training completion retain both writes and stop on unlink',async()=>{
+ const {s,student,teacher}=await pair();
+ const create=()=>s.homework(teacher,{id:randomUUID(),studentId:student,title:'专项',tasks:['一条'],trainings:[{topicId:'distance',count:1}]});
+ const finish=(index:number)=>s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{['distance-'+index]:{understood:true,updatedAt:new Date(Date.now()+20).toISOString()}}});
+ const work=await create();
+ await Promise.all([finish(0),s.message(teacher,work.id,{id:randomUUID(),text:'收到'})]);
+ const latest=(await s.dashboard(teacher)).items.find(i=>i.id===work.id)!;
+ const submissions=latest.data.tasks![0]!.submissions;
+ expect(submissions).toHaveLength(1);
+ expect(latest.data.messages).toHaveLength(1);
+ expect(latest.status).toBe(Date.parse(latest.data.messages![0]!.createdAt)>Date.parse(submissions[0]!.createdAt)?'completed':'submitted');
+ const second=await create();
+ await database.delete(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student));
+ await finish(1);
+ expect((await s.dashboard(student)).items.find(i=>i.id===second.id)?.data.tasks![0]?.submissions).toEqual([]);
+ expect((await s.dashboard(teacher)).items).toEqual([]);
+});
+
+it('F14 refuses access to retained whole-bank recordings once whole-bank sharing is off',async()=>{
+ await publish();
+ const {s,student,teacher}=await pair(),id=randomUUID();
+ const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);
+ await database.insert(schema.collaborationMedia).values({id,userId:student,objectKey:randomUUID(),mimeType:'audio/wav',name:'sample.wav',byteSize:100,durationMillis:1000,bankId:'listening',cardId:'card-0'});
+ await s.sync(student,{teacherId:teacher});
+ expect((await media.get(teacher,id)).id).toBe(id);
+ await database.update(schema.teachingLinks).set({sharedAt:null}).where(eq(schema.teachingLinks.studentId,student));
+ await expect(media.get(teacher,id)).rejects.toThrow('未共享');
+ await expect(s.space(teacher,student,'listening')).rejects.toThrow('尚未开启');
+ expect((await media.get(student,id)).id).toBe(id);
 });

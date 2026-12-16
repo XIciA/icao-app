@@ -37,3 +37,9 @@ export function lessonEnd(v: z.infer<typeof lessonSchema>, now=new Date()) {
   if(!Number.isFinite(end.getTime())||end>now)throw new Error('课程单只记录已结束的课程');
   return end;
 }
+
+// Some imported profiles carry a suspension flag alongside the previous status.
+// Both the review decision and the explicit access flag must allow teaching.
+export function teachingAccessEnabled<T extends { status: string; dossier: unknown }>(profile: T | undefined): profile is T & { status: 'approved' } {
+  return Boolean(profile && profile.status === 'approved' && !(profile.dossier as { accessSuspended?: boolean } | null)?.accessSuspended);
+}
