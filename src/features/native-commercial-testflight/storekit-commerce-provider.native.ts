@@ -254,7 +254,7 @@ export class StoreKitNativeCommerceProvider implements NativeCommerceProvider {
       if (this.client.getStorefront) {
         const storefront = await this.runNativeCall(() => this.client.getStorefront!(options), options);
         const code = storefront.state === 'succeeded' ? storefront.value.trim().toUpperCase() : '';
-        if (/^[A-Z]{2,3}$/.test(code) && code !== 'CN' && code !== 'CHN') {
+        if (/^[A-Z]{2,3}$/.test(code) && !['CN', 'CHN', 'US', 'USA'].includes(code)) {
           return errorResult('commerce_storefront_unavailable', { retryable: true });
         }
       }
