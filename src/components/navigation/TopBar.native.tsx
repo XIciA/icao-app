@@ -12,12 +12,14 @@ type Props = {
   close?: boolean;
   right?: ReactNode;
   actionWidth?: number;
+  tone?: 'light' | 'dark';
   style?: StyleProp<ViewStyle>;
 };
 
-export function TopBar({ title, onBack, close = false, right, actionWidth, style }: Props) {
+export function TopBar({ title, onBack, close = false, right, actionWidth, tone = 'light', style }: Props) {
   const router = useRouter();
   const Icon = close ? X : ChevronLeft;
+  const dark = tone === 'dark';
   const handleBack = onBack ?? (() => {
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
@@ -25,19 +27,19 @@ export function TopBar({ title, onBack, close = false, right, actionWidth, style
 
   return (
     <View style={[styles.bar, style]}>
-      <View style={actionWidth ? { width: actionWidth } : null}>
-      <Pressable
-        accessibilityLabel={close ? '关闭' : '返回'}
-        accessibilityRole="button"
-        hitSlop={8}
-        onPress={handleBack}
-        style={({ pressed }) => [styles.iconButton, pressed ? styles.pressed : null]}
-      >
-        <GlassSurface />
-        <Icon color={colors.foreground} size={20} strokeWidth={2} />
-      </Pressable>
+      <View style={[styles.leftSlot, actionWidth ? { width: actionWidth } : null]}>
+        <Pressable
+          accessibilityLabel={close ? '关闭' : '返回'}
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={handleBack}
+          style={({ pressed }) => [styles.iconButton, dark ? styles.darkIconButton : null, pressed ? styles.pressed : null]}
+        >
+          {dark ? null : <GlassSurface />}
+          <Icon color={dark ? '#FFFFFF' : colors.foreground} size={20} strokeWidth={2} />
+        </Pressable>
       </View>
-      <AppText numberOfLines={1} style={styles.title} variant="cardTitle">
+      <AppText color={dark ? '#FFFFFF' : colors.foreground} numberOfLines={1} style={styles.title} variant="cardTitle">
         {title}
       </AppText>
       <View style={[styles.action, actionWidth ? { width: actionWidth } : null]}>{right}</View>
@@ -48,13 +50,14 @@ export function TopBar({ title, onBack, close = false, right, actionWidth, style
 const styles = StyleSheet.create({
   bar: {
     alignItems: 'center',
-    backgroundColor: colors.background,
+    backgroundColor: 'transparent',
     flexDirection: 'row',
     minHeight: 56,
     gap: 8,
     paddingHorizontal: 14,
     zIndex: 4,
   },
+  leftSlot: { alignItems: 'flex-start', justifyContent: 'center', minWidth: 40 },
   iconButton: {
     ...glassShell,
     alignItems: 'center',
@@ -62,7 +65,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 40,
   },
+  darkIconButton: {
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderColor: 'rgba(255,255,255,0.18)',
+    boxShadow: 'none',
+  },
   pressed: { opacity: 0.82, transform: [{ scale: 0.972 }] },
   title: { flex: 1, textAlign: 'center', fontWeight: '600', fontSize: 17, letterSpacing: -0.255 },
-  action: { alignItems: 'center', justifyContent: 'center', minHeight: 44, width: 40 },
+  action: { alignItems: 'flex-end', justifyContent: 'center', minHeight: 44, minWidth: 40 },
 });

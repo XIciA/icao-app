@@ -6,17 +6,20 @@ import { colors, motion, radii, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 
-type Variant = 'primary' | 'outline' | 'secondary' | 'ghost' | 'destructive';
+type Variant = 'primary' | 'tinted' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'softDestructive';
 type Size = 'sm' | 'md' | 'lg' | 'icon';
+type Surface = 'plain' | 'grouped';
 
 type Props = Omit<ComponentProps<typeof Pressable>, 'children'> & {
   children: ReactNode;
   guideId?: string;
   variant?: Variant;
   size?: Size;
+  surface?: Surface;
   loading?: boolean;
   leading?: ReactNode;
   trailing?: ReactNode;
+  textColor?: string;
 };
 
 export function Button({
@@ -24,26 +27,32 @@ export function Button({
   guideId,
   variant = 'primary',
   size = 'md',
+  surface = 'plain',
   loading = false,
   leading,
   trailing,
+  textColor,
   disabled,
   style,
   ...props
 }: Props) {
-  const foreground = foregrounds[variant];
+  const isDisabled = Boolean(disabled || loading);
+  const neutralDisabled = isDisabled && (variant === 'primary' || variant === 'destructive');
+  const foreground = neutralDisabled ? '#AEAEB2' : (textColor ?? foregrounds[variant]);
 
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={disabled || loading}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
       {...props}
       style={(state) => [
         styles.base,
         styles[size],
         variants[variant],
-        state.pressed && !disabled ? styles.pressed : null,
-        disabled || loading ? styles.disabled : null,
+        surface === 'grouped' && variant === 'secondary' ? styles.groupedSecondary : null,
+        state.pressed && !isDisabled ? styles.pressed : null,
+        neutralDisabled ? styles.solidDisabled : isDisabled ? styles.disabled : null,
         typeof style === 'function' ? style(state) : style,
       ]}
     >
@@ -53,7 +62,7 @@ export function Button({
       ) : (
         <View style={styles.content}>
           {leading}
-          <AppText color={foreground} style={styles.label} variant="button">
+          <AppText color={foreground} style={[styles.label, size === 'sm' ? styles.smLabel : null]} variant="button">
             {children}
           </AppText>
           {trailing}
@@ -65,39 +74,49 @@ export function Button({
 
 const foregrounds: Record<Variant, string> = {
   primary: colors.primaryForeground,
+  tinted: colors.primary,
   outline: colors.foreground,
   secondary: colors.secondaryForeground,
   ghost: colors.foreground,
   destructive: colors.destructiveForeground,
+  softDestructive: colors.destructive,
 };
 
 const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
-    borderRadius: radii.full,
+    borderCurve: 'continuous',
+    borderRadius: 14,
     borderWidth: 1,
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  sm: { minHeight: 36, paddingHorizontal: spacing[3] },
-  md: { minHeight: 46, paddingHorizontal: spacing[4] },
-  lg: { minHeight: 50, paddingHorizontal: spacing[5] },
-  icon: { height: 40, paddingHorizontal: 0, width: 40 },
-  content: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
+  sm: { borderRadius: radii.full, minHeight: 34, paddingHorizontal: spacing[3.5] },
+  md: { borderRadius: 14, minHeight: 46, paddingHorizontal: spacing[4] },
+  lg: { borderRadius: 14, minHeight: 50, paddingHorizontal: spacing[5] },
+  icon: { borderRadius: radii.full, height: 40, paddingHorizontal: 0, width: 40 },
+  content: { alignItems: 'center', flexDirection: 'row', gap: spacing[1.5] },
   label: { flexShrink: 1, textAlign: 'center' },
+  smLabel: { fontSize: 13.5, lineHeight: 18 },
   primary: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tinted: { backgroundColor: 'rgba(0, 122, 255, 0.11)', borderColor: 'transparent' },
   outline: { backgroundColor: colors.background, borderColor: colors.border },
   secondary: { backgroundColor: colors.secondary, borderColor: 'transparent' },
+  groupedSecondary: { backgroundColor: colors.card, borderColor: 'transparent' },
   ghost: { backgroundColor: 'transparent', borderColor: 'transparent' },
   destructive: { backgroundColor: colors.destructive, borderColor: colors.destructive },
+  softDestructive: { backgroundColor: 'rgba(215, 0, 21, 0.10)', borderColor: 'transparent' },
   pressed: { opacity: 0.82, transform: [{ scale: motion.pressScale }] },
-  disabled: { opacity: 0.5 },
+  solidDisabled: { backgroundColor: '#E5E5EA', borderColor: '#E5E5EA' },
+  disabled: { opacity: 0.45 },
 });
 
 const variants = StyleSheet.create({
   primary: styles.primary,
+  tinted: styles.tinted,
   outline: styles.outline,
   secondary: styles.secondary,
   ghost: styles.ghost,
   destructive: styles.destructive,
+  softDestructive: styles.softDestructive,
 });

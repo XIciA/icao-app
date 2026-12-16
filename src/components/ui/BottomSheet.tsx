@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GuideSheetBackdrop, useGuide } from '@/features/usage-guide/GuideBindings';
@@ -15,15 +15,27 @@ type Props = PropsWithChildren<{
   accessibilityLabel?: string;
   footer?: ReactNode;
   scrollable?: boolean;
+  keyboard?: boolean;
   initialScrollY?: number;
   dismissOnHandleDrag?: boolean;
 }>;
 
-export function BottomSheet({ visible, onClose, onClosed, children, footer, scrollable = true, initialScrollY, dismissOnHandleDrag = false, accessibilityLabel = '底部弹层' }: Props) {
+export function BottomSheet({
+  visible,
+  onClose,
+  onClosed,
+  children,
+  footer,
+  scrollable = true,
+  keyboard = false,
+  initialScrollY,
+  dismissOnHandleDrag = false,
+  accessibilityLabel = '底部弹层',
+}: Props) {
   const insets = useSafeAreaInsets();
   const guide = useGuide();
   const teaching = !!guide?.current && guide.ready !== false;
-  const content = useLastVisibleValue(visible, { children, footer, scrollable, accessibilityLabel });
+  const content = useLastVisibleValue(visible, { children, footer, scrollable, keyboard, accessibilityLabel });
   const closed = useRef(onClosed); closed.current = onClosed;
   const { height } = useAppViewportDimensions();
 
@@ -64,46 +76,105 @@ export function BottomSheet({ visible, onClose, onClosed, children, footer, scro
     return () => animation.stop();
   }, [mounted, presented, progress, visible]);
 
+  const sheetNode = (
+    <Animated.View
+      ref={sheet}
+      style={[
+        styles.sheet,
+        {
+          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
+          maxHeight: Math.max(240, height - Math.max(insets.top, 24) - 16),
+          paddingBottom: Math.max(insets.bottom, spacing[4]),
+        },
+      ]}
+    >
+      {dismissOnHandleDrag ? (
+        <View accessibilityLabel="下滑关闭弹层" {...handlePan.panHandlers} style={styles.handleTouch}>
+          <View style={styles.handle} />
+        </View>
+      ) : (
+        <View style={[styles.handle, styles.handleStandalone]} />
+      )}
+      {content.scrollable ? (
+        <ScrollView
+          testID="bottom-sheet-scroll"
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          onLayout={() => { scrollReady.current.layout = true; applyInitialPosition(); }}
+          onContentSizeChange={() => { scrollReady.current.content = true; applyInitialPosition(); }}
+          style={styles.scrollContent}
+          contentContainerStyle={styles.scrollInner}
+        >
+          {content.children}
+        </ScrollView>
+      ) : (
+        <View style={[styles.scrollContent, styles.scrollInner, styles.fixedContent]}>{content.children}</View>
+      )}
+      {content.footer ? <View style={styles.footer}>{content.footer}</View> : null}
+      <GuideSheetBackdrop />
+    </Animated.View>
+  );
+
   return (
     <AppModal guideBackdropRef={sheet} animationType="none" onShow={onShow} onRequestClose={onClose} transparent visible={mounted}>
-      <View accessibilityLabel={content.accessibilityLabel} pointerEvents={visible ? 'auto' : 'none'} accessibilityElementsHidden={!visible} importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'} style={styles.root}>
+      <View
+        accessibilityLabel={content.accessibilityLabel}
+        pointerEvents={visible ? 'auto' : 'none'}
+        accessibilityElementsHidden={!visible}
+        importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+        style={styles.root}
+      >
         <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, { opacity: teaching ? 0 : progress }]} />
         <Pressable accessibilityLabel="关闭弹层" onPress={onClose} style={StyleSheet.absoluteFill} />
-        <Animated.View ref={sheet} style={[styles.sheet, { transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }], maxHeight: height * 0.92, paddingBottom: Math.max(insets.bottom, spacing[4]) }]}>
-          {dismissOnHandleDrag ? <View accessibilityLabel="下滑关闭弹层" {...handlePan.panHandlers} style={styles.handleTouch}><View style={styles.handle} /></View> : <View style={styles.handle} />}
-          {content.scrollable ? (
-            <ScrollView testID="bottom-sheet-scroll" ref={scroll} onLayout={() => { scrollReady.current.layout = true; applyInitialPosition(); }} onContentSizeChange={() => { scrollReady.current.content = true; applyInitialPosition(); }} style={styles.scrollContent} contentContainerStyle={styles.scrollInner}>{content.children}</ScrollView>
-          ) : (
-            <View style={[styles.scrollContent, styles.scrollInner]}>{content.children}</View>
-          )}
-          {content.footer ? <View style={styles.footer}>{content.footer}</View> : null}
-          <GuideSheetBackdrop />
-        </Animated.View>
+        {content.keyboard && Platform.OS === 'ios' ? (
+          <KeyboardAvoidingView
+            behavior="padding"
+            pointerEvents="box-none"
+            style={[styles.keyboardHost, { paddingTop: Math.max(insets.top, 24) + 12 }]}
+          >
+            {sheetNode}
+          </KeyboardAvoidingView>
+        ) : (
+          sheetNode
+        )}
       </View>
     </AppModal>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
+  root: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
+  keyboardHost: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'flex-end' },
   overlay: { backgroundColor: colors.overlay },
   sheet: {
+    alignSelf: 'center',
     backgroundColor: colors.card,
     borderTopLeftRadius: radii.xxxl,
     borderTopRightRadius: radii.xxxl,
+    flexShrink: 1,
+    maxWidth: 540,
     paddingTop: spacing[3],
+    width: '100%',
     ...shadows.modal,
   },
-  handleTouch: { height: 44, justifyContent: 'center' },
+  handleTouch: { height: 36, justifyContent: 'center', marginBottom: spacing[1] },
   handle: {
     alignSelf: 'center',
-    backgroundColor: colors.border,
+    backgroundColor: 'rgba(60, 60, 67, 0.20)',
     borderRadius: radii.full,
-    height: 6,
-    marginBottom: spacing[4],
-    width: 40,
+    height: 5,
+    width: 36,
+  },
+  handleStandalone: {
+    marginBottom: spacing[3],
   },
   scrollContent: { paddingHorizontal: spacing[5] },
-  scrollInner: { paddingBottom: spacing[4] },
-  footer: { paddingHorizontal: spacing[5], paddingTop: spacing[4], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  scrollInner: { paddingBottom: spacing[3] },
+  fixedContent: { flexShrink: 1 },
+  footer: {
+    paddingHorizontal: spacing[5],
+    paddingTop: spacing[3],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
 });
