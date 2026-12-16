@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026-12-16 产品 Web 2.0.0 已更新 49 张配图，含题库 31 张和发现页 18 张。[陆空通话目录](https://readyoufife.com/question-bank/radiotelephony)已核对。正式提交 `2dde427a`，部署 `dp0ybmfte1lh`，回退部署 `dpgb93r52ji8`。[发布记录](https://github.com/XIciA/icao-app/pull/486) · [发布标签](https://github.com/XIciA/icao-app/releases/tag/release%2Fweb%2F2.0.0-2dde427a)。仅更新网页，未改 API、数据库或移动端渠道。图片终审单独记录。
+
 2026-12-14 晚间已发布管理后台、后台 API 和产品 API。十个工作台更新布局，管理员可以在用户详情的权益设置里暂停或恢复会员。[发布记录](../../records/releases/20261214-ops-membership-pause.md)
 
 2026-12-14 正式交付：1.3.3（3596187）已通过 Apple 审核并在中国区 App Store 上架；正式API、产品Web、官网Android及Ops/教学后台已更新并完成各自发布核验。用户免除真机验收，但未记录真机通过；iOS 和安卓正式更新清单均为 1.3.3。[本轮发布记录](../../records/releases/20261214-audio-reliability-1.3.3.md)。
