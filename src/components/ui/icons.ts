@@ -27,6 +27,7 @@ export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
 export { default as Clock } from 'lucide-react-native/icons/clock';
 export { default as Clock3 } from 'lucide-react-native/icons/clock-3';
+export { default as CloudCheck } from 'lucide-react-native/icons/cloud-check';
 export { default as CloudLightning } from 'lucide-react-native/icons/cloud-lightning';
 export { default as CloudSun } from 'lucide-react-native/icons/cloud-sun';
 export { default as Cog } from 'lucide-react-native/icons/cog';
