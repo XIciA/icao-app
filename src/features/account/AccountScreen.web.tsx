@@ -60,7 +60,7 @@ function ExperienceAccountPage() {
       <View style={styles.hero}>
         <View style={styles.avatar}><UserRound color={colors.primary} size={28} /></View>
         <AppText style={styles.heroName}>{auth.session?.user.displayName ?? '飞行学员'}</AppText>
-        <Tag>{cloud ? '三端同步' : 'Web 体验版'}</Tag>
+        <View style={styles.heroTag}><Tag>{cloud ? '三端同步' : 'Web 体验版'}</Tag></View>
       </View>
       <View style={styles.content}>
         <Card style={styles.notice}>
@@ -160,6 +160,7 @@ function Row({ icon, tint = colors.primary, label, value, first = false }: { ico
 const styles = StyleSheet.create({
   screen: { alignSelf: 'center', maxWidth: 696, paddingBottom: 52, paddingHorizontal: 0, width: '100%' },
   hero: { alignItems: 'center', gap: spacing[2], paddingHorizontal: 18, paddingTop: spacing[4], paddingBottom: spacing[2] },
+  heroTag: { alignSelf: 'center' },
   heroName: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4, lineHeight: 28, textAlign: 'center' },
   avatar: { alignItems: 'center', backgroundColor: colors.card, borderRadius: radii.full, height: 68, justifyContent: 'center', width: 68 },
   content: { gap: 16, paddingHorizontal: 18, paddingTop: 10 },
