@@ -1,5 +1,11 @@
 # 项目管理概览与产品状态
 
+2026-12-16 [本地 Web 发现页](http://localhost:8083/discover)的「飞猪 ICAO」海报打开[飞猪 ICAO 原版宣传页](http://localhost:8083/discover-courses.html)，卡片和详情保留课时、隐藏价格。「我的」保留教学入口。[浏览器核对结果与原生范围](../../workstreams/apple-ui-redesign/migration-2.0.md#发现页飞猪-icao-课程入口)。用户验收待完成，本次未上传 TestFlight 或更新正式站点。
+
+2026-12-16 iOS 2.0.0（3596190）已开放内部测试。会员学习权限按服务端确认结果生效。中国大陆三档价格不变，美国已按 Apple 自动价格开放同三档商品。App Store 正式安装包未更新。[交付与验证](../../workstreams/apple-ui-redesign/migration-2.0.md#ios-中美商店与会员访问修复)
+
+2026-12-16 产品 Web 2.0.0 已更新 49 张配图，含题库 31 张和发现页 18 张。[陆空通话目录](https://readyoufife.com/question-bank/radiotelephony)已核对。正式提交 `2dde427a`，部署 `dp0ybmfte1lh`，回退部署 `dpgb93r52ji8`。[发布记录](https://github.com/XIciA/icao-app/pull/486) · [发布标签](https://github.com/XIciA/icao-app/releases/tag/release%2Fweb%2F2.0.0-2dde427a)。仅更新网页，未改 API、数据库或移动端渠道。图片终审单独记录。
+
 2026-12-14 晚间已发布管理后台、后台 API 和产品 API。十个工作台更新布局，管理员可以在用户详情的权益设置里暂停或恢复会员。[发布记录](../../records/releases/20261214-ops-membership-pause.md)
 
 2026-12-14 正式交付：1.3.3（3596187）已通过 Apple 审核并在中国区 App Store 上架；正式API、产品Web、官网Android及Ops/教学后台已更新并完成各自发布核验。用户免除真机验收，但未记录真机通过；iOS 和安卓正式更新清单均为 1.3.3。[本轮发布记录](../../records/releases/20261214-audio-reliability-1.3.3.md)。
@@ -39,7 +45,7 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 | Android 正式版 | **1.3.3 / 3596187**，源码 `ebd0f330`，12月14日02:44完成官网发布 | 正式包名/旧签名连续性、公开完整APK大小和SHA、清单回读通过；其它channels未改。用户免除真机验收，无覆盖安装通过结论。[记录](../../records/releases/20261214-audio-reliability-1.3.3.md) |
 | App Store | **1.3.3 / 3596187** 于 12 月 14 日 13:22 发布 | 中国区公开商店已核实，13:29 更新 iOS 正式清单并回读。[记录](../../records/releases/20261214-audio-reliability-1.3.3.md) |
 | Android 提前体验 | 官网测试入口已按用户要求移除，主下载改为正式 3596176 | 历史同身份体验包 3596175 保留记录；独立 `.test` 渠道 3596173 未改，不卸载或清数据。[记录](../../records/releases/20261104-targeted-mobile-fixes-1.3.1.md) |
-| iOS TestFlight | **1.3.3 / 3596187**，源码 `ebd0f330`；12月14日01:16 Apple `VALID / IN_BETA_TESTING`，既有内部“测试”组可用 | 正式production环境送审候选，已提交App Store正式审核；用户免除本轮真机验收，不记录真机通过。[记录](../../records/releases/20261214-audio-reliability-1.3.3.md) |
+| iOS TestFlight | **2.0.0 / 3596190**，源码 `93ae5d3f`，测试环境。12 月 16 日 Apple `VALID / IN_BETA_TESTING`，1 个既有内部组可用 | XS Max 开发版在商店无商品时已验证有效会员可进入模拟练习。用户验收待完成，未实付、未提审。[交付与验证](../../workstreams/apple-ui-redesign/migration-2.0.md#ios-中美商店与会员访问修复) |
 | EdgeOne 产品 Web | 源码 `ebd0f330`，deployment `dpf69833jzxt`，12月14日已上线 | 02:40正式首页、下载页HTML和主JS逐字节匹配本次制品，正式API可达；宣传站未动。[记录](../../records/releases/20261214-audio-reliability-1.3.3.md) |
 | 宣传站 | 11 月 28 日上线 ICAO 4 复考包过班和冲刺班更新，源码 `58cf780f` | 包过班 6999 元／无限课时，冲刺班 3600 元／12 节课＋1 次模拟测试。两个入口的跳转、卡片和详情均通过桌面与手机尺寸复查。[本轮发布记录](../../records/releases/20261128-promo-icao4-retake-course-alignment.md)／[基础班发布记录](../../records/releases/20261128-promo-icao4-retake-foundation.md) |
 | ECS API | `api-5a02376dc1a4`，源码 `5a02376d`，12 月 14 日，标签 `release/api/20261214-5a02376d` | 暂停、恢复和后续交易共用会员时长计算。无新迁移，账本保持 `67:0:0`，内容 v38 保留。公网就绪检查通过。[发布记录](../../records/releases/20261214-ops-membership-pause.md) |

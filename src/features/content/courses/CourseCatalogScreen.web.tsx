@@ -3,9 +3,7 @@ import {
   Check,
   GraduationCap,
   Info,
-  Layers,
   MessageCircle,
-  Plane,
   ShieldCheck,
   Target,
   TrendingUp,
@@ -17,9 +15,10 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { TopBar } from '@/components/navigation/TopBar';
 import { useWebLayout } from '@/components/platform/web-layout';
-import { AppText, BottomSheet, Button, Card, PressableCard, Screen, Tag } from '@/components/ui';
+import { AppText, BottomSheet, Button, Card, Screen, Tag } from '@/components/ui';
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
 
+import { CourseDestinations } from './CourseDestinations';
 import {
   webCoursePromoCatalog,
   type WebCourseOutlineSection,
@@ -29,12 +28,6 @@ import {
 
 type SectionId = 'advantages' | 'pricing' | 'story';
 type SectionPositions = Partial<Record<SectionId, number>>;
-
-const destinationIcons: Record<string, LucideIcon> = {
-  icao4: TrendingUp,
-  icao5: Layers,
-  advantages: Plane,
-};
 
 const advantageIcons: Record<string, LucideIcon> = {
   trend: TrendingUp,
@@ -89,30 +82,11 @@ export function CourseCatalogScreen() {
             {webCoursePromoCatalog.hero.title}
           </AppText>
           <AppText style={styles.heroDescription}>{webCoursePromoCatalog.hero.description}</AppText>
-
-          <View
-            style={[styles.destinationGrid, !isMobile ? styles.rowGrid : null]}
-            testID={`course-promo-hero-grid-${mode}`}
-          >
-            {webCoursePromoCatalog.hero.destinations.map((destination) => {
-              const Icon = destinationIcons[destination.id];
-              return (
-                <PressableCard
-                  accessibilityLabel={`${destination.title}：${destination.description}`}
-                  key={destination.id}
-                  onPress={() => {
-                    if ('viewId' in destination) showCourseView(destination.viewId);
-                    else scrollToSection('advantages');
-                  }}
-                  style={[styles.destinationCard, !isMobile ? styles.thirdCard : null]}
-                >
-                  <View style={styles.smallIcon}><Icon color={colors.primary} size={20} /></View>
-                  <AppText style={styles.destinationTitle} variant="sectionTitle">{destination.title}</AppText>
-                  <AppText style={styles.center} variant="caption">{destination.description}</AppText>
-                </PressableCard>
-              );
-            })}
-          </View>
+          <CourseDestinations
+            destinations={webCoursePromoCatalog.hero.destinations}
+            onCourse={showCourseView}
+            onAdvantages={() => scrollToSection('advantages')}
+          />
         </View>
 
         <View
@@ -458,11 +432,7 @@ const styles = StyleSheet.create({
   heroTitle: { fontSize: 30, lineHeight: 39, textAlign: 'center' },
   heroTitleDesktop: { fontSize: 48, lineHeight: 58 },
   heroDescription: { maxWidth: 760, textAlign: 'center' },
-  destinationGrid: { gap: spacing[4], marginTop: spacing[8], maxWidth: 960, width: '100%' },
-  destinationCard: { alignItems: 'center', gap: spacing[2], minHeight: 180, padding: spacing[6] },
-  destinationTitle: { fontSize: 22, lineHeight: 29, marginTop: spacing[2], textAlign: 'center' },
   rowGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  thirdCard: { width: '31.8%' },
   halfCard: { width: '48.6%' },
   fullCard: { width: '100%' },
   thirdPlanCard: { width: '31.8%' },
