@@ -1,3 +1,4 @@
+import { clearTrainingProgress } from '@/features/content/training/progress';
 import { notifyLearningProgress } from './learning-progress-events';
 import { createSyncScheduler } from './sync-scheduler';
 import type {
@@ -576,6 +577,10 @@ async function resetLearningGenerationLocally(meta: SyncMeta, dataGeneration: nu
   const claim = claimKey && preserveGuestClaim ? await Storage.getItem(claimKey) : undefined;
   if (claimKey && !preserveGuestClaim) await Storage.removeItem(claimKey);
   await clearLearningPayloadData({ includeAiConsent: false, preserveRecordingFiles: Boolean(claim) });
+  // Clear before publishing the new generation, including for locally initiated resets.
+  if (meta.boundUserId) {
+    await clearTrainingProgress(meta.boundUserId);
+  }
   // Account profile survives a learning-only reset, including edits not uploaded yet.
   await queuedUpdate((latest, outbox) => {
     const profileVersion = latest.versions[PROFILE_VERSION_KEY] ?? meta.versions[PROFILE_VERSION_KEY];

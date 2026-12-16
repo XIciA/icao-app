@@ -617,6 +617,19 @@ it('a late vocabulary push cannot acknowledge or overwrite an edit made during i
   expect((await getLearningSyncStatus()).pendingCount).toBe(0);
 });
 
+it.each(['local','remote'])('T06 drops pending training after a %s reset and preserves the other account', async origin => {
+  await switchLearningSyncAccount('A');
+  for(const owner of ['A','B']) for(const suffix of ['', '.phrase-position','.sessions'])
+    mockValues.set('icao.training.v1.'+owner+suffix,'local');
+  mockApiRequest.mockResolvedValue({changes:[],cursor:0,hasMore:false,dataGeneration:1,aiResultGeneration:1});
+  if (origin==='local') await applyPrivacyLearningDataReset({dataGeneration:1,aiResultGeneration:1});
+  else await runLearningSync('A');
+  for(const suffix of ['', '.phrase-position','.sessions']){
+    expect(mockValues.has('icao.training.v1.A'+suffix)).toBe(false);
+    expect(mockValues.get('icao.training.v1.B'+suffix)).toBe('local');
+  }
+});
+
 it('a cloud generation reset clears concurrent vocabulary edits without resurrecting them', async () => {
   await switchLearningSyncAccount('A');
   const started = deferred(), gate = deferred(); let pulls = 0;

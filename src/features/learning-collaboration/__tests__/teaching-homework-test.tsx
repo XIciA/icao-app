@@ -121,3 +121,73 @@ it('combines student and review-state filters, with templates only in the assign
   await fireEvent.press(screen.getByText('布置作业'));
   expect(screen.getByText('我的模板')).toBeTruthy();
 });
+
+
+it('T08 限制练习条数，混合作业按位置绑定专项，保留普通任务', async () => {
+  const alert = jest.spyOn(Alert,'alert').mockImplementation(()=>undefined);
+  const onCreate=jest.fn().mockResolvedValue(undefined);
+  const teacher: TeachingDashboard = { ...dashboard, profile: { ...dashboard.profile!, role:'teacher', userId:'teacher' } };
+  const screen=await render(<TeachingHomework dashboard={teacher} onBack={jest.fn()} onCreate={onCreate}
+    onFeedback={jest.fn()} onSubmitTask={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} initialMode="create"/>);
+  await fireEvent.press(screen.getByLabelText('任务类型 1'));
+  await fireEvent.press(screen.getByText('频率专项'));
+  await fireEvent.changeText(screen.getByLabelText('任务 1 练习条数'),'37');
+  await fireEvent.press(screen.getByText('发布作业'));
+  expect(onCreate).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByLabelText('任务 1 练习条数'),'20');
+  await fireEvent.press(screen.getByText('添加任务'));
+  await fireEvent.changeText(screen.getByLabelText('任务 2'),'录音');
+  await fireEvent.press(screen.getByText('发布作业'));
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    tasks:['频率专项','录音'], trainings:[{topicId:'frequency',count:20},null],
+  }));
+  alert.mockRestore();
+});
+it('T08 学员查看训练目标与进度，自动提交不能手动补交',async()=>{
+  const task={id:'t',text:'练习跑道',training:{topicId:'runway',count:20},trainingProgress:3,submissions:[]};
+  const screen=await render(<TeachingHomework dashboard={{...dashboard,items:[{...work,data:{tasks:[task]}}]}}
+    onBack={jest.fn()} onCreate={jest.fn()} onFeedback={jest.fn()} onSubmitTask={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} initialItemId="work"/>);
+  expect(screen.getByText(/已练 3 .*20 条/)).toBeTruthy();
+  expect(screen.getByText(/每个难度有 12 道题.*换个难度/)).toBeTruthy();
+  expect(screen.getByText('去练习')).toBeTruthy();
+  expect(screen.queryByText('提交作业')).toBeNull();
+});
+
+it('F10 selects and clears the full class, caps tasks at thirty and removes the intended row', async () => {
+  const teacherDashboard: TeachingDashboard = { ...dashboard, profile: { ...dashboard.profile!, role: 'teacher', userId: 'teacher' },
+    relations: ['student', 'student2'].map(id => ({ studentId: id, teacherId: 'teacher', name: id, sharedAt: null })) };
+  const screen = await render(<TeachingHomework dashboard={teacherDashboard} onBack={jest.fn()} onCreate={jest.fn()}
+    onSubmitTask={jest.fn()} onFeedback={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} initialMode="create" />);
+  await fireEvent.press(screen.getByText('全选'));
+  expect(screen.getByText('学生 · 已选 2 人')).toBeTruthy();
+  await fireEvent.press(screen.getByText('取消全选'));
+  expect(screen.getByText('学生 · 已选 0 人')).toBeTruthy();
+  for (let i = 1; i < 30; i++) await fireEvent.press(screen.getByText('添加任务'));
+  expect(screen.queryByText('添加任务')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('任务 30'), '保留最后一项');
+  await fireEvent.press(screen.getByText('移除任务 29'));
+  expect(screen.getByText('添加任务')).toBeTruthy();
+  expect(screen.getByLabelText('任务 29').props.value).toBe('保留最后一项');
+}, 15000);
+
+it('F11 F12 opens and closes a task, sends teacher text and voice IDs and exposes the resulting feedback read-only', async () => {
+  const onFeedback = jest.fn().mockResolvedValue(undefined);
+  const show = (data: TeachingDashboard) => <TeachingHomework dashboard={data} onBack={jest.fn()} onCreate={jest.fn()}
+    onSubmitTask={jest.fn()} onFeedback={onFeedback} onStudentSpace={jest.fn()} onSync={jest.fn()} initialItemId="work" />;
+  const screen = await render(show(dashboard));
+  await fireEvent.press(screen.getByText('补交作业'));
+  expect(screen.getByText('提交')).toBeTruthy();
+  await fireEvent.press(screen.getByText('收起'));
+  expect(screen.queryByText('提交')).toBeNull();
+  await screen.rerender(show({ ...dashboard, profile: { ...dashboard.profile!, role: 'teacher', userId: 'teacher' } }));
+  expect(screen.getByText('previous answer')).toBeTruthy();
+  expect(screen.getByText('old-audio')).toBeTruthy();
+  await fireEvent.press(screen.getByText('写评语'));
+  await fireEvent.press(screen.getByText('发布评语'));
+  await waitFor(() => expect(onFeedback).toHaveBeenCalledWith('work', { id: expect.any(String), text: 'new answer', mediaIds: ['audio'] }));
+  const messages = [{ id: 'reply', text: '老师的评语内容', role: 'teacher' as const, by: 'teacher', mediaIds: ['audio'], createdAt: '2026-12-01T08:00:00Z' }];
+  await screen.rerender(show({ ...dashboard, items: [{ ...work, data: { ...work.data, messages } }] }));
+  expect(screen.getByText('老师的评语内容')).toBeTruthy();
+  expect(screen.getByText('audio')).toBeTruthy();
+  expect(screen.queryByText('写评语')).toBeNull();
+});

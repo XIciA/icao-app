@@ -42,3 +42,31 @@ it('formats times consistently in Beijing time and preserves years across calend
  expect(teachingTimeLabel('2026-12-04T15:00:00Z',now)).toBe('12月4日 23:00');
  expect(teachingTimeLabel('2025-12-04T15:00:00Z',now)).toBe('2025年12月4日 23:00');
 });
+
+it('F13 teacher replies to the selected question and sees completion after refresh', async () => {
+  const request = jest.mocked(collaborationRequest).mockResolvedValue(item);
+  const refresh = jest.fn().mockResolvedValue(undefined);
+  const data: TeachingDashboard = { ...dashboard, profile: { ...dashboard.profile!, role: 'teacher', userId: 'teacher' }, items: [item] };
+  const screen = await render(<TeachingQuestions dashboard={data} onRefresh={refresh} onBack={jest.fn()}/>);
+  await fireEvent.press(screen.getByLabelText('怎么复习'));
+  await fireEvent.press(screen.getByText('发送回复'));
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(request).toHaveBeenCalledWith('/items/question/messages', {
+    method: 'POST', body: { id: 'request-id', text: '怎么复习？', mediaIds: [] },
+  });
+  await screen.rerender(<TeachingQuestions dashboard={{ ...data, items: [{ ...item, status: 'replied' }] }} onRefresh={refresh} onBack={jest.fn()}/>);
+  expect(screen.getByText('已完成')).toBeTruthy();
+});
+
+it('F13 shows legacy completed questions as answered and reopens them after a student follow-up', async () => {
+  const show = (status: string) => <TeachingQuestions dashboard={{ ...dashboard, items: [{ ...item, status }] }}
+    onBack={jest.fn()} onRefresh={jest.fn()} />;
+  const screen = await render(show('completed'));
+  expect(screen.getByText('已完成')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('怎么复习'));
+  expect(screen.getByText('已完成')).toBeTruthy();
+  await screen.rerender(show('pending'));
+  expect(screen.getByText('待回答')).toBeTruthy();
+  await screen.rerender(show('replied'));
+  expect(screen.getByText('已完成')).toBeTruthy();
+});

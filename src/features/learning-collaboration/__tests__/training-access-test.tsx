@@ -12,7 +12,7 @@ it.each(['student', 'teacher'])('allows approved %s', async role => {
   const screen = await render(<TeachingTrainingBoundary><Text>练习内容</Text></TeachingTrainingBoundary>);
   expect(screen.getByText('练习内容')).toBeTruthy();
 });
-it.each([null, { role: 'student', status: 'pending' }, { role: 'teacher', status: 'rejected' }])('blocks an unapproved profile %j', async profile => {
+it.each([null, { role: 'student', status: 'approved', accessSuspended: true }, { role: 'student', status: 'pending' }, { role: 'teacher', status: 'rejected' }])('blocks an unapproved profile %j', async profile => {
   mockAccount = { accountId: 'ordinary' }; mockProfile = profile;
   const screen = await render(<TeachingTrainingBoundary><Text>练习内容</Text></TeachingTrainingBoundary>);
   expect(screen.queryByText('练习内容')).toBeNull();
@@ -22,4 +22,10 @@ it('does not expose training after logout with a stale approved profile', async 
   mockAccount = null; mockProfile = { role: 'teacher', status: 'approved' };
   const screen = await render(<TeachingTrainingBoundary><Text>练习内容</Text></TeachingTrainingBoundary>);
   expect(screen.queryByText('练习内容')).toBeNull();
+});
+
+it('accepts formatted teaching contacts but rejects separator-only placeholders', () => {
+  const { isTeachingContact } = jest.requireActual('@icao/contracts/learning-collaboration');
+  expect(isTeachingContact('+86 130-0000-0000')).toBe(true);
+  for (const value of ['-------','1-----1','     ','123456','+1234567890123456']) expect(isTeachingContact(value)).toBe(false);
 });

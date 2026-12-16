@@ -1,7 +1,9 @@
+import { isTeachingContact } from '@icao/contracts/learning-collaboration';
 import type { TeachingDashboard, TeachingRole } from '@icao/contracts/learning-collaboration';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
+import { InlineLoadingState } from '@/components/states/EmptyState';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
@@ -54,7 +56,7 @@ function TeachingWorkspace() {
   const mutate = async (path: string, body: unknown) => { await collaborationRequest(path, { method: 'POST', body }); await refresh(); };
   if (!dashboard) {
     if (loading) {
-      return <Screen header={<TopBar title="飞猪 ICAO" onBack={back} />} contentStyle={styles.page}><ActivityIndicator color={colors.primary} accessibilityLabel="正在读取飞猪账号" /></Screen>;
+      return <Screen header={<TopBar title="飞猪 ICAO" onBack={back} />} contentStyle={styles.page}><InlineLoadingState label="正在读取飞猪账号" /></Screen>;
     }
     const classified = classifyRequestError(dashboardErrorCause ?? (dashboardError ? new Error(dashboardError) : undefined));
     const actionLabel = requestErrorActionLabel(classified.action, '重试');
@@ -78,7 +80,7 @@ function TeachingWorkspace() {
   if (!approved || view === 'account') return <AccountView key={dashboard.profile?.userId ?? 'application'} dashboard={dashboard} onBack={back} onApply={body => mutate('/apply', body)} onOpen={() => router.replace('/teaching')} />;
   if (view === 'dossier') return <TeachingDossierScreen key={studentId || dashboard.profile!.userId} dashboard={dashboard} studentId={studentId || dashboard.profile!.userId} onBack={back} onRefresh={refresh} onSpace={() => open('space', studentId)} />;
   if (view === 'schedule' || (view === 'lesson' && teacher)) return <TeachingLessons key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={dashboard} initialStudentId={studentId} onBack={back} initialMode={view === 'lesson' ? 'create' : 'calendar'} initialItemId={params.itemId} onCreate={body => mutate('/lessons', body)} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} />;
-  if (view === 'homework' || (view === 'new-homework' && teacher)) return <TeachingHomework key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={scopedDashboard} onBack={back} initialMode={view === 'new-homework' ? 'create' : 'list'} initialItemId={params.itemId} onCreate={({ id, studentIds, title, tasks }) => mutate('/homework', { id, studentIds, title, tasks })} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} onSubmitTask={(id, task, body) => mutate(`/homework/${id}/tasks/${task}`, body)} onFeedback={(id, body) => mutate(`/items/${id}/messages`, body)} onStudentSpace={(id, homeworkId) => {
+  if (view === 'homework' || (view === 'new-homework' && teacher)) return <TeachingHomework key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={scopedDashboard} onBack={back} initialMode={view === 'new-homework' ? 'create' : 'list'} initialItemId={params.itemId} onCreate={draft => mutate('/homework', draft)} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} onSubmitTask={(id, task, body) => mutate(`/homework/${id}/tasks/${task}`, body)} onFeedback={(id, body) => mutate(`/items/${id}/messages`, body)} onStudentSpace={(id, homeworkId) => {
     // Preserve the originating detail and scope in its own history entry.
     router.setParams({ itemId: homeworkId });
     open('space', id);
@@ -100,31 +102,33 @@ function AccountView({ dashboard, onBack, onApply, onOpen }: { dashboard: Teachi
   const { account } = useAuth(); const profile = dashboard.profile;
   const [editing, setEditing] = useState(false); const [role, setRole] = useState<TeachingRole>(profile?.role ?? 'student'); const [name, setName] = useState(profile?.name ?? ''); const [phone, setPhone] = useState(profile?.phone ?? account?.phone ?? ''); const [note, setNote] = useState(profile?.applicationNote ?? ''); const [busy, setBusy] = useState(false);
   async function submit() {
-    if (!name.trim() || !/^\+?[0-9 -]{7,20}$/.test(phone.trim())) { Alert.alert('请补全申请', '请填写姓名和有效联系手机号。'); return; }
+    if (!name.trim() || !isTeachingContact(phone.trim())) { Alert.alert('请补全申请', '请填写姓名和有效联系手机号。'); return; }
     setBusy(true);
     try { await onApply({ role, name: name.trim(), phone: phone.trim(), applicationNote: note.trim() }); setEditing(false); }
     catch (e) { Alert.alert('未能提交', teachingUserMessage(e, '请重试')); }
     finally { setBusy(false); }
   }
-  return <Screen scroll keyboard header={<TopBar title={!profile || editing ? '申请飞猪教学身份' : '飞猪 ICAO'} onBack={onBack} />} contentStyle={styles.page}>
+  return <Screen canvas={colors.grouped} scroll keyboard header={<TopBar title={!profile || editing ? '申请飞猪教学身份' : '飞猪 ICAO'} onBack={onBack} />} contentStyle={styles.accountPage}>
     {!profile || editing ? <>
       <TeachingRoleField value={role} onChange={setRole} disabled={Boolean(profile) || busy} />
-      <Card style={teachingStyles.section}>
-      <AppText style={styles.sectionTitle}>申请资料</AppText>
-      <TextField label="姓名" accessibilityLabel="姓名" value={name} onChangeText={setName} editable={!busy} />
-      <TextField label="联系手机号" accessibilityLabel="联系手机号" value={phone} onChangeText={setPhone} editable={!busy} keyboardType="phone-pad" />
-      <TextField label="申请备注（选填）" accessibilityLabel="申请备注" multiline value={note} onChangeText={setNote} editable={!busy} />
+      <Card style={styles.formCard}>
+        <AppText style={styles.sectionTitle}>申请资料</AppText>
+        <TextField label="姓名" accessibilityLabel="姓名" placeholder="请输入真实姓名" value={name} onChangeText={setName} editable={!busy} />
+        <TextField label="联系手机号" accessibilityLabel="联系手机号" placeholder="用于联系上课与审核通知" value={phone} onChangeText={setPhone} editable={!busy} keyboardType="phone-pad" />
+        <TextField label="申请备注（选填）" accessibilityLabel="申请备注" placeholder="可补充备考目标、考试时间或其他说明" multiline value={note} onChangeText={setNote} editable={!busy} />
       </Card>
-      <Button disabled={busy} onPress={() => void submit()}>{busy ? '正在提交' : '提交申请'}</Button>
+      <Button disabled={busy} loading={busy} size="lg" onPress={() => void submit()}>{busy ? '正在提交' : '提交申请'}</Button>
     </> : <Card style={styles.account}>
-      <FeizhuIcon size={40} /><AppText variant="sectionTitle">{profile.name}</AppText><AppText>{profile.role === 'teacher' ? '飞猪教师' : '飞猪学员'} · {profile.status === 'approved' ? '已开通' : profile.status === 'rejected' ? '申请未通过' : '审核中'}</AppText><AppText color={colors.mutedForeground}>{profile.phone}</AppText>
-      {profile.reviewReply && profile.status === 'rejected' ? <AppText>审核回复：{profile.reviewReply}</AppText> : null}
-      {profile.accessSuspended ? <AppText>教学权限已暂停，请联系管理员恢复。已有学习记录会保留。</AppText> : profile.status === 'approved' ? <Button onPress={onOpen}>进入{profile.role === 'teacher' ? '我的教学' : '我的课程'}</Button> : profile.status === 'rejected' ? <>{!profile.reviewReply ? <AppText>{profile.rejectionReason}</AppText> : null}<Button onPress={() => setEditing(true)}>修改申请</Button></> : <Button variant="outline" onPress={() => void refreshTeachingDashboardStrict().catch((error) => Alert.alert('刷新未完成', teachingUserMessage(error, '请稍后重试')))}>刷新审核状态</Button>}
+      <FeizhuIcon size={40} /><AppText variant="sectionTitle">{profile.name}</AppText><AppText color={colors.mutedForeground}>{profile.role === 'teacher' ? '飞猪教师' : '飞猪学员'} · {profile.status === 'approved' ? '已开通' : profile.status === 'rejected' ? '申请未通过' : '审核中'}</AppText><AppText color={colors.mutedForeground}>{profile.phone}</AppText>
+      {profile.reviewReply && profile.status === 'rejected' ? <AppText color={colors.destructive} variant="caption">审核回复：{profile.reviewReply}</AppText> : null}
+      {profile.accessSuspended ? <AppText color={colors.mutedForeground} variant="caption">教学权限已暂停，请联系管理员恢复。已有学习记录会保留。</AppText> : profile.status === 'approved' ? <Button size="lg" onPress={onOpen}>进入{profile.role === 'teacher' ? '我的教学' : '我的课程'}</Button> : profile.status === 'rejected' ? <>{!profile.reviewReply ? <AppText color={colors.destructive} variant="caption">{profile.rejectionReason}</AppText> : null}<Button size="lg" onPress={() => setEditing(true)}>修改申请</Button></> : <Button variant="secondary" surface="grouped" onPress={() => void refreshTeachingDashboardStrict().catch((error) => Alert.alert('刷新未完成', teachingUserMessage(error, '请稍后重试')))}>刷新审核状态</Button>}
     </Card>}
   </Screen>;
 }
 const styles = StyleSheet.create({
   page: teachingStyles.page,
-  sectionTitle: { fontSize: 13, lineHeight: 18, color: '#6e6e73', fontWeight: '500' },
-  account: { ...teachingStyles.section, gap: spacing[4] },
+  accountPage: { ...teachingStyles.page, paddingTop: 12, paddingBottom: 56 },
+  formCard: { backgroundColor: colors.card, borderRadius: 20, gap: 14, padding: 16 },
+  sectionTitle: { fontSize: 13, lineHeight: 18, color: colors.mutedForeground, fontWeight: '500' },
+  account: { backgroundColor: colors.card, borderRadius: 20, gap: spacing[3.5], padding: 20 },
 });

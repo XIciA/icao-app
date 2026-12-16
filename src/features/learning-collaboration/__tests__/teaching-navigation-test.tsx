@@ -187,10 +187,13 @@ it('shows only the signed-in teacher’s regular lessons in totals and filters t
   await fireEvent.changeText(screen.getByLabelText('搜索学生'), 'icao 5');
   expect(screen.getByText('学生乙')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('搜索学生'), '');
-  await fireEvent.press(screen.getByText('在读学生 (1)'));
+  await fireEvent.press(screen.getByText('在读学生 (2)'));
   await screen.rerender(<TeachingScreen />);
   expect(screen.getByText('学生甲')).toBeTruthy();
+  expect(screen.getByText('学生乙')).toBeTruthy();
+  await fireEvent.press(screen.getByText('已结课 (0)'));
   expect(screen.queryByText('学生乙')).toBeNull();
+  expect(screen.queryByText('学生甲')).toBeNull();
 });
 
 it('does not expose classroom or roster links to an approved but suspended account', async () => {
@@ -200,4 +203,133 @@ it('does not expose classroom or roster links to an approved but suspended accou
   expect(screen.getByText(/教学权限已暂停/)).toBeTruthy();
   expect(screen.queryByText('学生甲')).toBeNull();
   expect(screen.queryByText('进入我的教学')).toBeNull();
+});
+
+it('F07 reflects the active exam and pass date on the student home without presenting unknown as failure', async () => {
+  const dossier = {
+    studentId: 'student-a', name: '学生甲', phone: '', studentNumber: 'A01', course: 'ICAO 4', enrolledAt: '',
+    historicalLessons: 0, completedLessons: 0, graduated: false, learningSummary: '', examinations: [], followups: [],
+  };
+  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, userId:'student-a', role:'student' },
+    relations: [{ ...teacherDashboard.relations[0], name: '老师' }], dossiers: [dossier] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('待报名')).toBeTruthy();
+  expect(screen.queryByText('未通过')).toBeNull();
+  mockDashboard.dossiers = [{...dossier, examDate:'2099-03-20'}];
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('待考试')).toBeTruthy();
+  expect(screen.getByText('2099-03-20')).toBeTruthy();
+  mockDashboard.dossiers = [{...dossier, examDate:'2020-01-01'}];
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('待出成绩')).toBeTruthy();
+  mockDashboard.dossiers = [{...dossier, examPassed:true, examDate:'2020-01-01', passDate:'2020-01-02'}];
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('已通过')).toBeTruthy();
+  expect(screen.getByText('通过于 2020-01-02')).toBeTruthy();
+  expect(screen.queryByText('2020-01-01')).toBeNull();
+  await fireEvent.press(screen.getByText('考试安排'));
+  expect(mockHistory.at(-1)?.view).toBe('dossier');
+});
+
+it('F01 blocks blank and malformed fields, preserves input after a failed request, allows an empty note and blocks double submit', async () => {
+  mockDashboard = { profile: null, relations: [], items: [] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('申请资料')).toBeTruthy();
+  for (const [name, phone] of [[' ', '13900000000'], ['学生甲', '  '], ['学生甲', 'abc']]) {
+    await fireEvent.changeText(screen.getByLabelText('姓名'), name);
+    await fireEvent.changeText(screen.getByLabelText('联系手机号'), phone);
+    await fireEvent.press(screen.getByText('提交申请'));
+  }
+  expect(mockRequest).not.toHaveBeenCalled();
+  expect(Alert.alert).toHaveBeenCalledTimes(3);
+  await fireEvent.changeText(screen.getByLabelText('联系手机号'), '13900000000');
+  mockRequest.mockRejectedValueOnce(new Error('网络异常'));
+  await fireEvent.press(screen.getByText('提交申请'));
+  await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith('未能提交', expect.any(String)));
+  expect(screen.getByLabelText('姓名').props.value).toBe('学生甲');
+  expect(screen.getByLabelText('联系手机号').props.value).toBe('13900000000');
+  let finish!: () => void;
+  mockRequest.mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve; }));
+  await fireEvent.press(screen.getByText('提交申请'));
+  const submitting = screen.getByRole('button', { busy: true });
+  expect(submitting).toBeDisabled();
+  await fireEvent.press(submitting);
+  expect(mockRequest).toHaveBeenCalledTimes(2);
+  expect(mockRequest).toHaveBeenLastCalledWith('/apply', { method: 'POST', body: {
+    role: 'student', name: '学生甲', phone: '13900000000', applicationNote: '',
+  } });
+  await act(async () => finish());
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+});
+
+it('F01 pending is read-only, rejection permits correction and approved accounts re-enter teaching', async () => {
+  const profile = { ...teacherDashboard.profile!, phone: '13900000000', applicationNote: '保留备注' };
+  mockDashboard = { ...teacherDashboard, profile: { ...profile, status: 'pending' } };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.queryByLabelText('姓名')).toBeNull();
+  expect(screen.queryByText('修改申请')).toBeNull();
+  await fireEvent.press(screen.getByText('刷新审核状态'));
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+  mockDashboard.profile = { ...profile, status: 'rejected', rejectionReason: '修改姓名' };
+  await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('修改申请'));
+  expect(screen.getByLabelText('申请备注').props.value).toBe('保留备注');
+  await fireEvent.changeText(screen.getByLabelText('姓名'), '修正姓名');
+  await fireEvent.press(screen.getByText('提交申请'));
+  expect(mockRequest).toHaveBeenCalledWith('/apply', expect.objectContaining({ body: expect.objectContaining({ name: '修正姓名' }) }));
+  mockHistory = [{ view: 'account' }];
+  mockDashboard.profile = profile;
+  await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('进入我的教学'));
+  expect(mockRouter.replace).toHaveBeenCalledWith('/teaching');
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('教学功能')).toBeTruthy();
+});
+
+it('F03 assigned and unassigned students can return from their own dossier and open homework', async () => {
+  mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, role: 'student', userId: 'student-a' }, relations: [] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('待分配教师')).toBeTruthy();
+  mockDashboard.relations = [{ ...teacherDashboard.relations[0], name: '合成教师' }];
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('合成教师')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: '我的档案' }));
+  expect(mockHistory.at(-1)?.view).toBe('dossier');
+  await screen.rerender(<TeachingScreen />);
+  await fireEvent.press(screen.getByText('离开档案'));
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('学习功能')).toBeTruthy();
+  await fireEvent.press(screen.getByText('提交作业'));
+  expect(mockHistory.at(-1)?.view).toBe('homework');
+});
+
+it('F04 handles empty and single rosters, disambiguates identical names by number and keeps graduates in history', async () => {
+  mockHistory = [{ view: 'students' }];
+  mockDashboard = { ...teacherDashboard, relations: [] };
+  const screen = await render(<TeachingScreen />);
+  expect(screen.getByText('暂无学生')).toBeTruthy();
+  const relations = teacherDashboard.relations.map(r => ({ ...r, name: '同名学员' }));
+  const dossiers = relations.map(({ studentId, name }, n) => ({
+    studentId, name, phone: '', studentNumber: 'AB0' + n, course: '', enrolledAt: '',
+    historicalLessons: 0, completedLessons: 1, graduated: false, learningSummary: '', examinations: [], followups: [],
+  }));
+  mockDashboard = { ...teacherDashboard, relations: relations.slice(0, 1), dossiers: dossiers.slice(0, 1) };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText('同名学员')).toBeTruthy();
+  mockDashboard = { ...teacherDashboard, relations, dossiers };
+  await screen.rerender(<TeachingScreen />);
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), '同名');
+  expect(screen.getAllByText('同名学员')).toHaveLength(2);
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), 'ab01');
+  expect(screen.queryByText('AB00')).toBeNull();
+  await fireEvent.press(screen.getByText('AB01'));
+  expect(mockHistory.at(-1)).toMatchObject({ view: 'dossier', studentId: 'student-b' });
+  mockHistory.pop();
+  await fireEvent.changeText(screen.getByLabelText('搜索学生'), '');
+  mockDashboard = { ...mockDashboard, dossiers: dossiers.map(d => ({ ...d, graduated: d.studentId === 'student-b' })) };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.queryByText('AB01')).toBeNull();
+  await fireEvent.press(screen.getByText('已结课 (1)'));
+  expect(screen.getByText('AB01')).toBeTruthy();
+  expect(screen.queryByText('AB00')).toBeNull();
 });

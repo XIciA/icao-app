@@ -94,3 +94,15 @@ it('returns a lesson opened from the workbench to its originating page', async (
  await fireEvent.press(screen.getByLabelText('返回'));
  expect(onBack).toHaveBeenCalledTimes(1);
 });
+
+it('F08 crosses a calendar year then returns to the empty current month', async () => {
+  const screen = await render(<TeachingLessons dashboard={dashboard} onBack={jest.fn()} onCreate={jest.fn()}/>);
+  const now = new Date();
+  for (let i = 0; i <= now.getMonth(); i++) await fireEvent.press(screen.getByLabelText('上个月'));
+  expect(screen.getByText((now.getFullYear() - 1) + ' 年 12 月')).toBeTruthy();
+  expect(screen.getByText('本月 0 节')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('下个月'));
+  expect(screen.getByText(now.getFullYear() + ' 年 1 月')).toBeTruthy();
+  await fireEvent.press(screen.getByText('本月'));
+  expect(screen.getByText(now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月')).toBeTruthy();
+});

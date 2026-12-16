@@ -2,9 +2,12 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { EmergencyPhraseScreen } from '../EmergencyPhraseScreen';
 import { readPhrasePosition, readTrainingProgress, savePhrasePosition } from '../progress';
 const mockPush = jest.fn();
+jest.mock('@/features/learning-collaboration/training-sync', () => ({ syncTrainingProgress: jest.fn(async () => ({})) }));
+jest.mock('../sessions', () => ({ ...jest.requireActual('../sessions'), readSessions: jest.fn(async () => ({})), saveSession: jest.fn(async () => undefined) }));
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: 'A' } }) }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), useRouter: () => ({ push: mockPush, dismissTo: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}), useFocusEffect: (cb: () => void) => jest.requireActual('react').useEffect(cb, [cb]), useRouter: () => ({ push: mockPush, dismissTo: jest.fn() }) }));
+jest.mock('../audio-assets', () => ({ trainingAudioAssets: {} }));
 jest.mock('../emergency-audio-assets', () => ({ emergencyAudioAssets: {} }));
 jest.mock('expo-asset', () => ({ Asset: { fromModule: () => ({ downloadAsync: async () => ({ uri: 'file:///phrase.m4a' }) }) } }));
 jest.mock('../progress', () => ({
