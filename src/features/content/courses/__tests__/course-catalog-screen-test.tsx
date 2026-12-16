@@ -7,6 +7,7 @@ import { webCoursePromoCatalog } from '../course-promo-catalog.web-data';
 const mockRouterBack = jest.fn();
 let mockWidth = 390;
 
+jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('lucide-react-native', () => {
   const { View } = jest.requireActual('react-native');
   const Icon = (props: object) => <View {...props} />;
@@ -30,7 +31,7 @@ function renderScreen(hidePrices = false, catalog = webCoursePromoCatalog) {
 describe('<CourseCatalogScreen hidePrices={hidePrices} catalog={catalog} /> in the App', () => {
   beforeEach(() => { mockRouterBack.mockClear(); mockWidth = 390; });
 
-  it.each([320, 390])('renders the current content at width %s without the removed hero shortcuts', async (width) => {
+  it.each([320, 390])('renders the current content at width %s with the promotion shortcuts', async (width) => {
     mockWidth = width;
     const screen = await renderScreen();
     expect(screen.getByText('飞猪 ICAO 体系课程')).toBeTruthy();
@@ -40,9 +41,19 @@ describe('<CourseCatalogScreen hidePrices={hidePrices} catalog={catalog} /> in t
     expect(screen.getByText('6999')).toBeTruthy();
     expect(screen.queryByText('暑期特价小班基础班')).toBeNull();
     expect(screen.queryByText('7 大课程')).toBeNull();
-    expect(screen.queryByLabelText('ICAO 4 课程：初考、复考、预习与专项培训')).toBeNull();
+    expect(screen.getByLabelText('ICAO 4 课程：初考、复考、预习与专项培训')).toBeTruthy();
+    expect(screen.getByLabelText('核心优势：通过率、个性化与在职飞行员教学')).toBeTruthy();
     expect(screen.getByText('15736231388').props.selectable).toBe(true);
     expect(screen.getByText('17367473982').props.selectable).toBe(true);
+  });
+
+  it('opens the promoted level and resets ICAO 4 to the initial course', async () => {
+    const screen = await renderScreen(true);
+    await fireEvent.press(screen.getByLabelText('选择复考课程'));
+    await fireEvent.press(screen.getByLabelText('ICAO 5 课程：冲刺、基础与包过班'));
+    expect(screen.getByText('ICAO 5 包过班')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('ICAO 4 课程：初考、复考、预习与专项培训'));
+    expect(screen.getByText('ICAO 4 初考基础班')).toBeTruthy();
   });
 
   it('switches all five course views in place', async () => {
@@ -56,11 +67,11 @@ describe('<CourseCatalogScreen hidePrices={hidePrices} catalog={catalog} /> in t
     expect(screen.getAllByText('ICAO 4 预习课程')).toHaveLength(2);
     await fireEvent.press(screen.getByLabelText('选择专项培训'));
     expect(screen.getByText('全板块深测')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('选择ICAO 5 课程'));
+    await fireEvent.press(screen.getByLabelText('ICAO 5 课程：冲刺、基础与包过班'));
     expect(screen.getByText('ICAO 5 包过班')).toBeTruthy();
     expect(screen.getByText('8999')).toBeTruthy();
     expect(screen.queryByLabelText('选择初考课程')).toBeNull();
-    await fireEvent.press(screen.getByLabelText('选择ICAO 4 课程'));
+    await fireEvent.press(screen.getByLabelText('ICAO 4 课程：初考、复考、预习与专项培训'));
     expect(screen.getByText('ICAO 4 初考基础班')).toBeTruthy();
   });
 
@@ -85,7 +96,7 @@ describe('<CourseCatalogScreen hidePrices={hidePrices} catalog={catalog} /> in t
     expect(screen.queryByText('课程大纲')).toBeNull();
     await fireEvent.press(screen.getByLabelText('关闭课程详情'));
     await waitFor(() => expect(screen.queryByLabelText('课程详情：ICAO 4 预习课程')).toBeNull());
-    await fireEvent.press(screen.getByLabelText('选择ICAO 5 课程'));
+    await fireEvent.press(screen.getByLabelText('ICAO 5 课程：冲刺、基础与包过班'));
     await fireEvent.press(screen.getByLabelText('查看ICAO 5 包过班详情'));
     expect(screen.queryByText('课程大纲')).toBeNull();
     expect(screen.getByText('负责到底')).toBeTruthy();
@@ -115,7 +126,7 @@ describe('<CourseCatalogScreen hidePrices={hidePrices} catalog={catalog} /> in t
 it('hides all production course amounts and displays hours in cards and details', async () => {
   const screen = await renderScreen(true);
   for (const view of Object.values(webCoursePromoCatalog.pricing.views)) {
-    await fireEvent.press(screen.getByLabelText(view.id === 'icao5' ? '选择ICAO 5 课程' : `选择${view.label}`));
+    await fireEvent.press(screen.getByLabelText(view.id === 'icao5' ? 'ICAO 5 课程：冲刺、基础与包过班' : `选择${view.label}`));
     for (const plan of view.plans) {
       const hours = plan.unit.replace(/^元\s*\/\s*/, '');
       expect(screen.getAllByText(hours).length).toBeGreaterThan(0);

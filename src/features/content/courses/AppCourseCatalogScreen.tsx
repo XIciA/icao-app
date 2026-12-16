@@ -11,8 +11,9 @@ import {
   X,
   type LucideIcon,
 } from '@/components/ui/icons';
+import { useFonts } from 'expo-font';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/navigation/TopBar';
@@ -21,6 +22,7 @@ import { AppText, BottomSheet, Button, Card, Screen, Tag } from '@/components/ui
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
 import { SoftGlow } from '@/components/visual/SoftGlow';
 
+import { CourseDestinations, promo } from './CourseDestinations';
 import {
   webCoursePromoCatalog,
   type WebCourseOutlineSection,
@@ -40,6 +42,8 @@ const advantageIcons: Record<string, LucideIcon> = {
 };
 
 export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePromoCatalog }: { hidePrices?: boolean; catalog?: WebCoursePromoCatalog } = {}) {
+  const [loaded] = useFonts({ CourseSerif: require('../../../../assets/fonts/NotoSerifSC_600SemiBold.ttf') });
+  const titleStyle = loaded ? styles.serif : undefined;
   const scrollRef = useRef<ScrollView>(null);
   const sectionPositions = useRef<SectionPositions>({});
   const { isDesktop, isMobile, mode } = useWebLayout();
@@ -54,13 +58,19 @@ export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePro
     if (typeof y === 'number') scrollRef.current?.scrollTo({ animated: true, y: Math.max(0, y - spacing[3]) });
   };
 
+  const showCourseView = (viewId: WebCourseViewId) => {
+    setActiveViewId(viewId);
+    requestAnimationFrame(() => scrollToSection('pricing'));
+  };
+
   const consult = () => {
     setActivePlan(undefined);
     requestAnimationFrame(() => scrollToSection('story'));
   };
 
   return (
-    <Screen header={<TopBar title="体系课程" />} contentStyle={styles.screen}>
+    <Screen canvas={promo.paper} contentStyle={styles.screen}>
+      <TopBar title="" style={styles.back} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, spacing[8]) }]}
         keyboardShouldPersistTaps="handled"
@@ -68,19 +78,25 @@ export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePro
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.hero, isDesktop ? styles.heroDesktop : null]}>
-          <SoftGlow intensity={0.45} size={320} style={styles.heroGlow} />
-          <View style={styles.heroIcon}><GraduationCap color={colors.primary} size={25} /></View>
-          <AppText color={colors.primary} style={styles.eyebrow} variant="micro">
+          <SoftGlow color={promo.blue} intensity={0.6} size={580} style={styles.heroGlow} />
+          <View style={styles.heroIcon}><GraduationCap color={promo.blue} size={24} /></View>
+          <AppText color={promo.blue} style={styles.eyebrow} variant="micro">
             {catalog.hero.eyebrow}
           </AppText>
           <AppText
             accessibilityRole="header"
-            style={[styles.heroTitle, isDesktop ? styles.heroTitleDesktop : null]}
+            style={[styles.heroTitle, titleStyle, isDesktop ? styles.heroTitleDesktop : null]}
             variant="pageTitle"
           >
             {catalog.hero.title}
           </AppText>
           <AppText style={styles.heroDescription}>{catalog.hero.description}</AppText>
+          <CourseDestinations
+            titleStyle={titleStyle}
+            destinations={catalog.hero.destinations}
+            onCourse={showCourseView}
+            onAdvantages={() => scrollToSection('advantages')}
+          />
         </View>
 
         <View
@@ -88,26 +104,27 @@ export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePro
           style={[styles.section, isDesktop ? styles.sectionDesktop : null]}
         >
           <SectionHeading
+            titleStyle={titleStyle}
             description={catalog.advantages.description}
             eyebrow={catalog.advantages.eyebrow}
             title={catalog.advantages.title}
           />
           <View
-            style={[styles.cardGrid, styles.rowGrid]}
+            style={[styles.cardGrid, !isMobile && styles.rowGrid]}
             testID={`course-promo-advantages-grid-${mode}`}
           >
             {catalog.advantages.items.map((advantage, index) => {
               const Icon = advantageIcons[advantage.icon];
               return (
-                <Card key={advantage.id} style={[styles.advantageCard, styles.advantageHalfCard, isMobile ? styles.advantageCardMobile : null]}>
+                <Card key={advantage.id} style={[styles.advantageCard, !isMobile && styles.advantageHalfCard]}>
                   <View style={styles.advantageTop}>
-                    <View style={styles.smallIcon}><Icon color={colors.primary} size={20} /></View>
-                    <AppText color={colors.primary} style={styles.cardNumber} variant="micro">
+                    <View style={styles.smallIcon}><Icon color={promo.blue} size={24} /></View>
+                    <AppText color={colors.primary} style={[styles.cardNumber, titleStyle]} variant="micro">
                       {String(index + 1).padStart(2, '0')}
                     </AppText>
                   </View>
-                  <AppText variant="cardTitle" style={isMobile ? styles.advantageTitleMobile : null}>{advantage.title}</AppText>
-                  <AppText variant={isMobile ? 'caption' : 'body'}>{advantage.description}</AppText>
+                  <AppText variant="cardTitle" style={[styles.advantageTitle, titleStyle]}>{advantage.title}</AppText>
+                  <AppText style={styles.copy}>{advantage.description}</AppText>
                 </Card>
               );
             })}
@@ -118,25 +135,8 @@ export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePro
           onLayout={({ nativeEvent }) => { sectionPositions.current.pricing = nativeEvent.layout.y; }}
           style={[styles.section, styles.pricingSection, isDesktop ? styles.sectionDesktop : null]}
         >
-          <View style={styles.levelTabs} accessibilityRole="tablist" accessibilityLabel="目标等级">
-            {(['icao4-initial', 'icao5'] as const).map((viewId) => {
-              const selected = viewId === 'icao5' ? activeViewId === 'icao5' : activeViewId !== 'icao5';
-              const label = viewId === 'icao5' ? 'ICAO 5 课程' : 'ICAO 4 课程';
-              return (
-                <Pressable
-                  accessibilityLabel={`选择${label}`}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  key={viewId}
-                  onPress={() => setActiveViewId(viewId)}
-                  style={[styles.levelTab, selected ? styles.levelTabActive : null]}
-                >
-                  <AppText color={selected ? colors.primary : colors.mutedForeground} variant="button">{label}</AppText>
-                </Pressable>
-              );
-            })}
-          </View>
           <SectionHeading
+            titleStyle={titleStyle}
             description={view.description}
             eyebrow={hidePrices ? 'COURSES' : catalog.pricing.eyebrow}
             title={view.title}
@@ -181,6 +181,7 @@ export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePro
           >
             {view.plans.map((plan) => (
               <PlanCard
+                titleStyle={titleStyle}
                 hidePrices={hidePrices}
                 isDesktop={isDesktop}
                 isMobile={isMobile}
@@ -198,10 +199,10 @@ export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePro
           style={[styles.section, isDesktop ? styles.sectionDesktop : null]}
         >
           <Card elevated style={[styles.storyCard, isDesktop ? styles.storyCardDesktop : null]}>
-            <AppText color={colors.primary} style={styles.eyebrow} variant="micro">
+            <AppText color={promo.blue} style={styles.eyebrow} variant="micro">
               {catalog.story.eyebrow}
             </AppText>
-            <AppText accessibilityRole="header" style={styles.storyTitle} variant="sectionTitle">
+            <AppText accessibilityRole="header" style={[styles.storyTitle, titleStyle]} variant="sectionTitle">
               {catalog.story.title}
             </AppText>
             <AppText style={styles.center}>{catalog.story.description}</AppText>
@@ -286,17 +287,18 @@ function SheetHeader({ title, onClose }: { title: string; onClose: () => void })
   );
 }
 
-function SectionHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+function SectionHeading({ eyebrow, title, description, titleStyle }: { titleStyle?: TextStyle; eyebrow: string; title: string; description: string }) {
   return (
     <View style={styles.sectionHeading}>
-      <AppText color={colors.primary} style={styles.eyebrow} variant="micro">{eyebrow}</AppText>
-      <AppText accessibilityRole="header" style={styles.sectionTitle} variant="pageTitle">{title}</AppText>
+      <AppText color={promo.blue} style={styles.eyebrow} variant="micro">{eyebrow}</AppText>
+      <AppText accessibilityRole="header" style={[styles.sectionTitle, titleStyle]} variant="pageTitle">{title}</AppText>
       <AppText style={styles.sectionDescription}>{description}</AppText>
     </View>
   );
 }
 
 function PlanCard({
+  titleStyle,
   hidePrices,
   plan,
   onPress,
@@ -304,6 +306,7 @@ function PlanCard({
   isMobile,
   planCount,
 }: {
+  titleStyle?: TextStyle;
   hidePrices: boolean;
   plan: WebCoursePlan;
   onPress: () => void;
@@ -325,8 +328,8 @@ function PlanCard({
       style={[styles.planCard, responsiveWidth, plan.popular ? styles.planCardPopular : null]}
     >
       {plan.popular ? <View style={styles.popularBadge}><AppText color={colors.primaryForeground} variant="caption">最受欢迎</AppText></View> : null}
-      <AppText style={styles.planTitle} variant="sectionTitle">{plan.name}</AppText>
-      {hidePrices ? <AppText style={styles.courseHours} variant="sectionTitle">{plan.unit.replace(/^元\s*\/\s*/, '')}</AppText> : (
+      <AppText style={[styles.planTitle, titleStyle]} variant="sectionTitle">{plan.name}</AppText>
+      {hidePrices ? <AppText style={[styles.courseHours, titleStyle]} variant="sectionTitle">{plan.unit.replace(/^元\s*\/\s*/, '')}</AppText> : (
         <View style={styles.priceRow}>
           <AppText style={styles.price} variant="pageTitle">{plan.price}</AppText>
           <AppText style={styles.unit} variant="caption">{plan.unit}</AppText>
@@ -337,7 +340,7 @@ function PlanCard({
         accessibilityLabel={`查看${plan.name}详情`}
         onPress={onPress}
         variant={plan.popular ? 'primary' : 'secondary'}
-        style={styles.planButton}
+        style={[styles.planButton, plan.popular && styles.featuredButton]}
       >
         查看详情 →
       </Button>
@@ -444,34 +447,34 @@ function StoryDetail({ catalog }: { catalog: WebCoursePromoCatalog }) {
 const styles = StyleSheet.create({
   screen: { paddingHorizontal: 0 },
   content: { paddingBottom: spacing[8] },
-  levelTabs: { flexDirection: 'row', justifyContent: 'center', gap: spacing[5] },
-  levelTab: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent', paddingHorizontal: spacing[2] },
-  levelTabActive: { borderBottomColor: colors.primary },
+  back: { position: 'absolute', top: 0, left: 0, backgroundColor: 'transparent' },
+  serif: { fontFamily: 'CourseSerif', fontWeight: 'normal' },
+  copy: { color: promo.muted, fontSize: 16, lineHeight: 26 },
   sheetHeading: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing[4] },
   hero: {
     alignItems: 'center',
-    backgroundColor: colors.background,
+    backgroundColor: promo.paper,
     overflow: 'hidden',
     borderBottomColor: colors.border,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: spacing[3],
+    gap: spacing[4],
     paddingHorizontal: spacing[5],
-    paddingVertical: spacing[8],
+    paddingVertical: 64,
   },
-  heroGlow: { top: -spacing[20], alignSelf: 'center' },
-  heroDesktop: { paddingHorizontal: spacing[8], paddingVertical: spacing[20] },
+  heroGlow: { top: -290, alignSelf: 'center' },
+  heroDesktop: { paddingHorizontal: spacing[6], paddingVertical: 112 },
   heroIcon: {
     alignItems: 'center',
-    backgroundColor: colors.primary10,
+    backgroundColor: promo.tint,
     borderRadius: radii.full,
     height: 48,
     justifyContent: 'center',
     width: 48,
   },
-  eyebrow: { letterSpacing: 2.4, textTransform: 'uppercase' },
-  heroTitle: { textAlign: 'center' },
-  heroTitleDesktop: { fontSize: 48, lineHeight: 58 },
-  heroDescription: { maxWidth: 760, textAlign: 'center' },
+  eyebrow: { fontFamily: fonts.monoRegular, fontSize: 12, letterSpacing: 3, textTransform: 'uppercase' },
+  heroTitle: { textAlign: 'center', color: promo.ink, fontSize: 30, lineHeight: 38 },
+  heroTitleDesktop: { fontSize: 52, lineHeight: 62 },
+  heroDescription: { maxWidth: 672, textAlign: 'center', color: promo.muted, fontSize: 16, lineHeight: 26 },
   rowGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   halfCard: { width: '48.6%' },
   fullCard: { width: '100%' },
@@ -480,25 +483,24 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   smallIcon: {
     alignItems: 'center',
-    backgroundColor: colors.primary10,
-    borderRadius: radii.xl,
+    backgroundColor: promo.tint,
+    borderRadius: radii.full,
     height: 44,
     justifyContent: 'center',
     width: 44,
   },
-  section: { gap: spacing[5], paddingHorizontal: spacing[4], paddingVertical: spacing[8] },
+  section: { gap: spacing[8], paddingHorizontal: spacing[5], paddingVertical: 64 },
   sectionDesktop: { gap: spacing[12], paddingHorizontal: spacing[8], paddingVertical: spacing[24] },
   pricingSection: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
   sectionHeading: { alignItems: 'center', alignSelf: 'center', gap: spacing[2], maxWidth: 680 },
-  sectionTitle: { textAlign: 'center' },
-  sectionDescription: { textAlign: 'center' },
-  cardGrid: { alignSelf: 'center', gap: spacing[2.5], maxWidth: 1120, width: '100%' },
+  sectionTitle: { textAlign: 'center', fontSize: 30, lineHeight: 40, color: promo.ink },
+  sectionDescription: { textAlign: 'center', color: promo.muted, fontSize: 16, lineHeight: 26 },
+  cardGrid: { alignSelf: 'center', gap: spacing[4], maxWidth: 1120, width: '100%' },
   advantageHalfCard: { flexBasis: '45%', flexGrow: 1 },
-  advantageCardMobile: { borderRadius: radii.xl, padding: spacing[3], gap: spacing[2] },
-  advantageTitleMobile: { fontSize: 16, lineHeight: 24 },
-  advantageCard: { gap: spacing[3], padding: spacing[6], backgroundColor: colors.card },
+  advantageTitle: { color: promo.ink, fontSize: 20, lineHeight: 28, marginTop: spacing[2] },
+  advantageCard: { ...promo.card, gap: spacing[3], padding: spacing[6] },
   advantageTop: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  cardNumber: { fontFamily: fonts.serifSemibold, fontSize: 30, lineHeight: 38, opacity: 0.18 },
+  cardNumber: { fontSize: 36, lineHeight: 44, opacity: 0.06 },
   categoryTabs: { alignSelf: 'center', width: '100%', maxWidth: 680, flexDirection: 'row', gap: spacing[1], padding: spacing[1], backgroundColor: colors.secondary, borderRadius: radii.full, borderWidth: 1, borderColor: colors.border },
   categoryLabel: { fontFamily: fonts.sansMedium, textAlign: 'center' },
   categoryTab: {
@@ -511,18 +513,19 @@ const styles = StyleSheet.create({
   categoryTabActive: { backgroundColor: colors.card, borderColor: colors.primary20, ...shadows.card },
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   planGrid: { alignSelf: 'center', gap: spacing[4], maxWidth: 1120, width: '100%' },
-  planCard: { backgroundColor: colors.card, gap: spacing[4], padding: spacing[5] },
-  planCardPopular: { borderColor: colors.primary, marginTop: spacing[3] },
-  popularBadge: { alignSelf: 'center', backgroundColor: colors.primary, borderRadius: radii.full, marginTop: -spacing[8], paddingHorizontal: spacing[4], paddingVertical: spacing[1] },
+  planCard: { ...promo.card, gap: spacing[4], padding: spacing[6] },
+  planCardPopular: { borderColor: promo.blue, marginTop: spacing[3] },
+  popularBadge: { alignSelf: 'center', backgroundColor: promo.blue, borderRadius: radii.full, marginTop: -36, paddingHorizontal: spacing[4], paddingVertical: spacing[1] },
   planButton: { borderRadius: radii.full },
-  planTitle: { fontSize: 20, lineHeight: 28 },
-  courseHours: { fontSize: 22, lineHeight: 32 },
+  featuredButton: { backgroundColor: promo.blue },
+  planTitle: { fontSize: 18, lineHeight: 28, color: promo.ink },
+  courseHours: { fontSize: 18, lineHeight: 28, color: promo.ink },
   priceRow: { alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   price: { fontSize: 40, lineHeight: 48 },
   detailPrice: { fontSize: 32, lineHeight: 40 },
   unit: { flexShrink: 1 },
-  planDescription: { flexGrow: 1 },
-  storyCard: { backgroundColor: colors.card, alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[5], paddingVertical: spacing[10] },
+  planDescription: { flexGrow: 1, color: promo.muted, fontSize: 16, lineHeight: 26 },
+  storyCard: { ...promo.card, alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[5], paddingVertical: spacing[10] },
   storyCardDesktop: { paddingHorizontal: spacing[16], paddingVertical: spacing[16] },
   storyTitle: { fontSize: 24, lineHeight: 34, textAlign: 'center' },
   contactPill: {
