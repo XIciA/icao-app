@@ -2,6 +2,12 @@
 
 2026-12-16 · 2.0.0（3596189）集成候选。[页面与功能对照表](surfaces-2.0.md)记录实际核对范围。安装包处理、真机验收和正式上线分别以实际发布记录为准。
 
+## 发现页飞猪 ICAO 课程入口
+
+- 2026-12-16，发现页「飞猪 ICAO」海报直达 `/content/courses`，访客可浏览。「我的」保留原教学入口。
+- 产品 Web 和原生复用上一版 Web 1.3.4（`b5d22a61`）、iOS 1.3.3（`ebd0f330`）的「体系课程」界面，保留课时和课程大纲，卡片与详情隐藏价格。独立宣传站不变。
+- 本轮先用本地 Web 验收，启动命令为 `pnpm web --port 8083 --localhost`。后续 TestFlight 从包含本次改动的开发线构建，真机效果待验。
+
 ## iOS 中美商店与会员访问修复
 
 - 2026-12-16 17:05（北京时间）回读 Apple，2.0.0（3596190）为 `VALID / IN_BETA_TESTING`，既有 1 个内部组可用。测试 API `testing-4484910b7b20`，无数据库迁移。[PR #488](https://github.com/XIciA/icao-app/pull/488) 合入 `93ae5d3fa60c37db32ef37f5cf4600f8f0df41d8`，标签 `release/ios-testflight/v2.0.0-b3596190-testing`。IPA SHA-256 为 `428d7644e83faa384632b3103b322ac86f1e2ee6107d69a047bccc12c6d5137a`。

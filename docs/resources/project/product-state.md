@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026-12-16 [本地 Web 发现页](http://localhost:8083/discover)的「飞猪 ICAO」海报打开上一版「体系课程」，课程卡片和详情仅显示课时，隐藏价格。「我的」保留教学入口。[浏览器核对结果与原生范围](../../workstreams/apple-ui-redesign/migration-2.0.md#发现页飞猪-icao-课程入口)。用户验收待完成，本次未上传 TestFlight 或更新正式站点。
+
 2026-12-16 iOS 2.0.0（3596190）已开放内部测试。会员学习权限按服务端确认结果生效。中国大陆三档价格不变，美国已按 Apple 自动价格开放同三档商品。App Store 正式安装包未更新。[交付与验证](../../workstreams/apple-ui-redesign/migration-2.0.md#ios-中美商店与会员访问修复)
 
 2026-12-16 产品 Web 2.0.0 已更新 49 张配图，含题库 31 张和发现页 18 张。[陆空通话目录](https://readyoufife.com/question-bank/radiotelephony)已核对。正式提交 `2dde427a`，部署 `dp0ybmfte1lh`，回退部署 `dpgb93r52ji8`。[发布记录](https://github.com/XIciA/icao-app/pull/486) · [发布标签](https://github.com/XIciA/icao-app/releases/tag/release%2Fweb%2F2.0.0-2dde427a)。仅更新网页，未改 API、数据库或移动端渠道。图片终审单独记录。
