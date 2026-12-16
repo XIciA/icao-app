@@ -1,7 +1,8 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
+import type { TeachingDashboard, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { TeachingScreen } from '../TeachingScreen';
+import { trainingTopics } from '../../content/training/catalog';
 
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 
@@ -144,6 +145,7 @@ it('presents role as one field and submits the chosen identity with the other ap
 it.each(['teacher', 'student'] as const)('opens specialist training from the %s workspace', async role => {
   mockDashboard = { ...teacherDashboard, profile: { ...teacherDashboard.profile!, role } };
   const screen = await render(<TeachingScreen />);
+  expect(screen.getByText(`听辨与词组 · ${trainingTopics.length} 项`)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: '专项训练' }));
   expect(mockRouter.push).toHaveBeenLastCalledWith('/content/training');
 });
@@ -332,4 +334,46 @@ it('F04 handles empty and single rosters, disambiguates identical names by numbe
   await fireEvent.press(screen.getByText('已结课 (1)'));
   expect(screen.getByText('AB01')).toBeTruthy();
   expect(screen.queryByText('AB00')).toBeNull();
+});
+
+
+it.each(['teacher', 'student'] as const)('shows only current work on the %s landing page, including an empty first visit', async role => {
+  const teacher = role === 'teacher';
+  const at = '2026-12-16T00:00:00.000Z';
+  const homework: TeachingItem = {
+    id: 'work', kind: 'homework', teacherId: 'teacher', studentId: 'student-a', status: 'pending',
+    title: '练习', createdAt: at, updatedAt: at, data: { tasks: [{ id: 'task', text: '任务', submissions: [] }] },
+  };
+  const question: TeachingItem = { ...homework, id: 'question', kind: 'question', title: '问题', data: {} };
+  mockDashboard = {
+    profile: { ...teacherDashboard.profile!, role, userId: teacher ? 'teacher' : 'student-a' },
+    relations: [{ ...teacherDashboard.relations[0], name: teacher ? '学生甲' : '老师' }],
+    items: [],
+  };
+  const screen = await render(<TeachingScreen />);
+  const noPending = teacher ? '暂无待批阅' : '暂无待提交';
+  expect(screen.getByText(noPending)).toBeTruthy();
+  expect(screen.getByText(teacher ? '暂无待回答' : '直接提问或追问')).toBeTruthy();
+  expect(screen.queryByText(/已全部提交|全部已批阅/)).toBeNull();
+
+  mockDashboard = { ...mockDashboard, items: [homework, question] };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText(teacher ? noPending : '待提交')).toBeTruthy();
+  expect(screen.getByText(teacher ? '待回答' : '直接提问或追问')).toBeTruthy();
+
+  const submitted: TeachingItem = {
+    ...homework, status: 'submitted', data: { tasks: [{
+      id: 'task', text: '任务',
+      submissions: [{ id: 'reply', by: 'student-a', role: 'student', text: '完成', mediaIds: [], createdAt: at }],
+    }] },
+  };
+  mockDashboard = { ...mockDashboard, items: [submitted, { ...question, status: 'replied', unread: !teacher }] };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText(teacher ? '待批阅' : noPending)).toBeTruthy();
+  expect(screen.getByText(teacher ? '暂无待回答' : '老师有新回复')).toBeTruthy();
+
+  mockDashboard = { ...mockDashboard, items: [{ ...submitted, status: 'void' }, { ...question, status: 'void', unread: true }] };
+  await screen.rerender(<TeachingScreen />);
+  expect(screen.getByText(noPending)).toBeTruthy();
+  expect(screen.getByText(teacher ? '暂无待回答' : '直接提问或追问')).toBeTruthy();
 });

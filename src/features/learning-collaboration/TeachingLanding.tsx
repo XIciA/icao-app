@@ -147,12 +147,12 @@ export function TeachingLanding({ dashboard, loading, open, onBack, onRefresh, o
       {teacher ? <Tile icon={FileText} label="填写课程单" caption="记录已结束课程" color="#007aff" plus onPress={() => open('lesson')}/>
         : <Tile icon={MessageSquareText} label="我的提问" caption={questionUnread ? '老师有新回复' : '直接提问或追问'} color="#007aff" unread={questionUnread} onPress={() => open('questions')}/>}
       <Tile icon={ClipboardList} label={teacher ? '作业管理' : '提交作业'} color="#ff9500"
-        caption={teacher ? (homeworkCount ? '待批阅' : '全部已批阅') : (homeworkCount ? '待提交' : '已全部提交')}
+        caption={teacher ? (homeworkCount ? '待批阅' : '暂无待批阅') : (homeworkCount ? '待提交' : '暂无待提交')}
         count={homeworkCount} unread={homeworkUnread} onPress={() => open('homework')}/>
       {teacher ? <Tile icon={MessageSquareText} label="答疑待办" caption={questionCount ? '待回答' : '暂无待回答'} color="#5856d6"
         count={questionCount} unread={questionUnread} onPress={() => open('questions')}/>
         : <LearningSyncTile dashboard={dashboard} open={open}/>}
-      <Tile icon={Route} label="专项训练" caption="数字 · 紧急词组" color="#34c759" onPress={onTraining}/>
+      <Tile icon={Route} label="专项训练" caption="听辨与词组 · 5 项" color="#34c759" onPress={onTraining}/>
     </View>
   </View>;
   return <Screen scroll header={<TopBar title="飞猪 ICAO" onBack={onBack} right={<Menu loading={loading} onRefresh={onRefresh} open={open}/>} />} contentStyle={s.page}>
