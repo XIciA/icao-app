@@ -21,6 +21,7 @@ import { AppText, BottomSheet, Button, Card, Screen, Tag } from '@/components/ui
 import { colors, fonts, radii, shadows, spacing } from '@/theme';
 import { SoftGlow } from '@/components/visual/SoftGlow';
 
+import { CourseDestinations } from './CourseDestinations';
 import {
   webCoursePromoCatalog,
   type WebCourseOutlineSection,
@@ -54,6 +55,11 @@ export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePro
     if (typeof y === 'number') scrollRef.current?.scrollTo({ animated: true, y: Math.max(0, y - spacing[3]) });
   };
 
+  const showCourseView = (viewId: WebCourseViewId) => {
+    setActiveViewId(viewId);
+    requestAnimationFrame(() => scrollToSection('pricing'));
+  };
+
   const consult = () => {
     setActivePlan(undefined);
     requestAnimationFrame(() => scrollToSection('story'));
@@ -81,6 +87,11 @@ export function CourseCatalogScreen({ hidePrices = false, catalog = webCoursePro
             {catalog.hero.title}
           </AppText>
           <AppText style={styles.heroDescription}>{catalog.hero.description}</AppText>
+          <CourseDestinations
+            destinations={catalog.hero.destinations}
+            onCourse={showCourseView}
+            onAdvantages={() => scrollToSection('advantages')}
+          />
         </View>
 
         <View
