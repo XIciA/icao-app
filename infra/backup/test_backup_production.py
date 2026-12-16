@@ -13,6 +13,31 @@ backup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(backup)
 
 
+class ArchiveRetryTests(unittest.TestCase):
+    def run_tar(self, codes):
+        self.commands = []
+
+        def invoke(args, **kwargs):
+            self.commands.append(args[1])
+            return SimpleNamespace(returncode=next(codes))
+
+        with patch.object(backup.subprocess, 'run', side_effect=invoke), patch.object(backup.time, 'sleep'), \
+                patch.object(backup, 'checksum') as self.checksum:
+            backup.create_archive(Path('storage.tar'), ['-cf', 'storage.tar', '.'], ['--compare', '-f', 'storage.tar'])
+
+    def test_changes_require_fresh_archive_and_successful_comparison(self):
+        self.run_tar(iter([1, 0, 1, 0, 0, 0]))
+        self.assertEqual(self.commands, ['-cf', '-cf', '--compare', '-cf', '--compare', '-tf'])
+        self.checksum.assert_called_once_with(Path('storage.tar'))
+
+    def test_persistent_change_and_fatal_errors_never_pass(self):
+        for codes in ([1, 1, 1, 1], [2], [0, 2], [0, 0, 1]):
+            with self.assertRaises(RuntimeError):
+                self.run_tar(iter(codes))
+            self.assertEqual(len(self.commands), len(codes))
+            self.checksum.assert_not_called()
+
+
 class BackupLifecycleTests(unittest.TestCase):
     def test_twenty_days_crosses_month_boundary(self):
         import datetime as dt
