@@ -3,7 +3,8 @@ import { ChevronLeft, X } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
-import { colors, radii, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
+import { GlassSurface, glassShell } from '../visual/GlassSurface';
 
 import { AppText } from '../ui';
 
@@ -43,7 +44,8 @@ export function TopBar({ title, onBack, close = false, right, actionWidth, actio
             pressed ? styles.pressed : null,
           ]}
         >
-          <Icon color={dark ? '#FFFFFF' : colors.foreground} size={20} strokeWidth={2} />
+          {dark ? null : <GlassSurface />}
+          <Icon color={dark ? '#FFFFFF' : colors.foreground} size={20} strokeWidth={1.8} />
         </Pressable>
       </View>
       <AppText color={dark ? '#FFFFFF' : colors.foreground} numberOfLines={1} style={[styles.title, titleStyle]} variant="cardTitle">
@@ -62,14 +64,12 @@ const styles = StyleSheet.create({
     gap: 8,
     minHeight: 56,
     paddingHorizontal: spacing[3.5],
+    zIndex: 4,
   },
   leftSlot: { alignItems: 'flex-start', justifyContent: 'center', minWidth: 40 },
   iconButton: {
+    ...glassShell,
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.78)',
-    borderColor: 'rgba(255,255,255,0.88)',
-    borderRadius: radii.full,
-    borderWidth: 1,
     height: 40,
     justifyContent: 'center',
     width: 40,
@@ -77,8 +77,9 @@ const styles = StyleSheet.create({
   darkIconButton: {
     backgroundColor: 'rgba(255,255,255,0.14)',
     borderColor: 'rgba(255,255,255,0.18)',
+    boxShadow: 'none',
   },
   pressed: { opacity: 0.82, transform: [{ scale: 0.972 }] },
   title: { flex: 1, fontSize: 17, fontWeight: '600', letterSpacing: -0.255, textAlign: 'center' },
-  action: { alignItems: 'flex-end', justifyContent: 'center', minHeight: 40, minWidth: 40 },
+  action: { alignItems: 'flex-end', justifyContent: 'center', minHeight: 44, minWidth: 40 },
 });

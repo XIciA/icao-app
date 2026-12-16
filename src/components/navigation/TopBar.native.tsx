@@ -36,7 +36,7 @@ export function TopBar({ title, onBack, close = false, right, actionWidth, tone 
           style={({ pressed }) => [styles.iconButton, dark ? styles.darkIconButton : null, pressed ? styles.pressed : null]}
         >
           {dark ? null : <GlassSurface />}
-          <Icon color={dark ? '#FFFFFF' : colors.foreground} size={20} strokeWidth={2} />
+          <Icon color={dark ? '#FFFFFF' : colors.foreground} size={20} strokeWidth={1.8} />
         </Pressable>
       </View>
       <AppText color={dark ? '#FFFFFF' : colors.foreground} numberOfLines={1} style={styles.title} variant="cardTitle">

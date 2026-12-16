@@ -119,3 +119,20 @@ it('defaults to the 31-day app plan and never creates an order when switching pl
   expect(view.getByText('开通93天会员 · ¥98.00')).toBeTruthy();
   expect(mockApi.mock.calls.every(([, , options]) => !options)).toBe(true);
 });
+
+it('never stays stuck on reading payment service after catalog load fails and recovers on recheck', async () => {
+  const normal = mockApi.getMockImplementation()!;
+  let failCatalog = true;
+  mockApi.mockImplementation(async (path: string, ...args: any[]) => {
+    if (path.includes('/catalog') && failCatalog) {
+      failCatalog = false;
+      throw new ApiClientError('network_failure', 503);
+    }
+    return normal(path, ...args);
+  });
+  const view = await render(<WebWechatCheckout />);
+  await waitFor(() => expect(view.getByText('暂时无法读取支付服务，请点击下方重新检查订单。')).toBeTruthy());
+  expect(view.queryByText('正在读取支付服务…')).toBeNull();
+  await fireEvent.press(view.getByText('重新检查订单'));
+  await waitFor(() => expect(view.getByText('开通7天会员 · ¥68.00')).toBeTruthy());
+});

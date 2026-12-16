@@ -152,6 +152,20 @@ describe('Native membership purchase page', () => {
     expect(mockBack).not.toHaveBeenCalled();
   });
 
+  it('never reports active membership while entitlement is still loading and never stays on price-loading copy when unavailable', async () => {
+    mockCommerce = runtimeValue({ phase: 'loading', offerings: [], entitlement: undefined });
+    const screen = await render(<Page />);
+    expect(screen.getByText('状态核对中')).toBeTruthy();
+    expect(screen.queryByText('会员续费')).toBeNull();
+    expect(screen.queryByText(/已开通/u)).toBeNull();
+
+    mockCommerce = runtimeValue({ supported: false, phase: 'unavailable', offerings: [], entitlement: undefined });
+    await screen.rerender(<Page />);
+    expect(screen.getByText('当前暂不可购买')).toBeTruthy();
+    expect(screen.queryByText(/正在读取套餐价格/u)).toBeNull();
+    expect(screen.getAllByText('—')).toHaveLength(3);
+  });
+
   it('returns to the requesting learning page after the shared entitlement becomes active', async () => {
     mockParams = { from: 'learning' };
     const screen = await render(<Page />);

@@ -4,8 +4,8 @@ import { requestPhotoSelectionPermission } from '@/platform/photo-permission.nat
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { ChevronRight } from '@/components/ui/icons';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ChevronRight, X } from '@/components/ui/icons';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, BottomSheet, Button, Screen } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -25,6 +25,7 @@ export function AccountProfilePage() {
   const [goalOwner, setGoalOwner] = useState<string>();
   const previousName = useRef('');
   const [editingName, setEditingName] = useState(false);
+  const [nameFocused, setNameFocused] = useState(false);
   const guide = useGuide();
   const auth = useAuth();
   const profile = useProfile();
@@ -152,14 +153,15 @@ export function AccountProfilePage() {
             <Pressable accessibilityRole="button" accessibilityLabel="修改昵称" disabled={disabled} onPress={() => {
               previousName.current = draft.displayName;
               setEditingName(true);
-            }} style={styles.row}>
+            }} style={({ pressed }) => [styles.row, pressed && !disabled && styles.rowPressed]}>
               <AppText style={styles.label}>昵称</AppText>
               <AppText numberOfLines={1} style={styles.value}>{draft.displayName}</AppText>
               <ChevronRight color="#c7c7cc" size={16}/>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="备考目标" disabled={disabled} onPress={() => setGoalOwner(accountId)} style={[styles.row, styles.border]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="备考目标" disabled={disabled} onPress={() => setGoalOwner(accountId)} style={({ pressed }) => [styles.row, pressed && !disabled && styles.rowPressed]}>
+              <View style={styles.divider} />
               <AppText style={styles.label}>备考目标</AppText>
-              <AppText style={styles.value}>{examGoal(profile.target).label}</AppText>
+              <AppText numberOfLines={1} style={styles.value}>{examGoal(profile.target).label}</AppText>
               <ChevronRight color="#c7c7cc" size={16}/>
             </Pressable>
           </View>
@@ -168,8 +170,9 @@ export function AccountProfilePage() {
           <AppText style={styles.groupTitle}>权益与安全</AppText>
           <View style={styles.surface}>
             <View style={styles.row}><AppText style={styles.label}>会员状态</AppText><MembershipStatus align="end" /></View>
-            <Pressable accessibilityRole="button" accessibilityLabel="账号与安全" disabled={disabled} onPress={() => router.push('/account/security')} style={[styles.row, styles.border]}>
-              <View style={{flex: 1}}><AppText style={styles.label}>账号与安全</AppText>
+            <Pressable accessibilityRole="button" accessibilityLabel="账号与安全" disabled={disabled} onPress={() => router.push('/account/security')} style={({ pressed }) => [styles.row, pressed && !disabled && styles.rowPressed]}>
+              <View style={styles.divider} />
+              <View style={{flex: 1, minWidth: 0}}><AppText style={styles.label}>账号与安全</AppText>
                 <AppText style={styles.hint}>登录方式、手机号与密码</AppText></View>
               <ChevronRight color="#c7c7cc" size={16}/>
             </Pressable>
@@ -181,12 +184,18 @@ export function AccountProfilePage() {
         <GuideAnchor id="setup-save" /><Button disabled={disabled} loading={saving} onPress={() => void save()} size="lg">保存修改</Button>
       </View>}
       <StudyPreferencesSheet visible={!!goalOwner && goalOwner === accountId} profile={profile} accountId={accountId} onClose={() => setGoalOwner(undefined)} />
-      <BottomSheet accessibilityLabel="修改昵称" visible={editingName} onClose={closeNameEditor}>
+      <BottomSheet accessibilityLabel="修改昵称" keyboard visible={editingName} onClose={closeNameEditor}>
         <View style={styles.sheet}>
-          <AppText variant="sectionTitle">修改昵称</AppText>
-          <View style={styles.sheetField}>
-            <AppText style={styles.groupTitle}>新昵称</AppText>
-            <TextInput accessibilityLabel="编辑昵称" autoFocus editable={!disabled} maxLength={48} returnKeyType="done"
+          <View style={styles.sheetHead}>
+            <AppText variant="sectionTitle">修改昵称</AppText>
+            <Pressable accessibilityRole="button" accessibilityLabel="取消修改昵称" disabled={saving} hitSlop={6} onPress={closeNameEditor} style={styles.closeBtn}>
+              <X color={colors.mutedForeground} size={16} />
+            </Pressable>
+          </View>
+          <View style={[styles.sheetField, nameFocused && styles.sheetFieldFocused]}>
+            <AppText style={styles.sheetFieldLabel}>新昵称</AppText>
+            <TextInput accessibilityLabel="编辑昵称" autoFocus editable={!disabled} maxLength={48} placeholderTextColor={colors.tertiary} returnKeyType="done"
+              onBlur={() => setNameFocused(false)} onFocus={() => setNameFocused(true)}
               onSubmitEditing={() => setEditingName(false)} style={styles.nickname} value={draft.displayName} placeholder="请输入昵称"
               onChangeText={displayName => { edited.current.add('displayName'); setDraft(current => ({ ...current, displayName })); setError(''); }} />
           </View>
@@ -206,14 +215,19 @@ const styles = StyleSheet.create({
   accountId: { fontSize: 12.5, lineHeight: 17, textAlign: 'center', color: '#6e6e73', borderRadius: 99, overflow: 'hidden', backgroundColor: 'rgba(118,118,128,0.10)', paddingVertical: 3, paddingHorizontal: 10, fontVariant: ['tabular-nums'] },
   group: { gap: 8 },
   groupTitle: { fontSize: 13, lineHeight: 18, color: '#6e6e73', marginLeft: 14, fontWeight: '500' },
-  surface: { backgroundColor: '#fff', borderRadius: 20, paddingLeft: 16, overflow: 'hidden' },
-  row: { minHeight: 52, alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 12, paddingRight: 14 },
-  border: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(60,60,67,0.12)' },
+  surface: { backgroundColor: '#fff', borderRadius: 20, overflow: 'hidden' },
+  row: { minHeight: 52, alignItems: 'center', flexDirection: 'row', gap: 8, paddingVertical: 12, paddingLeft: 16, paddingRight: 14 },
+  rowPressed: { backgroundColor: 'rgba(60,60,67,0.05)' },
+  divider: { position: 'absolute', top: 0, left: 16, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(60,60,67,0.12)' },
   label: { flexGrow: 1, fontSize: 16, lineHeight: 21, fontWeight: '500' },
-  value: { flexShrink: 1, fontSize: 14, color: '#6e6e73' },
+  value: { flexShrink: 1, fontSize: 14, color: '#6e6e73', fontVariant: ['tabular-nums'] },
   hint: { fontSize: 12.5, lineHeight: 17, color: '#6e6e73' },
   dock: { width:'100%', alignSelf:'center', maxWidth:696, paddingHorizontal: 18, paddingTop: 12 },
   sheet: { gap: 14 },
-  sheetField: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f5f5f7', borderRadius: radii.lg, gap: 12, paddingRight: 14 },
-  nickname: { flex: 1, minHeight: 52, textAlign: 'right', color: colors.foreground, fontFamily: fonts.sansRegular, fontSize: 16 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  closeBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(118,118,128,0.12)', alignItems: 'center', justifyContent: 'center' },
+  sheetField: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderColor: 'rgba(60, 60, 67, 0.16)', borderRadius: radii.md, borderWidth: 1, gap: 12, paddingHorizontal: 14 },
+  sheetFieldFocused: { borderColor: colors.primary },
+  sheetFieldLabel: { fontSize: 13.5, lineHeight: 18, color: colors.mutedForeground, fontWeight: '500' },
+  nickname: { ...Platform.select({ web: { outlineWidth: 0, outlineStyle: 'solid' as const } }), flex: 1, minHeight: 48, textAlign: 'right', color: colors.foreground, fontFamily: fonts.sansRegular, fontSize: 15.5 },
 });

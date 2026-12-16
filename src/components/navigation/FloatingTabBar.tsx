@@ -42,7 +42,7 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
               }}
               style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
               <Animated.View pointerEvents="none" style={[styles.selected, { opacity }]} />
-              <Icon size={21} color={color} />
+              <Icon color={color} size={21} strokeWidth={1.8} />
               <AppText numberOfLines={1} style={styles.label} color={color}>{entry.label}</AppText>
             </Pressable>;
           })}
@@ -50,7 +50,7 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
         <Pressable accessibilityLabel="全局搜索" accessibilityRole="button" style={({ pressed }) => [styles.search, pressed && styles.pressed]}
           onPress={() => router.push({ pathname: '/search', params: { from: state.routes[state.index].name } })}>
           <GlassSurface />
-          <Search size={22} color={colors.foreground} />
+          <Search color={colors.foreground} size={21} strokeWidth={1.8} />
         </Pressable>
       </View>
     </View>

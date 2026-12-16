@@ -69,9 +69,9 @@ export function ProfileHomeScreen() {
         teacherSummary={teachingRole === 'teacher' && teaching ? `${teaching.activeCount} 位在读 · ${teaching.passed} 位已通过` : undefined}
         onOpenTeaching={() => router.push('/teaching?view=home')}
         onOpenProfile={() => { guide?.event('setup-profile'); router.push('/account/profile'); }} />
-      {offer && <Pressable accessibilityRole="button" style={styles.offer} onPress={openMembership}>
+      {offer && <Pressable accessibilityRole="button" style={({ pressed }) => [styles.offer, pressed && styles.offerPressed]} onPress={openMembership}>
         <ServiceIcon icon={Crown} color="#f6ad2d" size={28} />
-        <View style={styles.grow}><AppText variant="button" color="#5c4009">开通听你五个 VIP</AppText><AppText variant="caption" color="#8c6a24">查看会员权益与 AI 使用额度</AppText></View>
+        <View style={styles.grow}><AppText numberOfLines={1} variant="button" color="#5c4009">开通听你五个 VIP</AppText><AppText numberOfLines={1} variant="caption" color="#8c6a24">查看会员权益与 AI 使用额度</AppText></View>
         <AppText variant="button" color="#9a6700">查看</AppText>
       </Pressable>}
       <ProfileLearningCard />
@@ -88,5 +88,6 @@ export function ProfileHomeScreen() {
 }
 const styles = StyleSheet.create({
   offer: { flexDirection:'row',alignItems:'center',gap:12,borderRadius:20,paddingVertical:12,paddingHorizontal:16,backgroundColor:'#fff5df' },
-  grow: { flex:1 },
+  offerPressed: { opacity: 0.78 },
+  grow: { flex:1, minWidth:0 },
 });

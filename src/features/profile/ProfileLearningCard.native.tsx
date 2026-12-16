@@ -89,7 +89,7 @@ export function ProfileLearningCard({ sharing = false }: { sharing?: boolean } =
           const percent = Math.round(Math.min(1,(learned ?? 0) / Math.max(1,bank.declaredCardCount))*100);
           return <Pressable key={bank.id} accessibilityRole="button" accessibilityLabel={`${bank.title}，${learned === undefined ? '进度待读取' : `已练习 ${learned} 题`}，共 ${bank.declaredCardCount} 题`} accessibilityHint="进入对应题库"
             onPress={() => router.push({ pathname: '/question-bank/[bankId]', params: { bankId: bank.id } })} style={({pressed}) => [styles.part,pressed && styles.pressed]}>
-            <AppText style={styles.bankName}>{bank.id === 'opi' ? 'OPI' : bank.title}</AppText>
+            <AppText numberOfLines={1} style={styles.bankName}>{bank.id === 'opi' ? 'OPI' : bank.title}</AppText>
             <View style={styles.track}><View style={[styles.fill,{width:`${percent}%`}]} /></View>
             <AppText style={styles.percent}>{learned === undefined ? '—' : `${percent}%`}</AppText>
           </Pressable>;
@@ -98,7 +98,7 @@ export function ProfileLearningCard({ sharing = false }: { sharing?: boolean } =
       </View>
       <View style={styles.shortcuts}>{shortcuts.filter(item => !sharing || item.route !== '/word-favorites').map((item,i) =>
         <Pressable key={item.route} accessibilityRole="button" accessibilityLabel={item.title} accessibilityValue={{text:counts[i] === undefined ? '待读取' : `${counts[i]} ${item.unit}`}} onPress={() => router.push(item.route)} style={({pressed}) => [styles.shortcut,i > 0 && styles.divider,pressed && styles.pressed]}>
-          <AppText style={styles.label}>{item.title}</AppText>
+          <AppText numberOfLines={1} style={styles.label}>{item.title}</AppText>
           <AppText style={styles.count}>{counts[i] ?? '–'}<AppText style={styles.unit}> {item.unit}</AppText></AppText>
         </Pressable>)}</View>
     </View>
@@ -115,8 +115,8 @@ const styles = StyleSheet.create({
   track:{flex:1,height:6,borderRadius:6,backgroundColor:'rgba(60,60,67,.09)',overflow:'hidden'},
   fill:{height:'100%',borderRadius:6,backgroundColor:'#007aff'},
   percent:{minWidth:36,fontSize:13,lineHeight:17,fontWeight:'600',color:'#6e6e73',fontVariant:['tabular-nums'],textAlign:'right'},
-  shortcuts:{borderTopWidth:.5,borderTopColor:'rgba(60,60,67,.11)',flexDirection:'row',paddingTop:13,paddingBottom:15},
-  shortcut:{flex:1,minHeight:44,gap:4,paddingVertical:2,paddingRight:6},divider:{borderLeftWidth:.5,borderLeftColor:'rgba(60,60,67,.11)',paddingLeft:12},
+  shortcuts:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:'rgba(60,60,67,.12)',flexDirection:'row',paddingTop:13,paddingBottom:15},
+  shortcut:{flex:1,minWidth:0,minHeight:44,gap:4,paddingVertical:2,paddingRight:6},divider:{borderLeftWidth:StyleSheet.hairlineWidth,borderLeftColor:'rgba(60,60,67,.12)',paddingLeft:12},
   label:{fontSize:13,lineHeight:18,color:'#6e6e73',fontWeight:'500'},
   count:{fontSize:20,lineHeight:24,fontWeight:'700',letterSpacing:-.5,fontVariant:['tabular-nums']},
   unit:{fontSize:12,lineHeight:15,color:'#6e6e73',fontWeight:'500'},

@@ -76,7 +76,7 @@ export function LoginMethodSheet({ provider, bound, onClose, onVerified }: Props
     } finally { actionRef.current = false; setBusy(false); }
   }
 
-  return <BottomSheet accessibilityLabel={title} onClose={() => { if (!busy && !sending) close(); }} onClosed={onClose} visible={visible}>
+  return <BottomSheet accessibilityLabel={title} keyboard onClose={() => { if (!busy && !sending) close(); }} onClosed={onClose} visible={visible}>
     <View style={styles.content}>
       <AppText variant="sectionTitle">{title}</AppText>
       <AppText variant="caption">{!canUnbind ? '这是当前唯一的登录方式，请先绑定另一种登录方式。'
@@ -86,21 +86,21 @@ export function LoginMethodSheet({ provider, bound, onClose, onVerified }: Props
       {canUnbind ? <>
         {options.length > 1 ? <View style={styles.options}>{options.map((option) =>
           <Button disabled={busy || sending} key={option.method} onPress={() => { setMethod(option.method); setError(''); }}
-            style={styles.option} variant={method === option.method ? 'primary' : 'outline'}>{option.label}</Button>)}</View>
+            size="sm" style={styles.option} variant={method === option.method ? 'primary' : 'secondary'}>{option.label}</Button>)}</View>
           : <AppText variant="caption">验证方式：{options[0]?.label ?? '暂无可用方式'}</AppText>}
-        {method === 'password' ? <TextField accessibilityLabel="登录密码" editable={!busy} label="登录密码" onChangeText={setPassword} secureTextEntry value={password} /> : null}
+        {method === 'password' ? <TextField accessibilityLabel="登录密码" editable={!busy} label="登录密码" onChangeText={setPassword} placeholder="请输入当前登录密码" secureTextEntry value={password} /> : null}
         {method === 'phone_otp' ? <>
-          <Button disabled={busy || sending || seconds > 0} onPress={() => void requestOtp()} variant="outline">
-            {sending ? '正在发送…' : seconds ? `${seconds}秒后重新获取` : '获取验证码'}
+          <Button disabled={busy || sending || seconds > 0} onPress={() => void requestOtp()} size="sm" variant="tinted">
+            {sending ? '正在发送…' : seconds ? `${seconds} 秒后重新获取` : resendAt ? '重新获取验证码' : '获取验证码'}
           </Button>
           <TextField accessibilityLabel="短信验证码" editable={!busy} keyboardType="number-pad" label="短信验证码" maxLength={6}
-            onChangeText={(text) => setPhoneOtp(text.replace(/\D/gu, ''))} value={phoneOtp} />
+            onChangeText={(text) => setPhoneOtp(text.replace(/\D/gu, '').slice(0, 6))} placeholder="请输入 6 位验证码" style={styles.tabular} value={phoneOtp} />
         </> : null}
         {error ? <AppText accessibilityRole="alert" color={colors.destructive} variant="caption">{error}</AppText> : null}
-        <Button disabled={!ready || busy || sending} loading={busy} onPress={() => void submit()}
+        <Button disabled={!ready || busy || sending} loading={busy} onPress={() => void submit()} size="lg"
           variant={bound && provider !== 'phone' ? 'destructive' : 'primary'}>{bound && provider !== 'phone' ? '验证并解除绑定' : '验证并继续'}</Button>
       </> : null}
-      <Button disabled={busy || sending} onPress={close} variant="outline">取消</Button>
+      <Button disabled={busy || sending} onPress={close} variant="secondary">取消</Button>
     </View>
   </BottomSheet>;
 }
@@ -109,4 +109,5 @@ const styles = StyleSheet.create({
   content: { gap: spacing[4] },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   option: { flexGrow: 1 },
+  tabular: { fontVariant: ['tabular-nums'] },
 });

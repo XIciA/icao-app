@@ -46,7 +46,9 @@ function AccountCheckout({ userId }: { userId: string }) {
   const [order, setOrder] = useState<WechatCheckout | null>(null);
   const [working, setWorking] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [initialSettled, setInitialSettled] = useState(false);
   const [message, setMessage] = useState<string>();
+  const [messageTone, setMessageTone] = useState<'neutral' | 'error'>('neutral');
   const [clock, setClock] = useState(Date.now());
 
   const freshToken = useCallback(async () => {
@@ -60,13 +62,21 @@ function AccountCheckout({ userId }: { userId: string }) {
     setOrder(result);
     if (result && !isPending(result)) retry.current = undefined;
     if (result?.state === 'paid' || result?.state === 'refunded') {
+      setMessageTone('neutral');
       setMessage(result.state === 'paid' ? '支付成功，正在同步会员权益。' : '订单已退款，正在同步权益。');
       await refreshEntitlement.current();
-    } else if (result?.state === 'closed') setMessage('未支付订单已关闭，可以重新选择套餐。');
-    else if (result?.state === 'refund_pending') setMessage('退款处理中，请稍后重新检查。');
-    else if (result?.state === 'pending') setMessage(result.channel === 'APP'
-      ? '你有一笔 APP 订单，请在 APP 完成付款，或取消后重新下单。'
-      : result.codeUrl ? '请用另一台设备打开微信扫一扫。付款后将自动核对到账。' : '订单正在核对，请重新检查，或取消未支付订单后重试。');
+    } else if (result?.state === 'closed') {
+      setMessageTone('neutral');
+      setMessage('未支付订单已关闭，可以重新选择套餐。');
+    } else if (result?.state === 'refund_pending') {
+      setMessageTone('neutral');
+      setMessage('退款处理中，请稍后重新检查。');
+    } else if (result?.state === 'pending') {
+      setMessageTone('neutral');
+      setMessage(result.channel === 'APP'
+        ? '你有一笔 APP 订单，请在 APP 完成付款，或取消后重新下单。'
+        : result.codeUrl ? '请用另一台设备打开微信扫一扫。付款后将自动核对到账。' : '订单正在核对，请重新检查，或取消未支付订单后重试。');
+    }
   }, []);
   const check = useCallback(async (initial = false) => {
     if (!mounted.current || busy.current) return;
@@ -83,11 +93,23 @@ function AccountCheckout({ userId }: { userId: string }) {
       const result = current ? await apiRequestWithAccessToken<WechatCheckout>(`${root}/checkouts/${encodeURIComponent(current.id)}`, token) : null;
       if (!mounted.current) return;
       await apply(result);
-      if (!result) setMessage(retry.current ? '上次下单结果仍未确认，请选择原套餐重试或重新检查订单。' : undefined);
+      if (!result) {
+        setMessageTone(retry.current ? 'error' : 'neutral');
+        setMessage(retry.current ? '上次下单结果仍未确认，请选择原套餐重试或重新检查订单。' : undefined);
+      }
       setLoaded(true);
     } catch {
-      if (mounted.current) setMessage('暂时无法核对支付状态，请重新检查；请勿重复付款。');
-    } finally { busy.current = false; if (mounted.current) setWorking(false); }
+      if (mounted.current) {
+        setMessageTone('error');
+        setMessage('暂时无法核对支付状态，请重新检查；请勿重复付款。');
+      }
+    } finally {
+      busy.current = false;
+      if (mounted.current) {
+        setWorking(false);
+        if (initial) setInitialSettled(true);
+      }
+    }
   }, [apply, freshToken]);
 
   useEffect(() => {
@@ -108,7 +130,7 @@ function AccountCheckout({ userId }: { userId: string }) {
   const purchase = async (product: Product) => {
     if (!mounted.current || busy.current || pending.current || !catalog?.available || !loaded) return;
     if (retry.current && retry.current.productKey !== product.productKey) return;
-    busy.current = true; setWorking(true); setMessage('正在创建支付订单…');
+    busy.current = true; setWorking(true); setMessageTone('neutral'); setMessage('正在创建支付订单…');
     try {
       const token = await freshToken();
       // Discover a prior order before retrying, including one created in another browser tab.
@@ -127,6 +149,7 @@ function AccountCheckout({ userId }: { userId: string }) {
           if (error.code !== 'wechat_checkout_pending') retry.current = undefined;
         }
         setLoaded(false);
+        setMessageTone('error');
         setMessage('订单结果尚未确认，请先重新检查；请勿重复付款。');
       }
     } finally { busy.current = false; if (mounted.current) setWorking(false); }
@@ -138,14 +161,21 @@ function AccountCheckout({ userId }: { userId: string }) {
     try {
       const token = await freshToken();
       await apply(await apiRequestWithAccessToken<WechatCheckout>(`${root}/checkouts/${encodeURIComponent(current.id)}/cancel`, token, { method: 'POST' }));
-    } catch { if (mounted.current) setMessage('暂时无法确认取消结果，请重新检查订单；请勿重复付款。'); }
+    } catch {
+      if (mounted.current) {
+        setMessageTone('error');
+        setMessage('暂时无法确认取消结果，请重新检查订单；请勿重复付款。');
+      }
+    }
     finally { busy.current = false; if (mounted.current) setWorking(false); }
   };
   const live = order?.state === 'pending' && order.channel === 'NATIVE' && order.codeUrl && Date.parse(order.expiresAt) > clock;
   const selected = catalog?.products.find((p) => p.productKey === selectedKey);
   const blocked = working || !loaded || Boolean(pending.current);
-  const active = commerce.entitlement?.membership.active === true;
   const expiry = commerce.entitlement?.membership.expiresAt;
+  const referenceMs = commerce.entitlement?.serverTime ? Date.parse(commerce.entitlement.serverTime) : Date.now();
+  const active = commerce.entitlement?.membership.active === true
+    && (!expiry || Date.parse(expiry) > (Number.isFinite(referenceMs) ? referenceMs : Date.now()));
   const renewal = active && selected && expiry ? new Date(Date.parse(expiry) + selected.durationDays * 86_400_000) : undefined;
   return <View style={styles.card} testID="web-wechat-checkout">
     {catalog?.available ? <>
@@ -155,38 +185,71 @@ function AccountCheckout({ userId }: { userId: string }) {
           const original = listMembershipProducts().find((p) => p.key === product.productKey)?.originalPriceCny;
           return <Pressable key={product.productKey} accessibilityRole="radio" accessibilityLabel={product.title}
             accessibilityState={{ checked: chosen, disabled: blocked }} disabled={blocked || Boolean(retry.current && retry.current.productKey !== product.productKey)}
-            onPress={() => setSelectedKey(product.productKey)} style={[styles.plan, chosen && styles.selectedPlan]}>
+            onPress={() => setSelectedKey(product.productKey)} style={({ pressed }) => [styles.plan, chosen && styles.selectedPlan, pressed && styles.pressed]}>
             <PlanDuration days={product.durationDays} selected={chosen} />
-            <AppText color={chosen ? colors.primary : colors.foreground} style={styles.price} adjustsFontSizeToFit numberOfLines={1}>¥{(product.amountFen / 100).toFixed(2)}</AppText>
-            {original != null && original * 100 > product.amountFen ? <AppText variant="caption" color={colors.mutedForeground} style={styles.originalPrice}>¥{original}</AppText> : null}
+            <View style={styles.priceGroup}>
+              <AppText color={chosen ? colors.primary : colors.foreground} style={styles.price}>¥{(product.amountFen / 100).toFixed(2)}</AppText>
+              {original != null && original * 100 > product.amountFen ? <AppText variant="caption" color={colors.mutedForeground} style={styles.originalPrice}>¥{original}</AppText> : null}
+            </View>
           </Pressable>;
         })}
       </View>
-      {renewal && Number.isFinite(renewal.getTime()) ? <AppText variant="caption" style={styles.center}>续费后预计至 {renewal.toLocaleString('zh-CN')}</AppText> : null}
-      <Button size="lg" testID="membership-purchase" disabled={blocked || !selected || Boolean(retry.current && retry.current.productKey !== selected.productKey)}
+      {renewal && Number.isFinite(renewal.getTime()) ? <AppText color={colors.mutedForeground} variant="caption" style={[styles.center, styles.tabular]}>续费后预计至 {renewal.toLocaleString('zh-CN')}</AppText> : null}
+      <Button size="lg" testID="membership-purchase" disabled={blocked || !selected || Boolean(retry.current && retry.current.productKey !== selected.productKey)} loading={working}
         onPress={() => { if (selected) void purchase(selected); }}>
         {working ? '正在核对…' : pending.current ? '等待购买确认' : selected ? `${active ? '续费' : '开通'}${selected.durationDays}天会员 · ¥${(selected.amountFen / 100).toFixed(2)}` : '暂时没有可购买的套餐'}
       </Button>
-      <AppText variant="caption" style={styles.center}>使用另一台设备的微信扫一扫付款；网页与 APP 共享当前账号的会员权益。</AppText>
-    </> : <AppText variant="caption">{catalog ? '网页微信支付暂未开放，可在 APP 购买后同步权益。' : '正在读取支付服务…'}</AppText>}
-    {live ? <>
-      <AppText variant="sectionTitle">待支付 ¥{(order.amountFen / 100).toFixed(2)}</AppText>
-      <WechatPaymentQr value={order.codeUrl!} />
-      <AppText variant="caption">本订单二维码有效至 {new Date(order.expiresAt).toLocaleTimeString('zh-CN')}。使用另一台设备扫码付款，支付成功后自动同步权益。</AppText>
-    </> : null}
-    {order?.state === 'pending' && order.channel === 'NATIVE' && !live ? <AppText variant="caption">二维码不可用，请核对订单，确认关闭后可重新下单。</AppText> : null}
-    {message ? <AppText accessibilityRole="alert" variant="caption">{message}</AppText> : null}
-    <Button disabled={working} variant="outline" onPress={() => { void check(true); }}>{working ? '正在核对…' : '重新检查订单'}</Button>
-    {pending.current?.state === 'pending' ? <Button disabled={working} variant="ghost" onPress={() => { void cancel(); }}>取消未支付订单</Button> : null}
-    <Button variant="ghost" onPress={() => setShowTerms(true)}>购买须知</Button>
+      <AppText color={colors.mutedForeground} variant="caption" style={styles.center}>使用另一台设备的微信扫一扫付款；网页与 APP 共享当前账号的会员权益。</AppText>
+    </> : (
+      <View style={styles.noticeCard}>
+        <AppText color={colors.mutedForeground} style={styles.center} variant="caption">
+          {catalog
+            ? '网页微信支付暂未开放，可在 APP 购买后同步权益。'
+            : !initialSettled || working
+              ? '正在读取支付服务…'
+              : '暂时无法读取支付服务，请点击下方重新检查订单。'}
+        </AppText>
+      </View>
+    )}
+    {live ? (
+      <View style={styles.qrCard}>
+        <AppText style={styles.qrTitle} variant="sectionTitle">待支付 ¥{(order.amountFen / 100).toFixed(2)}</AppText>
+        <WechatPaymentQr value={order.codeUrl!} />
+        <AppText color={colors.mutedForeground} style={[styles.center, styles.tabular]} variant="caption">
+          本订单二维码有效至 {new Date(order.expiresAt).toLocaleTimeString('zh-CN')}。使用另一台设备扫码付款，支付成功后自动同步权益。
+        </AppText>
+      </View>
+    ) : null}
+    {order?.state === 'pending' && order.channel === 'NATIVE' && !live ? (
+      <View style={styles.noticeCard}>
+        <AppText color={colors.mutedForeground} style={styles.center} variant="caption">
+          二维码不可用，请核对订单，确认关闭后可重新下单。
+        </AppText>
+      </View>
+    ) : null}
+    {message ? (
+      <AppText
+        accessibilityRole="alert"
+        color={messageTone === 'error' ? colors.destructive : colors.mutedForeground}
+        style={styles.center}
+        variant="caption"
+      >
+        {message}
+      </AppText>
+    ) : null}
+    <Button disabled={working} surface="grouped" variant="secondary" onPress={() => { void check(true); }}>{working ? '正在核对…' : '重新检查订单'}</Button>
+    <View style={styles.footer}>
+      {pending.current?.state === 'pending' ? <Button disabled={working} size="sm" textColor={colors.mutedForeground} variant="ghost" onPress={() => { void cancel(); }}>取消未支付订单</Button> : null}
+      <Button size="sm" textColor={colors.mutedForeground} variant="ghost" onPress={() => setShowTerms(true)}>购买须知</Button>
+    </View>
     <BottomSheet visible={showTerms} onClose={() => setShowTerms(false)} accessibilityLabel="购买须知">
-      <View style={styles.card}>
+      <View style={styles.terms}>
         <AppText variant="sectionTitle">购买须知</AppText>
-        <AppText>一次购买，到期不自动续费。</AppText>
-        <AppText>价格以微信收银台显示为准。有效期内续费将顺延会员时间，不会立即补充 AI 额度；每周额度按原周期恢复。</AppText>
-        <AppText>权益归属当前购买账号。若购买结果尚未确认，请先检查订单，避免重复付款。</AppText>
-        <AppText>会员到期后保留学习数据；会员题面、参考答案和音频按当前权限开放。退款请通过意见反馈联系处理。</AppText>
-        <Button variant="outline" onPress={() => setShowTerms(false)}>关闭</Button>
+        <AppText style={styles.termsText}>一次购买，到期不自动续费。</AppText>
+        <AppText style={styles.termsText}>价格以微信收银台显示为准。有效期内续费将顺延会员时间，不会立即补充 AI 额度；每周额度按原周期恢复。</AppText>
+        <AppText style={styles.termsText}>权益归属当前购买账号。若购买结果尚未确认，请先检查订单，避免重复付款。</AppText>
+        <AppText style={styles.termsText}>会员到期后保留学习数据；会员题面、参考答案和音频按当前权限开放。退款请通过意见反馈联系处理。</AppText>
+        <Button variant="secondary" onPress={() => setShowTerms(false)}>关闭</Button>
       </View>
     </BottomSheet>
   </View>;
@@ -199,6 +262,40 @@ export function WebWechatCheckout() {
   return accountId && userId ? <AccountCheckout key={`${accountId}:${userId}`} userId={userId} /> : null;
 }
 const styles = StyleSheet.create({
-  card: { gap: spacing[4] }, qr: { alignSelf: 'center' }, center: { textAlign: 'center' },
+  card: { gap: spacing[3] },
+  pressed: { opacity: 0.82 },
+  qrCard: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    gap: 12,
+    padding: 20,
+  },
+  qrTitle: {
+    fontSize: 18,
+    fontVariant: ['tabular-nums'],
+    fontWeight: '700',
+    lineHeight: 24,
+    textAlign: 'center',
+  },
+  qr: {
+    alignSelf: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: 'rgba(60, 60, 67, 0.12)',
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    padding: 8,
+  },
+  noticeCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+  },
+  tabular: { fontVariant: ['tabular-nums'] },
+  center: { textAlign: 'center' },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4], justifyContent: 'center' },
+  terms: { gap: spacing[3] },
+  termsText: { color: '#3a3a3c', fontSize: 14.5, lineHeight: 22 },
   ...planStyles,
 });

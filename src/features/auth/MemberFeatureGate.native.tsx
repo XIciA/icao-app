@@ -3,6 +3,7 @@ import { useLocalSearchParams, usePathname, type Href } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { Screen } from '@/components/ui';
+import { colors } from '@/theme';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { CenteredState } from '@/components/states/CenteredState';
 import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
@@ -49,8 +50,9 @@ export function MemberFeatureGate({ children }: PropsWithChildren) {
   const classified = classifyRequestError(commerce.errorCause);
   const actionLabel = requestErrorActionLabel(classified.action);
   return (
-    <Screen>
+    <Screen canvas={colors.grouped}>
       <CenteredState
+        surface="grouped"
         kind={classified.kind}
         actionLabel={actionLabel}
         onAction={

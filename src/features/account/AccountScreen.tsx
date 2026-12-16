@@ -1,7 +1,6 @@
 import { AiAllowanceCard } from '@/features/profile/AiAllowanceCard.native';
 import { StudyPreferencesSheet } from '@/features/profile/StudyPreferencesSheet.native';
 import { StudyStatisticsScreen } from '@/features/profile/StudyStatistics.native';
-import { AutoTranscriptionSetting } from '@/features/ai/AutoTranscriptionSetting';
 import { readStudyDisplayPreferences, saveStudyDisplayPreferences, studyDisplayPreferenceOwner } from '@/features/question-bank/platform/study-display-preferences';
 import { APP_DISPLAY_VERSION } from '@/config/app-version';
 import { useProfile } from './profile-store.native';
@@ -13,13 +12,13 @@ import { maskChinaMobile, normalizeChinaMobile } from '@icao/contracts';
 import { useLocalSearchParams } from 'expo-router';
 import { RecordIcon } from '@/components/visual/ServiceIcon';
 import { AlertTriangle, ChevronRight, Download, Target, FileText, Info, LogOut, Shield, Trash2, UserRound } from '@/components/ui/icons';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Switch } from '@/components/ui/Switch';
 import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { AuthField, CodeField, PasswordField } from '@/components/auth/auth-ui-native';
-import { AppText, BottomSheet, Button, Card, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, Screen, TextField } from '@/components/ui';
 import { useAuth, type AccountDeletionAuthentication } from '@/features/auth/AuthProvider';
 import { isValidPhonePassword, PHONE_PASSWORD_MIN_LENGTH, PHONE_PASSWORD_MAX_LENGTH, type PhoneBindingChallenge } from '@/features/auth/auth-service';
 import { getCachedAiConsentHint, hasAiConsent, withdrawAiConsent } from '@/features/ai/ai-client';
@@ -65,7 +64,7 @@ function AccountContent() {
 }
 
 function Page({ title, children, scroll = true }: { title: string; children: React.ReactNode; scroll?: boolean }) {
-  return <Screen canvas="#f2f2f7" contentStyle={styles.screen} scroll={scroll} header={<TopBar title={title} />}>{children}</Screen>;
+  return <Screen canvas="#f2f2f7" contentStyle={styles.screen} keyboard scroll={scroll} header={<TopBar title={title} />}>{children}</Screen>;
 }
 
 function AutoPlayRow() {
@@ -93,7 +92,7 @@ function AutoPlayRow() {
   }
   return <>
     <Row first label="切题后自动播放音频" trailing={<Switch accessibilityLabel="切题后自动播放音频" disabled={!owner || saving || enabled === undefined} value={enabled ?? false} onValueChange={value => void change(value)} />} />
-    {error && <Button variant="ghost" onPress={() => setAttempt(n=>n+1)}>设置读取或保存失败，重新读取</Button>}
+    {error && <View style={styles.rowError}><Button size="sm" textColor={colors.destructive} variant="ghost" onPress={() => setAttempt(n=>n+1)}>设置读取或保存失败，重新读取</Button></View>}
   </>;
 }
 
@@ -102,14 +101,28 @@ function SettingsPage() {
   const [editing, setEditing] = useState<string>();
   const router = useRouter();
   const auth = useAuth();
-  const [confirm, setConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [pendingChanges, setPendingChanges] = useState(false);
   const [signOutError, setSignOutError] = useState('');
-  async function prepareLogout() {
-    if (signingOut) return;
+  const logoutBusyRef = useRef(false);
+
+  async function signOut() {
+    if (logoutBusyRef.current) return;
+    logoutBusyRef.current = true;
     setSigningOut(true);
     setSignOutError('');
+    try {
+      await auth.signOut();
+      router.replace('/(tabs)');
+    } catch { setSignOutError('退出失败，请稍后重试。'); }
+    finally { logoutBusyRef.current = false; setSigningOut(false); }
+  }
+
+  async function prepareLogout() {
+    if (logoutBusyRef.current) return;
+    logoutBusyRef.current = true;
+    setSigningOut(true);
+    setSignOutError('');
+    let hasPending = false;
     try {
       if (auth.account) {
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -121,21 +134,26 @@ function SettingsPage() {
         } finally { if (timer) clearTimeout(timer); }
       }
       const status = await getLearningSyncStatus();
-      setPendingChanges(status.pendingCount > 0);
-      setConfirm(true);
-    } catch { setSignOutError('暂时无法确认保存状态，请稍后重试。'); }
-    finally { setSigningOut(false); }
-  }
-
-  async function signOut() {
-    if (signingOut) return;
-    setSigningOut(true);
-    try {
-      await auth.signOut();
-      setConfirm(false);
-      router.replace('/(tabs)');
-    } catch { setSignOutError('退出失败，请稍后重试。'); }
-    finally { setSigningOut(false); }
+      hasPending = status.pendingCount > 0;
+    } catch {
+      setSignOutError('暂时无法确认保存状态，请稍后重试。');
+      return;
+    } finally {
+      logoutBusyRef.current = false;
+      setSigningOut(false);
+    }
+    Alert.alert(
+      '退出登录',
+      [
+        hasPending ? '还有未同步的记录，退出后会保留在此设备，重新登录同一账号后继续同步。' : '退出当前设备，已保存的学习数据仍保留。',
+        '本机下载将被清除。',
+      ].join('\n'),
+      [
+        { text: '取消', style: 'cancel' },
+        { text: '退出登录', style: 'destructive', onPress: () => { void signOut(); } },
+      ],
+      { cancelable: true },
+    );
   }
 
   return (
@@ -149,28 +167,20 @@ function SettingsPage() {
         <StudyPreferencesSheet visible={!!editing && editing === auth.account?.accountId} accountId={auth.account?.accountId} profile={profile} onClose={() => setEditing(undefined)} />
         <Section title="通用与隐私">
           <AutoPlayRow key={auth.account?.accountId} />
-          <View style={styles.preference}><AutoTranscriptionSetting key={auth.account?.accountId} /></View>
           <Row label="隐私与数据" hint="共学匿名设置、AI 授权与清除数据" onPress={() => router.push('/account/privacy')} />
         </Section>
         <Section title="关于与帮助">
           <Row first label="使用指南" onPress={() => router.push('/info/guide')} />
           <Row label="反馈与记录" onPress={() => router.push('/info/feedback?center=1&compose=1')} />
           <Row label="关于听你五个" value={`版本 ${APP_DISPLAY_VERSION}`} onPress={() => router.push('/info/about')} />
-          <ContactRow />
+          <View style={styles.embeddedRow}>
+            <View pointerEvents="none" style={[styles.rowDivider, styles.rowDividerPlain]} />
+            <ContactRow />
+          </View>
         </Section>
-        {signOutError ? <AppText color={colors.destructive} variant="caption">{signOutError}</AppText> : null}
-        <Button disabled={!auth.session || signingOut} loading={signingOut} leading={<LogOut color={colors.destructive} size={16} />} onPress={() => void prepareLogout()} variant="outline">退出登录</Button>
+        {signOutError ? <AppText accessibilityRole="alert" color={colors.destructive} variant="caption">{signOutError}</AppText> : null}
+        <Button disabled={!auth.session || signingOut} loading={signingOut} leading={<LogOut color={colors.destructive} size={16} />} onPress={() => void prepareLogout()} size="lg" surface="grouped" textColor={colors.destructive} variant="secondary">退出登录</Button>
       </View>
-      <BottomSheet onClose={() => { if (!signingOut) setConfirm(false); }} visible={confirm}>
-        <View style={styles.formNoPad}>
-          <AppText variant="sectionTitle">退出登录</AppText>
-          <AppText variant="caption">{pendingChanges ? '还有未同步的记录，退出后会保留在此设备，重新登录同一账号后继续同步。' : '退出当前设备，已保存的学习数据仍保留。'}</AppText>
-          <AppText variant="caption">本机下载将被清除。</AppText>
-          {signOutError ? <AppText color={colors.destructive} variant="caption">{signOutError}</AppText> : null}
-          <Button disabled={signingOut} loading={signingOut} onPress={() => void signOut()}>退出登录</Button>
-          <Button disabled={signingOut} onPress={() => setConfirm(false)} variant="outline">取消</Button>
-        </View>
-      </BottomSheet>
     </Page>
   );
 }
@@ -178,27 +188,81 @@ function SettingsPage() {
 function PrivacyPage() {
   const auth = useAuth();
   const router = useRouter();
-  const [aiConsent, setAiConsent] = useState(false);
-  const [aiResultCount, setAiResultCount] = useState(0);
+  const [aiConsent, setAiConsent] = useState<boolean>();
+  const [aiConsentPhase, setAiConsentPhase] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [aiResultCount, setAiResultCount] = useState<number>();
+  const [aiCountPhase, setAiCountPhase] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [countResetConfirmed, setCountResetConfirmed] = useState(false);
+  const [refreshSeed, setRefreshSeed] = useState(0);
   const [busy, setBusy] = useState<'ai' | 'learning' | 'consent'>();
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const accountId = auth.account?.accountId;
+  const accountPending = Boolean(auth.restoring || (auth.session && auth.accountReady === false));
 
-  const refresh = useCallback(async () => {
-    const [hint, records] = await Promise.all([
-      getCachedAiConsentHint().catch(() => false),
-      sqliteLearningStore.getRecords(),
-    ]);
-    setAiConsent(hint);
-    setAiResultCount(records.filter((record) => record.recordType === 'ai_result').length);
-    void hasAiConsent().then(setAiConsent).catch(() => undefined);
-  }, []);
+  useEffect(() => {
+    setCountResetConfirmed(false);
+  }, [accountId]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    if (accountPending) {
+      setAiConsent(undefined);
+      setAiConsentPhase('loading');
+      setAiResultCount(undefined);
+      setAiCountPhase('loading');
+      return;
+    }
+    if (!accountId) {
+      setAiConsent(undefined);
+      setAiConsentPhase('error');
+      setAiResultCount(undefined);
+      setAiCountPhase('error');
+      return;
+    }
+    let active = true;
+    setAiConsent(undefined);
+    setAiConsentPhase('loading');
+    setAiResultCount(undefined);
+    setAiCountPhase('loading');
+
+    void getCachedAiConsentHint()
+      .then((hint) => {
+        if (active && hint) setAiConsent((current) => (current === undefined ? true : current));
+      })
+      .catch(() => undefined);
+
+    void hasAiConsent()
+      .then((accepted) => {
+        if (!active) return;
+        setAiConsent(accepted);
+        setAiConsentPhase('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setAiConsent(undefined);
+        setAiConsentPhase('error');
+      });
+
+    void sqliteLearningStore.getRecords()
+      .then((records) => {
+        if (!active) return;
+        setAiResultCount(records.filter((record) => record.recordType === 'ai_result').length);
+        setAiCountPhase('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setAiResultCount(undefined);
+        setAiCountPhase('error');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [accountId, accountPending, refreshSeed]);
 
   function requireAccount() {
-    const accountId = auth.account?.accountId;
-    if (accountId) return accountId;
+    const currentAccountId = auth.account?.accountId;
+    if (currentAccountId) return currentAccountId;
     router.push('/auth/login');
     return undefined;
   }
@@ -211,6 +275,7 @@ function PrivacyPage() {
     try {
       await withdrawAiConsent();
       setAiConsent(false);
+      setAiConsentPhase('ready');
       setMessage('AI 数据处理同意已撤回，不影响非 AI 学习。');
     } catch {
       setError('AI 数据处理同意撤回失败，请登录并稍后重试。');
@@ -220,14 +285,16 @@ function PrivacyPage() {
   }
 
   async function removeAllAiResults() {
-    const accountId = requireAccount();
-    if (!accountId || busy) return;
+    const currentAccountId = requireAccount();
+    if (!currentAccountId || busy) return;
     setBusy('ai');
     setError('');
     setMessage('');
     try {
-      const result = await deleteAllAiResults(accountId);
+      const result = await deleteAllAiResults(currentAccountId);
       setAiResultCount(0);
+      setAiCountPhase('ready');
+      setCountResetConfirmed(true);
       setMessage(`已删除 ${result.deletedCount} 条云端 AI 结果，删除会同步到其他设备。`);
     } catch {
       setError('全部 AI 结果删除未完成，请保持登录并检查网络后重试。');
@@ -237,14 +304,16 @@ function PrivacyPage() {
   }
 
   async function removeLearningData() {
-    const accountId = requireAccount();
-    if (!accountId || busy) return;
+    const currentAccountId = requireAccount();
+    if (!currentAccountId || busy) return;
     setBusy('learning');
     setError('');
     setMessage('');
     try {
-      const result = await clearLearningData(accountId);
+      const result = await clearLearningData(currentAccountId);
       setAiResultCount(0);
+      setAiCountPhase('ready');
+      setCountResetConfirmed(true);
       setMessage(`已清除 ${result.deletedCount} 项学习数据；账号、会员和订单仍保留。`);
     } catch {
       setError('学习数据清除未完成，请保持登录并重试；旧离线数据不会恢复已完成的云端清除。');
@@ -253,18 +322,34 @@ function PrivacyPage() {
     }
   }
 
+  function confirmRevokeAiConsent() {
+    if (busy) return;
+    Alert.alert(
+      '撤回 AI 数据处理同意？',
+      '撤回后停止新的上传和分析，已有 AI 结果不会自动删除；再次使用 AI 功能时可重新确认。',
+      [
+        { text: '取消', style: 'cancel' },
+        { text: '确认撤回', style: 'destructive', onPress: () => { void revokeAi(); } },
+      ],
+      { cancelable: true },
+    );
+  }
+
   function confirmDeleteAllAiResults() {
+    if (busy) return;
     Alert.alert(
       '删除全部 AI 结果？',
-      '将删除已保存的转写、语法反馈和润色结果，但保留其他学习进度、账号、会员和订单。',
+      '将删除已保存的回答文字和 AI 评分结果，但保留其他学习进度、账号、会员和订单。',
       [
         { text: '取消', style: 'cancel' },
         { text: '删除全部AI结果', style: 'destructive', onPress: () => { void removeAllAiResults(); } },
       ],
+      { cancelable: true },
     );
   }
 
   function confirmClearLearningData() {
+    if (busy) return;
     Alert.alert(
       '清除全部学习数据？',
       '将清除学习进度、记录、收藏、标注、笔记、回答和 AI 结果，并阻止旧离线设备恢复它们。账号、会员和订单不受影响。',
@@ -272,34 +357,76 @@ function PrivacyPage() {
         { text: '取消', style: 'cancel' },
         { text: '清除学习数据', style: 'destructive', onPress: () => { void removeLearningData(); } },
       ],
+      { cancelable: true },
     );
   }
+
+  const consentHint = aiConsent === true
+    ? '撤回后停止新的上传和分析，已有 AI 结果不会自动删除'
+    : aiConsent === false
+      ? '再次使用 AI 功能时可重新确认'
+      : aiConsentPhase === 'loading'
+        ? '正在确认当前账号的 AI 授权状态'
+        : accountId
+          ? '暂时无法读取授权状态，点击重新读取'
+          : '登录后可查看与管理 AI 数据处理授权';
+  const consentValue = busy === 'consent'
+    ? '撤回中…'
+    : aiConsent === true
+      ? '已同意'
+      : aiConsent === false
+        ? '未同意'
+        : aiConsentPhase === 'loading'
+          ? '读取中…'
+          : accountId
+            ? '重新读取'
+            : undefined;
+  const consentPress = busy
+    ? undefined
+    : aiConsent === true
+      ? confirmRevokeAiConsent
+      : aiConsent === undefined && aiConsentPhase === 'error'
+        ? (accountId ? () => setRefreshSeed((value) => value + 1) : () => router.push('/auth/login'))
+        : undefined;
+  const showAiCount = aiCountPhase === 'ready' && aiResultCount !== undefined
+    && (aiResultCount > 0 || aiConsentPhase === 'ready' || countResetConfirmed);
+  const aiCountLoading = aiCountPhase === 'loading'
+    || (aiCountPhase === 'ready' && aiResultCount === 0 && aiConsentPhase === 'loading' && !countResetConfirmed);
+  const aiCountValue = busy === 'ai'
+    ? '删除中…'
+    : showAiCount
+      ? `${aiResultCount} 条`
+      : aiCountLoading
+        ? '读取中…'
+        : undefined;
 
   return (
     <Page title="隐私与数据">
       <View style={styles.content}>
         <Section title="AI 同意">
           <Row first
-            hint={aiConsent ? '撤回后停止新的上传和分析，已有 AI 结果不会自动删除' : '再次使用 AI 功能时可重新确认'}
+            hint={consentHint}
             icon={Shield}
-            label={aiConsent ? '撤回 AI 数据处理同意' : 'AI 数据处理同意'}
-            onPress={aiConsent ? () => { void revokeAi(); } : undefined}
-            value={aiConsent ? '已同意' : '未同意'}
+            label={aiConsent === true ? '撤回 AI 数据处理同意' : 'AI 数据处理同意'}
+            onPress={consentPress}
+            value={consentValue}
           />
         </Section>
         <Section title="共学"><CommunityPrivacySetting /></Section>
         <Section title="数据自助">
-          <Row first danger hint="保留其他学习数据" icon={Trash2} label="删除全部 AI 结果" onPress={confirmDeleteAllAiResults} value={`${aiResultCount} 条`} />
-          <Row danger hint="保留账号、会员和订单" icon={Trash2} label="清除全部学习数据" onPress={confirmClearLearningData} value={busy === 'learning' ? '清除中…' : undefined} />
+          <Row first danger hint="保留其他学习数据" icon={Trash2} label="删除全部 AI 结果" onPress={busy ? undefined : confirmDeleteAllAiResults} value={aiCountValue} />
+          <Row danger hint="保留账号、会员和订单" icon={Trash2} label="清除全部学习数据" onPress={busy ? undefined : confirmClearLearningData} value={busy === 'learning' ? '清除中…' : undefined} />
         </Section>
         <Section title="政策与联系">
           <Row first icon={FileText} label="隐私政策" onPress={() => router.push('/info/privacy')} />
           <Row icon={FileText} label="用户协议" onPress={() => router.push('/info/agreement')} />
           <Row icon={FileText} label="第三方服务清单" onPress={() => router.push('/info/services')} />
-          <Row hint="privacy@yunqihangke.com" icon={Info} label="隐私权利联系" onPress={() => { void Linking.openURL('mailto:privacy@yunqihangke.com'); }} />
+          <Row hint="privacy@yunqihangke.com" icon={Info} label="隐私权利联系" onPress={() => {
+            void Linking.openURL('mailto:privacy@yunqihangke.com').catch(() => setError('暂时无法打开邮件应用，请发送邮件至 privacy@yunqihangke.com。'));
+          }} />
         </Section>
-        {message ? <AppText color={colors.primary} variant="caption">{message}</AppText> : null}
-        {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
+        {message ? <AppText color={colors.primary} style={styles.tabular} variant="caption">{message}</AppText> : null}
+        {error ? <AppText accessibilityRole="alert" color={colors.destructive} variant="caption">{error}</AppText> : null}
       </View>
     </Page>
   );
@@ -502,26 +629,26 @@ function BindPhonePage() {
       <View style={styles.form}>
         <View style={styles.passwordIntro}>
           <AppText variant="sectionTitle">{changingPhone ? '验证新手机号' : '绑定中国大陆手机号'}</AppText>
-          <AppText variant="caption">{changingPhone ? `当前手机号 ${maskChinaMobile(auth.account?.phone)}。更换后可用新号码验证码登录；原登录密码需重新设置。账号、会员和学习数据保持不变。` : '绑定后可使用验证码或密码登录，也可用于账号找回。普通学习不强制绑定。'}</AppText>
+          <AppText style={styles.tabular} variant="caption">{changingPhone ? `当前手机号 ${maskChinaMobile(auth.account?.phone)}。更换后可用新号码验证码登录；原登录密码需重新设置。账号、会员和学习数据保持不变。` : '绑定后可使用验证码或密码登录，也可用于账号找回。普通学习不强制绑定。'}</AppText>
         </View>
         <AuthField autoCapitalize="none" keyboardType="phone-pad" label="手机号" maxLength={14} onChangeText={updatePhone} placeholder="请输入11位手机号" prefix="+86" value={phone} />
         {challenge ? (
           <>
             <CodeField onChangeText={(value) => setCode(value.replace(/\D/gu, '').slice(0, 6))} value={code} />
-            <AppText variant="caption">验证码已发送至 {maskChinaMobile(challenge.phone)}</AppText>
+            <AppText style={styles.tabular} variant="caption">验证码已发送至 {maskChinaMobile(challenge.phone)}</AppText>
             <AppText variant="caption">验证成功后将安全绑定到你的听你五个账号，学习记录与权益保持不变。</AppText>
           </>
         ) : null}
-        {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
-        {recentAuthRequired ? <Button disabled={submitting} onPress={() => void reauthenticate()} variant="outline">重新验证身份</Button> : null}
-        {error === '该手机号已有账号，请退出后使用手机号登录' ? <Button disabled={submitting} onPress={() => void signOutToPhoneLogin()} variant="outline">退出并使用手机号登录</Button> : null}
+        {error ? <AppText accessibilityRole="alert" color={colors.destructive} variant="caption">{error}</AppText> : null}
+        {recentAuthRequired ? <Button disabled={submitting} onPress={() => void reauthenticate()} surface="grouped" variant="secondary">重新验证身份</Button> : null}
+        {error === '该手机号已有账号，请退出后使用手机号登录' ? <Button disabled={submitting} onPress={() => void signOutToPhoneLogin()} surface="grouped" variant="secondary">退出并使用手机号登录</Button> : null}
         {challenge ? (
           <>
             <Button disabled={submitting || code.length !== 6} loading={submitting} onPress={() => void verify()} size="lg">验证并完成绑定</Button>
-            <Button disabled={submitting || remainingSeconds > 0} onPress={() => void resendCode()} variant="outline">
+            <Button disabled={submitting || remainingSeconds > 0} onPress={() => void resendCode()} surface="grouped" variant="secondary">
               {remainingSeconds > 0 ? `${remainingSeconds} 秒后可重新获取` : '重新获取验证码'}
             </Button>
-            <Button disabled={submitting} onPress={() => { setChallenge(undefined); setCode(''); setError(''); setRecentAuthRequired(false); }} variant="ghost">更换手机号</Button>
+            <Button disabled={submitting} onPress={() => { setChallenge(undefined); setCode(''); setError(''); setRecentAuthRequired(false); }} textColor={colors.mutedForeground} variant="ghost">更换手机号</Button>
           </>
         ) : (
           <Button disabled={submitting} loading={submitting} onPress={() => void requestCode()} size="lg">获取验证码</Button>
@@ -610,20 +737,20 @@ function PasswordPage() {
     <View style={styles.passwordForm}>
       {needsSms ? <>
         <AppText variant="sectionTitle">验证当前账号手机号</AppText>
-        <AppText variant="caption">{maskChinaMobile(auth.account?.phone)}</AppText>
-        <Button disabled={saving || seconds > 0} onPress={() => void sendCode()} variant="outline">
-          {seconds > 0 ? `${seconds}秒后重新获取` : challenge ? '重新获取验证码' : '获取验证码'}
+        <AppText style={styles.tabular} variant="caption">{maskChinaMobile(auth.account?.phone)}</AppText>
+        <Button disabled={saving || seconds > 0} onPress={() => void sendCode()} surface="grouped" variant="secondary">
+          {seconds > 0 ? `${seconds} 秒后重新获取` : challenge ? '重新获取验证码' : '获取验证码'}
         </Button>
         {challenge ? <>
           <CodeField onChangeText={(text) => setCode(text.replace(/\D/gu, '').slice(0, 6))} value={code} />
           {expired ? <AppText color={colors.destructive} variant="caption">验证码已过期，请重新获取。</AppText> : null}
-          <Button disabled={saving || expired || code.length !== 6} loading={saving} onPress={() => void verifyCode()}>验证并继续</Button>
+          <Button disabled={saving || expired || code.length !== 6} loading={saving} onPress={() => void verifyCode()} size="lg">验证并继续</Button>
         </> : null}
-        {hasPassword ? <Button disabled={saving} onPress={() => { setSmsMode(false); setError(''); }} variant="ghost">使用当前密码验证</Button> : null}
+        {hasPassword ? <Button disabled={saving} onPress={() => { setSmsMode(false); setError(''); }} textColor={colors.mutedForeground} variant="ghost">使用当前密码验证</Button> : null}
       </> : <>
         {requiresCurrentPassword ? <>
           <PasswordField label="当前密码" onChangeText={setCurrentPassword} placeholder="请输入当前密码" value={currentPassword} />
-          <Button disabled={saving} onPress={() => { setSmsMode(true); setError(''); }} variant="ghost">忘记当前密码？使用短信验证</Button>
+          <Button disabled={saving} onPress={() => { setSmsMode(true); setError(''); }} size="sm" style={styles.inlineLinkAction} textColor={colors.primary} variant="ghost">忘记当前密码？使用短信验证</Button>
         </> : null}
         <PasswordField label="新密码" onChangeText={setNewPassword} placeholder="请输入 8–32 位新密码" value={newPassword} />
         <AppText color={passwordError ? colors.destructive : colors.mutedForeground} variant="micro">
@@ -748,6 +875,7 @@ function DeleteAccountPage() {
         <Card style={styles.risks}>{risks.map((risk) => <View key={risk} style={styles.risk}><View style={styles.riskDot}><AppText color={colors.destructive} variant="micro">×</AppText></View><AppText style={styles.flex}>{risk}</AppText></View>)}</Card>
         {authenticationOptions.length > 0 ? (
           <Choice
+            disabled={deleting || otpSending}
             label="验证方式"
             onChange={(label) => setAuthenticationMethod(authenticationOptions.find((option) => option.label === label)?.method)}
             options={authenticationOptions.map(({ label }) => label)}
@@ -756,46 +884,66 @@ function DeleteAccountPage() {
         ) : <AppText color={colors.destructive} variant="caption">当前账号没有可用的身份验证方式，请联系客服。</AppText>}
         {authenticationMethod === 'apple' ? <AppText variant="caption">提交时将由 Apple 弹窗再次验证你的身份。</AppText> : null}
         {authenticationMethod === 'wechat' ? <AppText variant="caption">提交时将跳转微信再次验证你的身份。</AppText> : null}
-        {authenticationMethod === 'password' ? <TextField accessibilityLabel="登录密码" label="登录密码" onChangeText={setPassword} secureTextEntry value={password} /> : null}
+        {authenticationMethod === 'password' ? <TextField accessibilityLabel="登录密码" editable={!deleting} label="登录密码" onChangeText={setPassword} placeholder="请输入当前登录密码" secureTextEntry value={password} /> : null}
         {authenticationMethod === 'phone_otp' ? (
           <View style={styles.formNoPad}>
-            <Button disabled={otpSending || deleting} onPress={() => void requestOtp()} variant="outline">{otpSending ? '正在发送…' : otpSent ? '重新发送验证码' : '发送短信验证码'}</Button>
-            <TextField keyboardType="number-pad" label="短信验证码" maxLength={6} onChangeText={setPhoneOtp} value={phoneOtp} />
+            <Button disabled={otpSending || deleting} onPress={() => void requestOtp()} surface="grouped" variant="secondary">{otpSending ? '正在发送…' : otpSent ? '重新发送验证码' : '发送短信验证码'}</Button>
+            <TextField accessibilityLabel="短信验证码" editable={!deleting} keyboardType="number-pad" label="短信验证码" maxLength={6} onChangeText={(text) => setPhoneOtp(text.replace(/\D/gu, '').slice(0, 6))} placeholder="请输入 6 位验证码" style={styles.tabular} value={phoneOtp} />
           </View>
         ) : null}
-        {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
-        <Button disabled={!ready || deleting} onPress={() => void remove()} size="lg" variant="destructive">{deleting ? '正在处理…' : '验证身份并继续'}</Button>
-        <Button disabled={deleting} onPress={() => router.canGoBack() ? router.back() : router.dismissTo('/account/security')} size="lg" variant="outline">返回</Button>
+        {error ? <AppText accessibilityRole="alert" color={colors.destructive} variant="caption">{error}</AppText> : null}
+        <Button disabled={!ready || deleting} loading={deleting} onPress={() => void remove()} size="lg" variant="destructive">{deleting ? '正在处理…' : '验证身份并继续'}</Button>
+        <Button disabled={deleting} onPress={() => router.canGoBack() ? router.back() : router.dismissTo('/account/security')} size="lg" surface="grouped" variant="secondary">返回</Button>
       </View>
     </Page>
   );
 }
 
-function Choice({ label, options, value, onChange, compact = false }: { label: string; options: string[]; value: string; onChange: (value: string) => void; compact?: boolean }) { return <View style={styles.choice}><AppText variant="button">{label}</AppText><View style={styles.choiceRow}>{options.map((option) => <Pressable key={option} onPress={() => onChange(option)} style={[styles.choiceButton, value === option && styles.choiceSelected]}><AppText color={value === option ? colors.primary : colors.mutedForeground} variant={compact ? 'micro' : 'caption'}>{option}</AppText></Pressable>)}</View></View>; }
+function Choice({ label, options, value, onChange, compact = false, disabled = false }: { label: string; options: string[]; value: string; onChange: (value: string) => void; compact?: boolean; disabled?: boolean }) {
+  return (
+    <View style={styles.choice}>
+      <AppText variant="button">{label}</AppText>
+      <View accessibilityRole="radiogroup" style={styles.choiceRow}>
+        {options.map((option) => (
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ selected: value === option, disabled }}
+            disabled={disabled}
+            key={option}
+            onPress={() => onChange(option)}
+            style={[styles.choiceButton, value === option && styles.choiceSelected, disabled && styles.choiceDisabled]}
+          >
+            <AppText color={value === option ? colors.primary : colors.mutedForeground} variant={compact ? 'micro' : 'caption'}>{option}</AppText>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
 function Section({ title, children }: { title: string; children: React.ReactNode }) { return <View style={styles.section}><AppText style={styles.groupTitle}>{title}</AppText><View style={styles.rows}>{children}</View></View>; }
 function Row({ icon, tint = colors.primary, label, hint, value, onPress, first = false, danger = false, trailing }: {
   icon?: typeof UserRound; tint?: string; label: string; hint?: string; value?: string;
   onPress?: () => void; first?: boolean; danger?: boolean; trailing?: React.ReactNode;
 }) {
-  const content = <View style={[styles.row, !first && styles.rowBorder]}>
+  const content = <View style={styles.row}>
+    {!first ? <View pointerEvents="none" style={[styles.rowDivider, icon ? styles.rowDividerWithIcon : styles.rowDividerPlain]} /> : null}
     {icon && <RecordIcon icon={icon} color={danger ? colors.destructive : tint} />}
     <View style={styles.flex}>
       <AppText color={danger ? colors.destructive : colors.foreground} style={styles.rowTitle}>{label}</AppText>
       {hint ? <AppText style={styles.rowHint}>{hint}</AppText> : null}
     </View>
-    {value ? <AppText style={styles.rowValue}>{value}</AppText> : null}
+    {value ? <AppText numberOfLines={1} style={styles.rowValue}>{value}</AppText> : null}
     {trailing}
     {onPress ? <ChevronRight color="#c7c7cc" size={16} /> : null}
   </View>;
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{content}</Pressable> : content;
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => (pressed ? styles.rowPressed : null)}>{content}</Pressable> : content;
 }
 
 const styles = StyleSheet.create({
-  preference: { paddingHorizontal: 16, borderTopWidth: .5, borderTopColor: 'rgba(60,60,67,.11)' },
   groupTitle: { marginLeft: 14, fontSize: 13, fontWeight: '500', lineHeight: 18, color: '#6e6e73' },
-  screen: { paddingHorizontal: 0, maxWidth: 696, alignSelf:'center', width:'100%',paddingBottom:52 }, content: { gap: 16, paddingHorizontal:18, paddingTop:10 }, profileHero: { alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[5], paddingTop: spacing[5] }, avatar: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 74, justifyContent: 'center', overflow: 'hidden', position: 'relative', width: 74 }, avatarSmall: { height: 58, width: 58 }, avatarImage: { borderRadius: radii.full, height: 74, width: 74 }, avatarSmallImage: { height: 58, width: 58 }, editBadge: { alignItems: 'center', backgroundColor: colors.primary, borderColor: colors.card, borderRadius: radii.full, borderWidth: 2, bottom: 0, height: 20, justifyContent: 'center', position: 'absolute', right: 0, width: 20, zIndex: 2 }, avatarEdit: { alignItems: 'center', gap: spacing[2], paddingTop: spacing[5] }, form: { gap: spacing[4], padding: spacing[5] }, formNoPad: { gap: spacing[4] }, passwordForm: { gap: spacing[4], padding: spacing[5] }, passwordIntro: { gap: spacing[2] }, textarea: { minHeight: 72, textAlignVertical: 'top' }, center: { textAlign: 'center' }, section: { gap: spacing[2] }, rows: { padding: 0, borderRadius:20,backgroundColor:'#fff',overflow:'hidden' }, row: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], minHeight: 52,paddingVertical:12,paddingHorizontal:16 }, rowBorder: { borderTopColor: 'rgba(60,60,67,.11)', borderTopWidth:.5 },
+  screen: { paddingHorizontal: 0, maxWidth: 696, alignSelf:'center', width:'100%',paddingBottom:52 }, content: { gap: 16, paddingHorizontal:18, paddingTop:10 }, profileHero: { alignItems: 'center', gap: spacing[2], paddingHorizontal: spacing[5], paddingTop: spacing[5] }, avatar: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 74, justifyContent: 'center', overflow: 'hidden', position: 'relative', width: 74 }, avatarSmall: { height: 58, width: 58 }, avatarImage: { borderRadius: radii.full, height: 74, width: 74 }, avatarSmallImage: { height: 58, width: 58 }, editBadge: { alignItems: 'center', backgroundColor: colors.primary, borderColor: colors.card, borderRadius: radii.full, borderWidth: 2, bottom: 0, height: 20, justifyContent: 'center', position: 'absolute', right: 0, width: 20, zIndex: 2 }, avatarEdit: { alignItems: 'center', gap: spacing[2], paddingTop: spacing[5] }, form: { gap: spacing[4], paddingHorizontal: 18, paddingVertical: spacing[5] }, formNoPad: { gap: spacing[4] }, passwordForm: { gap: spacing[4], paddingHorizontal: 18, paddingVertical: spacing[5] }, passwordIntro: { gap: spacing[2] }, inlineLinkAction: { alignSelf: 'flex-end', paddingHorizontal: spacing[2] }, tabular: { fontVariant: ['tabular-nums'] }, textarea: { minHeight: 72, textAlignVertical: 'top' }, center: { textAlign: 'center' }, section: { gap: spacing[2] }, rows: { padding: 0, borderRadius:20,backgroundColor:'#fff',overflow:'hidden' }, row: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], minHeight: 52,paddingVertical:12,paddingHorizontal:16, position: 'relative' }, rowPressed: { backgroundColor: 'rgba(60,60,67,0.05)' }, rowDivider: { backgroundColor: colors.border, height: StyleSheet.hairlineWidth, position: 'absolute', right: 0, top: 0 }, rowDividerWithIcon: { left: 58 }, rowDividerPlain: { left: 16 }, embeddedRow: { position: 'relative' }, rowError: { alignItems: 'flex-start', paddingBottom: spacing[2], paddingHorizontal: 12 },
   rowTitle: { fontSize: 16, lineHeight: 21, fontWeight: '500' },
   rowHint: { fontSize: 12.5, lineHeight: 17, color: '#6e6e73' },
-  rowValue: { fontSize: 14, lineHeight: 19, color: '#8e8e93', maxWidth: '43%' },
-  flex: { flex: 1 }, choice: { gap: spacing[2] }, choiceRow: { flexDirection: 'row', gap: spacing[2] }, choiceButton: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.input, borderRadius: radii.md, borderWidth: 1, flex: 1, justifyContent: 'center', minHeight: 40, paddingHorizontal: spacing[1] }, choiceSelected: { backgroundColor: colors.primary10, borderColor: colors.primary }, modelSheet: { gap: spacing[4] }, modelOptions: { gap: spacing[2] }, modelOption: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.lg, borderWidth: 1, flexDirection: 'row', gap: spacing[3], minHeight: 68, padding: spacing[3] }, modelOptionSelected: { backgroundColor: colors.primary10, borderColor: colors.primary }, syncCard: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[3] }, syncIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 44, justifyContent: 'center', width: 44 }, current: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] }, softIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 40, justifyContent: 'center', width: 40 }, delete: { gap: spacing[3], padding: spacing[5] }, dangerHero: { alignItems: 'center', gap: spacing[2] }, dangerIcon: { alignItems: 'center', backgroundColor: 'rgba(219,43,51,0.10)', borderRadius: radii.full, height: 62, justifyContent: 'center', width: 62 }, risks: { backgroundColor: 'rgba(219,43,51,0.04)', borderColor: 'rgba(219,43,51,0.22)', gap: spacing[3] }, risk: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2] }, riskDot: { alignItems: 'center', backgroundColor: 'rgba(219,43,51,0.10)', borderRadius: radii.full, height: 18, justifyContent: 'center', width: 18 }, consent: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] }, checkbox: { alignItems: 'center', borderColor: colors.input, borderRadius: radii.sm, borderWidth: 1, height: 18, justifyContent: 'center', width: 18 }, checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary }, sheet: { alignItems: 'center', gap: spacing[3], paddingBottom: spacing[3] }, overlay: { backgroundColor: colors.overlay, flex: 1, justifyContent: 'flex-end' }, logout: { alignItems: 'stretch', backgroundColor: colors.card, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, gap: spacing[3], padding: spacing[5], paddingBottom: spacing[8] }, handle: { alignSelf: 'center', backgroundColor: colors.border, borderRadius: radii.full, height: 4, marginBottom: spacing[1], width: 40 },
+  rowValue: { fontSize: 14, lineHeight: 19, color: '#8e8e93', maxWidth: '43%', fontVariant: ['tabular-nums'] },
+  flex: { flex: 1 }, choice: { gap: spacing[2] }, choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] }, choiceButton: { alignItems: 'center', backgroundColor: colors.card, borderColor: 'rgba(60,60,67,0.14)', borderRadius: radii.full, borderWidth: 1, flexGrow: 1, justifyContent: 'center', minHeight: 38, paddingHorizontal: spacing[3] }, choiceSelected: { backgroundColor: colors.primary10, borderColor: colors.primary }, choiceDisabled: { opacity: 0.5 }, modelSheet: { gap: spacing[4] }, modelOptions: { gap: spacing[2] }, modelOption: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.lg, borderWidth: 1, flexDirection: 'row', gap: spacing[3], minHeight: 68, padding: spacing[3] }, modelOptionSelected: { backgroundColor: colors.primary10, borderColor: colors.primary }, syncCard: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[3] }, syncIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 44, justifyContent: 'center', width: 44 }, current: { alignItems: 'center', flexDirection: 'row', gap: spacing[3] }, softIcon: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.md, height: 40, justifyContent: 'center', width: 40 }, delete: { gap: spacing[3], paddingHorizontal: 18, paddingVertical: spacing[5] }, dangerHero: { alignItems: 'center', gap: spacing[2] }, dangerIcon: { alignItems: 'center', backgroundColor: 'rgba(215,0,21,0.10)', borderRadius: radii.full, height: 62, justifyContent: 'center', width: 62 }, risks: { backgroundColor: colors.card, borderRadius: 20, gap: spacing[3] }, risk: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2] }, riskDot: { alignItems: 'center', backgroundColor: 'rgba(215,0,21,0.10)', borderRadius: radii.full, height: 18, justifyContent: 'center', width: 18 }, consent: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] }, checkbox: { alignItems: 'center', borderColor: colors.input, borderRadius: radii.sm, borderWidth: 1, height: 18, justifyContent: 'center', width: 18 }, checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary }, sheet: { alignItems: 'center', gap: spacing[3], paddingBottom: spacing[3] }, overlay: { backgroundColor: colors.overlay, flex: 1, justifyContent: 'flex-end' }, logout: { alignItems: 'stretch', backgroundColor: colors.card, borderTopLeftRadius: radii.xxl, borderTopRightRadius: radii.xxl, gap: spacing[3], padding: spacing[5], paddingBottom: spacing[8] }, handle: { alignSelf: 'center', backgroundColor: colors.border, borderRadius: radii.full, height: 4, marginBottom: spacing[1], width: 40 },
 });

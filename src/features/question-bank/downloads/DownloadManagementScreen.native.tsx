@@ -83,11 +83,11 @@ export function DownloadManagementScreen() {
         <View accessibilityLabel="已下载离线包数量" accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: availableCount, now: packages.length }} style={styles.track}>
           <View style={[styles.fill, { width: `${100 * packages.length / availableCount}%` }]} />
         </View>
-        <AppText variant="caption" color={colors.mutedForeground}>更新于 {date}</AppText>
+        <AppText variant="caption" color={colors.mutedForeground} style={styles.tabular}>更新于 {date}</AppText>
       </View>
       <View style={styles.toolbar}>
         <AppText style={styles.section} accessibilityRole="header">题库离线包</AppText>
-        <AppText variant="caption" color={colors.mutedForeground}>{packages.length} / {availableCount} 已下载</AppText>
+        <AppText variant="caption" color={colors.mutedForeground} style={styles.tabular}>{packages.length} / {availableCount} 已下载</AppText>
       </View>
       <View style={styles.list}>
         {banks.map(bank => <DownloadCard key={bank.id} bank={bank} state={state} open={expanded === bank.id} toggle={() => setExpanded(expanded === bank.id ? undefined : bank.id)} />)}
@@ -105,6 +105,8 @@ function DownloadCard({ bank, state, open, toggle }: { bank: typeof banks[number
   useEffect(() => { if (!vocabulary && !selectionTouched.current && (item?.target || item?.saved)) { setScope((item.target ?? item.saved)!.scope); selectionTouched.current = true; } }, [item?.target, item?.saved, vocabulary]);
   const [manifest, setManifest] = useState<OfflineManifest>();
   const [error, setError] = useState('');
+  const [failedDeletion, setFailedDeletion] = useState<DownloadPackageId>();
+  const [failedPause, setFailedPause] = useState<DownloadPackageId>();
   const [loading, setLoading] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const busy = Boolean(item && ['queued', 'preparing', 'downloading', 'verifying'].includes(item.phase));
@@ -122,6 +124,8 @@ function DownloadCard({ bank, state, open, toggle }: { bank: typeof banks[number
   async function begin() {
     const chosen = shown;
     if (!chosen) return;
+    setFailedDeletion(undefined);
+    setFailedPause(undefined);
     setError('');
     try {
       const network = await Network.getNetworkStateAsync();
@@ -132,16 +136,29 @@ function DownloadCard({ bank, state, open, toggle }: { bank: typeof banks[number
       } else await startDownload(chosen);
     } catch { setError('下载未开始，请重试'); }
   }
+  function pause() {
+    setFailedDeletion(current => current === packageId ? undefined : current);
+    void cancelDownload(packageId).then(
+      () => setFailedPause(current => current === packageId ? undefined : current),
+      () => setFailedPause(packageId),
+    );
+  }
   function remove() {
     const actual = item?.saved?.scope ?? item?.target?.scope ?? scope;
     Alert.alert(`删除${vocabulary ? vocabularyScopeLabel(actual) : bank.title + scopeLabel(actual)}下载？`, `仅删除本机内容，收藏、笔记和学习记录保留。${['study', 'radio'].includes(audioSessionOrchestrator.getActiveOwner() ?? '') ? '将停止当前题库音频播放。' : ''}`, [
-      { text: '取消', style: 'cancel' }, { text: '删除', style: 'destructive', onPress: () => { void deleteDownload(packageId).catch(() => setError('删除失败，请重试')); } },
+      { text: '取消', style: 'cancel' }, { text: '删除', style: 'destructive', onPress: () => { void deleteDownload(packageId).then(
+        () => {
+          setFailedDeletion(current => current === packageId ? undefined : current);
+          setFailedPause(current => current === packageId ? undefined : current);
+        },
+        () => setFailedDeletion(packageId),
+      ); } },
     ]);
   }
   const included = packageIncludes(item, scope);
   const completed = included && !item?.target && !item?.outdated;
   const progress = completed ? 100 : (item?.target?.scope === scope || item?.saved?.scope === scope) && item?.total ? Math.min(99, Math.floor((item.totalBytes ? (item.downloadedBytes ?? 0) / item.totalBytes : item.completed / item.total) * 100)) : 0;
-  const label = item?.target ? status(item) : error && !completed ? compactError(error) : item?.outdated ? '有更新' : included ? '已下载' : item?.saved ? '可扩展' : '未下载';
+  const label = failedDeletion === packageId ? '删除失败' : failedPause === packageId ? '暂停失败' : item?.target ? status(item) : error && !completed ? compactError(error) : item?.outdated ? '有更新' : included ? '已下载' : item?.saved ? '可扩展' : '未下载';
   const Action = busy ? Pause : item?.outdated || !shown ? RefreshCw : item?.target ? Play : Download;
   const actionLabel = busy ? '暂停下载' : item?.outdated ? '更新下载' : !shown ? '重试' : item?.target ? '继续下载' : '下载';
   return <DownloadPackageCard first={bank.id === banks[0].id} tint={bank.tint} title={bank.title} icon={bank.id === 'vocabulary' ? BookOpen : studyBankIcons[bank.id]} open={open} toggle={toggle}
@@ -149,7 +166,7 @@ function DownloadCard({ bank, state, open, toggle }: { bank: typeof banks[number
     scopes={scopes.map(value => ({ value, label: vocabulary ? vocabularyScopeLabel(value) : scopeLabel(value), shortLabel: vocabulary ? value === 'preview' ? '预习' : value === 'icao4' ? '必会' : '冲刺' : scopeLabel(value).replace('题库', '') }))}
     rangeLocked={rangeLocked} onScope={value => { selectionTouched.current = true; setScope(value as OfflineDownloadScope); }}
     action={Action} actionLabel={actionLabel} actionDisabled={loading && !shown || item?.phase === 'verifying'}
-    onAction={() => { if (busy) void cancelDownload(packageId).catch(() => undefined); else if (!shown) setAttempt(value => value + 1); else void begin(); }}
+    onAction={() => { if (busy) pause(); else if (!shown) setAttempt(value => value + 1); else void begin(); }}
     canDelete={Boolean(item?.saved || item?.target)} onDelete={remove} />;
 }
 
@@ -165,5 +182,6 @@ const styles = StyleSheet.create({
   section: { marginLeft: 14, fontSize: 13, lineHeight: 18, color: '#6e6e73', fontWeight: '500' },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' },
   check: { minHeight: 36, paddingHorizontal: 12, borderRadius: 18, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6 },
-  small: { fontSize: 13, lineHeight: 19, fontFamily: fonts.sansRegular, color: colors.foreground, fontWeight: '600' },
+  small: { fontSize: 13, lineHeight: 19, fontFamily: fonts.sansRegular, color: colors.foreground, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  tabular: { fontVariant: ['tabular-nums'] },
 });
