@@ -7,6 +7,7 @@ import type {
 import { AppText, Button } from '@/components/ui';
 import { ChevronDown, Check, CheckCircle2, Clock, Trash2 } from '@/components/ui/icons';
 import { RecordIcon } from '@/components/visual/ServiceIcon';
+import { AiGeneratedContentLabel } from '@/features/ai/AiGeneratedContentLabel';
 import { MediaAttachment } from '@/features/learning-collaboration/MediaAttachment';
 import { PracticeDimensions } from './PracticeDimensions';
 import { colors, spacing } from '@/theme';
@@ -34,20 +35,23 @@ function Attempt({
     ) : (
       <MediaAttachment id={attempt.mediaId} compact />
     )}
-    <AppText color={colors.foreground}>{attempt.transcript || '转写暂不可用，原始录音已保留。'}</AppText>
+    {attempt.transcript ? <AppText color={colors.foreground}>{attempt.transcript}</AppText> : null}
     {a ? <>
-      <AppText variant="cardTitle" style={{ marginTop: spacing[3] }}>本题点评</AppText>
+      <View style={[s.row, { marginTop: spacing[3] }]}>
+        <AppText variant="cardTitle">本题点评</AppText>
+        <AiGeneratedContentLabel />
+        {a.version === 4 || a.audioEvidence?.status === 'unavailable'
+          ? <AppText variant="caption" color={colors.mutedForeground}>基于文字</AppText> : null}
+      </View>
       {a.dimensions ? <PracticeDimensions dimensions={a.dimensions} /> : <View style={{gap:spacing[3]}}>
-        <AppText color={colors.mutedForeground}>以下为旧版文字点评，可更新为六项文字初评。</AppText>
-        <AppText>{a.content}</AppText><AppText>{a.language}</AppText><AppText>{a.organization}</AppText>
-        {!readOnly ? <Button variant="outline" size="sm" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在分析回答' : '生成六项点评'}</Button> : null}
+        {[a.content, a.language, a.organization].filter(Boolean).map((text, i) => <AppText key={i}>{text}</AppText>)}
       </View>}
-      {!readOnly && a.version !== 4 ? <Button style={{alignSelf:"flex-start"}} size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>{analyzing ? "正在更新点评" : "更新为文字初评"}</Button> : null}
-      <View style={s.improvement}>
+      {(a.polished || a.improvementNote) ? <View style={s.improvement}>
         <AppText variant="cardTitle">表达提升</AppText>
         {a.polished ? <AppText color={colors.foreground}>{a.polished}</AppText> : null}
         {a.improvementNote ? <AppText color={colors.mutedForeground}>{a.improvementNote}</AppText> : null}
-      </View>
+      </View> : null}
+      {!readOnly && (a.version ?? 0) < 4 ? <Button style={{ alignSelf: 'flex-start' }} size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>{analyzing ? '正在更新点评' : '更新本题点评'}</Button> : null}
     </> : !readOnly ? <Button size="sm" variant="outline" disabled={analyzing} onPress={onAnalyze}>
       {analyzing ? '正在分析回答' : '生成本次点评'}
     </Button> : null}
@@ -97,7 +101,7 @@ export function PracticeReportView({
   const exam = report.mode === 'exam',
     locked = exam && !report.endedAt;
   const all = report.questions.filter(q => !q.removed);
-  const pending = all.filter(q => !report.attempts.some(a => a.questionId === q.id));
+  const pending = all.filter(q => q.kind === 'practice' && !report.attempts.some(a => a.questionId === q.id));
   const questions = filter === 'all' ? all : pending;
   const tabs = [
     { id: 'all', title: report.endedAt ? '全部题目' : '全部记录', count: all.length },
@@ -145,7 +149,7 @@ export function PracticeReportView({
                       {q.kind === 'discussion' ? ' · 答疑' : ''}
                     </AppText>
                   </View>
-                  <AppText style={[s.pill, !!attempts.length && s.answered]}>{attempts.length ? '已答' : '待练'}</AppText>
+                  {q.kind === 'practice' ? <AppText style={[s.pill, !!attempts.length && s.answered]}>{attempts.length ? '已答' : '待练'}</AppText> : null}
                   <ChevronDown size={14} color="#C7C7CC" style={open === q.id ? s.open : s.closed} />
                 </Pressable>
                 {!readOnly && !exam && !report.endedAt ? (

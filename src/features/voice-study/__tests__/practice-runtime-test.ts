@@ -4,10 +4,13 @@ import type {
 } from '@icao/contracts/voice-practice';
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
 import { PracticeRuntime } from '../practice/runtime';
+import { practiceSelection } from '../practice/catalog';
 import { getVoiceStudyBridge } from '../study-bridge';
 import * as api from '../practice/client';
 jest.mock('expo-crypto',()=>({randomUUID:()=> 'generated-question'}));
+jest.mock('../practice/catalog', () => ({ practiceSelection: jest.fn() }));
 jest.mock('../practice/client', () => ({
+  retryPracticeAnswers: jest.fn(),
   createPracticeReport: jest.fn(),
   savePracticeReport: jest.fn(),
   savePracticeAnswer: jest.fn(),
@@ -213,4 +216,151 @@ it('a late aggregate cannot reopen a report after returning to practice',async()
  resolve({...finished,overall:{overview:'old summary',dimensions:{} as never,attemptIds:['answer']}});
  await pending;
  expect(runtime.snapshot().report).toBeUndefined();expect(runtime.snapshot().summarizing).toBe(false);
+});
+
+const scope = ['weather', 'abnormal', 'systems'];
+const batch = (from: number, count = 5) => Array.from({ length: count }, (_, index) => {
+  const id = 'q' + (from + index);
+  const category = scope[(from + index - 1) % scope.length];
+  return { ...q(id), category, source: { categoryId: category, topicId: category, cardId: id } };
+});
+const topicReport = (count = 5) => ({
+  ...seed(), id: 'topics', currentId: 'q1', questions: batch(1, count), topicCategoryIds: scope,
+});
+const settle = async () => { for (let i = 0; i < 25; i++) await Promise.resolve(); };
+const answerAndAdvance = async () => {
+  await getVoiceStudyBridge()!.saveAnswer({} as RecordingAsset, 'answer');
+  await getVoiceStudyBridge()!.execute({ action: 'next' });
+  await settle();
+};
+
+describe('continuous practice from topic tags', () => {
+  beforeEach(() => {
+    jest.mocked(practiceSelection).mockReset().mockResolvedValue([]);
+    jest.mocked(api.analyzePracticeAttempt).mockResolvedValue(seed());
+    jest.mocked(api.retryPracticeAnswers).mockResolvedValue(topicReport());
+  });
+
+  it('prepares five more upon reaching question three, then question eight, without moving the microphone', async () => {
+    jest.mocked(practiceSelection).mockResolvedValueOnce(batch(6)).mockResolvedValueOnce(batch(11));
+    await runtime.open('topics');
+    await answerAndAdvance();
+    expect(practiceSelection).not.toHaveBeenCalled();
+    await answerAndAdvance();
+    expect(practiceSelection).toHaveBeenCalledTimes(1);
+    expect(runtime.snapshot().report?.questions).toHaveLength(10);
+    expect(runtime.snapshot().report?.currentId).toBe('q3');
+    for (let answered = 3; answered <= 8; answered++) {
+      const bridge = getVoiceStudyBridge()!;
+      expect(JSON.parse(bridge.context).question).toBe('Original q' + answered);
+      await answerAndAdvance();
+    }
+    expect(practiceSelection).toHaveBeenCalledTimes(2);
+    expect(runtime.snapshot().report?.questions).toHaveLength(15);
+    expect(runtime.snapshot().report?.attempts.map(a => a.questionId)).toEqual(batch(1, 8).map(q => q.id));
+    expect(runtime.snapshot().report?.currentId).toBe('q9');
+  });
+
+  it('keeps manual additions first, ignores discussions, and deduplicates against edits made during a draw', async () => {
+    let release!: (value: PracticeQuestion[]) => void;
+    jest.mocked(practiceSelection).mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+    await runtime.open('topics');
+    await runtime.remove('q4');
+    expect(practiceSelection).not.toHaveBeenCalled();
+    await runtime.remove('q5');
+    await runtime.remove('q3');
+    expect(practiceSelection).toHaveBeenCalledTimes(1);
+    await getVoiceStudyBridge()!.execute({ action: 'add_question', kind: 'discussion', question: 'Explain?' });
+    await runtime.add([q('manual')]);
+    expect(runtime.snapshot().report?.currentId).toBe('q1');
+    release([q('manual'), q('q4'), ...batch(6, 3)]);
+    await settle();
+    const report = runtime.snapshot().report!;
+    expect(report.questions.filter(v => v.id === 'manual')).toHaveLength(1);
+    expect(report.questions.filter(v => !v.removed && v.kind === 'practice').map(v => v.id))
+      .toEqual(['q1', 'manual', 'q2', 'q6', 'q7', 'q8']);
+    expect(JSON.parse(getVoiceStudyBridge()!.context)).toMatchObject({ topicCategories: scope, current: 1, total: 6 });
+    await answerAndAdvance();
+    expect(runtime.snapshot().report?.currentId).toBe('manual');
+  });
+
+  it('resumes only tagged queues, keeps playable questions after failure and retries on progress', async () => {
+    jest.mocked(api.retryPracticeAnswers).mockResolvedValueOnce(topicReport(3));
+    jest.mocked(practiceSelection).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(batch(4));
+    await runtime.open('topics');
+    await settle();
+    expect(runtime.snapshot().report?.questions).toHaveLength(3);
+    await answerAndAdvance();
+    expect(runtime.snapshot().report?.questions).toHaveLength(8);
+    expect(runtime.snapshot().report?.currentId).toBe('q2');
+    expect(practiceSelection).toHaveBeenCalledTimes(2);
+    jest.mocked(api.retryPracticeAnswers).mockResolvedValueOnce(seed());
+    await runtime.open('report');
+    await runtime.prepareConversation();
+    expect(practiceSelection).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps generated fallback questions in scope, refuses repeats, and waits for the current draw first', async () => {
+    jest.mocked(api.retryPracticeAnswers).mockResolvedValueOnce(topicReport(1));
+    let release!: (value: PracticeQuestion[]) => void;
+    jest.mocked(practiceSelection).mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+    await runtime.open('topics');
+    await runtime.answer('q1', {} as RecordingAsset, 'answer');
+    const next = getVoiceStudyBridge()!.execute({ action: 'next' });
+    await settle();
+    expect(runtime.snapshot().report?.currentId).toBe('q1');
+    release([]);
+    expect(await next).toContain('topicCategories');
+    const register = (category: string, question: string) =>
+      getVoiceStudyBridge()!.execute({ action: 'add_question', category, question });
+    await register('outside', 'Why?');
+    await register('weather', 'Original q1?');
+    expect(runtime.snapshot().report?.questions).toHaveLength(1);
+    await register('weather', 'How does icing affect performance?');
+    expect(runtime.snapshot().report?.currentId).toBe('generated-question');
+    expect(runtime.snapshot().report?.questions).toHaveLength(2);
+  });
+
+  it.each(['finish', 'reset', 'free', 'dispose'])('discards a late refill after %s', async transition => {
+    let release!: (questions: PracticeQuestion[]) => void;
+    jest.mocked(api.retryPracticeAnswers).mockResolvedValueOnce(topicReport(3));
+    jest.mocked(practiceSelection).mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+    await runtime.open('topics');
+    if (transition === 'finish') await runtime.finish();
+    if (transition === 'reset') runtime.reset();
+    if (transition === 'free') await runtime.mode('free');
+    if (transition === 'dispose') runtime.dispose();
+    jest.mocked(api.savePracticeReport).mockClear();
+    release(batch(4));
+    await settle();
+    expect(api.savePracticeReport).not.toHaveBeenCalled();
+  });
+});
+
+it('resumes after a saved answer, but an explicit replay still wins over automatic advancement', async () => {
+  const report = { ...topicReport(), attempts: [{
+    id: 'one', questionId: 'q1', mediaId: 'audio', transcript: 'answer', createdAt: new Date().toISOString(),
+  }] };
+  jest.mocked(api.retryPracticeAnswers).mockResolvedValueOnce(report);
+  await runtime.open('topics');
+  await runtime.prepareConversation();
+  expect(runtime.snapshot().report?.currentId).toBe('q2');
+  await runtime.choose('q1');
+  await runtime.prepareConversation();
+  expect(runtime.snapshot().report?.currentId).toBe('q1');
+});
+
+it('keeps an explicit free-chat break separate from the selected topic backlog until resume', async () => {
+  jest.mocked(api.retryPracticeAnswers).mockResolvedValueOnce(topicReport());
+  await runtime.open('topics');
+  await runtime.mode('free');
+  await getVoiceStudyBridge()!.execute({ action: 'add_question', question: 'Why fly?' });
+  expect(runtime.snapshot().report?.currentId).toBe('generated-question');
+  expect(JSON.parse(getVoiceStudyBridge()!.context).topicCategories).toBeUndefined();
+  await answerAndAdvance();
+  expect(runtime.snapshot().report?.currentId).toBeUndefined();
+  expect(runtime.snapshot().report?.queueId).toBe('q1');
+  await runtime.mode('list');
+  expect(runtime.snapshot().report?.currentId).toBe('q1');
+  expect(JSON.parse(getVoiceStudyBridge()!.context).topicCategories).toEqual(scope);
 });

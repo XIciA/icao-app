@@ -115,7 +115,7 @@ export function PracticeStudio({ selected, onSelect, onStart, onExam, busy, chil
       <View style={styles.copy}>
         <AppText style={styles.headline}>ICAO 口语对练</AppText>
         <AppText style={styles.hint}>{free ? '准备好就可以开口，考官会自然展开对话'
-          : '已选 ' + picked.length + ' 项 · 围绕「' + picked.map(item => item.name).join(' / ') + '」抽题'}</AppText>
+          : '已选 ' + picked.length + ' 项 · 围绕「' + picked.map(item => item.name).join(' / ') + '」持续抽题'}</AppText>
       </View>
       <View style={styles.cloud}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: free }} disabled={busy}

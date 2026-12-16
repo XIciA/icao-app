@@ -29,7 +29,7 @@ function applyResult(record: LearningRecord, result: Completed['result']): Learn
       ...(transcript !== undefined ? { rawTranscript: 'rawTranscript' in result && typeof result.rawTranscript === 'string' ? result.rawTranscript : transcript, ...(!previous.transcript ? { transcript } : {}) } : {}),
       ...(review ? { analyzedTranscript: transcript ?? record.aiOperation?.inputTranscript ?? previous.transcript,
         grammar: { correctedText: review.grammar.correctedText, issues: review.grammar.issues }, polishedText: review.polishedText,
-        analysis: review.analysis, resumeOperationId: undefined } : {}),
+        analysis: review.analysis, display: review.display, resumeOperationId: undefined } : {}),
     },
   };
 }

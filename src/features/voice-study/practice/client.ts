@@ -67,6 +67,7 @@ export async function createPracticeReport(
   level: PracticeLevel,
   mode: PracticeMode,
   questions: PracticeQuestion[] = [],
+  topicCategoryIds?: string[],
 ) {
   const now = new Date().toISOString();
   return savePracticeReport({
@@ -74,6 +75,7 @@ export async function createPracticeReport(
     revision: 0,
     level,
     mode,
+    topicCategoryIds,
     title: mode === 'exam' ? 'OPI 模拟考试' : '口语对练',
     questions,
     attempts: [],

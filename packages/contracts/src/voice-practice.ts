@@ -3,6 +3,7 @@ export const VOICE_BILLING_POLICY = { version: 'voice-points-v1', intervalMs: 30
 
 export type PracticeLevel = 'preview' | 'icao4' | 'icao5';
 export type PracticeMode = 'list' | 'free' | 'exam';
+export const PRACTICE_QUESTION_LIMIT = 500;
 export type PracticeQuestion = {
   id: string;
   text: string;
@@ -49,6 +50,8 @@ export type PracticeReport = {
   overall?: PracticeOverall;
   level: PracticeLevel;
   mode: PracticeMode;
+  /** Only sessions started from topic tags have an automatically replenished queue. */
+  topicCategoryIds?: string[];
   title: string;
   questions: PracticeQuestion[];
   attempts: PracticeAttempt[];

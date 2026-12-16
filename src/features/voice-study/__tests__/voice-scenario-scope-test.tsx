@@ -72,11 +72,12 @@ it('cancellation settles immediately, ignores the slow request and allows a clea
 });
 
 
-it('draws one accessible question per chosen category in selection order, using one release', async () => {
+it('keeps category coverage when the same two questions are published twice, using one release', async () => {
   const category = (id: string) => ({ id, name: id, topics: [{ id: id + '-topic', name: id, cards: [{ id: id + '-preview' }] }] });
   mockLoad.mockResolvedValue({ dataset: { ...dataset, categories: [category('weather'), category('systems')] } });
   const result = await practiceSelection(['systems', 'weather', 'systems'], () => 0);
   expect(result.map(q => q.source?.categoryId)).toEqual(['systems', 'weather']);
+  expect(result.map(q => q.text)).toEqual(['Question one', 'Question two']);
   expect(result.every(q => q.kind === 'practice' && q.image === '/material.png')).toBe(true);
   expect(mockLoad).toHaveBeenCalledTimes(1);
   expect(mockTopic).toHaveBeenCalledTimes(2);
@@ -92,10 +93,65 @@ it('draws again in the same category only after a confirmed membership denial', 
   mockLoad.mockResolvedValue({ dataset: memberCatalog(2) });
   mockTopic.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'membership_required', status: 403 }));
   const selected = await practiceSelection(['weather'], () => 0);
-  expect(selected.map(question => question.source?.topicId)).toEqual(['t1']);
+  expect(selected.map(question => question.source?.topicId)).toEqual(['t1', 't1']);
   expect(mockTopic).toHaveBeenCalledTimes(2);
   mockTopic.mockClear();
   mockTopic.mockRejectedValueOnce(Object.assign(new Error('forbidden'), { status: 403 }));
   await expect(practiceSelection(['weather'], () => 0)).rejects.toThrow('forbidden');
   expect(mockTopic).toHaveBeenCalledTimes(1);
+});
+
+function selectedCatalog(ids: string[], topics = 25) {
+  const bank = memberCatalog(topics);
+  const categories = ids.map(id => ({
+    ...bank.categories[0], id, name: id,
+    topics: bank.categories[0].topics.map(t => ({ ...t, id: id + '-' + t.id })),
+  }));
+  mockLoad.mockResolvedValue({ dataset: { ...bank, categories } });
+  mockTopic.mockImplementation(async (_bank: string, _category: string, id: string) => topicCards(id));
+}
+
+it('draws five in a single category and balances three categories across batches without repeats', async () => {
+  const ids = ['weather', 'systems', 'abnormal'];
+  selectedCatalog([...ids, 'other']);
+  const first = await practiceSelection(['weather']);
+  expect(first).toHaveLength(5);
+  expect(first.every(q => q.source?.categoryId === 'weather')).toBe(true);
+  expect(mockTopic.mock.calls.length).toBeLessThanOrEqual(5);
+  const picked = await practiceSelection(ids, () => 0);
+  expect(picked.map(q => q.source?.categoryId)).toEqual([...ids, 'weather', 'systems']);
+  picked[1].removed = true;
+  const second = await practiceSelection(ids, () => 0, picked);
+  expect(second.map(q => q.source?.categoryId)).toEqual(['abnormal', ...ids, 'weather']);
+  expect(new Set([...picked, ...second].map(q => q.id)).size).toBe(10);
+  expect(new Set([...picked, ...second].map(q => q.text)).size).toBe(10);
+  expect(mockLoad).toHaveBeenCalledTimes(3);
+});
+
+it('covers all eight chosen categories and never relaxes selection on exhaustion or network failure', async () => {
+  const ids = Array.from({ length: 8 }, (_, i) => 'tag' + i);
+  selectedCatalog(ids, 1);
+  const first = await practiceSelection(ids);
+  expect(first).toHaveLength(ids.length);
+  expect(new Set(first.map(q => q.source?.categoryId))).toEqual(new Set(ids));
+  const batch = await practiceSelection(['tag0'], () => 0);
+  const tail = await practiceSelection(['tag0'], () => 0, batch);
+  expect(tail).toHaveLength(3);
+  expect(await practiceSelection(['tag0'], () => 0, [...batch, ...tail])).toEqual([]);
+  mockTopic.mockRejectedValueOnce(new Error('offline'));
+  await expect(practiceSelection(['tag0'], () => 0, batch)).rejects.toThrow('offline');
+});
+
+it('distinguishes image questions with the same spoken prompt but different pictures', async () => {
+  selectedCatalog(['pictures'], 2);
+  mockTopic.mockImplementation(async (_b: string, _c: string, id: string) => ({
+    id, name: id, cards: [
+      { id: id + '-image', kind: 'image', image: '/' + id + '.jpg' },
+      { id: id + '-1', kind: 'text', audioText: 'Describe this image.' },
+      { id: id + '-2', kind: 'text', audioText: 'describe this   image?' },
+    ],
+  }));
+  const pictures = await practiceSelection(['pictures'], () => 0);
+  expect(new Set(pictures.map(q => q.image)).size).toBe(2);
+  expect(pictures).toHaveLength(2);
 });

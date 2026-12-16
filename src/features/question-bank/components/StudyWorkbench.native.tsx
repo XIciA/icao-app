@@ -11,7 +11,7 @@ import type { AiOperationLookup } from '@icao/contracts/commerce-rules';
 import { autoTranscriptionEnabled } from '@/features/ai/auto-transcription.native';
 import { StudyCardPager } from './StudyCardPager';
 import { studyMaterial, studySurface } from './study-material';
-import { LearningAnalysisView } from './LearningAnalysisView';
+import { FeedbackReviewContent, hasReview, type FeedbackReview } from './LearningAnalysisView';
 import { randomUUID } from 'expo-crypto';
 import { usePathname } from 'expo-router';
 import {
@@ -35,7 +35,6 @@ import { acceptAiConsent, hasAiConsent, reviewExpression, transcribeRecording, t
 import { aiFailureDisplayMessage, toAiOperationFailure, type AiCapability } from '@/features/ai/ai-operation-failure.native';
 import { savePendingAiOperation, completePendingAiOperation, abandonPendingAiOperation, recoverPartialAiOperation } from '@/features/ai/ai-operation-recovery.native';
 import { exactMatch } from '@/features/ai/exact-match.native';
-import { AiGeneratedContentLabel } from '@/features/ai/AiGeneratedContentLabel';
 import { emitAudioDiagnostic } from '@/platform/audio/audio-diagnostics';
 import { recordSafeDiagnosticEvent } from '@/platform/diagnostics/safe-diagnostic-store';
 import { colors, radii, spacing } from '@/theme';
@@ -43,7 +42,6 @@ import { colors, radii, spacing } from '@/theme';
 import { captureLearningWriteContext } from '@/features/sync/learning-sync.native';
 import { sqliteLearningStore, type LearningStore } from '../platform/learning-store.native';
 import type { LearningRecord, QuestionBankId, StudyConsoleTab, StudyReviewKind } from '../types';
-import { AiReviewResultView } from './AiReviewResultView';
 import { useNoteDraft } from '../hooks/useNoteDraft';
 
 const labels: Record<StudyConsoleTab, string> = { mine: '我的回答', reference: '参考答案', notes: '我的笔记' };
@@ -64,7 +62,6 @@ type AutoSaveSnapshot = {
 
 type AiConsentKind = 'audio' | 'text';
 type AiAction = 'transcribe' | 'review';
-type FeedbackReview = Pick<NonNullable<LearningRecord['aiResult']>, 'grammar' | 'polishedText' | 'analysis'>;
 type CardFeedback = {
   inherited?: boolean;
   resumeOperationId?: string;
@@ -81,29 +78,11 @@ function initialCardFeedback(feedback?: LearningRecord['aiResult']): CardFeedbac
   return {
     inherited: true,
     resumeOperationId: feedback?.resumeOperationId,
-    aiReview: feedback && (feedback.grammar || feedback.polishedText)
-      ? { grammar: feedback.grammar, polishedText: feedback.polishedText, analysis: feedback.analysis } : undefined,
+    aiReview: feedback && hasReview(feedback)
+      ? { grammar: feedback.grammar, polishedText: feedback.polishedText, analysis: feedback.analysis, display: feedback.display } : undefined,
     rawTranscript: feedback?.rawTranscript,
-    analyzedTranscript: feedback?.analyzedTranscript ?? feedback?.transcript,
+    analyzedTranscript: feedback?.analyzedTranscript ?? feedback?.display?.answerText ?? feedback?.transcript,
   };
-}
-
-function FeedbackReviewContent({ result }: { result: FeedbackReview }) {
-  if (result.analysis) return <LearningAnalysisView analysis={result.analysis} />;
-  const grammar = result.grammar;
-  if (grammar && grammar.issues.every((issue) => typeof issue !== 'string')) {
-    return <AiReviewResultView result={{ grammar: { ...grammar, issues: grammar.issues.filter((issue) => typeof issue !== 'string') }, polishedText: result.polishedText, promptVersion: 'deepseek-review:v1' }} />;
-  }
-  // Earlier records may contain plain-text issues or only a polished answer.
-  return <View style={{ gap: spacing[2] }} testID="study-workbench-review-result">
-    <AiGeneratedContentLabel />
-    {grammar ? <>
-      <AppText variant="button">语法纠错</AppText>
-      {grammar.issues.map((issue, index) => <AppText key={index} variant="caption">{typeof issue === 'string' ? issue : `${issue.before} → ${issue.after}：${issue.reasonZh}`}</AppText>)}
-      <AppText variant="button">正确句子</AppText><AppText>{grammar.correctedText}</AppText>
-    </> : null}
-    {result.polishedText ? <><AppText variant="button">润色后的表达</AppText><AppText>{result.polishedText}</AppText></> : null}
-  </View>;
 }
 
 // Unknown outcomes retain their key; a known rejected/released task can start anew.
@@ -202,7 +181,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const feedbackCacheOwner = useRef<StudyWorkbenchFeedbackCache>(feedbackCacheRef?.current ?? { sessionId, cards: new Map() });
   const [feedbackCache, setFeedbackCache] = useState(feedbackCacheOwner.current);
   const feedback = (feedbackCache.sessionId === sessionId ? feedbackCache.cards.get(cardKey) : undefined) ?? initialCardFeedback(initialFeedback);
-  const { rawTranscript, analyzedTranscript, matchMessage } = feedback;
+  const { matchMessage } = feedback;
   const aiReview = feedback.analyzedTranscript && feedback.analyzedTranscript !== answerText ? undefined : feedback.aiReview;
   const updateFeedback = useCallback((patch: Partial<CardFeedback>) => {
     const current = feedbackCacheOwner.current;
@@ -290,6 +269,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
           grammar: savedReview?.grammar,
           polishedText: savedReview?.polishedText,
           analysis: savedReview?.analysis,
+          display: savedReview?.display,
           resumeOperationId: value.resumeOperationId,
         },
       },
@@ -496,7 +476,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
       if (!valid()) return;
       if (action === 'review' && reviewKind === 'exact-match' && text.trim()) {
         const result = exactMatch(questionText, text);
-        const message = result.exact ? '与原文逐词一致。此结果不评价发音。' :
+        const message = result.exact ? '与原文逐词一致。' :
           `缺失 ${result.summary.missing}、多余 ${result.summary.extra}、错词 ${result.summary.replace}、语序 ${result.summary.order}。\n${result.differences.map((item) => item.operation === 'missing' ? `漏词：${item.expected}` : item.operation === 'extra' ? `多词：${item.actual}` : item.operation === 'order' ? `语序：${item.actual ?? item.expected}` : `${item.actual} → ${item.expected}`).join('；')}`;
         updateFeedback({ inherited: false, aiReview: undefined, analyzedTranscript: text, matchMessage: message });
         latestSnapshot.current = createSnapshot(text, feedbackCacheOwner.current.cards.get(cardKey)!);
@@ -545,13 +525,14 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
       }
       const review = 'review' in result ? result.review : 'grammar' in result ? result : undefined;
       updateFeedback({ inherited: false, aiOperation: saved.aiOperation, resumeOperationId: undefined,
-        aiReview: review ? { grammar: review.grammar, polishedText: review.polishedText, analysis: review.analysis } : undefined,
+        aiReview: review ? { grammar: review.grammar, polishedText: review.polishedText, analysis: review.analysis, display: review.display } : undefined,
         analyzedTranscript: review ? text : undefined, matchMessage: undefined,
         ...('transcript' in result ? { rawTranscript: 'rawTranscript' in result && typeof result.rawTranscript === 'string' ? result.rawTranscript : result.transcript } : {}) });
       latestSnapshot.current = createSnapshot(text, feedbackCacheOwner.current.cards.get(cardKey)!);
       setNeedsReview(false); if (review) onFeedback(); markDirty();
       if (action === 'review' && reviewKind === 'exact-match') queuedReview.current = true;
-      if (review) return `评分分析已完成，以下为实际结果，请据此简短反馈，不添加不存在的分数：${JSON.stringify({ grammar: review.grammar, polishedText: review.polishedText, analysis: review.analysis }).slice(0, 6000)}`;
+      if (review?.display?.status === 'unclear') return '没听清这次回答，请重新录音。';
+      if (review) return `评分分析已完成，以下为实际结果，请据此简短反馈，不添加不存在的分数：${JSON.stringify(review.display?.blocks ?? { grammar: review.grammar, polishedText: review.polishedText, analysis: review.analysis }).slice(0, 6000)}`;
     } catch (error) {
       if (!valid()) return;
       const capability: AiCapability = action === 'transcribe' ? 'transcribe' : reviewKind === 'opi-analysis' ? 'polish' : 'grammar';
@@ -657,7 +638,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const aiBusy = Boolean(busy);
   useGuideTarget('study-review', consentKind ? 'study-ai-consent' : 'sentence-review', consentKind ? '阅读数据处理说明，自行选择是否使用本次 AI 评分。' : undefined);
   useGuideAvailability('study', guide?.step !== 'study-review' ? undefined : busy ? '正在转写并分析，可稍候，也可暂不评分继续教学。' : error ? 'AI 暂未完成，可重试或暂不评分继续教学。已有内容会保留。' : undefined, busy ? 'waiting' : 'unavailable');
-  const waitingText = busy === 'transcribe' ? '正在转写…' : !answerText.trim() && recordingUri ? '正在转写并分析…' : '正在分析回答…';
+  const waitingText = busy === 'transcribe' ? '正在转写…' : '正在分析回答…';
   const showRetry = activeTab === 'mine' ? Boolean(autoSaveError) : activeTab === 'notes' ? Boolean(saveError) : false;
   const showReviewAction = activeTab === 'mine' && reviewKind !== 'none';
   const reviewDisabled = readOnly || (!answerText.trim() && !recordingUri) || editing || busy === 'review';
@@ -666,9 +647,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const transcriptionError = failedAction === 'transcribe' ? error : undefined;
   const aiPrimaryText = matchMessage ? questionText : undefined;
   const aiExplanation = matchMessage;
-  const visibleRawTranscript = rawTranscript && rawTranscript !== answerText ? rawTranscript : undefined;
-  const visibleAnalyzedTranscript = aiReview && analyzedTranscript && analyzedTranscript !== answerText && analyzedTranscript !== visibleRawTranscript ? analyzedTranscript : undefined;
-  const showAiRegion = busy === 'review' || Boolean(reviewError || aiReview || aiPrimaryText || aiExplanation || visibleRawTranscript);
+  const showAiRegion = busy === 'review' || Boolean(reviewError || aiReview || aiPrimaryText || aiExplanation);
 
   return (
     <Fragment>
@@ -710,10 +689,10 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
 
         <View style={styles.content} testID="study-workbench-content">
           {activeTab === 'mine' ? <View>
-            <View style={styles.responseSection}>
-              {!readOnly && Platform.OS !== 'web' && recordingUri && !consented ? <AppText variant="micro">录音默认在点击 AI评分后上传；可在设置中开启自动转写。</AppText> : null}
-              {editing ? <TextInput accessibilityLabel="我的回答" autoFocus multiline onBlur={() => { onEditingTabChange(undefined); void persistCurrent(); }} onChangeText={changeAnswer} onContentSizeChange={({ nativeEvent }) => setAnswerInputHeight(Math.max(68, Math.ceil(nativeEvent.contentSize.height)))} placeholder={busy === 'transcribe' ? '正在转写…' : '输入回答'} placeholderTextColor={colors.mutedForeground} ref={answerInputRef} scrollEnabled={false} style={[styles.input, styles.bodyText, { color: colors.foreground, height: answerInputHeight }]} textAlignVertical="top" value={answerText} /> : <View accessibilityLabel="我的回答内容" style={styles.input}><AppText style={styles.bodyText} color={answerText ? colors.foreground : colors.mutedForeground}>{answerText || (busy ? waitingText : Platform.OS === 'web' ? '回答会显示在这里' : '录音后点击 AI评分，回答会显示在这里')}</AppText></View>}
-              {feedback.resumeOperationId ? <AppText variant="micro">已保留上次转写。上次组合任务未扣费，再次评分按完整转写与分析任务结算。</AppText> : null}
+            <View style={[styles.responseSection, showAiRegion && !editing && styles.withFeedback]}>
+              {!readOnly && !aiReview && Platform.OS !== 'web' && recordingUri && !consented ? <AppText variant="micro">录音默认在点击 AI评分后上传；可在设置中开启自动转写。</AppText> : null}
+              {editing ? <TextInput accessibilityLabel="我的回答" autoFocus multiline onBlur={() => { onEditingTabChange(undefined); void persistCurrent(); }} onChangeText={changeAnswer} onContentSizeChange={({ nativeEvent }) => setAnswerInputHeight(Math.max(68, Math.ceil(nativeEvent.contentSize.height)))} placeholder={busy === 'transcribe' ? '正在转写…' : '输入回答'} placeholderTextColor={colors.mutedForeground} ref={answerInputRef} scrollEnabled={false} style={[styles.input, styles.bodyText, { color: colors.foreground, height: answerInputHeight }]} textAlignVertical="top" value={answerText} /> : <View accessibilityLabel="我的回答内容" style={showAiRegion ? undefined : styles.input}><AppText style={styles.bodyText} color={answerText ? colors.foreground : colors.mutedForeground}>{answerText || (showAiRegion ? '' : busy ? waitingText : Platform.OS === 'web' ? '回答会显示在这里' : '录音后点击 AI评分，回答会显示在这里')}</AppText></View>}
+              {feedback.resumeOperationId ? <AppText variant="micro">上次评分未扣点，已保留回答。重试将按录音评分扣点。</AppText> : null}
               {needsReview && !aiReview ? <AppText variant="micro">回答已修改，请重新评分。</AppText> : null}
               {transcriptionError ? <View style={styles.aiErrorActions}>
                 <AppText color={colors.destructive} style={styles.aiErrorCopy} variant="caption">{transcriptionError}</AppText>
@@ -723,16 +702,13 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
               {autoSaveError ? <AppText accessibilityLiveRegion="assertive" color={colors.destructive} variant="micro">{autoSaveError}</AppText> : null}
             </View>
             {showAiRegion ? <View style={styles.aiRegion} testID="study-workbench-ai-region">
-              {visibleRawTranscript ? <View><AppText variant="button">本次转写</AppText><AppText testID="study-workbench-raw-transcript">{visibleRawTranscript}</AppText></View> : null}
-              {visibleAnalyzedTranscript ? <View><AppText variant="button">分析时的回答</AppText><AppText testID="study-workbench-analyzed-transcript">{visibleAnalyzedTranscript}</AppText></View> : null}
-              {busy === 'review' ? <View accessibilityLiveRegion="polite"><ActivityIndicator color={colors.primary}/><AppText color={colors.mutedForeground}>{waitingText}</AppText></View> : reviewError ? <>
+              {busy === 'review' ? <View style={styles.waiting} accessibilityLiveRegion="polite"><ActivityIndicator color={colors.primary}/><AppText color={colors.mutedForeground}>{waitingText}</AppText></View> : reviewError ? <>
                 <AppText accessibilityLiveRegion="assertive" color={colors.destructive}>{reviewError}</AppText>
                 <View style={styles.aiErrorButtons}>
                   {failureRetryable ? <Pressable accessibilityLabel="重试 AI评分" accessibilityRole="button" onPress={() => { trackProductClick('analysis'); void reviewAnswer(); }} style={({ pressed }) => [styles.aiRetry, pressed ? styles.pressed : null]} testID="study-workbench-ai-retry"><AppText color={colors.primary} variant="caption">重试</AppText></Pressable> : null}
                   {failureNeedsDiagnostic ? <Pressable accessibilityLabel="提交 AI 诊断" accessibilityRole="button" onPress={openAiDiagnosticFeedback} style={({ pressed }) => [styles.aiRetry, pressed ? styles.pressed : null]}><AppText color={colors.primary} variant="caption">提交诊断</AppText></Pressable> : null}
                 </View>
-                {aiReview ? <FeedbackReviewContent result={aiReview} /> : null}
-              </> : aiReview ? <FeedbackReviewContent result={aiReview} /> : <>
+              </> : aiReview ? <FeedbackReviewContent result={aiReview} answer={answerText} /> : <>
                 {aiPrimaryText ? <AppText style={styles.aiPrimaryText} testID="study-workbench-ai-primary" variant="button">{aiPrimaryText}</AppText> : null}
                 {aiExplanation ? <><View style={styles.aiDivider} testID="study-workbench-ai-divider" /><AppText color={colors.mutedForeground} style={styles.aiExplanation} testID="study-workbench-ai-explanation">{aiExplanation}</AppText></> : null}
               </>}
@@ -789,10 +765,12 @@ const styles = StyleSheet.create({
   referenceSection: { minHeight: 88, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 12 },
   bodyText: { fontSize: 15, lineHeight: 24 },
   input: { backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, minHeight: 68, padding: 0 },
-  aiRegion: { backgroundColor: studySurface, borderTopWidth: 0.5, borderTopColor: 'rgba(60,60,67,0.08)', gap: 10, paddingHorizontal: 18, paddingVertical: 14, width: '100%' },
-  aiPrimaryText: { lineHeight: 24 },
-  aiDivider: { backgroundColor: colors.primary20, height: StyleSheet.hairlineWidth, width: '100%' },
-  aiExplanation: { lineHeight: 22 },
+  withFeedback: { minHeight: 0 },
+  waiting: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
+  aiRegion: { backgroundColor: studySurface, borderRadius: 14, gap: 10, marginHorizontal: 18, paddingHorizontal: 14, paddingVertical: 12 },
+  aiPrimaryText: { fontSize: 15, fontWeight: '600', lineHeight: 24 },
+  aiDivider: { backgroundColor: 'rgba(60,60,67,0.10)', height: StyleSheet.hairlineWidth, width: '100%' },
+  aiExplanation: { fontSize: 13.5, lineHeight: 21, fontVariant: ['tabular-nums'] },
   aiErrorActions: { alignItems: 'flex-start', flexDirection: 'row', gap: spacing[2], justifyContent: 'space-between' },
   aiErrorButtons: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
   aiErrorCopy: { flex: 1, paddingTop: spacing[2] },

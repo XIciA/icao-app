@@ -229,7 +229,7 @@ it.each([true, false])('opens valid AI diagnostic feedback with question context
 it('renders structured categories and hides all empty issue sections', async () => {
   mockReview.mockResolvedValueOnce({ ...review, analysis: { module: 'opi', offTopic: null, grammarErrors: [], polishedText: 'Clear response.' } });
   const screen = await render(<Harness />); await score(screen);
-  await waitFor(() => expect(screen.getByText('分析完成，未发现上述问题。')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('未发现明显问题。')).toBeTruthy());
   expect(screen.queryByText('语法错误')).toBeNull(); expect(screen.queryByText('偏离题目要求')).toBeNull(); expect(screen.getByText('Clear response.')).toBeTruthy();
 });
 it('allows flushing and preserves category feedback through collapse without reprocessing', async () => {
@@ -346,4 +346,43 @@ it('keeps shared answers and notes readable while blocking edits, AI and automat
   expect(screen.getByLabelText('编辑我的笔记').props.accessibilityState.disabled).toBe(true);
   expect(mockCombined).not.toHaveBeenCalled(); expect(mockTranscribe).not.toHaveBeenCalled();
   expect(mockReview).not.toHaveBeenCalled(); expect(mockSave).not.toHaveBeenCalled();
+});
+
+it('saves ordered feedback, shows a single answer and clears its review as soon as the answer changes', async () => {
+  const ref = createRef<StudyWorkbenchHandle>();
+  const display = {
+    version: 1, status: 'completed', basis: 'audio', answerText: 'FL310.',
+    blocks: [{ kind: 'text', title: '信息缺失', text: '漏报最低燃油。', fallback: '漏报最低燃油。' }],
+  };
+  mockCombined.mockResolvedValueOnce({
+    transcript: display.answerText, rawTranscript: 'Flight level three one zero.', review: { ...review, display },
+  });
+  const screen = await render(<Harness initialAnswer="" workbenchRef={ref} />);
+  await score(screen);
+  await waitFor(() => expect(screen.getByText('漏报最低燃油。')).toBeTruthy());
+  expect(screen.getAllByText('FL310.')).toHaveLength(1);
+  expect(screen.queryByText(/本次转写|分析时的回答|Flight level three|We are ready/)).toBeNull();
+  await act(async () => ref.current!.flushAutoSave());
+  expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({
+    aiResult: expect.objectContaining({ display, analyzedTranscript: display.answerText }),
+  }), expect.anything());
+  await fireEvent.press(screen.getByLabelText('编辑我的回答'));
+  await fireEvent.changeText(screen.getByLabelText('我的回答'), 'New answer.');
+  expect(screen.queryByText('漏报最低燃油。')).toBeNull();
+  expect(screen.queryByTestId('study-workbench-ai-region')).toBeNull();
+  expect(mockReview).not.toHaveBeenCalled();
+});
+
+it('restores display-only results and never labels a later edit as reviewed', async () => {
+  const initialFeedback: LearningRecord['aiResult'] = {
+    questionId: 'q', transcript: 'My previous answer.',
+    display: { version: 1, status: 'completed', basis: 'text', answerText: 'My previous answer.',
+      blocks: [{ kind: 'text', title: '画面描述', text: '描述与画面一致。', fallback: '描述与画面一致。' }] },
+  };
+  const screen = await render(<Harness initialFeedback={initialFeedback} />);
+  expect(screen.getByText('基于文字')).toBeTruthy();
+  expect(screen.getByText('描述与画面一致。')).toBeTruthy();
+  await screen.rerender(<Harness initialFeedback={initialFeedback} initialAnswer="Changed elsewhere." />);
+  expect(screen.queryByText('描述与画面一致。')).toBeNull();
+  expect(mockReview).not.toHaveBeenCalled();
 });

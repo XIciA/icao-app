@@ -12,6 +12,7 @@ import { CURRENT_AI_CONSENT_FLOW_REVISION, CURRENT_AI_CONSENT_POLICY_VERSION, ty
 
 import type { AiOperationLookup, AiRuleCosts, PartialAiTranscription, AiUsageOperationSummary as AiPointOperationSummary, MeteredAiReviewResult as AiReviewResult, MeteredPolishResult as PolishResult, TranscribeReviewRequest, TranscribeReviewResult } from '@icao/contracts/commerce-rules';
 import type { LearningReviewMaterials } from '@icao/contracts/learning-ai';
+import { displayFromAnalysis } from './learning-review-display';
 import { learningReviewPrompt, validateLearningReview, LEARNING_REVIEW_PROMPT_VERSION } from './learning-review';
 
 import { PersistentCommerceBenefitsService } from '../commerce/persistent-commerce-benefits.service';
@@ -595,7 +596,11 @@ export class AiService {
       return this.reviewProvider.generateValidated({ mode: input.mode, userId, signal,
         system: learningReviewPrompt(input.module), prompt: JSON.stringify({ ...materials, answerText: input.transcript }),
         maxTokens: 6000, timeoutMs: 45_000,
-        validate: (data) => validateLearningReview(data, input, materials) });
+        validate: (data) => {
+          const result = validateLearningReview(data, input, materials);
+          if (result.analysis) result.display = displayFromAnalysis(input.transcript, result.analysis);
+          return result;
+        } });
     }
     return this.reviewProvider.generateValidated({
       mode: input.mode,

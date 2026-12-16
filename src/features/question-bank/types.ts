@@ -252,6 +252,7 @@ export type LearningRecord = {
   vercelStudyReviewSaved?: boolean;
   aiResult?: {
     analysis?: import('@icao/contracts/learning-ai').LearningAnalysis;
+    display?: import('@icao/contracts/learning-ai').LearningReview;
     resumeOperationId?: string;
     questionId: string;
     itemId?: string;

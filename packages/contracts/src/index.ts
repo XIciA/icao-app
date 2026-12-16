@@ -917,6 +917,7 @@ export type AiReviewResult = {
   polishedText?: string;
   promptVersion: 'deepseek-review:v1' | 'deepseek-review:v2';
   analysis?: import('./learning-ai').LearningAnalysis;
+  display?: import('./learning-ai').LearningReview;
   aiPoints?: AiPointOperationSummary;
 };
 

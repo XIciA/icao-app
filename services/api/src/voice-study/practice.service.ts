@@ -113,6 +113,8 @@ export class VoicePracticeService {
       const now = new Date().toISOString();
       const next: StoredReport = {
         ...input,
+        // A resumed session retains its original tags, including after an older client saves it.
+        topicCategoryIds: old ? old.topicCategoryIds : input.topicCategoryIds,
         reviewOperations:(old as StoredReport | undefined)?.reviewOperations,
         createdAt: old?.createdAt ?? now,
         updatedAt: now,

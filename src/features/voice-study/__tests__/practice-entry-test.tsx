@@ -446,5 +446,5 @@ it('selects multiple OPI topics exclusively from free chat and starts a list fro
   await fireEvent.press(screen.getByLabelText('开始练习'));
   await waitFor(() => expect(startVoiceSession).toHaveBeenCalledTimes(1));
   expect(practiceSelection).toHaveBeenCalledWith(['weather', 'systems']);
-  expect(api.createPracticeReport).toHaveBeenCalledWith('icao4', 'list', questions);
+  expect(api.createPracticeReport).toHaveBeenCalledWith('icao4', 'list', questions, ['weather', 'systems']);
 });

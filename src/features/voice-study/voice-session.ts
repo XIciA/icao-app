@@ -269,7 +269,14 @@ export async function executeVoiceAction(input: StudyVoiceAction, expectedKey = 
     assertCurrent();
     // Practice advances only after durable storage, in the same tool transaction.
     // OPI's explicitly requested next-question behavior remains unchanged.
-    return state.mode === 'practice' ? `已保存学生回答。${await bridge.execute({ action: 'next' })}` : '已保存学生回答。';
+    if (state.mode !== 'practice') return '已保存学生回答。';
+    const result = await bridge.execute({ action: 'next' });
+    // Registration follows on the same model turn when the queue runs dry.
+    // Keep the stale-turn guard for every transition to a real question.
+    const next = getVoiceStudyBridge();
+    if (expectedEpoch === epoch && !answerTurn && next?.sessionId === bridge.sessionId && next.awaitingQuestion)
+      turnContext = next.key;
+    return `已保存学生回答。${result}`;
   }
   await finishVoiceAnswer();
   if (savedExamAdvance()) return '回答已保存，请按更新后的当前题继续。';

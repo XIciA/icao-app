@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PRACTICE_QUESTION_LIMIT } from '@icao/contracts/voice-practice';
 const id = z.string().uuid();
 export const practiceQuestionSchema = z
   .object({
@@ -49,8 +50,9 @@ export const practiceReportSchema = z
     overall: overallSchema.optional(),
     level: z.enum(['preview', 'icao4', 'icao5']),
     mode: z.enum(['list', 'free', 'exam']),
+    topicCategoryIds: z.array(z.string().min(1).max(200)).min(1).max(32).optional(),
     title: z.string().max(200),
-    questions: z.array(practiceQuestionSchema).max(500),
+    questions: z.array(practiceQuestionSchema).max(PRACTICE_QUESTION_LIMIT),
     attempts: z
       .array(
         z
@@ -75,6 +77,10 @@ export const practiceReportSchema = z
   })
   .strict()
   .superRefine((r, c) => {
+    const topics = r.topicCategoryIds;
+    if (topics && (r.mode === 'exam' || new Set(topics).size !== topics.length ||
+        topics.some(id => !r.questions.some(q => q.kind === 'practice' && q.source?.categoryId === id))))
+      c.addIssue({ code: 'custom', message: 'invalid_practice_topics' });
     const ids = new Set(r.questions.map((q) => q.id));
     if (
       ids.size !== r.questions.length ||

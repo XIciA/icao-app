@@ -351,7 +351,8 @@ function OwnedPracticeScreen({
       clearVoiceConversation();
       const questions = selectedTopics.length ? await practiceSelection(selectedTopics) : [];
       if (!stillCurrent()) return;
-      await runtime.create('icao4', questions.length ? 'list' : 'free', questions);
+      if (selectedTopics.length) await runtime.create('icao4', 'list', questions, selectedTopics);
+      else await runtime.create('icao4', 'free', questions);
     }
   }
   useEffect(() => {

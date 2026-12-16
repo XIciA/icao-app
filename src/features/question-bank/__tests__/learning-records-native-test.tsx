@@ -65,7 +65,7 @@ it('labels retained AI text within the readonly answer, including the analyzed t
 });
 it('shows a recovered ASR transcript without discarding a later edited answer', async () => {
   const screen = await render(<StudyHistoryPersonalContent definitions={[]} answer="manually edited" feedback={{ questionId: 'q-1', transcript: 'baseline', rawTranscript: 'recovered speech' }} />);
-  expect(screen.getByText('manually edited')).toBeTruthy(); expect(screen.getByText('本次转写')).toBeTruthy(); expect(screen.getByText('recovered speech')).toBeTruthy();
+  expect(screen.getByText('manually edited')).toBeTruthy(); expect(screen.getByText('原录音内容')).toBeTruthy(); expect(screen.getByText('recovered speech')).toBeTruthy();
   await screen.rerender(<StudyHistoryPersonalContent definitions={[]} answer="" recorded feedback={{ questionId: 'q-1', transcript: '', rawTranscript: 'recovered speech' }} />);
   expect(screen.queryByText('本题仅录音，未保存文字回答')).toBeNull(); expect(screen.getByText('recovered speech')).toBeTruthy();
 });

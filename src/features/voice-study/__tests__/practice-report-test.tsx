@@ -13,7 +13,8 @@ it('keeps original answers inside collapsed records, shows all six comments dire
  await fireEvent.press(screen.getByText('Why fly?'));
  expect(screen.getByText('My original answer.')).toBeTruthy();expect(screen.getByText('我的回答')).toBeTruthy();expect(screen.getByText('本题点评')).toBeTruthy();
  for(const label of ['发音','结构','词汇','流利度','理解能力','应对能力','表达提升'])expect(screen.getByText(label)).toBeTruthy();
- expect(screen.queryByText('纠错后')).toBeNull();expect(screen.queryByText('查看本次建议')).toBeNull();expect(screen.getByText('证据不足')).toBeTruthy();
+ expect(screen.queryByText('纠错后')).toBeNull();expect(screen.queryByText('查看本次建议')).toBeNull();expect(screen.getByText('暂无法判断')).toBeTruthy();
+ expect(screen.queryByText(/证据不足|pronunciation证据/)).toBeNull();expect(screen.getByText('pronunciation建议')).toBeTruthy();
 });
 it('uses the actual aggregate without repeating individual answers at the top',async()=>{
  const screen=await render(<PracticeSummary report={report} analyzing={[]} summarizing={false} onSummarize={jest.fn()} />);
@@ -24,7 +25,7 @@ it('offers an explicit update for an old report without silently replacing its c
  const update=jest.fn();
  const screen=await render(<PracticeSummary report={report} analyzing={[]} summarizing={false} onSummarize={update} />);
  expect(screen.getByText('整轮共同表现')).toBeTruthy();expect(update).not.toHaveBeenCalled();
- await fireEvent.press(screen.getByText('更新为文字初评'));expect(update).toHaveBeenCalledTimes(1);
+ await fireEvent.press(screen.getByText('更新本轮总评'));expect(update).toHaveBeenCalledTimes(1);
 });
 
 it('hides all mutation controls in readOnly mode while preserving transcript, dimensions, and expand/collapse', async () => {
@@ -60,13 +61,13 @@ it('hides all mutation controls in readOnly mode while preserving transcript, di
     ],
   };
   const summaryScreen = await render(<PracticeSummary report={legacyReport} analyzing={[]} summarizing={false} readOnly />);
-  expect(summaryScreen.getByText('各题原始回答保存在下方。')).toBeTruthy();
+  expect(summaryScreen.getByText('暂无总评')).toBeTruthy();
   expect(summaryScreen.queryByText('生成本轮总评')).toBeNull();
-  expect(summaryScreen.queryByText('更新为文字初评')).toBeNull();
+  expect(summaryScreen.queryByText('更新本轮总评')).toBeNull();
 
   const summaryWithOverall = await render(<PracticeSummary report={report} analyzing={[]} summarizing={false} readOnly />);
   expect(summaryWithOverall.getByText('整轮共同表现')).toBeTruthy();
-  expect(summaryWithOverall.queryByText('更新为文字初评')).toBeNull();
+  expect(summaryWithOverall.queryByText('更新本轮总评')).toBeNull();
 
   const reportScreen = await render(<PracticeReportView report={legacyReport} analyzing={[]} readOnly />);
   expect(reportScreen.queryByLabelText('移除题目 Question with v3?')).toBeNull();
@@ -74,7 +75,7 @@ it('hides all mutation controls in readOnly mode while preserving transcript, di
   expect(reportScreen.getByText('V3 transcript.')).toBeTruthy();
   expect(reportScreen.getByText('MEDIA_ATTACHMENT')).toBeTruthy();
   expect(reportScreen.queryByText('生成六项点评')).toBeNull();
-  expect(reportScreen.queryByText('更新为文字初评')).toBeNull();
+  expect(reportScreen.queryByText('更新本题点评')).toBeNull();
   expect(reportScreen.queryByText('练习这道题')).toBeNull();
   expect(reportScreen.queryByText('再答一次')).toBeNull();
 
@@ -92,4 +93,36 @@ it('disables audio playback in readOnly mode when a live call is active', async 
   await fireEvent.press(screen.getByText('Why fly?'));
   expect(screen.queryByText('MEDIA_ATTACHMENT')).toBeNull();
   expect(screen.getByText('通话进行中，结束通话后可回放历史录音。')).toBeTruthy();
+});
+
+it('keeps discussion in the complete record only and out of the pending count', async () => {
+  const mixed: PracticeReport = { ...report, questions: [
+    ...report.questions,
+    { id: 'topic', kind: 'practice', text: 'What is wind shear?', category: 'Weather' },
+    { id: 'discussion', kind: 'discussion', text: 'Can you explain?', category: 'Weather' },
+  ] };
+  const screen = await render(<PracticeReportView report={mixed} analyzing={[]} readOnly />);
+  expect(screen.getByText('全部题目 (3)')).toBeTruthy();
+  expect(screen.getByText('Can you explain?')).toBeTruthy();
+  expect(screen.getAllByText('待练')).toHaveLength(1);
+  await fireEvent.press(screen.getByText('待练题目 (1)'));
+  expect(screen.getByText('What is wind shear?')).toBeTruthy();
+  expect(screen.queryByText('Can you explain?')).toBeNull();
+  expect(screen.queryByText('Why fly?')).toBeNull();
+});
+
+it('identifies text-based reviews and avoids empty improvement sections', async () => {
+  const original = report.attempts[0];
+  const current: PracticeReport = {
+    ...report, overall: { ...report.overall!, version: 4 },
+    attempts: [{ ...original, analysis: { ...original.analysis!, version: 4, polished: '' } }],
+  };
+  const screen = await render(<PracticeReportView report={current} analyzing={[]} />);
+  await fireEvent.press(screen.getByText('Why fly?'));
+  expect(screen.getByText('基于文字')).toBeTruthy();
+  expect(screen.queryByText('表达提升')).toBeNull();
+  expect(screen.queryByText('更新本题点评')).toBeNull();
+  await screen.rerender(<PracticeSummary report={current} analyzing={[]} summarizing={false} />);
+  expect(screen.getByText('基于文字')).toBeTruthy();
+  expect(screen.queryByText('更新本轮总评')).toBeNull();
 });

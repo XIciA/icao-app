@@ -221,9 +221,9 @@ it('isolates history list and detail completely during an active voice call and 
   await fireEvent.press(screen.getByText(/1\/1/));
   await waitFor(() => expect(screen.getByText('历史对练报告')).toBeTruthy());
   expect(api.getPracticeReport).toHaveBeenCalledWith('past-1');
-  expect(screen.getByText('各题原始回答保存在下方。')).toBeTruthy();
+  expect(screen.getByText('暂无总评')).toBeTruthy();
   expect(screen.queryByText('生成本轮总评')).toBeNull();
-  expect(screen.queryByText('更新为文字初评')).toBeNull();
+  expect(screen.queryByText('更新本轮总评')).toBeNull();
 
   await fireEvent.press(screen.getByText('History question past-1?'));
   expect(screen.getByText('Historical transcript past-1')).toBeTruthy();
