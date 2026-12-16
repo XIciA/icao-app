@@ -22,7 +22,6 @@ export { default as CaseUpper } from 'lucide-react-native/icons/case-upper';
 export { default as Check } from 'lucide-react-native/icons/check';
 export { default as CheckCircle2 } from 'lucide-react-native/icons/circle-check';
 export { default as ClipboardList } from 'lucide-react-native/icons/clipboard-list';
-export { default as ArrowUpRight } from 'lucide-react-native/icons/arrow-up-right';
 export { default as ChevronDown } from 'lucide-react-native/icons/chevron-down';
 export { default as ChevronLeft } from 'lucide-react-native/icons/chevron-left';
 export { default as ChevronRight } from 'lucide-react-native/icons/chevron-right';
