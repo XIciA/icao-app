@@ -471,8 +471,12 @@ describe('base flow parity screens', () => {
     expect(screen.queryByText(/导出账号和学习数据/u)).toBeNull();
     expect(screen.getByText(/删除学习记录/u)).toBeTruthy();
     expect(screen.getByText(/清除学习数据仍保留账号、会员和订单/u)).toBeTruthy();
-    expect(screen.getAllByText(/DeepSeek-V4-Flash-0731/u).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Beijing-DeepseekChat-202404280016/u).length).toBeGreaterThan(0);
+    expect(screen.getByText(/点击“AI 评分”才会将原录音.*发送至火山方舟的豆包模型/u)).toBeTruthy();
+    expect(screen.getByText(/看图题会一并发送对应题图/u)).toBeTruthy();
+    expect(screen.getByText(/修改后重评只提交新的文字回答，不上传原录音/u)).toBeTruthy();
+    expect(screen.getByText(/模拟练习的 AI 报告默认关闭/u)).toBeTruthy();
+    expect(screen.getByText(/火山引擎的豆包实时语音与火山方舟服务/u)).toBeTruthy();
+    expect(screen.getByText(/仍在使用旧客户端的用户.*腾讯云语音识别.*DeepSeek 开放平台处理/u)).toBeTruthy();
     expect(screen.getByText(/即时结果区和学习记录中持续显示“AI 辅助生成”/u)).toBeTruthy();
   });
 
