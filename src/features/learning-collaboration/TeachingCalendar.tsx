@@ -1,4 +1,5 @@
-import type { TeachingDashboard, TeachingItem } from '@icao/contracts/learning-collaboration';
+import { lessonCalendarDay } from './lesson-clock';
+import { teachingRecordTitle, type TeachingDashboard, type TeachingItem } from '@icao/contracts/learning-collaboration';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/ui';
@@ -8,7 +9,7 @@ import { CalendarStudentMarker, studentColor, studentIdsOnDate } from './Teachin
 import { TeachingEmptyState } from './TeachingEmptyState';
 
 export function useTeachingCalendarState() {
-  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [month, setMonth] = useState(() => { const today = lessonCalendarDay(); return new Date(today.getFullYear(), today.getMonth(), 1); });
   const [selectedDate, setSelectedDate] = useState('');
   return {month, setMonth, selectedDate, setSelectedDate};
 }
@@ -25,7 +26,7 @@ export function TeachingCalendar({ state, dashboard, student = '', compact = fal
   const lessons = allLessons.filter(item => !filter || item.studentId === filter);
   const studentIds = [...new Set([...dashboard.relations.map(r => r.studentId), ...allLessons.map(i => i.studentId)])];
   const colorFor = (id: string) => studentColor(id, teacher ? studentIds : [id]);
-  const today = new Date();
+  const today = lessonCalendarDay();
   const isCurrentMonth = today.getMonth() === month.getMonth() && today.getFullYear() === month.getFullYear();
   const prefix = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
   const monthly = lessons.filter(item => item.data.date?.startsWith(prefix + '-'));
@@ -89,7 +90,7 @@ export function TeachingCalendar({ state, dashboard, student = '', compact = fal
       </View>
       {selectedDate ? <View style={styles.selectedRecords}><AppText style={styles.drawerHeading}>{selectedDate} · 上课记录</AppText>
         {selectedRecords.length ? selectedRecords.map(item => <Pressable accessibilityRole="button" key={item.id} onPress={() => onLesson(item)} style={styles.record}>
-          <View style={{flex: 1}}><AppText variant="button">{teacher ? `${dashboard.relations.find(r => r.studentId === item.studentId)?.name ?? '学生'} · ` : ''}{item.title}</AppText><AppText variant="caption" color={colors.mutedForeground}>{item.data.start}—{item.data.end}</AppText></View><ChevronRight size={16} color="#c7c7cc" />
+          <View style={{flex: 1}}><AppText variant="button">{teacher ? `${dashboard.relations.find(r => r.studentId === item.studentId)?.name ?? '学生'} · ` : ''}{teachingRecordTitle(item)}</AppText><AppText variant="caption" color={colors.mutedForeground}>{item.data.start}—{item.data.end}</AppText></View><ChevronRight size={16} color="#c7c7cc" />
         </Pressable>) : <TeachingEmptyState embedded title="当天暂无课程记录" icon={CalendarDays} />}
       </View> : null}
     </View>

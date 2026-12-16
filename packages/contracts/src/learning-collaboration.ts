@@ -101,6 +101,13 @@ export function teachingHomeworkStatus(item: Pick<TeachingItem, 'status' | 'data
 export type TeachingLessonType = 'regular' | 'observation' | 'test';
 export const teachingLessonTypes: Record<TeachingLessonType,string> = {regular:'常规课',observation:'旁听课',test:'测试课'};
 export function teachingStudentNumber(initials:string,date:string) { return `${initials.trim().toUpperCase()}${date ? date.replaceAll('-','') : '待补日期'}`; }
+// Older records use the regular-lesson title for every type. Keep their stored serial intact.
+export function teachingRecordTitle({kind, data, title}: Pick<TeachingItem, 'kind' | 'data' | 'title'>): string {
+  const type = data.lessonType;
+  if (kind !== 'lesson' || !type || type === 'regular') return title;
+  return teachingLessonTypes[type] + (data.number ? ` · 记录 ${data.number}` : '');
+}
+
 export function countsAsRegularLesson(item: Pick<TeachingItem,'kind'|'status'|'data'>) { return item.kind==='lesson' && item.status==='completed' && (item.data.lessonType??'regular')==='regular'; }
 export type TeachingAlertRules = {
  exam: {enabled:boolean;days:number};

@@ -1,4 +1,5 @@
-import { teachingTimeLabel } from '@icao/contracts/learning-collaboration';
+import { lessonClock } from './lesson-clock';
+import { teachingRecordTitle, teachingTimeLabel } from '@icao/contracts/learning-collaboration';
 import {teachingLessonTypes, countsAsRegularLesson, type TeachingLessonType, type TeachingDashboard, type TeachingItem, type TeachingRelation} from '@icao/contracts/learning-collaboration';
 import {TeachingSelectField} from './TeachingSelectField';
 import { randomUUID } from 'expo-crypto';
@@ -18,8 +19,10 @@ import { colors, spacing } from '@/theme';
 export { studentColor } from './TeachingCalendarMarker';
 
 export type LessonDraft = { lessonType?:TeachingLessonType; id: string; studentId: string; date: string; start: string; end: string; number: number; score: number; comment: string; note: string };
-export function localDate(date = new Date()) { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; }
-const time = (date: Date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+export function localDate(date = new Date()) { return lessonClock(date).date; }
+function lessonSummary(type: TeachingLessonType = 'regular') {
+  return type === 'regular' ? '常规课' : '不计入常规课时';
+}
 export function validateLesson(draft: LessonDraft, now = new Date()) {
   if (!draft.studentId) return '请选择学生。';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.end)) return '请填写有效的日期和时间。';
@@ -29,7 +32,7 @@ export function validateLesson(draft: LessonDraft, now = new Date()) {
   let ended = new Date(`${draft.date}T${draft.end}:00+08:00`).getTime();
   if (draft.end < draft.start) ended += 86400000;
   if (ended > now.getTime()) return '课程单只记录已经结束的课程，请核对时间。';
-  if (!Number.isInteger(draft.number) || draft.number < 1) return '课时序号应为正整数。';
+  if (!Number.isInteger(draft.number) || draft.number < 1) return draft.lessonType && draft.lessonType !== 'regular' ? '记录序号应为正整数。' : '课时序号应为正整数。';
   if (!Number.isFinite(draft.score) || draft.score < 0 || draft.score > 5) return '综合评分须在 0—5 分之间。';
   return undefined;
 }
@@ -71,8 +74,8 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
   if (view === 'create') return <LessonForm dashboard={dashboard} defaultStudentId={student || undefined} onBack={back} onSubmit={async value => { await onCreate(value); if (createReturnsHome) onBack(); else setView('calendar'); }} />;
   return <Screen scroll header={<TopBar title="课程记录" onBack={back} actionWidth={teacher && view === 'calendar' ? 112 : undefined} right={teacher && view === 'calendar' ? <Button size="sm" onPress={() => { setCreateReturnsHome(false); setView('create'); }}>填写课程单</Button> : undefined} />} contentStyle={view === 'calendar' ? teachingStyles.widePage : teachingStyles.page}>
     {typeof view === 'object' ? <Card style={styles.section}>
-      <AppText variant="sectionTitle">{view.title}</AppText>{view.status === 'void' ? <AppText color={colors.mutedForeground}>已作废</AppText> : null}<AppText>{dashboard.relations.find(item => item.studentId === view.studentId)?.name ?? dashboard.profile?.name}</AppText>
-      <AppText variant="caption" color={colors.mutedForeground}>{teachingLessonTypes[view.data.lessonType??'regular']}</AppText><AppText variant="caption" color={colors.mutedForeground}>{view.data.date}　{view.data.start}—{view.data.end}{view.data.end! < view.data.start! ? '（次日）' : ''}</AppText>
+      <AppText variant="sectionTitle">{teachingRecordTitle(view)}</AppText>{view.status === 'void' ? <AppText color={colors.mutedForeground}>已作废</AppText> : null}<AppText>{dashboard.relations.find(item => item.studentId === view.studentId)?.name ?? dashboard.profile?.name}</AppText>
+      <AppText variant="caption" color={colors.mutedForeground}>{lessonSummary(view.data.lessonType)}</AppText><AppText variant="caption" color={colors.mutedForeground}>{view.data.date}　{view.data.start}—{view.data.end}{view.data.end! < view.data.start! ? '（次日）' : ''}</AppText>
       {teacher ? <><AppText variant="cardTitle">综合评分</AppText><AppText>{view.data.score} / 5</AppText></> : null}
       <AppText variant="cardTitle">课后评语</AppText><AppText>{view.data.comment || '未填写评语'}</AppText>
       {teacher ? <><AppText variant="cardTitle">备注（学生不可见）</AppText><AppText>{view.data.note || '未填写备注'}</AppText></> : null}
@@ -87,10 +90,10 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
         <View style={[styles.column, wide && styles.flex]}>
           <TeachingGroup heading="上课记录" summary={`${records.length} 节`}>
             {records.length ? records.slice(0, visibleCount).map((item, index) => {
-              const title = teacher ? `${dashboard.relations.find(relation => relation.studentId === item.studentId)?.name ?? '学生'} · ${item.title}` : item.title;
+              const title = teacher ? `${dashboard.relations.find(relation => relation.studentId === item.studentId)?.name ?? '学生'} · ${teachingRecordTitle(item)}` : teachingRecordTitle(item);
               const time = [item.data.start, item.data.end].filter(Boolean).join('—') + (item.data.end! < item.data.start! ? '（次日）' : '');
               return <TeachingRow key={item.id} first={!index} onPress={() => setView(item)} title={title}
-                detail={[teachingLessonTypes[item.data.lessonType ?? 'regular'], item.data.date, time].filter(Boolean).join(' · ')}
+                detail={[lessonSummary(item.data.lessonType), item.data.date, time].filter(Boolean).join(' · ')}
                 lead={<View style={[styles.dot, { backgroundColor: colorFor(item.studentId) }]} />}
                 status={<TeachingStatus label="已上课" tone="completed"/>}/>;
             }) : <TeachingEmptyState embedded title="暂无课程记录" icon={CalendarDays} />}
@@ -104,11 +107,22 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
 
 function LessonForm({ dashboard, onBack, onSubmit, initial, defaultStudentId }: { dashboard: TeachingDashboard; onBack: () => void; onSubmit: (draft: LessonDraft) => Promise<void>; initial?:TeachingItem; defaultStudentId?: string }) {
   const [id] = useState(()=>initial?.id??randomUUID()); const [studentId, setStudentId] = useState(initial?.studentId??defaultStudentId??dashboard.relations[0]?.studentId ?? '');
-  const [date, setDate] = useState(() => initial?.data.date ?? localDate(new Date(Date.now() - 3600000)));
-  const [start, setStart] = useState(() => initial?.data.start ?? time(new Date(Date.now() - 3600000))); const [end, setEnd] = useState(() => initial?.data.end ?? time(new Date()));
+  const [openedAt] = useState(Date.now);
+  const [date, setDate] = useState(() => initial?.data.date ?? localDate(new Date(openedAt - 3600000)));
+  const [start, setStart] = useState(() => initial?.data.start ?? lessonClock(new Date(openedAt - 3600000)).time);
+  const [end, setEnd] = useState(() => initial?.data.end ?? lessonClock(new Date(openedAt)).time);
   const nextNumber=(student:string)=>(dashboard.dossiers?.find(d=>d.studentId===student)?.historicalLessons??0)+(dashboard.dossiers?.find(d=>d.studentId===student)?.completedLessons??dashboard.items.filter(item=>countsAsRegularLesson(item)&&item.studentId===student).length)+1;
   const [lessonType,setLessonType]=useState<TeachingLessonType>(initial?.data.lessonType??'regular');
-  const [number, setNumber] = useState(String(initial?.data.number??nextNumber(studentId)));
+  const [manualNumbers, setManualNumbers] = useState<Partial<Record<TeachingLessonType,string>>>({});
+  const suggestedNumber = () => {
+    if (initial && (initial.data.lessonType ?? 'regular') === lessonType && initial.data.number) return initial.data.number;
+    if (lessonType === 'regular') return nextNumber(studentId);
+    return dashboard.items.reduce((next, item) =>
+      item.kind === 'lesson' && item.studentId === studentId && item.data.lessonType === lessonType
+        ? Math.max(next, (item.data.number ?? 0) + 1) : next, 1);
+  };
+  const number = manualNumbers[lessonType] ?? String(suggestedNumber());
+  const numberLabel = lessonType === 'regular' ? '第几课时' : `${teachingLessonTypes[lessonType]}记录序号`;
   const [score, setScore] = useState(initial?String(initial.data.score):''); const [comment, setComment] = useState(initial?.data.comment??''); const [note, setNote] = useState(initial?.data.note??'');
   const [busy, setBusy] = useState(false); const lock = useRef(false);
   const save = async () => {
@@ -119,18 +133,20 @@ function LessonForm({ dashboard, onBack, onSubmit, initial, defaultStudentId }: 
     try { await onSubmit(draft); } catch (error) { Alert.alert('课程单未提交', error instanceof Error ? error.message : '请稍后重试，已填写的内容会保留。'); }
     finally { lock.current = false; setBusy(false); }
   };
-  return <Screen scroll keyboard header={<TopBar title="填写课程单" onBack={onBack} />} contentStyle={teachingStyles.page}>
+  return <Screen scroll keyboard header={<TopBar title={initial ? "修改课程单" : "填写课程单"} onBack={onBack} />} contentStyle={teachingStyles.page}>
     {!dashboard.relations.length ? <TeachingEmptyState title="暂无学生" icon={CalendarDays} /> : <>
-      <AppText variant="cardTitle">学生</AppText>{initial?<AppText>{dashboard.relations.find(r=>r.studentId===studentId)?.name}</AppText>:<StudentPicker relations={dashboard.relations} value={studentId} onChange={value => { setStudentId(value); setNumber(String(nextNumber(value))); }} />}
+      <AppText variant="cardTitle">学生</AppText>{initial?<AppText>{dashboard.relations.find(r=>r.studentId===studentId)?.name}</AppText>:<StudentPicker relations={dashboard.relations} value={studentId} onChange={value => { if (value !== studentId) { setStudentId(value); setManualNumbers({}); } }} />}
       <TeachingSelectField label="课程类型" value={lessonType} onChange={setLessonType} options={teachingLessonTypes} disabled={busy}/>
       <TextField label="上课日期（北京时间）" accessibilityLabel="上课日期" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
-      <TextField label="第几课时" accessibilityLabel="第几课时" value={number} onChangeText={setNumber} keyboardType="number-pad" />
+      <TextField label={numberLabel} accessibilityLabel={numberLabel} value={number}
+        onChangeText={value => setManualNumbers(previous => ({...previous, [lessonType]: value}))} keyboardType="number-pad" />
+      <AppText variant="caption" color={colors.mutedForeground}>{lessonType === 'regular' ? '本次计入 1 课时' : '单独记录，不计入常规课时'}</AppText>
       <View style={styles.row}><View style={styles.flex}><TextField label="开始时间" accessibilityLabel="开始时间" value={start} onChangeText={setStart} placeholder="HH:MM" /></View><View style={styles.flex}><TextField label="结束时间" accessibilityLabel="结束时间" value={end} onChangeText={setEnd} placeholder="HH:MM" /></View></View>
 
       <TextField label="评语（选填，学生可见）" accessibilityLabel="评语" value={comment} onChangeText={setComment} multiline maxLength={20000} />
       <TextField label="综合评分（必填，学生不可见）" accessibilityLabel="综合评分" value={score} onChangeText={setScore} keyboardType="decimal-pad" placeholder="0—5 分，可填写小数" />
       <TextField label="备注（选填，学生不可见）" accessibilityLabel="备注" value={note} onChangeText={setNote} multiline maxLength={20000} />
-      <Button disabled={busy} onPress={() => void save()}>{busy ? '正在提交' : '提交课程单'}</Button>
+      <Button disabled={busy} onPress={() => void save()}>{busy ? '正在提交' : initial ? '保存修改' : '提交课程单'}</Button>
     </>}
   </Screen>;
 }
