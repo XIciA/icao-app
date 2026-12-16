@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AccountScreen } from '@/features/account/AccountScreen';
@@ -249,6 +249,39 @@ describe('base flow parity screens', () => {
     await fireEvent.press(screen.getByText('验证并完成绑定'));
     expect(mockVerifyPhoneBindingOtp).toHaveBeenCalledWith({ phone: '+8613800138000' }, '123456');
     expect(mockRouterDismissTo).toHaveBeenCalledWith('/account/security');
+  });
+
+  it.each(['recent_social_auth_required', 'wechat_auth_configuration_mismatch'])('guides a Web-only WeChat verification failure (%s) to the app without a binding grant', async code => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    try {
+      mockParams = { slug: 'bind-phone' };
+      mockAccount = { accountId: 'account-wechat', phoneBound: false, providers: ['wechat'] };
+      mockRequestPhoneBindingOtp.mockRejectedValue(new Error(code));
+      const screen = await render(withSafeArea(<AccountScreen />));
+      await fireEvent.changeText(screen.getByPlaceholderText('请输入11位手机号'), '13800138000');
+      await fireEvent.press(screen.getByText('获取验证码'));
+      expect(screen.getByText(/使用微信登录后前往「账号安全」完成手机号绑定/)).toBeTruthy();
+      expect(screen.queryByText('重新验证身份')).toBeNull();
+      expect(screen.queryByText('验证并完成绑定')).toBeNull();
+      expect(screen.queryByText(/已绑定其他账号|已有账号/)).toBeNull();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+    }
+  });
+
+  it('requires app verification when a Web account only has WeChat for deletion', async () => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    try {
+      mockParams = { slug: 'delete-account' };
+      mockAccount = { accountId: 'account-wechat', phoneBound: false, providers: ['wechat'] };
+      const screen = await render(withSafeArea(<AccountScreen />));
+      expect(screen.getByText(/使用微信登录后前往「账号安全」验证身份/)).toBeTruthy();
+      expect(screen.getByText('验证身份并继续')).toBeDisabled();
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+    }
   });
 
   it('asks for fresh social verification without revealing phone occupancy', async () => {

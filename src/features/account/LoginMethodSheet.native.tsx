@@ -17,9 +17,11 @@ export function LoginMethodSheet({ provider, bound, onClose, onVerified }: Props
     ...(auth.account?.hasPassword ? [{ method: 'password' as const, label: '登录密码' }] : []),
     ...(auth.account?.phoneBound ? [{ method: 'phone_otp' as const, label: '短信验证码' }] : []),
     ...(Platform.OS === 'ios' && providers.includes('apple') ? [{ method: 'apple' as const, label: 'Apple' }] : []),
-    ...(providers.includes('wechat') ? [{ method: 'wechat' as const, label: '微信' }] : []),
+    ...(Platform.OS !== 'web' && providers.includes('wechat') ? [{ method: 'wechat' as const, label: '微信' }] : []),
   ];
-  const [method, setMethod] = useState(options[0]?.method);
+  const needsWechatApp = Platform.OS === 'web' && providers.includes('wechat') && !options.length;
+  const [selectedMethod, setMethod] = useState<AccountDeletionAuthentication['method']>();
+  const method = options.find(option => option.method === selectedMethod)?.method ?? options[0]?.method;
   const [password, setPassword] = useState('');
   const [phoneOtp, setPhoneOtp] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,10 +82,11 @@ export function LoginMethodSheet({ provider, bound, onClose, onVerified }: Props
     <View style={styles.content}>
       <AppText variant="sectionTitle">{title}</AppText>
       <AppText variant="caption">{!canUnbind ? '这是当前唯一的登录方式，请先绑定另一种登录方式。'
+        : needsWechatApp ? '请在手机上打开「听你五个」App，使用微信登录后前往「账号安全」完成验证。'
         : provider === 'phone' ? '先验证已有登录方式，再验证新手机号。账号和学习数据保持不变。'
         : bound ? `解除后将不能通过${name}进入此账号，学习数据和会员权益保留。`
           : `先验证当前账号，再授权${name}登录。`}</AppText>
-      {canUnbind ? <>
+      {canUnbind && !needsWechatApp ? <>
         {options.length > 1 ? <View style={styles.options}>{options.map((option) =>
           <Button disabled={busy || sending} key={option.method} onPress={() => { setMethod(option.method); setError(''); }}
             size="sm" style={styles.option} variant={method === option.method ? 'primary' : 'secondary'}>{option.label}</Button>)}</View>

@@ -543,6 +543,12 @@ function BindPhonePage() {
     } catch (cause) {
       if (!activeRef.current) return;
       const code = cause instanceof Error ? cause.message : '';
+      if (Platform.OS === 'web' && auth.account?.providers.includes('wechat') && (
+        code.startsWith('wechat_auth_') || (code === 'recent_social_auth_required' && !auth.account.phoneBound && !auth.account.hasPassword)
+      )) {
+        setError('请在手机上打开「听你五个」App，使用微信登录后前往「账号安全」完成手机号绑定。');
+        return;
+      }
       setRecentAuthRequired(code === 'recent_social_auth_required');
       setError(code === 'recent_social_auth_required'
         ? '为保护账号安全，请先验证当前账号，再绑定手机号'
@@ -886,7 +892,9 @@ function DeleteAccountPage() {
             options={authenticationOptions.map(({ label }) => label)}
             value={selectedAuthentication?.label ?? ''}
           />
-        ) : <AppText color={colors.destructive} variant="caption">当前账号没有可用的身份验证方式，请联系客服。</AppText>}
+        ) : <AppText color={colors.destructive} variant="caption">{Platform.OS === 'web' && auth.account?.providers.includes('wechat')
+          ? '请在手机上打开「听你五个」App，使用微信登录后前往「账号安全」验证身份。'
+          : '当前账号没有可用的身份验证方式，请联系客服。'}</AppText>}
         {authenticationMethod === 'apple' ? <AppText variant="caption">提交时将由 Apple 弹窗再次验证你的身份。</AppText> : null}
         {authenticationMethod === 'wechat' ? <AppText variant="caption">提交时将跳转微信再次验证你的身份。</AppText> : null}
         {authenticationMethod === 'password' ? <TextField accessibilityLabel="登录密码" editable={!deleting} label="登录密码" onChangeText={setPassword} placeholder="请输入当前登录密码" secureTextEntry value={password} /> : null}
