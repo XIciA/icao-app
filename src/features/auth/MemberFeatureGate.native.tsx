@@ -6,6 +6,7 @@ import { Screen } from '@/components/ui';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { CenteredState } from '@/components/states/CenteredState';
 import { classifyRequestError, requestErrorActionLabel } from '@/platform/request-error';
+import { hasConfirmedMembershipStatus } from './membership-status';
 import { useLoginEntry } from './use-login-entry';
 import { useAuth } from './AuthProvider';
 import { destinationWithQuery } from './guest-access';
@@ -22,6 +23,7 @@ export function MemberFeatureGate({ children }: PropsWithChildren) {
   const redirected = useRef(false);
   const params = useLocalSearchParams();
   const [clock, setClock] = useState(Date.now());
+  const confirmed = hasConfirmedMembershipStatus(commerce);
   const membership = commerce.entitlement?.membership;
   const active = membership?.active === true && (!membership.expiresAt || Date.parse(membership.expiresAt) > Math.max(clock, Date.now()));
   const destination = destinationWithQuery(pathname, params);
@@ -37,13 +39,13 @@ export function MemberFeatureGate({ children }: PropsWithChildren) {
     if (redirected.current) return;
     if (!auth.canAccessApp) { redirected.current = true; login(destination, undefined, { replace: true, returnTo: '/(tabs)/discover' }); return; }
     // Missing or failed entitlement reads are not evidence of a non-member.
-    if (commerce.entitlement && !active && !['loading', 'reconciling', 'error'].includes(commerce.phase)) {
+    if (confirmed && !active) {
       redirected.current = true;
       router.replace(`/account/membership?next=${encodeURIComponent(destination)}` as Href);
     }
-  }, [auth.canAccessApp, active, commerce.entitlement, commerce.phase, destination, focused]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [auth.canAccessApp, active, confirmed, destination, focused]); // eslint-disable-line react-hooks/exhaustive-deps
   if (auth.canAccessApp && active) return children;
-  if (commerce.phase !== 'error') return <GlobalLoadingScreen />;
+  if (confirmed || commerce.phase !== 'error') return <GlobalLoadingScreen />;
   const classified = classifyRequestError(commerce.errorCause);
   const actionLabel = requestErrorActionLabel(classified.action);
   return (

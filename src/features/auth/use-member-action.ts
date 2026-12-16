@@ -1,3 +1,4 @@
+import { hasConfirmedMembershipStatus } from './membership-status';
 import type { Href } from 'expo-router';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { useLoginEntry } from './use-login-entry';
@@ -14,7 +15,7 @@ export function useMemberAction() {
     const membership = commerce.entitlement?.membership;
     const active = auth.canAccessApp && membership?.active === true
       && (!membership.expiresAt || Date.parse(membership.expiresAt) > Date.now());
-    const confirmed = commerce.entitlement && !['loading', 'reconciling', 'error'].includes(commerce.phase);
+    const confirmed = hasConfirmedMembershipStatus(commerce);
     if (!auth.canAccessApp) { login(destination); return; }
     if (confirmed && !active) {
       router.push(`/account/membership?next=${encodeURIComponent(destination)}` as Href);

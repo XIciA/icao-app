@@ -2,41 +2,30 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  CHINA_MAINLAND_TERRITORY_ID,
-  createChinaMainlandAvailabilityBody,
-  matchesChinaMainlandAvailability,
+  createMembershipAvailabilityBody,
+  matchesMembershipAvailability,
 } from './lib/app-store-connect-iap-availability.mjs';
 
-test('creates an IAP availability restricted to China mainland', () => {
-  const body = createChinaMainlandAvailabilityBody('iap-record-id');
-
-  assert.equal(body.data.attributes.availableInNewTerritories, false);
-  assert.deepEqual(body.data.relationships.availableTerritories.data, [
-    { type: 'territories', id: CHINA_MAINLAND_TERRITORY_ID },
+test('membership availability covers only China mainland and the United States', () => {
+  const { data } = createMembershipAvailabilityBody('iap-record-id');
+  assert.equal(data.attributes.availableInNewTerritories, false);
+  assert.deepEqual(data.relationships.inAppPurchase.data, { type: 'inAppPurchases', id: 'iap-record-id' });
+  assert.deepEqual(data.relationships.availableTerritories.data, [
+    { type: 'territories', id: 'CHN' },
+    { type: 'territories', id: 'USA' },
   ]);
+  assert.throws(() => createMembershipAvailabilityBody(''));
 });
 
-test('accepts only an exact China mainland availability', () => {
-  const availability = {
-    data: { attributes: { availableInNewTerritories: false } },
-  };
-
-  assert.equal(
-    matchesChinaMainlandAvailability(availability, [{ id: CHINA_MAINLAND_TERRITORY_ID }]),
-    true,
+test('accepts either order and rejects missing, duplicate, extra or future territories', () => {
+  const matches = (ids, future = false) => matchesMembershipAvailability(
+    { data: { attributes: { availableInNewTerritories: future } } },
+    ids.map(id => ({ id })),
   );
-  assert.equal(
-    matchesChinaMainlandAvailability(availability, [
-      { id: CHINA_MAINLAND_TERRITORY_ID },
-      { id: 'USA' },
-    ]),
-    false,
-  );
-  assert.equal(
-    matchesChinaMainlandAvailability(
-      { data: { attributes: { availableInNewTerritories: true } } },
-      [{ id: CHINA_MAINLAND_TERRITORY_ID }],
-    ),
-    false,
-  );
+  assert.equal(matches(['USA', 'CHN']), true);
+  assert.equal(matches(['CHN', 'USA']), true);
+  for (const ids of [[], ['CHN'], ['USA'], ['CHN', 'CHN'], ['USA', 'GBR'], ['CHN', 'USA', 'HKG']]) {
+    assert.equal(matches(ids), false);
+  }
+  assert.equal(matches(['CHN', 'USA'], true), false);
 });

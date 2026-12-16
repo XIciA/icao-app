@@ -55,14 +55,15 @@ function MembershipContent() {
 
   useEffect(() => {
     if (!focused) { returnedRef.current = false; return; }
-    if (!active || commerce.phase !== 'ready' || returnedRef.current) return;
+    if (!active || returnedRef.current) return;
+    if (commerce.phase !== 'ready' && commerce.error?.operation !== 'catalog') return;
     const target = safeAppDestination(next);
     if (target && !target.startsWith('/account/membership')) { returnedRef.current = true; router.replace(target as Href); return; }
     if (from !== 'learning') return;
     returnedRef.current = true;
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
-  }, [active, commerce.phase, focused, from, next, router]);
+  }, [active, commerce.phase, commerce.error?.operation, focused, from, next, router]);
 
   async function run(action: () => Promise<unknown>) {
     if (actionRef.current) return;
@@ -72,7 +73,7 @@ function MembershipContent() {
     finally { actionRef.current = false; if (activeRef.current) setLocalBusy(false); }
   }
   const label = busy ? commerce.phase === 'restoring' ? '正在恢复购买…' : commerce.phase === 'purchasing' ? '正在确认购买…' : '正在核对…'
-    : pending ? '等待购买确认' : selected ? `${active ? '续费' : '开通'}${selected.durationDays}天会员 · ${selected.localizedPrice}` : '正在读取套餐价格';
+    : pending ? '等待购买确认' : selected ? `${active ? '续费' : '开通'}${selected.durationDays}天会员 · ${selected.localizedPrice}` : commerce.phase === 'error' ? '暂时无法购买' : '正在读取套餐价格';
 
   return <MembershipPresentation active={active}>
     <View accessibilityRole="radiogroup" style={styles.plans}>

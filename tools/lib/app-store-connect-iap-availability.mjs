@@ -1,11 +1,7 @@
-export const CHINA_MAINLAND_TERRITORY_ID = 'CHN';
+export const MEMBERSHIP_TERRITORIES = Object.freeze(['CHN', 'USA']);
 
-const CHINA_MAINLAND_TERRITORIES = Object.freeze([
-  Object.freeze({ type: 'territories', id: CHINA_MAINLAND_TERRITORY_ID }),
-]);
-
-export function createChinaMainlandAvailabilityBody(productId) {
-  if (typeof productId !== 'string' || productId.length === 0) {
+export function createMembershipAvailabilityBody(productId) {
+  if (typeof productId !== 'string' || productId.trim().length === 0) {
     throw new Error('App Store product ID is required for availability.');
   }
   return {
@@ -14,15 +10,17 @@ export function createChinaMainlandAvailabilityBody(productId) {
       attributes: { availableInNewTerritories: false },
       relationships: {
         inAppPurchase: { data: { type: 'inAppPurchases', id: productId } },
-        availableTerritories: { data: CHINA_MAINLAND_TERRITORIES },
+        availableTerritories: {
+          data: MEMBERSHIP_TERRITORIES.map(id => ({ type: 'territories', id })),
+        },
       },
     },
   };
 }
 
-export function matchesChinaMainlandAvailability(availability, availableTerritories) {
+export function matchesMembershipAvailability(availability, availableTerritories) {
   return availability?.data?.attributes?.availableInNewTerritories === false
     && Array.isArray(availableTerritories)
-    && availableTerritories.length === 1
-    && availableTerritories[0]?.id === CHINA_MAINLAND_TERRITORY_ID;
+    && availableTerritories.length === MEMBERSHIP_TERRITORIES.length
+    && MEMBERSHIP_TERRITORIES.every(id => availableTerritories.some(t => t?.id === id));
 }
