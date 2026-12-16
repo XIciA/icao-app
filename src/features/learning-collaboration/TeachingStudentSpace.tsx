@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet } from 'react-native';
 import type { CollaborationMedia, CollaborationQuestion, CollaborationStudyCatalog, TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { TopBar } from '@/components/navigation/TopBar';
 import { Screen } from '@/components/ui';
@@ -125,7 +125,22 @@ function StudentSpace({ dashboard, studentId, onBack, onRefresh }: StudentSpaceP
   }
   if (studyPackage) return studyPackage.items.length ? <QuestionBankStudyScreen key={studyPackage.id} studyPackage={studyPackage} onReturn={back} returnLabel="返回学生题库" /> : <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />}><TeachingEmptyState title="暂无共享题目" icon={BookOpen} /></Screen>;
   if (dataset) return <QuestionBankCatalog dataset={dataset} sharedSource={sharedSource} />;
-  if (!catalog) return <View style={styles.state}><ActivityIndicator color={colors.primary} /></View>;
-  return <QuestionBankHome shared title={`${relation.name}的学习空间`} subtitle={`同步于 ${new Date(catalog.syncedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`} headerLeading={<Pressable accessibilityLabel="返回" onPress={onBack} style={styles.back}><ArrowLeft size={22} color={colors.foreground} /></Pressable>} entries={datasets.map(bank => ({ slug: bank.id, title: bank.title, description: bank.description, meta: bank.summary, icon: studyDatasetIcons[bank.icon], enabled: true }))} onEntryPress={entry => selectBank(entry.slug)} />;
+  if (!catalog) return <Screen header={<TopBar title="学生学习空间" onBack={onBack} />} contentStyle={styles.state}><ActivityIndicator color={colors.primary} /></Screen>;
+  const title = `${relation.name}的学习空间`;
+  const subtitle = `同步于 ${new Date(catalog.syncedAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+  if (!datasets.length) {
+    return (
+      <Screen header={<TopBar title={title} onBack={onBack} />} contentStyle={styles.state}>
+        <TeachingEmptyState
+          icon={BookOpen}
+          title="暂无共享题目"
+          description={`${subtitle}。学员练习并再次同步后，可刷新查看。`}
+          actionLabel="刷新"
+          onAction={() => setRetry(n => n + 1)}
+        />
+      </Screen>
+    );
+  }
+  return <QuestionBankHome shared title={title} subtitle={subtitle} headerLeading={<Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={onBack} style={styles.back}><ArrowLeft size={22} color={colors.foreground} /></Pressable>} entries={datasets.map(bank => ({ slug: bank.id, title: bank.title, description: bank.description, meta: bank.summary, icon: studyDatasetIcons[bank.icon], enabled: true }))} onEntryPress={entry => selectBank(entry.slug)} />;
 }
 const styles = StyleSheet.create({ state: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing[4] }, back: { minWidth: 44, minHeight: 44, justifyContent: 'center' } });
