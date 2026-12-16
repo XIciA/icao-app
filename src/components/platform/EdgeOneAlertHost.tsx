@@ -72,11 +72,26 @@ export function EdgeOneAlertHost() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.36)', padding: spacing[5] },
-  card: { width: '100%', maxWidth: 328, backgroundColor: colors.card, borderRadius: 22, paddingHorizontal: spacing[5], paddingTop: spacing[6], paddingBottom: spacing[5], gap: spacing[5] },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.34)', padding: spacing[5] },
+  card: {
+    width: '100%',
+    maxWidth: 320,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderRadius: 22,
+    paddingHorizontal: spacing[5],
+    paddingTop: spacing[6],
+    paddingBottom: spacing[5],
+    gap: spacing[5],
+    ...Platform.select({
+      web: {
+        backdropFilter: 'blur(28px) saturate(190%)',
+        boxShadow: '0 22px 58px rgba(15, 23, 42, 0.22), 0 0 0 0.5px rgba(15, 23, 42, 0.08)',
+      } as object,
+    }),
+  },
   copy: { gap: spacing[2] },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
-  message: { fontSize: 14, lineHeight: 20.5, textAlign: 'center' },
+  title: { fontSize: 17, lineHeight: 23, fontWeight: '700', letterSpacing: -0.25, textAlign: 'center' },
+  message: { fontSize: 13.5, lineHeight: 20, textAlign: 'center', fontVariant: ['tabular-nums'] },
   actions: { gap: spacing[2] },
   actionsRow: { flexDirection: 'row' },
   rowButton: { flex: 1 },

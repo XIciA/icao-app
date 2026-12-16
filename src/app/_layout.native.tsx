@@ -119,7 +119,7 @@ export function AppStack() {
   // “continue browsing” usable even on a cold-start private deep link.
   const accountState = auth.restoring ? <GlobalLoadingScreen />
     : auth.accountRestoreUnavailable ? <AccountRestoreState retry={auth.retryAccountRestore} signOut={auth.signOut} />
-    : auth.accountDeletionPending ? <Screen><CenteredState
+    : auth.accountDeletionPending ? <Screen canvas={colors.grouped}><CenteredState surface="grouped"
         actionLabel={checking ? "正在检查…" : "重新检查"}
         onAction={() => { void checkAccount(auth.resumeAccountDeletion); }}
         kind="account-deletion"
@@ -214,7 +214,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  errorRoot: { backgroundColor: colors.background, flex: 1 },
+  errorRoot: { backgroundColor: colors.grouped, flex: 1 },
   acceptanceBadge: {
     backgroundColor: colors.accent,
     borderRadius: 999,

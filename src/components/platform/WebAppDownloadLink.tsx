@@ -19,8 +19,10 @@ const styles = StyleSheet.create({
   link: {
     alignSelf: 'center',
     flexShrink: 0,
+    justifyContent: 'center',
     marginLeft: 'auto',
+    minHeight: 40,
     paddingHorizontal: spacing[2],
-    paddingVertical: spacing[2.5],
+    paddingVertical: spacing[2],
   },
 });
