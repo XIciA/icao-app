@@ -60,13 +60,13 @@ for (const required of [
   'result.links?.next',
   'candidate.value <= targetPriceCny',
   "inAppPurchaseType: 'NON_RENEWING_SUBSCRIPTION'",
-  'createChinaMainlandAvailabilityBody(current.id)',
-  'matchesChinaMainlandAvailability(',
+  'createMembershipAvailabilityBody(current.id)',
+  'matchesMembershipAvailability(',
   "process.env.ICAO_APP_STORE_CONNECT_WRITE !== '1'",
   'existingPrice !== selected.value',
   "existingBaseTerritory !== 'CHN'",
   'filter%5Bterritory%5D=CHN',
-  'territoryIds: [CHINA_MAINLAND_TERRITORY_ID]',
+  'territoryIds: MEMBERSHIP_TERRITORIES',
   'price.attributes?.startDate == null',
   'included.id === pricePointId',
   "subscriptionStatusUrlVersion: 'V2'",
@@ -77,9 +77,9 @@ for (const required of [
   }
 }
 for (const required of [
-  "CHINA_MAINLAND_TERRITORY_ID = 'CHN'",
+  "MEMBERSHIP_TERRITORIES = Object.freeze(['CHN', 'USA'])",
   'availableInNewTerritories: false',
-  'availableTerritories.length === 1',
+  'availableTerritories.length === MEMBERSHIP_TERRITORIES.length',
 ]) {
   if (!appStoreConnectIapAvailability.includes(required)) {
     failures.push(`${appStoreConnectIapAvailabilityPath} is missing: ${required}`);

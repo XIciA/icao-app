@@ -60,8 +60,7 @@ export function MembershipStatus({ pill = false, inline = false, align = 'start'
     ? { ...cached.snapshot, serverTime: new Date(Date.parse(cached.snapshot.serverTime) + elapsed).toISOString() }
     : commerce.entitlement;
   const membership = membershipPresentation(display);
-  const regionUnavailable = commerce.error?.code === 'storefront-unavailable' && !display;
-  const statusLabel = regionUnavailable ? '请切换到正确的 App Store 区域' : commerce.phase === 'error' && !display ? '会员状态暂时无法读取' : membership.label;
+  const statusLabel = commerce.phase === 'error' && !display ? '会员状态暂时无法读取' : membership.label;
   useEffect(() => { setOpen(false); }, [commerce.entitlementChange?.accountId]);
   return <>
     <Pressable

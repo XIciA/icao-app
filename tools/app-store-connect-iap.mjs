@@ -1,3 +1,4 @@
+import { ACTIVE_MEMBERSHIP_PRODUCTS } from '../services/api/src/commerce/product-catalog.ts';
 import { resolveReleaseEnvironment } from './release-environment.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -7,9 +8,9 @@ import {
   appStoreConnectCredentials,
 } from './lib/app-store-connect-api.mjs';
 import {
-  CHINA_MAINLAND_TERRITORY_ID,
-  createChinaMainlandAvailabilityBody,
-  matchesChinaMainlandAvailability,
+  MEMBERSHIP_TERRITORIES,
+  createMembershipAvailabilityBody,
+  matchesMembershipAvailability,
 } from './lib/app-store-connect-iap-availability.mjs';
 
 const root = process.cwd();
@@ -230,10 +231,20 @@ function priceScheduleBody(productId, pricePointId) {
   };
 }
 
+function activeProducts(contract) {
+  return ACTIVE_MEMBERSHIP_PRODUCTS.map(active => {
+    const product = contract.find(item => item.productId === active.appleProductId);
+    if (!product || product.days !== active.durationDays || product.targetPriceCny * 100 !== active.basePriceCnyFen) {
+      throw new Error('Active membership contract and App Store metadata disagree.');
+    }
+    return product;
+  });
+}
+
 async function syncActivePrices(credentials, appId, contract) {
   const remote = await listProducts(credentials, appId);
   const results = [];
-  for (const product of contract.filter((item) => [7, 31, 93].includes(item.days))) {
+  for (const product of activeProducts(contract)) {
     const current = remote.find((item) => item.attributes?.productId === product.productId);
     if (!current || current.attributes?.inAppPurchaseType !== 'NON_RENEWING_SUBSCRIPTION') {
       throw new Error(`Existing membership product missing: ${product.productId}`);
@@ -339,7 +350,7 @@ async function syncCommercial(credentials, appId, contract) {
   let pricesCreated = 0;
   let pricesUpdated = 0;
   const actualPrices = [];
-  for (const product of contract) {
+  for (const product of activeProducts(contract)) {
     const current = byProductId.get(product.productId);
     if (!current || current.attributes?.inAppPurchaseType !== 'NON_RENEWING_SUBSCRIPTION') {
       throw new Error(`Create and verify the frozen product before commercial setup: ${product.productId}`);
@@ -349,14 +360,17 @@ async function syncCommercial(credentials, appId, contract) {
       `/v2/inAppPurchases/${encodeURIComponent(current.id)}/inAppPurchaseAvailability`,
     );
     const currentTerritories = await availabilityTerritories(credentials, availability?.data?.id);
-    const availabilityMatches = matchesChinaMainlandAvailability(
+    const availabilityMatches = matchesMembershipAvailability(
       availability,
       currentTerritories,
     );
     if (!availabilityMatches) {
+      if (currentTerritories.some(item => !MEMBERSHIP_TERRITORIES.includes(item.id))) {
+        throw new Error('Unexpected storefront. Review availability before removing any territory.');
+      }
       await api(credentials, '/v1/inAppPurchaseAvailabilities', {
         method: 'POST',
-        body: JSON.stringify(createChinaMainlandAvailabilityBody(current.id)),
+        body: JSON.stringify(createMembershipAvailabilityBody(current.id)),
       });
       if (availability?.data) availabilityUpdated += 1;
       else availabilityCreated += 1;
@@ -386,8 +400,8 @@ async function syncCommercial(credentials, appId, contract) {
     pricesCreated,
     pricesUpdated,
     actualPrices,
-    territoryCount: 1,
-    territoryIds: [CHINA_MAINLAND_TERRITORY_ID],
+    territoryCount: MEMBERSHIP_TERRITORIES.length,
+    territoryIds: MEMBERSHIP_TERRITORIES,
   }));
 }
 
@@ -395,7 +409,7 @@ async function commercialStatus(credentials, appId, contract) {
   const remote = await listProducts(credentials, appId);
   const byProductId = new Map(remote.map((product) => [product.attributes?.productId, product]));
   const products = [];
-  for (const product of contract) {
+  for (const product of activeProducts(contract)) {
     const current = byProductId.get(product.productId);
     if (!current) {
       products.push({ productId: product.productId, exists: false });
@@ -423,7 +437,8 @@ async function commercialStatus(credentials, appId, contract) {
       state: current.attributes?.state ?? null,
       availableInNewTerritories: availability?.data?.attributes?.availableInNewTerritories ?? null,
       availableTerritoryCount: availableTerritories.length,
-      chinaMainlandOnly: matchesChinaMainlandAvailability(availability, availableTerritories),
+      availableTerritories: availableTerritories.map(item => item.id),
+      matchesExpectedTerritories: matchesMembershipAvailability(availability, availableTerritories),
       baseTerritory,
       priceCny,
       plannedPriceCny: selected.value,

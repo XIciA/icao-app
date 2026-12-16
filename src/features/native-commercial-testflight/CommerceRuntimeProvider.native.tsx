@@ -109,6 +109,25 @@ function runtimeError(
   return { code, operation, userMessage, ...options };
 }
 
+// A catalog failure affects checkout only. Never infer membership from a StoreKit region.
+class CatalogFailure extends Error {}
+
+function refreshError(cause: unknown, operation: 'refresh' | 'reconciliation'): CommerceRuntimeError {
+  const catalog = cause instanceof CatalogFailure;
+  const invalid = catalog && ['commerce_catalog_invalid',
+    'commerce_catalog_mismatch', 'commerce_catalog_price_source_invalid'].includes(cause.message);
+  const unavailable = catalog && cause.message === 'commerce_storefront_unavailable';
+  return runtimeError(
+    unavailable ? 'storefront-unavailable' : invalid ? 'catalog-invalid' : catalog ? 'catalog-unavailable' : 'refresh-failed',
+    catalog ? 'catalog' : operation,
+    unavailable ? '当前 App Store 暂未提供完整套餐，可稍后重新检查。'
+      : invalid ? 'App Store 商品信息尚未完全同步，请稍后再查看。'
+        : catalog ? '暂时无法获取完整的会员套餐，请稍后重新检查。'
+          : '暂时无法核对会员状态，请稍后重试。',
+    { retryable: !invalid, chargeStatus: 'not-applicable' },
+  );
+}
+
 function uncertainPurchaseError(
   operation: CommerceRuntimeOperation,
   userMessage: string,
@@ -206,7 +225,7 @@ function validatedOfferings(
   if (
     serverCatalog.products.length !== localProducts.length
     || storeOfferings.length !== localProducts.length
-  ) throw new Error('commerce_catalog_incomplete');
+  ) throw new Error('commerce_catalog_mismatch');
   const serverByKey = new Map(serverCatalog.products.map((product) => [product.productKey, product]));
   const storeByKey = new Map(storeOfferings.map((offering) => [offering.key, offering]));
   return localProducts.map((local) => {
@@ -373,6 +392,16 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     if (generation !== generationRef.current || controllerRef.current !== controller) {
       return { ok: false, state: 'failed', code: 'commerce_account_changed', charged: 'no' } as const;
     }
+    // Read the account before native reconciliation so even a stalled StoreKit
+    // connection cannot block learning. Purchase and pending flows still read after verification.
+    const readFirst = reason === 'startup-reconciliation' || reason === 'foreground-reconciliation'
+      || reason === 'manual-refresh';
+    if (readFirst) {
+      await refreshEntitlement(controller, generation, reason, operation);
+      if (generation !== generationRef.current || controllerRef.current !== controller) {
+        return { ok: false, state: 'failed', code: 'commerce_account_changed', charged: 'no' } as const;
+      }
+    }
     let report: Awaited<ReturnType<NativeCommerceTransactionCoordinator['start']>>;
     try {
       report = await operation.wait(controller.coordinator.start({
@@ -385,7 +414,9 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
       operation.drain(controller.coordinator.whenIdle());
     }
     if (generation !== generationRef.current || controllerRef.current !== controller) return report;
-    await refreshEntitlement(controller, generation, reason, operation);
+    if (!readFirst || (report.ok && report.value.serverVerified > 0)) {
+      await refreshEntitlement(controller, generation, reason, operation);
+    }
     return report;
   }, [refreshEntitlement]);
 
@@ -412,6 +443,26 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     setOfferings(nextOfferings);
     return nextOfferings;
   }, []);
+
+  const refreshStore = useCallback(async (
+    controller: Controller,
+    generation: number,
+    reason: 'startup-reconciliation' | 'foreground-reconciliation' | 'manual-refresh',
+    operation: CommerceRuntimeOperationScope,
+  ) => {
+    // Do not let a fast catalog rejection cancel the account read. A failed
+    // entitlement check always has priority over a price or storefront error.
+    const [account, catalog] = await Promise.allSettled([
+      reconcileAndRefresh(controller, generation, reason, operation),
+      reloadCatalog(controller, generation, operation),
+    ]);
+    if (account.status === 'rejected') throw account.reason;
+    if (!account.value.ok) return account.value;
+    if (catalog.status === 'rejected') {
+      throw new CatalogFailure(catalog.reason instanceof Error ? catalog.reason.message : 'commerce_catalog_unavailable');
+    }
+    return account.value;
+  }, [reconcileAndRefresh, reloadCatalog]);
 
   useEffect(() => {
     const operationGate = operationGateRef.current;
@@ -549,7 +600,6 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         const [rememberedEnvironment, restoredUncertainResult] = await Promise.all([
           startupOperation.wait(environmentActivation),
           startupOperation.wait(loadUncertainPurchase(accountId)),
-          reloadCatalog(controller, generation, startupOperation),
         ]);
         if (generation !== generationRef.current || controllerRef.current !== controller) return;
         observedEnvironmentRef.current = rememberedEnvironment;
@@ -567,7 +617,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
           ? restoredUncertainResult.purchase
           : undefined;
         uncertainPurchaseRef.current = restoredUncertain;
-        const report = await reconcileAndRefresh(
+        const report = await refreshStore(
           controller,
           generation,
           'startup-reconciliation',
@@ -616,22 +666,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
           setMessage(nextError.userMessage);
           setPhase('pending');
         } else {
-          const internalCode = caught instanceof Error ? caught.message : '';
-          const regionUnavailable = internalCode === 'commerce_storefront_unavailable';
-          const invalidCatalog = [
-            'commerce_catalog_incomplete',
-            'commerce_catalog_invalid',
-            'commerce_catalog_mismatch',
-            'commerce_catalog_price_source_invalid',
-          ].includes(internalCode);
-          const nextError = runtimeError(
-            regionUnavailable ? 'storefront-unavailable' : invalidCatalog ? 'catalog-invalid' : 'catalog-unavailable',
-            'catalog',
-            regionUnavailable ? '当前 App Store 区域无法提供完整会员商品，请切换到正确区域后重试。' : invalidCatalog
-              ? 'App Store 商品信息尚未完全同步，请稍后再查看。'
-              : '暂时无法连接 App Store 或读取会员信息，请稍后重试。',
-            { retryable: !invalidCatalog, chargeStatus: 'not-applicable' },
-          );
+          const nextError = refreshError(caught, 'reconciliation');
           setError(nextError);
           setErrorCause(caught);
           setMessage(nextError.userMessage);
@@ -659,8 +694,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
       void (async () => {
         // StoreKit's storefront can change while the app is in the background.
         // A previously loaded catalog is not evidence that its localized prices are current.
-        await reloadCatalog(controller, generation, operation);
-        const report = await reconcileAndRefresh(
+        const report = await refreshStore(
           controller,
           generation,
           'foreground-reconciliation',
@@ -692,13 +726,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         setPhase('ready');
       })().catch((caught: unknown) => {
         if (generation !== generationRef.current || controllerRef.current !== controller) return;
-        const regionUnavailable = caught instanceof Error && caught.message === 'commerce_storefront_unavailable';
-        const nextError = runtimeError(
-          regionUnavailable ? 'storefront-unavailable' : 'refresh-failed',
-          'reconciliation',
-          regionUnavailable ? '当前 App Store 区域无法提供完整会员商品，请切换到正确区域后重试。' : '自动核对暂时失败，可稍后手动刷新。',
-          { retryable: true, chargeStatus: 'not-applicable' },
-        );
+        const nextError = refreshError(caught, 'reconciliation');
         setError(nextError);
         setErrorCause(uncertainPurchaseRef.current ? undefined : caught);
         setMessage(nextError.userMessage);
@@ -715,7 +743,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         return controller.coordinator.dispose({ lifecycle });
       });
     };
-  }, [accountId, publishEntitlement, reconcileAndRefresh, reloadCatalog]);
+  }, [accountId, publishEntitlement, refreshStore]);
 
   useEffect(() => {
     if (phase !== 'pending') return;
@@ -775,8 +803,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     setErrorCause(undefined);
     setMessage(undefined);
     try {
-      await reloadCatalog(controller, generation, operation);
-      const report = await reconcileAndRefresh(
+      const report = await refreshStore(
         controller,
         generation,
         'manual-refresh',
@@ -824,13 +851,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
         setMessage(nextError.userMessage);
         setPhase('pending');
       } else {
-        const regionUnavailable = caught instanceof Error && caught.message === 'commerce_storefront_unavailable';
-        const nextError = runtimeError(
-          regionUnavailable ? 'storefront-unavailable' : 'refresh-failed',
-          'refresh',
-          regionUnavailable ? '当前 App Store 区域无法提供完整会员商品，请切换到正确区域后重试。' : '状态更新失败，请检查网络后重试。',
-          { retryable: true, chargeStatus: 'not-applicable' },
-        );
+        const nextError = refreshError(caught, 'refresh');
         setError(nextError);
         setErrorCause(caught);
         setMessage(nextError.userMessage);
@@ -839,7 +860,7 @@ function AppleCommerceRuntimeProvider({ children }: PropsWithChildren) {
     } finally {
       operation.finish();
     }
-  }, [reconcileAndRefresh, reloadCatalog]);
+  }, [refreshStore]);
 
   const purchase = useCallback(async (
     productKey: CommerceProductOffering['productKey'],

@@ -226,6 +226,70 @@ describe('<CommerceRuntimeProvider />', () => {
     expect(mockApiRequest.mock.calls.filter(([path]) => path === '/v1/commerce/catalog')).toHaveLength(2);
   });
 
+  it.each(['commerce_catalog_incomplete', 'commerce_storefront_unavailable', 'commerce_catalog_query_failed'] as const)(
+    'keeps current server access and blocks purchases when StoreKit returns %s',
+    async (code) => {
+      const fakeProvider = provider({
+        listOfferings: jest.fn(async () => ({ ok: false, state: 'error', code, charged: false, retryable: true } as const)),
+      });
+      mockCreateProvider.mockReturnValue(fakeProvider);
+      let active = true;
+      mockApiRequest.mockImplementation(async (path: string) => {
+        if (path === '/v1/commerce/catalog') return CATALOG;
+        if (path === '/v1/commerce/entitlements/current') return {
+          ...ENTITLEMENTS, production: entitlement('production', active),
+        };
+        throw new Error('unexpected_api');
+      });
+      await render(<CommerceRuntimeProvider><Probe /></CommerceRuntimeProvider>);
+      await waitFor(() => expect(currentCommerce.phase).toBe('error'));
+      expect(currentCommerce.error?.operation).toBe('catalog');
+      expect(currentCommerce.entitlement?.membership.active).toBe(true);
+      expect(currentCommerce.offerings).toHaveLength(0);
+      await act(async () => { await currentCommerce.purchase('membership_31d_v1'); });
+      expect(fakeProvider.purchase).not.toHaveBeenCalled();
+      active = false;
+      await act(async () => { await currentCommerce.refresh(); });
+      expect(currentCommerce.entitlement?.membership.active).toBe(false);
+      active = true;
+      await act(async () => { mockAppStateHandler?.('active'); });
+      await waitFor(() => expect(currentCommerce.entitlement?.membership.active).toBe(true));
+      expect(currentCommerce.offerings).toEqual([]);
+    },
+  );
+
+  it('publishes the account snapshot before a slow StoreKit query finishes', async () => {
+    let finish!: () => void;
+    const waiting = new Promise<void>(resolve => { finish = resolve; });
+    mockCreateProvider.mockReturnValue(provider({
+      listOfferings: jest.fn(async () => {
+        await waiting;
+        return { ok: true, state: 'succeeded', value: { offerings: storeOfferings() } } as const;
+      }),
+    }));
+    await render(<CommerceRuntimeProvider><Probe /></CommerceRuntimeProvider>);
+    await waitFor(() => expect(currentCommerce.entitlement).toEqual(ENTITLEMENTS.production));
+    expect(currentCommerce.phase).toBe('loading');
+    await act(async () => { finish(); });
+    await waitFor(() => expect(currentCommerce.phase).toBe('ready'));
+  });
+
+  it('keeps access unknown if the server entitlement and storefront both fail', async () => {
+    const offline = new TypeError('Network request failed');
+    mockApiRequest.mockImplementation(async (path: string) => {
+      if (path === '/v1/commerce/catalog') return CATALOG;
+      throw offline;
+    });
+    mockCreateProvider.mockReturnValue(provider({
+      listOfferings: jest.fn().mockRejectedValue(new Error('commerce_storefront_unavailable')),
+    }));
+    await render(<CommerceRuntimeProvider><Probe /></CommerceRuntimeProvider>);
+    await waitFor(() => expect(currentCommerce.phase).toBe('error'));
+    expect(currentCommerce.entitlement).toBeUndefined();
+    expect(currentCommerce.errorCause).toBe(offline);
+    expect(currentCommerce.error?.operation).not.toBe('catalog');
+  });
+
   it('presents the verified server entitlement without another blocking refresh', async () => {
     const purchased = transaction('production');
     const fakeProvider = provider({

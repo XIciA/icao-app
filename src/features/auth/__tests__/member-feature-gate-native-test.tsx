@@ -7,7 +7,7 @@ const mockRefresh = jest.fn();
 let mockAuthenticated = true;
 let mockFocused = true;
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }));
-let mockCommerce: { phase: string; entitlement?: { membership: { active: boolean; expiresAt?: string } }; refresh: typeof mockRefresh };
+let mockCommerce: { phase: string; error?: { operation: string }; entitlement?: { membership: { active: boolean; expiresAt?: string } }; refresh: typeof mockRefresh };
 jest.mock('../AuthProvider', () => ({ useAuth: () => ({ canAccessApp: mockAuthenticated }) }));
 jest.mock('../use-login-entry', () => ({ useLoginEntry: () => mockLogin }));
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => ({ replace: mockReplace, canGoBack: () => false }) }));
@@ -58,4 +58,17 @@ it('never lets a retained background feature hijack navigation', async () => {
   mockCommerce = { ...mockCommerce };
   await screen.rerender(<MemberFeatureGate><Child /></MemberFeatureGate>);
   expect(mockReplace).toHaveBeenCalledTimes(1);
+});
+
+it('uses the confirmed account status even when the store catalog fails', async () => {
+  mockCommerce = {
+    phase: 'error', error: { operation: 'catalog' }, refresh: mockRefresh,
+    entitlement: { membership: { active: true } },
+  };
+  const page = await render(<MemberFeatureGate><Child /></MemberFeatureGate>);
+  expect(page.getByText('protected-player')).toBeTruthy();
+  mockCommerce.entitlement = { membership: { active: false } };
+  await page.rerender(<MemberFeatureGate><Child /></MemberFeatureGate>);
+  expect(page.queryByText('protected-player')).toBeNull();
+  expect(mockReplace).toHaveBeenCalledWith('/account/membership?next=%2Fcontent%2Fradio');
 });

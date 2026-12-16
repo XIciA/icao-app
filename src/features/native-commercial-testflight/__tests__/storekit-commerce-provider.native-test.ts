@@ -1132,14 +1132,14 @@ describe('StoreKit native commerce provider', () => {
   });
 });
 
-it.each(['USA', 'HKG', 'US'])('identifies an incomplete catalogue in a verified non-mainland storefront (%s)', async country => {
+it.each(['HKG', 'GBR'])('identifies an incomplete catalogue outside enabled storefronts (%s)', async country => {
   const client = new FakeStoreKitClient() as FakeStoreKitClient & { getStorefront(): Promise<string> };
   client.products = [];
   client.getStorefront = async () => country;
   const { provider } = createProvider(client);
   await expect(provider.listOfferings()).resolves.toMatchObject({ code: 'commerce_storefront_unavailable', retryable: true });
 });
-it.each(['CHN', 'CN', '', 'unknown'])('keeps incomplete catalogue generic without confirmed foreign storefront (%s)', async country => {
+it.each(['CHN', 'CN', 'USA', 'US', '', 'unknown'])('keeps incomplete catalogue generic in supported or unknown storefronts (%s)', async country => {
   const client = new FakeStoreKitClient() as FakeStoreKitClient & { getStorefront(): Promise<string> };
   client.products = [];
   client.getStorefront = async () => country;
