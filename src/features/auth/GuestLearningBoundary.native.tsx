@@ -4,6 +4,7 @@ import { switchLearningSyncToGuest } from '@/features/sync/learning-sync.native'
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { CenteredState } from '@/components/states/CenteredState';
 import { Screen } from '@/components/ui';
+import { colors } from '@/theme';
 
 /** Never expose the previous account workspace while booting or entering guest learning. */
 export function GuestLearningBoundary({ children }: PropsWithChildren) {
@@ -20,6 +21,6 @@ export function GuestLearningBoundary({ children }: PropsWithChildren) {
     return () => { current = false; };
   }, [guest, attempt]);
   if (auth.canAccessApp || (guest && ready)) return children;
-  if (failed) return <Screen><CenteredState kind="failure"  actionLabel="重新检查" onAction={() => setAttempt(value => value + 1)} /></Screen>;
+  if (failed) return <Screen canvas={colors.grouped}><CenteredState surface="grouped" kind="failure" actionLabel="重新检查" onAction={() => setAttempt(value => value + 1)} /></Screen>;
   return <GlobalLoadingScreen />;
 }

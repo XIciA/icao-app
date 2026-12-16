@@ -4,6 +4,7 @@ import { type Href } from 'expo-router';
 import { Component, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { Screen } from '@/components/ui';
+import { colors } from '@/theme';
 import { CenteredState } from './CenteredState';
 
 type Props = PropsWithChildren<{
@@ -33,8 +34,8 @@ function LocalFailure({ title, retry, onExit }: { title: string; retry: () => vo
 }
 
 function Failure({ retry, exit, allowExit }: { title: string; retry: () => void; exit: () => void; allowExit: boolean }) {
-  return <Screen contentStyle={styles.screen}>
-    <CenteredState kind="failure" actionLabel="重试" onAction={retry} onReturn={exit} allowReturn={allowExit} />
+  return <Screen canvas={colors.grouped} contentStyle={styles.screen}>
+    <CenteredState surface="grouped" kind="failure" actionLabel="重试" onAction={retry} onReturn={exit} allowReturn={allowExit} />
   </Screen>;
 }
 

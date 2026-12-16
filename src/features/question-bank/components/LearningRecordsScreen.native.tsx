@@ -1,5 +1,5 @@
 import { RecordIcon } from '@/components/visual/ServiceIcon';
-import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { LocalBackLoadingScreen } from '@/components/states/LocalBackLoadingScreen.native';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { Clock3, ChevronRight, History, Target, Trash2 } from '@/components/ui/icons';
@@ -20,7 +20,7 @@ import { classifyRequestError, formatInlineRequestError, requestErrorActionLabel
 
 function RecordsLoginState({ actionLabel }: { actionLabel?: string }) {
   const login = useLoginEntry();
-  return <CenteredState kind="login" actionLabel={actionLabel ?? '重新登录'} onAction={() => login('/learning-records')} />;
+  return <CenteredState allowReturn={false} kind="login" actionLabel={actionLabel ?? '重新登录'} onAction={() => login('/learning-records')} />;
 }
 
 function RecordsInlineLoginButton() {
@@ -128,21 +128,30 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
   }
   const returnToList = () => { restoreOffset.current = true; setReviewPackage(undefined); };
   if (reviewPackage) return <NativeScreenBoundary title="学习记录" onExit={returnToList} resetKey={reviewPackage.id}>
-    <Suspense fallback={<LocalBackLoadingScreen title="学习记录" onBack={returnToList} />}>
+    <Suspense fallback={<LocalBackLoadingScreen title={title} onBack={returnToList} />}>
       <StudyHistoryScreen key={reviewPackage.id} onReturn={returnToList} returnLabel="返回学习记录" sourceRoute="/learning-records" studyPackage={reviewPackage} />
     </Suspense>
   </NativeScreenBoundary>;
 
   const busy = Boolean(openingId || deletingId);
   const classifiedError = error ? classifyRequestError(errorCause) : undefined;
-  if (!records.length && loading) return <Screen><GlobalLoadingScreen /></Screen>;
-  if (!records.length && error) {
+  if (!records.length) {
     const action = classifiedError?.action ?? 'retry';
     const actionLabel = requestErrorActionLabel(action);
-    if (action === 'login') return <Screen><RecordsLoginState actionLabel={actionLabel} /></Screen>;
-    return <Screen><CenteredState kind={classifiedError?.kind ?? 'failure'} actionLabel={actionLabel} onAction={action === 'none' ? undefined : () => { void loadPage(); }} /></Screen>;
+    return (
+      <Screen canvas={colors.grouped} contentStyle={styles.screen} header={<TopBar title={title} />}>
+        {loading ? <InlineLoadingState label={`正在加载${title}…`} />
+          : error ? action === 'login'
+            ? <RecordsLoginState actionLabel={actionLabel} />
+            : <CenteredState allowReturn={false} kind={classifiedError?.kind ?? 'failure'} actionLabel={actionLabel} onAction={action === 'none' ? undefined : () => { void loadPage(); }} />
+          : <>
+            <GuideAnchor id="recap-records-empty" />
+            <EmptyState icon={History} title={mockOnly ? '暂无模拟练习记录' : '暂无学习记录'}
+              description={mockOnly ? '完成模拟练习后，可在这里回顾练习记录。' : '完成练习后，可在这里回顾学习记录。'} />
+          </>}
+      </Screen>
+    );
   }
-  if (!records.length) return <Screen header={<TopBar title={title} />}><View style={{ flex: 1 }}><GuideAnchor id="recap-records-empty" /><CenteredState kind="empty" /></View></Screen>;
   return <Screen canvas={colors.grouped} contentStyle={styles.screen} header={<TopBar title={title} />}>
     <FlatList
       ref={listRef}

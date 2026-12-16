@@ -92,3 +92,32 @@ it('allows deleting history whose source is unavailable', async () => {
   await waitFor(() => expect(deleteLearningHistory).toHaveBeenCalledWith('history-1'));
   alert.mockRestore();
 });
+
+it.each([
+  { mockOnly: false, title: '学习记录', empty: '暂无学习记录' },
+  { mockOnly: true, title: '模拟练习历史', empty: '暂无模拟练习记录' },
+])('keeps the $title header while waiting and in an empty list', async ({ mockOnly, title, empty }) => {
+  let resolvePage!: (value: { records: LearningRecord[]; hasMore: boolean }) => void;
+  jest.mocked(getLearningRecordPage).mockImplementationOnce(() => new Promise(resolve => { resolvePage = resolve; }));
+  const screen = await render(<LearningRecordsScreen mockOnly={mockOnly} />);
+  expect(screen.getByText(title)).toBeTruthy();
+  expect(screen.getByLabelText(`正在加载${title}…`)).toBeTruthy();
+  expect(screen.queryByText(empty)).toBeNull();
+  expect(screen.getAllByLabelText('返回')).toHaveLength(1);
+  await act(async () => { resolvePage({ records: [], hasMore: false }); });
+  expect(screen.getByText(empty)).toBeTruthy();
+  expect(screen.getByText(title)).toBeTruthy();
+  expect(screen.getAllByLabelText('返回')).toHaveLength(1);
+  expect(screen.queryByText('返回')).toBeNull();
+});
+
+it('retains one back entry and a working retry after records fail to load', async () => {
+  jest.mocked(getLearningRecordPage).mockRejectedValueOnce(new Error('private_details'));
+  const screen = await render(<LearningRecordsScreen />);
+  await waitFor(() => expect(screen.getByText('重试')).toBeTruthy());
+  expect(screen.getByText('学习记录')).toBeTruthy();
+  expect(screen.queryByText(/private_details/)).toBeNull();
+  expect(screen.getAllByLabelText('返回')).toHaveLength(1);
+  await fireEvent.press(screen.getByText('重试'));
+  await waitFor(() => expect(screen.getByText('OPI 热点')).toBeTruthy());
+});

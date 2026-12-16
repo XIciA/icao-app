@@ -1,4 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 import { StartupBrandScreen } from '../StartupBrandScreen';
 jest.mock('expo-splash-screen', () => ({ hideAsync: jest.fn().mockResolvedValue(undefined) }));
 
@@ -28,4 +29,17 @@ describe('startup brand handoff', () => {
     await screen.unmount();
   });
 
+});
+it('reserves space for the delayed hint on short screens with large fonts', async () => {
+  const mockSize = jest.spyOn(Dimensions, 'get')
+    .mockReturnValue({ width: 568, height: 320, scale: 2, fontScale: 1.5 });
+  try {
+    const view = await render(<StartupBrandScreen />);
+    const { width, height } = view.getByTestId('startup-brand').props.style;
+    expect(width).toEqual(height);
+    expect(height).toBeGreaterThan(0);
+    expect(height).toBeLessThan(192);
+  } finally {
+    mockSize.mockRestore();
+  }
 });

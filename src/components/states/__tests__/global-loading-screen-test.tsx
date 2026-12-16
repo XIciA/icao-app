@@ -18,6 +18,7 @@ describe('<GlobalLoadingScreen />', () => {
     const screen = await render(<GlobalLoadingScreen />);
     expect(screen.getByText('正在准备学习空间')).toBeTruthy();
     expect(screen.getByTestId('global-loading-spinner')).toBeTruthy();
+    expect(screen.getByLabelText('正在准备学习空间')).toBeTruthy();
     expect(screen.queryByTestId('global-loading-mark')).toBeNull();
     expect(screen.queryByTestId('global-loading-logo')).toBeNull();
     expect(screen.queryByRole('image')).toBeNull();

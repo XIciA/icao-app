@@ -2,21 +2,21 @@ import { useWordLookupUpdates } from '@/features/question-bank/static-word-looku
 import { useAuth } from '@/features/auth/AuthProvider';
 import { captureLearningWriteContext } from '@/features/sync/learning-sync.native';
 import { useSaveAction } from './use-save-action.native';
-import { BookOpen, RefreshCw } from '@/components/ui/icons';
+import { RefreshCw, Star } from '@/components/ui/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
 import { CenteredState } from '@/components/states/CenteredState';
 import { AppText, Button, Screen } from '@/components/ui';
 import { getStaticWordLookupEntries } from '@/features/question-bank/static-word-lookup/repository';
-import { colors, radii, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 import { buildWordFavoriteItems, type WordFavoriteItem } from './favorites';
 import { migrateLegacyVocabularyFavorites, useWordFavorites } from './progress-store.native';
 import { useVocabularyCatalog } from './use-vocabulary-catalog';
 import { WordCollectionRow } from './components/WordCollectionRow.native';
 import { VocabularyLearningDetails } from './components/VocabularyLearningDetails';
 import { collectionStyles } from '@/components/learning/CollectionList.native';
-import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 
 export function WordFavoritesScreen() {
   const lookupRevision = useWordLookupUpdates();
@@ -44,7 +44,7 @@ export function WordFavoritesScreen() {
 
   const loadingVocabulary = !loadResult && !loadError;
 
-  const resourceAction = items.length && (loadError || loadingVocabulary) ? <Pressable
+  const resourceAction = favorites.ready && !favorites.error && items.length && (loadError || loadingVocabulary) ? <Pressable
     accessibilityRole="button" accessibilityLabel={loadError ? '词书资源暂时不可用，重试加载；查词收藏仍可查看' : '正在补充词书收藏内容'}
     disabled={!loadError} onPress={retry} style={styles.resourceAction}>
     <RefreshCw size={16} color={loadError ? colors.accent : colors.mutedForeground} />
@@ -52,24 +52,21 @@ export function WordFavoritesScreen() {
   </Pressable> : undefined;
 
   return save.wrap(
-    <Screen contentStyle={styles.screen} header={favorites.error || !favorites.ready || (!items.length && !loadError) ? undefined : <TopBar title="单词收藏" right={resourceAction} actionWidth={resourceAction ? 92 : undefined} />}>
+    <Screen canvas={colors.grouped} contentStyle={styles.screen} header={<TopBar title="单词收藏" right={resourceAction} actionWidth={resourceAction ? 92 : undefined} />}>
       {favorites.error ? (
-        <CenteredState  kind="failure"  actionLabel="重试" onAction={favorites.retry} />
+        <CenteredState allowReturn={false} kind="failure" actionLabel="重试" onAction={favorites.retry} />
       ) : !favorites.ready ? (
-        <GlobalLoadingScreen />
+        <InlineLoadingState label="正在加载单词收藏…" />
       ) : items.length || loadError ? (
         <FlatList
           style={styles.listContent}
-          contentContainerStyle={items.length ? collectionStyles.surface : undefined}
+          contentContainerStyle={items.length ? collectionStyles.surface : styles.emptyList}
           extraData={expanded}
           data={items}
           keyExtractor={(item) => item.key}
           ListEmptyComponent={(
-            <View style={styles.partialEmpty}>
-              <BookOpen color={colors.mutedForeground} size={28} />
-              <AppText style={styles.center}>暂时没有可显示的收藏</AppText>
-              <AppText style={styles.center} variant="caption">词书资源恢复后会自动补齐其中的收藏。</AppText><Button variant="outline" onPress={retry}>重试加载词书</Button>
-            </View>
+            <EmptyState icon={Star} tone="amber" title="暂时没有可显示的收藏"
+              description="词书资源恢复后会自动补齐其中的收藏。" actionLabel="重试加载词书" onAction={retry} />
           )}
           renderItem={({ item, index }) => (
             <WordCollectionRow word={item.word} ipa={item.ipa} meaning={item.aviationMeaning || item.meaning} favorite saving={save.saving}
@@ -91,9 +88,9 @@ export function WordFavoritesScreen() {
           showsVerticalScrollIndicator={false}
         />
       ) : loadingVocabulary ? (
-        <GlobalLoadingScreen />
+        <InlineLoadingState label="正在加载单词收藏…" />
       ) : (
-        <CenteredState   kind="empty" />
+        <EmptyState icon={Star} tone="amber" title="暂无单词收藏" description="在题库查词或单词学习时，点击星标即可收藏单词。" />
       )}
       {removed ? <View style={styles.undo}><AppText variant="caption" style={{flex:1}}>已取消收藏 {removed.item.word}</AppText><Button variant="ghost" size="sm" onPress={() => void save.run(() => favorites.setFavorite({word:removed.item.word,wordId:removed.item.wordIds[0]},true),()=>setRemoved(undefined),removed.context)}>撤销</Button><Button variant="ghost" size="sm" onPress={()=>setRemoved(undefined)}>关闭</Button></View> : null}
     </Screen>
@@ -105,7 +102,5 @@ const styles = StyleSheet.create({
   listContent: { marginHorizontal: spacing[5], marginTop: spacing[5], marginBottom: spacing[8] },
   resourceAction: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing[1], minHeight: 44 },
   undo:{flexDirection:'row',alignItems:'center',gap:spacing[2],padding:spacing[3],backgroundColor:colors.card},
-  pressed: { backgroundColor: colors.secondary, transform: [{ scale: 0.95 }] },
-  partialEmpty: { alignItems: 'center', borderColor: colors.border, borderRadius: radii.xl, borderStyle: 'dashed', borderWidth: 1, gap: spacing[2], marginTop: spacing[3], padding: spacing[8] },
-  center: { textAlign: 'center' },
+  emptyList: { flexGrow: 1 },
 });
