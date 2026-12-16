@@ -3,8 +3,9 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
-import { AppText, Screen } from '@/components/ui';
-import { Check, ChevronRight, Compass, Funnel, Library, Search, UserRound, X } from '@/components/ui/icons';
+import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
+import { AppText, Button, Screen } from '@/components/ui';
+import { Check, ChevronRight, Compass, Funnel, Library, RefreshCw, Search, UserRound, X } from '@/components/ui/icons';
 import { Artwork } from '@/components/visual/Artwork';
 import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -14,7 +15,7 @@ import { catalogDestination, searchCatalog } from '@/features/question-bank/lib/
 import { useVocabularyCatalog } from '@/features/vocabulary/use-vocabulary-catalog';
 import { useResourceEditorial } from '@/features/editorial/use-editorial.native';
 import { colors } from '@/theme';
-import { bookArt, useDiscoveryBriefs } from './use-discovery-content';
+import { bookArt, type BriefLoadStatus, useDiscoveryBriefs } from './use-discovery-content';
 
 const groups = ['所有结果', '题库分类', '精选题目', '航空词汇', 'OPI 热点', '备考文章'];
 type Result = { group: number; title: string; detail: string; art?: string; href: Href };
@@ -27,7 +28,9 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
   const { bottom } = useSafeAreaInsets();
   const vocabulary = useVocabularyCatalog();
   const articles = useResourceEditorial();
-  const briefs = useDiscoveryBriefs();
+  const [briefStatus, setBriefStatus] = useState<BriefLoadStatus>('loading');
+  const [briefAttempt, setBriefAttempt] = useState(0);
+  const briefs = useDiscoveryBriefs(setBriefStatus, briefAttempt);
   const [input, setInput] = useState(initialQuery);
   const [recent, setRecent] = useState<string[]>([]);
   const [filter, setFilter] = useState(0);
@@ -64,18 +67,58 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
     return rows;
   }, [text, status, guest, member, vocabulary.loadResult, briefs, articles]);
   const shown = filter ? results.filter(item => item.group === filter) : results;
+  // Book and article failures do not invalidate the embedded study catalog.
+  const sources = [
+    { group: 3, pending: !vocabulary.loadResult && !vocabulary.loadError,
+      failed: !!vocabulary.loadError && !vocabulary.loadResult, cached: !!vocabulary.loadResult && !!(vocabulary.loadError || vocabulary.loadResult.warning),
+      retry: vocabulary.loadError ? vocabulary.retry : undefined },
+    { group: 4, pending: briefStatus === 'loading',
+      failed: !briefs.length && (briefStatus === 'cached' || briefStatus === 'error'),
+      cached: !!briefs.length && (briefStatus === 'cached' || briefStatus === 'error'),
+      retry: briefStatus === 'cached' || briefStatus === 'error' ? () => setBriefAttempt(value => value + 1) : undefined },
+    { group: 5, pending: articles.status === 'loading', failed: articles.status === 'error',
+      cached: articles.status === 'ready' && articles.warning, retry: articles.status === 'error' ? articles.retry : undefined },
+  ];
+  const active = sources.filter(source => !filter || source.group === filter);
+  const failed = active.filter(source => source.failed);
+  const cached = active.filter(source => source.cached);
+  const pending = active.some(source => source.pending);
+  const incomplete = failed.length > 0 || cached.length > 0;
+  const allFailed = failed.length > 0 && failed.length === active.length && !shown.length &&
+    (filter !== 0 || !(status === 'guest' ? guest : member).length);
+  const retryable = active.filter(source => source.retry);
+  const retry = retryable.length ? () => retryable.forEach(source => source.retry?.()) : undefined;
+  const detail = [
+    failed.length ? `${failed.map(source => groups[source.group]).join('、')}加载失败。` : '',
+    cached.length ? `${cached.map(source => groups[source.group]).join('、')}仅搜索了本地缓存。` : '',
+    pending ? '其余内容仍在加载。' : '',
+  ].join('');
+  const canSearch = status === 'authenticated' || status === 'guest';
+  const empty = status === 'restoring' ? <InlineLoadingState label="正在确认账号状态…" />
+    : !canSearch ? <EmptyState icon={UserRound} title="暂时无法搜索" description="请先在「我的」确认账号状态。" />
+      : incomplete ? <EmptyState icon={RefreshCw} tone={allFailed ? 'red' : 'amber'}
+        title={allFailed ? '搜索内容加载失败' : '搜索结果可能不完整'} description={detail} actionLabel="重试" onAction={retry} />
+        : pending ? <InlineLoadingState label="正在搜索…" />
+          : <EmptyState icon={Search} title="未找到相关结果" description={filter ? '试试更换关键词或查看全部结果。' : '试试其他关键词。'}
+            actionLabel="查看全部结果" onAction={filter ? () => setFilter(0) : undefined} />;
   const change = (value: string) => { setInput(value); setMenu(false); if (!value.trim()) setFilter(0); };
   return <Screen keyboard contentStyle={styles.page}>
     {text ? <View style={styles.header}>
-      <AppText variant="cardTitle">{groups[filter]} · {shown.length}</AppText>
+      <AppText variant="cardTitle">{groups[filter]}{shown.length || (canSearch && !pending && !incomplete) ? ` · ${shown.length}` : ''}</AppText>
       <Pressable style={styles.circle} accessibilityRole="button" accessibilityLabel="按分类筛选结果" onPress={() => setMenu(!menu)}>
         <GlassSurface /><Funnel size={19} color={filter ? colors.primary : colors.foreground} />
       </Pressable>
     </View> : <AppText variant="pageTitle" style={styles.title}>搜索</AppText>}
     <FlatList data={shown} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       keyExtractor={item => JSON.stringify(item.href)} contentContainerStyle={styles.list}
+      ListHeaderComponent={text && shown.length && incomplete ? (
+        <View style={styles.notice}>
+          <AppText variant="caption" style={styles.copy}>{detail}</AppText>
+          {retry ? <Button size="sm" variant="tinted" onPress={retry}>重试</Button> : null}
+        </View>
+      ) : null}
       ListEmptyComponent={text
-        ? <AppText style={styles.empty}>{articles.status === 'loading' || (!vocabulary.loadResult && !vocabulary.loadError) ? '正在搜索…' : '未找到相关结果'}</AppText>
+        ? empty
         : recent.length ? <View><View style={styles.header}><AppText variant="cardTitle">最近搜索</AppText>
           <Pressable accessibilityRole="button" onPress={() => setRecent([])}><AppText color={colors.primary}>清除</AppText></Pressable></View>
           <View style={styles.chips}>{recent.map(term => <Pressable key={term} style={styles.chip} onPress={() => change(term)}><AppText>{term}</AppText></Pressable>)}</View>
@@ -92,7 +135,11 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
     {menu && <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenu(false)} accessibilityLabel="关闭筛选菜单">
       <View style={styles.menu}>{groups.map((label, i) =>
         <Pressable key={label} style={styles.option} onPress={() => { setFilter(i); setMenu(false); }}>
-          <Check size={16} color={i === filter ? colors.primary : 'transparent'} /><AppText>{label} ({i ? results.filter(r => r.group === i).length : results.length})</AppText>
+          <Check size={16} color={i === filter ? colors.primary : 'transparent'} /><AppText>{label} ({
+            sources.some(source => source.group === i && source.failed) ? '加载失败'
+              : sources.some(source => source.group === i && source.pending) ? '加载中'
+                : i ? results.filter(r => r.group === i).length : results.length
+          })</AppText>
         </Pressable>)}</View>
     </Pressable>}
     <View style={[styles.controls, { marginBottom: Math.max(10, bottom) }]}>
@@ -125,7 +172,7 @@ const styles = StyleSheet.create({
   field: { ...Platform.select({ web: { outlineWidth: 0, outlineStyle: 'solid' as const } }), flex: 1, minWidth: 0, fontSize: 15, color: colors.foreground, paddingVertical: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { backgroundColor: colors.secondary, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 22 },
-  empty: { textAlign: 'center', marginTop: 72, color: colors.mutedForeground },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.secondary, borderRadius: 14, padding: 12 },
   menu: { ...glassShell, top: 58, right: 16, position: 'absolute', borderRadius: 22, backgroundColor: colors.card, padding: 8, width: 224 },
   option: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 10, minHeight: 44 },
 });
