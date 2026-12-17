@@ -150,7 +150,7 @@ export function RadioPlayerScreen() {
       <QuestionBankSwitcherHeader
         guideId="radio-bank"
         items={switcherItems}
-        onBack={() => Platform.OS === 'web' || router.canGoBack() ? router.back() : router.replace('/(tabs)/discover')}
+        onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/discover')}
         onSelect={bank => manual(() => radio.selectBank(bank))}
         accessibilityLabel="切换随身听题库"
         showDivider={false}

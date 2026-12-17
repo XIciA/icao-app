@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { createRef, useState, type Ref } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
@@ -163,6 +164,7 @@ it('recovers the first completed result after an uncertain request without uploa
   const screen = await render(<Harness initialAnswer="" />);
   await score(screen);
   await waitFor(() => expect(screen.getByTestId('study-workbench-ai-retry')).toBeTruthy());
+  expect(StyleSheet.flatten(screen.getByTestId('study-workbench-ai-retry').props.style).minHeight).toBeGreaterThanOrEqual(44);
   mockLookup.mockResolvedValue({ state: 'completed', result: { transcript: 'Recovered words.', review } });
   await score(screen);
   await waitFor(() => expect(mockAnswer).toHaveBeenCalledWith('Recovered words.'));
@@ -428,4 +430,15 @@ it('drops a late response when a new recording replaces the current answer', asy
   expect(screen.queryByText('Old answer.')).toBeNull();
   expect(mockAnswer).not.toHaveBeenCalled();
   expect(mockFeedback).not.toHaveBeenCalled();
+});
+
+it('keeps the full answer readable without clamping and disables scoring without any input', async () => {
+  const text = 'Request clearance to proceed direct. '.repeat(50).trim();
+  const filled = await render(<Harness initialAnswer={text} recording="" />);
+  expect(filled.getByText(text).props.numberOfLines).toBeUndefined();
+  await filled.unmount();
+  const empty = await render(<Harness initialAnswer="" recording="" />);
+  expect(empty.getByLabelText('AI评分').props.accessibilityState.disabled).toBe(true);
+  expect(mockCombined).not.toHaveBeenCalled();
+  expect(mockReview).not.toHaveBeenCalled();
 });

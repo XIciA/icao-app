@@ -26,7 +26,7 @@ export function TopBar({ title, onBack, close = false, right, actionWidth, tone 
   });
 
   return (
-    <View style={[styles.bar, style]}>
+    <View pointerEvents={!title && !right ? "box-none" : "auto"} style={[styles.bar, style]}>
       <View style={[styles.leftSlot, actionWidth ? { width: actionWidth } : null]}>
         <Pressable
           accessibilityLabel={close ? '关闭' : '返回'}
@@ -42,7 +42,7 @@ export function TopBar({ title, onBack, close = false, right, actionWidth, tone 
       <AppText color={dark ? '#FFFFFF' : colors.foreground} numberOfLines={1} style={styles.title} variant="cardTitle">
         {title}
       </AppText>
-      <View style={[styles.action, actionWidth ? { width: actionWidth } : null]}>{right}</View>
+      <View pointerEvents={right ? "auto" : "none"} style={[styles.action, actionWidth ? { width: actionWidth } : null]}>{right}</View>
     </View>
   );
 }

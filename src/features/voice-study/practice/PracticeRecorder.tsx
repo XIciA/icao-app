@@ -80,7 +80,7 @@ export function PracticeRecorder({
       {!consented ? (
         <>
           <AppText variant="caption">
-            录音将发送至火山方舟识别语音。录音结束后自动保存，识别会消耗 AI 点数。
+            录音将发送至火山方舟识别语音。录音结束后自动保存，仅语音识别消耗 AI 点数，不会自动生成点评或总评。
           </AppText>
           <AppText variant="caption">{AI_REVIEW_CONSENT_DESCRIPTION}</AppText>
           <Button

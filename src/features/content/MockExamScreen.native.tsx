@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { RecordIcon } from '@/components/visual/ServiceIcon';
+import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { studyMaterial, studySurface } from '@/features/question-bank/components/study-material';
 import { GuideAnchor, useGuide, useGuideConfirmation, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
@@ -122,9 +123,10 @@ function MockExamContent() {
   const errorCategory = errorCause !== undefined ? classifyRequestError(errorCause).category : undefined;
   const errorAction = errorCategory === 'auth-expired' ? 'login' : errorCategory === 'membership-required' ? 'membership' : undefined;
   return <Screen scroll header={<TopBar title={featureTitle} right={
-    <Pressable accessibilityRole="button" accessibilityLabel="模拟历史" disabled={busy} hitSlop={4}
+    <Pressable accessibilityRole="button" accessibilityLabel="模拟历史" disabled={busy} hitSlop={5}
       style={styles.history} onPress={() => router.push('/learning-records?filter=mock_exam')}>
-      <History color={colors.foreground} size={19} />
+      <GlassSurface />
+      <History color={colors.foreground} size={19} strokeWidth={1.8} />
     </Pressable>
   } />}>
     <View style={styles.setup}>
@@ -204,7 +206,7 @@ function MockExamContent() {
 }
 
 const styles = StyleSheet.create({
-  history: { ...studyMaterial.pill, width: 40, height: 40, paddingHorizontal: 0 },
+  history: { ...glassShell, ...studyMaterial.pill, width: 40, height: 40, paddingHorizontal: 0 },
   setup: { width: '100%', maxWidth: 680, alignSelf: 'center', gap: 22, paddingTop: 4, paddingBottom: 32 },
   section: { gap: 8 },
   row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 10 },

@@ -63,10 +63,14 @@ function NativeQuestionBankStudyRouteBody() {
     router.replace({ pathname: '/question-bank/[bankId]', params: { bankId } });
   }, [bankId, topicId, reorganizedTopicOnly, router]);
   const topicState = useQuestionBankTopic(bankId, effectiveCategoryId, effectiveTopicId, contentReleaseOf(rawCatalog), bankState.status !== 'loading' && !reorganizedTopicOnly, resuming ? 'all' : undefined);
+  const topic = topicState.status === 'ready' ? topicState.topic : undefined;
+  const targetCardMissing = Boolean(cardId && topic && !topic.cards.some((card) => card.id === cardId));
   const refreshOnReturn = useRef(() => {});
   refreshOnReturn.current = () => {
     if (bankState.status === 'error') bankState.retry();
-    if (topicState.status === 'error' || topicState.status === 'ready' && topicState.topic.offlineContent) topicState.retry();
+    // Retrying unmounts the active lesson and clears session-owned recordings.
+    // Refresh incomplete downloads only when they prevented entry.
+    if (topicState.status === 'error' || (topic?.offlineContent && (!topic.cards.length || targetCardMissing))) topicState.retry();
   };
   const returned = useRef(false);
   useFocusEffect(useCallback(() => {
@@ -130,8 +134,6 @@ function NativeQuestionBankStudyRouteBody() {
       />
     );
   }
-  const topic = topicState.status === 'ready' ? topicState.topic : undefined;
-  const targetCardMissing = Boolean(cardId && topic && !topic.cards.some((card) => card.id === cardId));
   const lockedTarget = targetCardMissing && bankState.status === 'ready' && bankState.source === 'remote' && bankState.data.access?.membershipActive === false;
 
   if (lockedTarget) {

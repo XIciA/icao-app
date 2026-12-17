@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/navigation/TopBar';
+import { EmptyState } from '@/components/states/EmptyState';
 import { AppText, Button, Screen } from '@/components/ui';
 import { ChevronDown, ChevronRight, Play, Search, Star, Volume2, Zap } from '@/components/ui/icons';
 import { Artwork } from '@/components/visual/Artwork';
@@ -74,20 +75,40 @@ type ListProps = {
   onToggleFavorite: (word: VocabularyWord) => Promise<unknown> | unknown; onStart: (words: VocabularyWord[]) => void;
   stats?: VocabularyBookStats; order?: VocabularyStudyOrder; onOrderChange?: (value: VocabularyStudyOrder) => void;
   onReset?: () => Promise<unknown> | unknown;
+  onSearchBack?: (dismiss?: () => void) => void;
 };
 
 export function VocabularyWordListView({offline = false, book, state, initialWordId, onBack, onToggleFavorite, onStart,
-  stats, order, onOrderChange, onReset}: ListProps) {
+  stats, order, onOrderChange, onReset, onSearchBack}: ListProps) {
   const insets = useSafeAreaInsets();
   const wide = useWindowDimensions().width >= 740;
   const [searching,setSearching] = useState(false);
-  const [menu,setMenu] = useState(false);
+  const [menu, setMenu] = useState<'settings' | 'order'>();
+  const settingsButton = useRef<View>(null);
+  const orderButton = useRef<View>(null);
   const [focusId,setFocusId] = useState(initialWordId);
   const [query,setQuery] = useState(() => book.words.find(word => word.id === initialWordId)?.word ?? '');
   const [statuses,setStatuses] = useState<VocabularyWordStatus[]>([]);
   const [favoritesOnly,setFavoritesOnly] = useState(false);
   const [expanded,setExpanded] = useState(initialWordId);
   const list = useRef<FlatList<VocabularyWord>>(null);
+  const dismissSearch = useCallback(() => {
+    Keyboard.dismiss();
+    setFocusId(undefined);
+    setQuery('');
+    setSearching(false);
+    list.current?.scrollToOffset({offset:0,animated:false});
+  }, []);
+  useEffect(() => {
+    if (!searching || !onSearchBack) return;
+    onSearchBack(dismissSearch);
+    return () => onSearchBack();
+  }, [searching, dismissSearch, onSearchBack]);
+  const clearFilters = () => {
+    setStatuses([]);
+    setFavoritesOnly(false);
+    dismissSearch();
+  };
   const ordered = useMemo(() => {
     if (!order) return book.words;
     // Keep the same visible order while expanding, filtering or toggling a favorite.
@@ -119,9 +140,11 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
   const art = bookArtwork[book.id];
   const ratio = stats?.total ? stats.learned / stats.total : 0;
   const top = <TopBar title={stats ? '' : book.name} onBack={onBack} right={stats
-    ? <CatalogAction label="词书设置" active={menu} onPress={() => setMenu(true)}>
-      <View style={styles.inline}>{[0,1,2].map(id => <View key={id} style={styles.dot} />)}</View>
-    </CatalogAction> : <OfflineBadge offline={offline} />} />;
+    ? <View ref={settingsButton} collapsable={false}>
+      <CatalogAction label="词书设置" active={menu === 'settings'} onPress={() => setMenu('settings')}>
+        <View style={styles.inline}>{[0,1,2].map(id => <View key={id} style={styles.dot} />)}</View>
+      </CatalogAction>
+    </View> : <OfflineBadge offline={offline} />} />;
   const header = <View style={styles.listHead}>
     {stats && distribution && !searching && <View style={styles.overview}>
       <View style={styles.hero}>
@@ -140,7 +163,7 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
       <View style={styles.distribution}>
         <View style={styles.between}>
           <AppText style={styles.widgetTitle}>掌握分布</AppText>
-          {order && <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel="切换学习顺序" style={styles.orderTrigger} onPress={()=>setMenu(true)}>
+          {order && <Pressable ref={orderButton} hitSlop={8} accessibilityRole="button" accessibilityLabel="切换学习顺序" style={styles.orderTrigger} onPress={()=>setMenu('order')}>
             <AppText style={styles.kicker}>{orders[order]}</AppText><ChevronDown size={13} color="#007aff" />
           </Pressable>}
         </View>
@@ -180,7 +203,8 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
   return <Screen keyboard contentStyle={styles.zero} header={searching ? undefined : top}>
     <FlatList ref={list} style={styles.list} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}
       data={visible} keyExtractor={word=>word.id} ListHeaderComponent={header}
-      ListEmptyComponent={<View style={styles.empty}><Search color="#8e8e93" size={24} /><AppText>没有符合条件的单词</AppText></View>}
+      ListEmptyComponent={<EmptyState compact icon={Search} title={filtered ? '没有符合条件的单词' : '暂无单词'}
+        actionLabel={filtered ? '清除筛选' : undefined} onAction={filtered ? clearFilters : undefined} />}
       renderItem={({item:word}) => {
         const open = expanded === word.id;
         const status = progressFor(word.id,state).status;
@@ -227,7 +251,8 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
     {(!stats || (searching && filtered)) && <View style={[styles.dock,{paddingBottom:Math.max(16,insets.bottom)}]}>
       <Button style={styles.cta} disabled={!visible.length} onPress={() => onStart([...visible])}>学习当前 {visible.length} 词</Button>
     </View>}
-    {menu && onOrderChange && order && <VocabularyOrderSelector value={order} onChange={onOrderChange} onClose={()=>setMenu(false)} onReset={confirmReset} />}
+    {menu && onOrderChange && order && <VocabularyOrderSelector anchor={menu === 'settings' ? settingsButton : orderButton}
+      value={order} onChange={onOrderChange} onClose={()=>setMenu(undefined)} onReset={confirmReset} />}
   </Screen>;
 }
 
@@ -282,6 +307,5 @@ const styles = StyleSheet.create({
   pillText:{fontSize:11,lineHeight:15,fontWeight:'600'},
   star:{width:38,height:38,alignItems:'center',justifyContent:'center'},
   drawer:{gap:10,paddingBottom:16},
-  empty:{gap:12,padding:32,alignItems:'center'},
   dock:{alignSelf:'center',width:'100%',maxWidth:776,paddingHorizontal:18,paddingTop:12},
 });

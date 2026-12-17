@@ -1,3 +1,4 @@
+import { playbackSpeeds } from '@/platform/audio/playback-speeds';
 import { clampRadioInterval } from './radio-interval';
 import { emptyRadioQueueFilter, type RadioQueueFilter } from './queue-filter';
 import type { ShuffleState } from './queue';
@@ -48,7 +49,7 @@ export function parseRadioSnapshot(raw: string, userId?: string): RadioSnapshot 
     position: Number.isFinite(value.position) ? Math.max(0, value.position) : 0,
     mode: ['order', 'repeatOne', 'shuffle'].includes(value.mode) ? value.mode : 'order',
     subtitleMode: ['english', 'bilingual', 'off'].includes(value.subtitleMode) ? value.subtitleMode : 'off',
-    rate: [0.75, 1, 1.25, 1.5].includes(value.rate) ? value.rate : 1,
+    rate: playbackSpeeds.includes(value.rate) ? value.rate : 1,
     intervalSeconds: migrateRadioIntervalSeconds(value),
     bankTrackIds: value.bankTrackIds && typeof value.bankTrackIds === 'object'
       ? Object.fromEntries(Object.entries(value.bankTrackIds).filter(([, id]) => typeof id === 'string')) : {},

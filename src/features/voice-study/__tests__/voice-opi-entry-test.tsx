@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { VoiceStudyPanel } from '../VoiceStudyPanel';
-import { prepareVoiceSessionAudio, startVoiceSession } from '../voice-session';
+import { prepareVoiceSessionAudio, startVoiceSession, stopVoiceSession } from '../voice-session';
 jest.mock('@/config/data-environment', () => ({ DATA_ENVIRONMENT: 'production' }));
 jest.mock('@/features/native-commercial-testflight/commerce-environment.native', () => ({ getNativeCommerceEnvironmentState: () => ({ status: 'active', environment: 'production' }) }));
 const mockPolicy = jest.fn(async (..._args: unknown[]) => ({ metered: true, pointsPerMinute: 20, version: 'voice-points-v1', ruleVersion: 'current' }));
@@ -12,7 +12,7 @@ jest.mock('expo-router', () => ({
   usePathname: () => mockPathname,
   useLocalSearchParams: () => mockSearchParams,
 }));
-const mockRouter = { back: jest.fn(), push: jest.fn(), replace: jest.fn() };
+const mockRouter = { back: jest.fn(), canGoBack: jest.fn(() => false), push: jest.fn(), replace: jest.fn() };
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => mockRouter }));
 const mockBank={status:'ready',data:{categories:[{id:'weather',name:'气象',topics:[{id:'thunder',name:'雷击'}]}]},retry:jest.fn()};
 jest.mock('@/features/question-bank/hooks/useQuestionBank.native', () => ({ useQuestionBank: () => mockBank }));
@@ -32,6 +32,26 @@ beforeEach(() => {
   mockSnapshot.message = '';
   mockSnapshot.errorCause = undefined;
   mockPolicy.mockResolvedValue({ metered: true, pointsPerMinute: 20, version: 'voice-points-v1', ruleVersion: 'current' });
+});
+
+it.each(['free', 'opi'] as const)('uses a non-call fallback for direct %s links only after saving', async mode => {
+  const view = await render(<VoiceStudyPanel mode={mode} />);
+  jest.mocked(stopVoiceSession).mockResolvedValueOnce(false);
+  await fireEvent.press(view.getByLabelText('返回'));
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  expect(mockRouter.back).not.toHaveBeenCalled();
+  await fireEvent.press(view.getByLabelText('返回'));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith(mode === 'opi'
+    ? { pathname: '/question-bank/[bankId]', params: { bankId: 'opi' } } : '/(tabs)/discover'));
+  expect(mockRouter.back).not.toHaveBeenCalled();
+});
+
+it('resumes the actual voice route source once after a successful save', async () => {
+  mockRouter.canGoBack.mockReturnValueOnce(true);
+  const view = await render(<VoiceStudyPanel mode="opi" />);
+  await fireEvent.press(view.getByLabelText('返回'));
+  await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
+  expect(mockRouter.replace).not.toHaveBeenCalled();
 });
 
 it('opens the requested OPI consent once and never starts a microphone before consent', async () => {

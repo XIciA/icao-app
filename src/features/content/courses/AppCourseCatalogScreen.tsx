@@ -325,7 +325,7 @@ function PlanCard({
   return (
     <Card
       elevated={plan.popular}
-      style={[styles.planCard, responsiveWidth, plan.popular ? styles.planCardPopular : null]}
+      style={[styles.planCard, responsiveWidth, plan.popular && styles.planCardPopular, isMobile && plan.popular && styles.popularSpacing]}
     >
       {plan.popular ? <View style={styles.popularBadge}><AppText color={colors.primaryForeground} variant="caption">最受欢迎</AppText></View> : null}
       <AppText style={[styles.planTitle, titleStyle]} variant="sectionTitle">{plan.name}</AppText>
@@ -514,7 +514,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   planGrid: { alignSelf: 'center', gap: spacing[4], maxWidth: 1120, width: '100%' },
   planCard: { ...promo.card, gap: spacing[4], padding: spacing[6] },
-  planCardPopular: { borderColor: promo.blue, marginTop: spacing[3] },
+  planCardPopular: { borderColor: promo.blue },
+  popularSpacing: { marginTop: spacing[3] },
   popularBadge: { alignSelf: 'center', backgroundColor: promo.blue, borderRadius: radii.full, marginTop: -36, paddingHorizontal: spacing[4], paddingVertical: spacing[1] },
   planButton: { borderRadius: radii.full },
   featuredButton: { backgroundColor: promo.blue },

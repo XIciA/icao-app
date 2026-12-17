@@ -1,3 +1,4 @@
+import { playbackSpeeds as speedOptions } from '@/platform/audio/playback-speeds';
 import { Asset } from 'expo-asset';
 import { APP_BRAND_LOGO_SOURCE } from '@/components/brand/AppBrandLogo';
 import { useRadioQueueFilter } from './use-radio-queue-filter';
@@ -24,7 +25,7 @@ import { nextManualTrack, nextTrack, previousTrack, selectShuffleTrack, type Shu
 import { clampRadioInterval } from './radio-interval';
 import type { RadioBankId, RadioCatalog, RadioPlaybackMode, RadioPlayerContextValue, RadioSubtitleMode, RadioTrack } from './types';
 
-const speedOptions = [0.75, 1, 1.25, 1.5] as const;
+
 const RadioContext = createContext<RadioPlayerContextValue | undefined>(undefined);
 
 function findTrack(catalogs: RadioCatalog[], bankId: RadioBankId, trackId: string) {

@@ -87,3 +87,5 @@ it('clears the previous student state and ignores its late failure when switchin
   expect(screen.queryByText('暂时无法加载')).toBeNull();
   expect(screen.queryByText('李同学的学习空间')).toBeNull();
 });
+
+jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), usePreventRemove: jest.fn() }));

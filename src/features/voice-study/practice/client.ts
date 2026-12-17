@@ -149,7 +149,9 @@ export async function savePracticeAnswer(
       throw error;
     }
   }
-  return flushPracticeAnswer(key, pending, assertOwner);
+  // A concurrent sync can add other attempts. Only this recording's durable
+  // id is covered by the current call's review permission.
+  return { report: await flushPracticeAnswer(key, pending, assertOwner), attemptId: pending.id };
 }
 async function flushPracticeAnswer(
   key: string,

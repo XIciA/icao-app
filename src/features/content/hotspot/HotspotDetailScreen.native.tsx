@@ -4,7 +4,7 @@ import { normalizeHotspotCenter, hotspotCenters, hotspotSources, selectHotspotSo
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
-import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+import { InlineLoadingState } from '@/components/states/EmptyState';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { AppText, Button, Card, Screen, Tag } from '@/components/ui';
 import { colors, fonts, radii, spacing } from '@/theme';
@@ -35,7 +35,11 @@ function HotspotDetailContent({ briefId }: { briefId: string }) {
   const { retry, state } = useHotspotOverview(briefId);
 
   const goBack = () => { if (router.canGoBack()) router.back(); else router.replace('/content/hotspot'); };
-  if (state.status === 'loading') return <Screen contentStyle={styles.screen} ><GlobalLoadingScreen /></Screen>;
+  if (state.status === 'loading') {
+    return <Screen contentStyle={styles.screen} header={<TopBar title="热点详情" onBack={goBack} />}>
+      <InlineLoadingState label="正在读取热点详情…" />
+    </Screen>;
+  }
 
   if (state.status !== 'ready') {
     const noticeProps = {

@@ -19,6 +19,7 @@ const mockPush = jest.fn();
 const mockBankRetry = jest.fn();
 const mockTopicRetry = jest.fn();
 let mockCanGoBack = true;
+let mockFocused = true;
 let mockParams: { bankId: string; categoryId: string; topicId: string; cardId?: string; guide?: string; voice?: string; loginResume?: string; returnTo?: 'radio' | 'annotations' };
 let mockStudyProps: any;
 let mockVoiceProps: {initialCategoryId?:string;initialTopicId?:string}|undefined;
@@ -26,7 +27,7 @@ let mockBankState: Omit<Extract<ReturnType<typeof useQuestionBank>, { status: 'r
 let mockTopicState: ReturnType<typeof useQuestionBankTopic>;
 
 jest.mock('expo-router', () => ({
-  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, []),
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(() => mockFocused ? effect() : undefined, [mockFocused]),
   useLocalSearchParams: () => mockParams,
   useRouter: () => ({ back: mockBack, replace: mockReplace, dismissTo: mockDismissTo, push: mockPush, canGoBack: () => mockCanGoBack }),
 }));
@@ -68,6 +69,7 @@ describe('Native study route recovery', () => {
     mockStudyProps=undefined;mockVoiceProps=undefined;
     cancelStudyLogin();
     mockCanGoBack = true;
+    mockFocused = true;
     mockParams = { bankId: 'opi', categoryId: 'category', topicId: 'topic' };
     mockBankState = { status: 'ready', data: dataset, catalog: dataset, source: 'remote', retry: mockBankRetry };
     mockTopicState = { status: 'ready', topic, retry: mockTopicRetry };
@@ -142,6 +144,39 @@ describe('Native study route recovery', () => {
     const screen = await render(<Page />);
     expect(screen.getByTestId('existing-study-screen')).toBeTruthy();
     expect(screen.queryByText('题库学习')).toBeNull();
+  });
+
+  it.each(['partial', 'outdated'] as const)('keeps the live %s offline lesson mounted when returning from a study tool', async offlineContent => {
+    const cached = { ...topic, offlineContent };
+    mockParams.cardId = 'card';
+    mockTopicState = { status: 'ready', topic: cached, retry: mockTopicRetry };
+    const screen = await render(<Page />);
+    const lesson = screen.getByTestId('existing-study-screen');
+    mockFocused = false;
+    await screen.rerender(<Page />);
+    mockFocused = true;
+    await screen.rerender(<Page />);
+    expect(mockTopicRetry).not.toHaveBeenCalled();
+    expect(screen.getByTestId('existing-study-screen')).toBe(lesson);
+    expect(mockStudyProps.topic).toBe(cached);
+  });
+
+  it('retries an unavailable offline target after download and opens the selected card', async () => {
+    mockParams.cardId = 'card';
+    mockTopicState = { status: 'ready', topic: { ...topic, offlineContent: 'partial', cards: [{ ...topic.cards[0], id: 'other' }] }, retry: mockTopicRetry };
+    const screen = await render(<Page />);
+    expect(screen.queryByTestId('existing-study-screen')).toBeNull();
+    await fireEvent.press(screen.getByText('前往下载管理'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: 'opi' } });
+    mockFocused = false;
+    await screen.rerender(<Page />);
+    mockFocused = true;
+    await screen.rerender(<Page />);
+    expect(mockTopicRetry).toHaveBeenCalledTimes(1);
+    mockTopicState = { status: 'ready', topic, retry: mockTopicRetry };
+    await screen.rerender(<Page />);
+    expect(screen.getByTestId('existing-study-screen')).toBeTruthy();
+    expect(mockStudyProps.initialCardId).toBe('card');
   });
 
   it('keeps topic loading free of headers and buttons', async () => {

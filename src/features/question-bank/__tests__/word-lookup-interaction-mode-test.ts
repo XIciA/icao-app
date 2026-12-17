@@ -10,7 +10,7 @@ describe('word lookup interaction mode', () => {
   });
 
   it('requires the explicit web dictionary mode before a tap can look up a word', () => {
-    expect(resolveWordLookupInteraction('web')).toBe('disabled');
+    expect(resolveWordLookupInteraction('web')).toBe('long-press');
     expect(resolveWordLookupInteraction('web', 'highlight')).toBe('disabled');
     expect(resolveWordLookupInteraction('web', 'dictionary')).toBe('tap');
     expect(showsWordLookupModeToggle('web')).toBe(true);

@@ -1,3 +1,4 @@
+import { useLocalBack } from '@/components/navigation/useLocalBack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet } from 'react-native';
 import type { CollaborationMedia, CollaborationQuestion, CollaborationStudyCatalog, TeachingDashboard } from '@icao/contracts/learning-collaboration';
@@ -103,7 +104,7 @@ function StudentSpace({ dashboard, studentId, onBack, onRefresh }: StudentSpaceP
   const returnToBanks = useCallback(() => setBankId(undefined), []);
   const openTopic = useCallback((category: QuestionBankCategory, topic: QuestionBankTopic) => setSelectedTopic({ category, topic }), []);
   const sharedSource = useMemo(() => ({ datasets, progress, onBack: returnToBanks, onSelectBank: selectBank, onOpenTopic: openTopic }), [datasets, progress, returnToBanks, selectBank, openTopic]);
-  const back = () => { if (selectedTopic) { setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicError(undefined); } else if (bankId) setBankId(undefined); else onBack(); };
+  const back = useLocalBack(Boolean(bankId || selectedTopic), () => { if (selectedTopic) { setSelectedTopic(undefined); setStudyPackage(undefined); setTopicBusy(false); setTopicError(undefined); } else if (bankId) setBankId(undefined); else onBack(); }, selectedTopic ? 'topic' : bankId);
   if (!relation?.sharedAt) return <Screen header={<TopBar title="学生学习空间" onBack={onBack} />}><TeachingEmptyState title="学生尚未共享学习" icon={BookOpen} actionLabel="刷新" onAction={() => { void onRefresh().catch(error => Alert.alert('未能刷新', formatInlineRequestError(error, '请稍后重试') || '请稍后重试')); }} /></Screen>;
   if (busy || failed) {
     if (busy) return <Screen header={<TopBar title={selectedTopic?.topic.name ?? '学生学习空间'} onBack={back} />} contentStyle={styles.state}><ActivityIndicator color={colors.primary} /></Screen>;

@@ -1,3 +1,4 @@
+import { useLocalBack } from '@/components/navigation/useLocalBack';
 import { TeachingGroup, TeachingRow, TeachingSegments, teachingStyles } from './TeachingControls';
 import { teachingTimeLabel, type TeachingDashboard, type TeachingItem } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
@@ -36,7 +37,7 @@ export function TeachingQuestions({ dashboard, onBack, onRefresh }: { dashboard:
   const current = dashboard.items.find(row => row.kind === 'question' && row.id === selected);
   useTeachingRead(!creating ? current : undefined);
   const name = (userId: string) => dashboard.profile?.userId === userId ? dashboard.profile.name : dashboard.relations.find(r => teacher ? r.studentId === userId : r.teacherId === userId)?.name;
-  const back = () => creating ? setCreating(false) : current ? setSelected(undefined) : onBack();
+  const back = useLocalBack(Boolean(creating || current), () => creating ? setCreating(false) : current ? setSelected(undefined) : onBack(), creating ? 'create' : current?.id);
   const editMessage = (itemId: string, entry: NonNullable<TeachingItem['data']['messages']>[number]) => async (text: string) => {
     await collaborationRequest(`/items/${itemId}/edit`, { method: 'POST', body: { kind: 'message', message: { id: entry.id, text, mediaIds: entry.mediaIds } } });
     await onRefresh();

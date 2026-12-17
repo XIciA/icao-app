@@ -20,6 +20,7 @@ export function StudyTaskRenderer({
   revealed,
   showTranslation = true,
   choiceReadOnly = false,
+  memorize = false,
   recording,
   onChoose,
   onLookupWord,
@@ -46,6 +47,7 @@ export function StudyTaskRenderer({
   revealed: boolean;
   showTranslation?: boolean;
   choiceReadOnly?: boolean;
+  memorize?: boolean;
   recording?: RecordingAsset;
   onChoose: (index: number) => void;
   onLookupWord?: (word: string) => void;
@@ -76,8 +78,8 @@ export function StudyTaskRenderer({
         onSelect={onChoose}
         readOnly={readOnly || choiceReadOnly}
         selectedChoiceIndex={selectedChoiceIndex}
-        showResult={revealed && (selectedChoiceIndex !== undefined || choiceReadOnly)}
-        showTranslations={revealed && showTranslation}
+        showResult={!examMode && revealed && (memorize || selectedChoiceIndex !== undefined || choiceReadOnly)}
+        showTranslations={!examMode && revealed && showTranslation}
       />
     ) : null;
   }

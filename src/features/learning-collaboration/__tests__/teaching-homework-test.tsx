@@ -1,9 +1,9 @@
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 import { teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import type { TeachingDashboard, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { TeachingHomework, homeworkCompleted } from '../TeachingHomework';
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true, usePreventRemove: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('../client', () => ({ collaborationRequest: jest.fn() }));
 jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.fn() }));

@@ -139,3 +139,5 @@ it.each(['frequency', 'runway', 'distance', 'procedure'])('advances through all 
   await fireEvent.press(screen.getByText('听清了'));
   expect(marks[`${topicId}-0`].understood).toBe(true);
 });
+
+jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), usePreventRemove: jest.fn() }));

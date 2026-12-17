@@ -21,7 +21,7 @@ import { getStudyReview, toStudyReviewPackage } from '../lib/study-review.native
 import type { LearningRecord, QuestionBankStudyPackage, StudyInteraction, QuestionBankStudyItem } from '../types';
 const MockReport = lazy(() => import('@/features/mock-exam/MockReport').then(module => ({ default: module.MockReport })));
 const HistoryScreen = lazy(() => import('./QuestionBankStudyScreen.native').then(module => ({ default: module.QuestionBankStudyScreen })));
-export function StudyReport({ answerScope, localReturn, record, onReturn, returnLabel, interaction, onContinue, onEnd, onExitWithoutSave, busy, error: externalError }: { answerScope?: { items: QuestionBankStudyItem[]; current: number }; localReturn?: boolean; onContinue?: () => void; onEnd?: () => void; onExitWithoutSave?: () => void; busy?: boolean; error?: string; record: LearningRecord; noteCount: number; onReturn: () => void; interaction: StudyInteraction; returnLabel?: string }) {
+export function StudyReport({ answerScope, localReturn, record, onReturn, interaction, onContinue, onEnd, onExitWithoutSave, busy, error: externalError }: { answerScope?: { items: QuestionBankStudyItem[]; current: number }; localReturn?: boolean; onContinue?: () => void; onEnd?: () => void; onExitWithoutSave?: () => void; busy?: boolean; error?: string; record: LearningRecord; noteCount: number; onReturn: () => void; interaction: StudyInteraction; returnLabel?: string }) {
   const guide = useGuide();
   const offer = guide?.offer;
   useEffect(() => { if (record.recordType !== 'mock_exam' && !externalError) offer?.('study', ['study-recap']); }, [offer, record.id, record.recordType, externalError]);
@@ -95,10 +95,29 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, return
     catch { if (request === openingRequest.current) setError('记录暂时无法打开，请重试。'); }
     finally { if (request === openingRequest.current) { openingBusy.current = false; setOpening(false); } }
   }
-  const back = useLocalBack(!review && (Boolean(list) || Boolean(localReturn && !onContinue)), () => { openingRequest.current++; openingBusy.current = false; setOpening(false); if (list) setList(undefined); else onReturn(); });
+  const cancelOpening = () => {
+    openingRequest.current++;
+    openingBusy.current = false;
+    setOpening(false);
+  };
+  const back = useLocalBack(!review && (Boolean(list) || Boolean(localReturn && !onContinue)), () => {
+    cancelOpening();
+    if (list) setList(undefined);
+    else onReturn();
+  }, list ?? 'report');
   const returnToReport = () => setReview(undefined);
-  if (review) return <NativeScreenBoundary title="学习记录" onExit={returnToReport} resetKey={review.id}><Suspense fallback={<LocalBackLoadingScreen title="学习记录" onBack={returnToReport} />}><HistoryScreen studyPackage={review} onReturn={returnToReport} returnLabel={list === 'words' ? '返回查词' : list === 'annotations' ? '返回标注题目' : list === 'wrong' ? '返回错题回顾' : list === 'all' ? '返回本次回顾' : '返回结束页面'} /></Suspense></NativeScreenBoundary>;
-  if (list) return <SessionRecapList key={list} initialViewState={recapViews.current[list]} onViewStateChange={state => { recapViews.current[list] = state; }} kind={list} onKindChange={setList} record={detail} onBack={back} onOpen={id => { void open(id); }} />;
+  const child = review ? (
+    <NativeScreenBoundary title="学习记录" onExit={returnToReport} resetKey={review.id}>
+      <Suspense fallback={<LocalBackLoadingScreen title="学习记录" onBack={returnToReport} />}>
+        <HistoryScreen studyPackage={review} onReturn={returnToReport}
+          returnLabel={list === 'words' ? '返回查词' : list === 'annotations' ? '返回标注题目' : list === 'wrong' ? '返回错题回顾' : list === 'all' ? '返回本次回顾' : '返回结束页面'} />
+      </Suspense>
+    </NativeScreenBoundary>
+  ) : list ? (
+    <SessionRecapList key={list} kind={list} record={detail} onBack={back}
+      initialViewState={recapViews.current[list]} onViewStateChange={state => { recapViews.current[list] = state; }}
+      onKindChange={next => { cancelOpening(); setList(next); }} onOpen={id => { void open(id); }} />
+  ) : null;
   const practiced = record.studiedCount ?? record.totalCount;
   const words = detail.sessionRecap?.words ?? [];
   const annotated = detail.sessionRecap?.annotatedCardIds.length ?? 0;
@@ -110,7 +129,7 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, return
     if (guide?.current === 'study' && guide.step === 'study-recap') guide.event('study-recap');
     action();
   };
-  return <Screen scroll canvas={reviewCanvas} contentStyle={reviewStyles.screen}
+  const page = <Screen scroll canvas={reviewCanvas} contentStyle={reviewStyles.screen}
     header={<TopBar style={reviewStyles.bar} title="学习回顾" onBack={onContinue && onEnd ? () => { if (!busy) onEnd(); } : back} />}>
     <View style={reviewStyles.card}>
       <View style={styles.header}>
@@ -155,16 +174,16 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, return
     {externalError ? <AppText style={styles.detail} color={colors.destructive} variant="caption">学习记录尚未保存，请重试</AppText> : null}
     {error || externalError ? <AppText color={colors.destructive} variant="caption">{error || externalError}</AppText> : null}
     {externalError && onExitWithoutSave ? <Button disabled={busy} onPress={onExitWithoutSave} variant="ghost">仍然返回</Button> : null}
-    {onContinue ? <>
-      <Button disabled={busy} onPress={onContinue}>进入下一板块</Button>
-      <Button disabled={busy} variant="secondary" onPress={onEnd}>结束考试</Button>
-    </> : <>
+    {onContinue ? <View style={styles.checkpointActions}>
+      <Button disabled={busy} size="lg" onPress={onContinue}>进入下一板块</Button>
+      <Button disabled={busy} size="lg" surface="grouped" textColor={colors.destructive} variant="secondary" onPress={onEnd}>结束考试</Button>
+    </View> : <>
       <View style={reviewStyles.group}>
-        <GuideAnchor id="sentence-recap" />
+        {!child && <GuideAnchor id="sentence-recap" />}
         <AppText style={reviewStyles.heading}>复盘与回顾</AppText>
         <View style={reviewStyles.surface}>
-          <StudyReviewRow first title={opening ? '正在打开…' : '本次学习记录'} subtitle="查看每题作答与解析" icon={History} color="#007AFF"
-            tail={practiced + ' 题'} onPress={guideAction(() => void open())} />
+          <StudyReviewRow first title={opening ? '正在打开…' : '本次学习记录'} icon={History} color="#007AFF"
+            tail={(exam && record.studiedCount != null ? '浏览 ' : '') + practiced + ' 题'} onPress={guideAction(() => void open())} />
           {wrong > 0 && <StudyReviewRow title="错题回顾" subtitle="集中攻克答错题目" icon={ListChecks} color="#D70015"
             tail={wrong + ' 题'} onPress={guideAction(() => void openList('wrong'))} />}
           {annotated > 0 && <StudyReviewRow title="标注题目" subtitle="本次高亮、标签与笔记" icon={Bookmark} color="#5856D6"
@@ -174,10 +193,9 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, return
               recapViews.current.words = { onlyFavorites: false, scrollY: 0 };
               void openList('words');
             })} />}
-          <StudyReviewRow title="查看答题卡" subtitle="快速定位题号与标注状态" icon={Grid3X3} color="#636366" onPress={guideAction(() => void openAnswerCard())} />
+          <StudyReviewRow title="查看答题卡" icon={Grid3X3} color="#636366" onPress={guideAction(() => void openAnswerCard())} />
         </View>
       </View>
-      <Button style={styles.done} onPress={back}>{returnLabel ?? (exam ? '返回模拟练习' : '完成并返回题库')}</Button>
     </>}
     <AnswerCardSheet results={answerResults} tagColors={markers.map(value => value.tags)} highlightColors={markers.map(value => value.highlights)} visible={answerCard} total={answerItems.length} current={answerScope?.current ?? -1} marked={answerMarked ?? new Set(snapshot?.items.flatMap((item,index) => snapshot.states[item.id]?.visited ? [index] : []) ?? [])} onClose={() => { openingRequest.current++; openingBusy.current = false; setOpening(false); setAnswerCard(false); }} onSelect={index => {
       const item = answerItems[index];
@@ -190,6 +208,15 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, return
           topicTitle: record.topicTitle, recordType: 'session', source: record.source, hotspot: record.hotspot } });
     }} />
   </Screen>;
+  // Keep the same report and scroll owner when entering a question. Remounting a
+  // mock report would rejoin its runner and collapse the user's expanded results.
+  return <>
+    <View style={child ? styles.behind : styles.page} pointerEvents={child ? 'none' : 'auto'}
+      accessibilityElementsHidden={Boolean(child)} importantForAccessibility={child ? 'no-hide-descendants' : 'auto'}>
+      {page}
+    </View>
+    {child}
+  </>;
 }
 function Metric({ label, value, divided, accessibilityLabel, onPress }: {
   label: string; value: string; divided?: boolean; accessibilityLabel?: string; onPress?: () => void;
@@ -197,7 +224,7 @@ function Metric({ label, value, divided, accessibilityLabel, onPress }: {
   return <Pressable style={({ pressed }) => [styles.metric, pressed && reviewStyles.pressed]} disabled={!onPress}
     accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} onPress={onPress}>
     {divided && <View style={styles.vertical} />}
-    <AppText style={styles.value} adjustsFontSizeToFit numberOfLines={1}>{value}</AppText>
+    <AppText style={styles.value} adjustsFontSizeToFit minimumFontScale={0.72} numberOfLines={1}>{value}</AppText>
     <AppText style={styles.label}>{label}</AppText>
   </Pressable>;
 }
@@ -209,9 +236,11 @@ const styles = StyleSheet.create({
   detail: { textAlign: 'center', fontSize: 13, lineHeight: 18 },
   divider: { height: 0.5, backgroundColor: 'rgba(60,60,67,0.12)' },
   strip: { flexDirection: 'row', paddingVertical: 2 },
-  metric: { flex: 1, paddingVertical: 6, paddingHorizontal: 4, gap: 3, borderRadius: 12, alignItems: 'center' },
+  metric: { flex: 1, minWidth: 0, paddingVertical: 6, paddingHorizontal: 4, gap: 3, borderRadius: 12, alignItems: 'center' },
   vertical: { position: 'absolute', top: 10, bottom: 10, left: 0, width: 0.5, backgroundColor: 'rgba(60,60,67,0.12)' },
-  value: { fontSize: 22, fontWeight: '700', lineHeight: 26, letterSpacing: -0.55, fontVariant: ['tabular-nums'] },
+  value: { width: '100%', textAlign: 'center', fontSize: 22, fontWeight: '700', lineHeight: 26, letterSpacing: -0.55, fontVariant: ['tabular-nums'] },
   label: { fontSize: 12, lineHeight: 16, color: '#8E8E93' },
-  done: { backgroundColor: colors.foreground, borderWidth: 0, minHeight: 48, borderRadius: 14, boxShadow: 'none' },
+  checkpointActions: { gap: 10 },
+  page: { flex: 1 },
+  behind: { ...StyleSheet.absoluteFillObject, opacity: 0 },
 });

@@ -137,7 +137,7 @@ export function QuestionBankHome({ title, subtitle, headerLeading, entries, onEn
 const styles = StyleSheet.create({
   accountEntry: { flexDirection: 'row', alignItems: 'center', gap: spacing[2] },
   accountEntryText: { flexShrink: 1 },
-  content: { paddingHorizontal: 0, paddingTop: 6 },
+  content: { paddingHorizontal: 0, paddingTop: 6, paddingBottom: 172 },
   inner: { width: '100%', alignSelf: 'center', paddingTop: 4 },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 16, paddingHorizontal: 18 },
   heading: { flex: 1, gap: 3 },

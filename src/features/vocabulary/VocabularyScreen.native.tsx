@@ -5,6 +5,7 @@ import { prepareVocabularySession, reconcileVocabularySession } from './study-se
 import { currentVocabularyPolicy } from './live-catalog';
 import { useStudyOrder } from './use-study-order';
 import { useLocalBack } from '@/components/navigation/useLocalBack';
+import { TopBar } from '@/components/navigation/TopBar';
 import { useGuide, useGuideConfirmation, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useSaveAction } from './use-save-action.native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -52,6 +53,7 @@ function renderVocabularyFailure(
   if (classified.action === 'login') {
     return (
       <CenteredState
+        allowReturn={false}
         kind={classified.kind}
         actionLabel={actionLabel}
         onAction={() => router.push({
@@ -64,6 +66,7 @@ function renderVocabularyFailure(
   if (classified.action === 'membership') {
     return (
       <CenteredState
+        allowReturn={false}
         kind={classified.kind}
         actionLabel={actionLabel}
         onAction={() => router.push({
@@ -75,6 +78,7 @@ function renderVocabularyFailure(
   }
   return (
     <CenteredState
+      allowReturn={false}
       kind={classified.kind}
       actionLabel={actionLabel}
       onAction={classified.action === 'none' ? undefined : onRetry}
@@ -90,6 +94,8 @@ export function VocabularyScreen() {
   const [entry, setEntry] = useState<'test' | 'book' | 'continue'>();
   const [focusId, setFocusId] = useState<string>();
   const [view, setView] = useState<ViewName>('books');
+  const [dismissSearch, setDismissSearch] = useState<() => void>();
+  const registerSearch = useCallback((dismiss?: () => void) => setDismissSearch(() => dismiss), []);
   const { loadResult, loadError, retry } = useVocabularyCatalog(view === 'books');
   const policy=currentVocabularyPolicy();
   const dataset = loadResult?.dataset;
@@ -192,11 +198,16 @@ export function VocabularyScreen() {
     guide.checkpoint({ vocabBooks: [activeBookId], ...(studyWords[studyIndex] ? { vocabWord: studyWords[studyIndex]!.id } : {}) });
   }, [guide, activeBookId, view, studyIndex, studyWords]);
 
-  const direct = (entry === 'book' && view === 'detail') ||
+  const noDownloads = availability.offline && !availability.loading && (!loadResult || !books.length) && view !== 'study';
+  const catalogBlocked = !!progress.error || noDownloads || !loadResult || !orderReady || !progress.ready || (availability.loading && view !== 'study');
+  const testBlocked = availability.offline && !allDownloaded && (view === 'testRun' || view === 'testIntro');
+  const direct = view === 'books' || catalogBlocked || (entry === 'book' && view === 'detail') ||
+    (entry === 'test' && testBlocked) ||
     (entry === 'test' && (view === 'testIntro' || view === 'testResult')) ||
     (entry === 'continue' && ((view === 'study' && returnView === 'books') || view === 'complete'));
   const backView = () => {
     if (save.isPending() || save.failed) return;
+    if (dismissSearch) { dismissSearch(); return; }
     if (guide?.current === 'vocab') guide.pause();
     if (direct) {
       if (router.canGoBack()) router.back();
@@ -205,18 +216,22 @@ export function VocabularyScreen() {
     else if (view === 'study') setView(returnView);
     else if (view === 'complete') setView(sessionOrigin.current);
     else if (view === 'sessionList') setView('complete');
-    else if (view === 'testRun') setView('testIntro');
+    else if (view === 'testRun' && !testBlocked) setView('testIntro');
     else setView('books');
   };
-  const back = useLocalBack(view !== 'books' && !progress.error && (!direct || save.saving || save.failed), backView);
+  const back = useLocalBack(!direct || Boolean(dismissSearch) || save.saving || save.failed, backView, dismissSearch ? 'search' : view);
+  const header = <TopBar title="单词学习" onBack={back} />;
 
-  if (progress.error) return <Screen>{renderVocabularyFailure(progress.error, progress.retry, router)}</Screen>;
+  if (progress.error) return <Screen header={header}>{renderVocabularyFailure(progress.error, progress.retry, router)}</Screen>;
 
   function content() {
-  if (availability.offline && !availability.loading && (!loadResult || !books.length) && view !== 'study') return <Screen ><CenteredState kind="download" actionLabel="前往下载管理" onAction={() => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: 'vocabulary' } })} /></Screen>;
+  if (noDownloads || (!availability.loading && testBlocked)) {
+    return <Screen header={header}><CenteredState allowReturn={false} kind="download" actionLabel="前往下载管理"
+      onAction={() => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: 'vocabulary' } })} /></Screen>;
+  }
   if (!loadResult || !orderReady || !progress.ready || availability.loading && view !== 'study') {
     return (
-      <Screen contentStyle={{ paddingHorizontal: 0 }}>
+      <Screen header={header} contentStyle={{ paddingHorizontal: 0 }}>
         {loadError ? (
           renderVocabularyFailure(loadError, retry, router)
         ) : (
@@ -227,7 +242,7 @@ export function VocabularyScreen() {
   }
 
   if (view === 'detail' && activeBook) {
-    return <VocabularyWordListView offline={availability.offline} order={order} onOrderChange={chooseOrder}
+    return <VocabularyWordListView offline={availability.offline} order={order} onOrderChange={chooseOrder} onSearchBack={registerSearch}
       book={activeBook} onBack={back} onReset={() => save.run(() => progress.resetBook(activeBook))}
       stats={visibleStats[activeBook.id]!} initialWordId={focusId}
       onStart={words => { startStudy(words, 'detail'); guide?.event('vocab-start'); }}
@@ -272,10 +287,8 @@ export function VocabularyScreen() {
   if (view === 'sessionList' && studyWords.length) {
     const sourceBook = allBooks.find((book) => book.id === studyWords[0]!.bookId)!;
     const sessionBook = { ...sourceBook, name: '本轮单词', description: '本轮学习队列中的全部词汇。', words: studyWords };
-    return <VocabularyWordListView offline={availability.offline} book={sessionBook} onBack={back} onStart={(words) => startStudy(words, 'sessionList')} onToggleFavorite={(word) => save.run(() => progress.toggleFavorite(word))} state={progress.state} />;
+    return <VocabularyWordListView offline={availability.offline} book={sessionBook} onBack={back} onSearchBack={registerSearch} onStart={(words) => startStudy(words, 'sessionList')} onToggleFavorite={(word) => save.run(() => progress.toggleFavorite(word))} state={progress.state} />;
   }
-
-  if (availability.offline && !allDownloaded && ['testIntro', 'testRun'].includes(view)) return <Screen ><CenteredState kind="download"  actionLabel="前往下载管理" onAction={() => router.push({ pathname: '/account/[slug]', params: { slug: 'downloads', bank: 'vocabulary' } })} /></Screen>;
 
   if (view === 'testIntro') {
     return <VocabularyTestIntroView lastTest={progress.state.lastTest} onBack={back} onStart={() => { setTestRunKey((value) => value + 1); setView('testRun'); }} />;

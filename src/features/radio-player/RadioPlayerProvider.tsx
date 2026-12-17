@@ -1,3 +1,4 @@
+import { playbackSpeeds as speedOptions } from '@/platform/audio/playback-speeds';
 import { useConnectivity } from '@/features/question-bank/platform/use-connectivity';
 import { downloadAvailabilityVersion, subscribeDownloadAvailability } from '@/features/question-bank/downloads/download-events';
 import { useRadioQueueFilter } from './use-radio-queue-filter';
@@ -55,7 +56,7 @@ import {
 import { mutateRadioPlayer, setRadioPlaybackHandler, type RadioPlaybackEvent, ensureRadioTrackPlayer, setRadioContentPlaybackRate, setRadioRemoteHandlers } from './track-player-runtime';
 import type { RadioBankId, RadioCatalog, RadioPlaybackMode, RadioPlayerContextValue, RadioSubtitleMode, RadioTrack } from './types';
 
-const speedOptions = [0.75, 1, 1.25, 1.5] as const;
+
 
 const RadioContext = createContext<RadioPlayerContextValue | undefined>(undefined);
 

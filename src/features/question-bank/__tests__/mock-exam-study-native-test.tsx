@@ -1,5 +1,5 @@
 import { classifyRequestError, type ClassifiedRequestError } from '@/platform/request-error';
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { GestureDetector as MockGestureDetector, State, type GestureType } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { Alert, Platform, Text as MockText, View as MockView } from 'react-native';
@@ -23,7 +23,18 @@ jest.mock('../data/repository.native', () => ({ getEmbeddedQuestionBanks: () => 
 jest.mock('@/platform/product-clicks.native', () => ({ trackProductClick: jest.fn(), setClickStudyContext: jest.fn() }));
 jest.mock('expo-router', () => ({ usePathname: () => '/question-bank/opi', useFocusEffect: (callback: () => void) => jest.requireActual('react').useEffect(callback, [callback]), useRouter: () => mockRouter }));
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context/jest/mock').default, SafeAreaView: MockView, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
-jest.mock('@react-navigation/native', () => ({ NavigationContext: jest.requireActual('react').createContext(undefined), usePreventRemove: (enabled: boolean, callback: () => void) => { if (enabled) mockSystemBack = callback; } }));
+jest.mock('@react-navigation/native', () => ({
+  NavigationContext: jest.requireActual('react').createContext(undefined),
+  usePreventRemove: (enabled: boolean, callback: () => void) => {
+    jest.requireActual('react').useEffect(() => {
+      if (enabled) mockSystemBack = callback;
+      return () => { if (mockSystemBack === callback) mockSystemBack = undefined; };
+    }, [enabled, callback]);
+  },
+}));
+jest.mock('../lib/catalog-practice.native', () => ({ loadCatalogPractice: jest.fn() }));
+jest.mock('../hooks/useStudyCatalog.native', () => ({ useStudyCatalog: () => [] }));
+jest.mock('../lib/catalog-progress', () => ({ loadCatalogProgress: async () => ({}) }));
 jest.mock('react-native-reanimated', () => ({ ...jest.requireActual('react-native-reanimated/mock'), useReducedMotion: () => true }));
 jest.mock('../hooks/useQuestionBankAsset', () => ({ QuestionBankAssetResolverContext: jest.requireActual('react').createContext(undefined), useQuestionBankAsset: () => ({ resolving: false, unavailable: Boolean(mockAssetFailure), failure: mockAssetFailure, error: mockAssetFailure?.title, retry: mockAssetRetry }) }));
 jest.mock('../hooks/useQuestionBankAudioPreload', () => ({ useQuestionBankAudioPreload: jest.fn() }));
@@ -40,6 +51,9 @@ function MockPlaybackEvents({ onPlaybackStart, onPlayed }: { onPlaybackStart?: (
 jest.mock('../components/ExamQuestionAudio.native', () => ({ ExamQuestionAudio: ({ practiceControls, ...events }: { practiceControls?: React.ReactNode; onPlayed?: () => void; onPlaybackStart?: () => void }) => <MockView><MockText>自动播放题目</MockText><MockPlaybackEvents {...events} />{practiceControls}</MockView> }));
 jest.mock('../components/ExamSpeakingPractice.native', () => ({ ExamSpeakingPractice: () => <MockText>口语作答</MockText> }));
 jest.mock('../components/StudyCardStack', () => ({ StudyCardStack: ({ primary, transcript, workbench, revealed }: { primary: React.ReactNode; transcript: React.ReactNode; workbench: React.ReactNode; revealed: boolean }) => <MockView>{primary}{revealed ? <>{transcript}{workbench}</> : null}</MockView> }));
+jest.mock('../export/SentenceExportScreen', () => ({
+  SentenceExportScreen: ({ onBack }: { onBack: () => void }) => <MockText onPress={onBack}>关闭导出</MockText>,
+}));
 jest.mock('../components/StudyAudioPlayer', () => ({ StudyAudioPlayer: MockPlaybackEvents }));
 jest.mock('../components/ImageQuestionCard', () => ({ ImageQuestionCard: ({ imageAlt }: { imageAlt: string }) => <MockText>{imageAlt}</MockText> }));
 jest.mock('../components/SpeakingPracticePanel', () => ({ SpeakingPracticePanel: () => null }));
@@ -300,7 +314,7 @@ it('releases the navigation lock after an annotation save failure so retry and r
   await fireEvent.press(screen.getByLabelText('下一题'));
   await waitFor(() => expect(screen.getByText('笔记或标注保存失败，请重试。')).toBeTruthy());
   await fireEvent.press(screen.getByLabelText('下一题'));
-  await waitFor(() => expect(screen.getByText('2 / 20')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('2/20')).toBeTruthy());
   await fireEvent.press(screen.getByLabelText('返回题库目录'));
   await waitFor(() => expect(onReturn).toHaveBeenCalledTimes(1));
 });
@@ -345,6 +359,28 @@ it.each([undefined, 'annotations', 'radio'] as const)('pops the real source once
   await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
   expect(mockRouter.replace).not.toHaveBeenCalled();
   expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+  expect(mockReportRender).not.toHaveBeenCalled();
+});
+
+it.each([undefined, 'annotations', 'radio'] as const)('restores the source after completing practice from %s without saving again', async returnTo => {
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  function Host() {
+    const [active, setActive] = useState(true);
+    mockRouter.back.mockImplementation(() => setActive(false));
+    return active ? practiceScreen(returnTo) : <MockText>{returnTo ?? 'catalog'}</MockText>;
+  }
+  try {
+    const view = await render(<Host />);
+    await waitFor(() => expect(view.getByTestId('study-footer-finish')).toBeTruthy());
+    await fireEvent.press(view.getByTestId('study-footer-finish'));
+    await waitFor(() => expect(view.getByText('学习回顾')).toBeTruthy());
+    await fireEvent.press(view.getByLabelText('返回'));
+    expect(view.queryByText('学习回顾')).toBeNull();
+    expect(view.getByText(returnTo ?? 'catalog')).toBeTruthy();
+    expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  } finally { mockRouter.back.mockReset(); }
 });
 
 it('uses the same save and pop path for a native back gesture', async () => {
@@ -485,4 +521,225 @@ it('opens login with the saved study resume token for an expired resource sessio
   await fireEvent.press(screen.getByText('重新登录'));
   await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/auth/[slug]', params: expect.objectContaining({ slug: 'login', next: expect.stringContaining('loginResume=') }) })));
   expect(sqliteLearningStore.addRecord).toHaveBeenCalled();
+});
+
+it.each(['button', 'system'])('leaves the final report via %s and restores exam setup without saving twice', async (control) => {
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  const exam = paper();
+  function ExamHost() {
+    const [active, setActive] = useState(true);
+    return active
+      ? <QuestionBankStudyScreen studyPackage={exam} onReturn={() => setActive(false)} returnLabel="返回模拟练习" />
+      : <MockText>模拟练习设置</MockText>;
+  }
+  const view = await render(<ExamHost />);
+  await waitFor(() => expect(view.getByText('交卷')).toBeTruthy());
+  await fireEvent.press(view.getByText('交卷'));
+  await waitFor(() => expect(view.getByText('学习回顾')).toBeTruthy());
+  expect(view.queryByText('返回模拟练习')).toBeNull();
+  if (control === 'button') await fireEvent.press(view.getByLabelText('返回'));
+  else await act(async () => { mockSystemBack?.(); });
+  await waitFor(() => expect(view.getByText('模拟练习设置')).toBeTruthy());
+  expect(view.queryByText('学习回顾')).toBeNull();
+  expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1);
+  expect(mockRouter.back).not.toHaveBeenCalled();
+});
+
+describe('题库工具栏与更多操作', () => {
+  function practice(): QuestionBankStudyPackage {
+    const input = paper(false);
+    input.record = { ...input.record, recordType: 'session', mockExam: undefined };
+    return input;
+  }
+
+  it('does not expose study actions or answers in a live mock exam', async () => {
+    const screen = await render(<QuestionBankStudyScreen studyPackage={paper()} />);
+    await waitFor(() => expect(screen.getByText('交卷')).toBeTruthy());
+    expect(screen.queryByLabelText('更多操作')).toBeNull();
+    expect(screen.queryByLabelText('打开答题卡')).toBeNull();
+    expect(screen.queryByLabelText('正确答案')).toBeNull();
+  });
+
+  it('keeps all five controls inline and saves before switching from the current question', async () => {
+    const screen = await render(<QuestionBankStudyScreen studyPackage={practice()} />);
+    const tools = within(await screen.findByTestId('annotation-toolbar'));
+    for (const label of ['显示答案', '开启查词模式', '开启高亮模式', '开启标签模式', '打开答题卡']) {
+      expect(tools.getByLabelText(label)).toBeTruthy();
+    }
+    expect(screen.queryByLabelText('答疑')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('下一题'));
+    await screen.findByText('2/20');
+    await fireEvent.press(screen.getByLabelText('更多操作'));
+    expect(screen.getAllByText(/^(学习设置|题库工具|本题帮助)$/).map(x => x.props.children)).toEqual(['学习设置', '题库工具', '本题帮助']);
+    expect(screen.getByLabelText('答疑')).toBeTruthy();
+    expect(screen.getByLabelText('纠错')).toBeTruthy();
+    expect(screen.queryByText('AI 口语对练')).toBeNull();
+    expect(screen.queryByText('导出 / 打印 PDF')).toBeNull();
+    mockAnnotationFlush.mockResolvedValueOnce(false);
+    await fireEvent.press(screen.getByText('打开随身听'));
+    await screen.findByText('笔记或标注保存失败，请重试。');
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByText('返回当前题'));
+    await fireEvent.press(screen.getByLabelText('更多操作'));
+    await fireEvent.press(screen.getByText('打开随身听'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/content/[slug]', params: { slug: 'radio', bankId: 'listening' } }));
+    expect(screen.getByText('2/20')).toBeTruthy();
+    expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
+  });
+
+  it('keeps the active question and source when sending a correction', async () => {
+    const input = practice();
+    const screen = await render(<QuestionBankStudyScreen studyPackage={input} sourceRoute="/practice/selected" />);
+    await fireEvent.press(await screen.findByLabelText('下一题'));
+    await screen.findByText('2/20');
+    await fireEvent.press(screen.getByLabelText('更多操作'));
+    await fireEvent.press(screen.getByLabelText('纠错'));
+    const current = input.items[1];
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/info/[slug]',
+      params: expect.objectContaining({
+        slug: 'feedback', source: 'study', sourceRoute: '/practice/selected',
+        bankId: current.dataset.id, categoryId: current.category.id, topicId: current.topic.id, cardId: current.card.id,
+      }),
+    }));
+    expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
+  });
+
+  it.each(['ios', 'web'])('opens PDF settings for 900 句 then restores the current question on %s', async (platform) => {
+    const original = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: platform, configurable: true });
+    try {
+      const dataset = data.find(bank => bank.id === 'sentences900') as QuestionBankDataset;
+      const category = dataset.categories[0];
+      const topic = { ...category.topics[0], cards: category.topics[0].cards.slice(0, 2) };
+      const screen = await render(<QuestionBankStudyScreen category={category} dataset={dataset} topic={topic} />);
+      await fireEvent.press(await screen.findByLabelText('下一题'));
+      await screen.findByText('2/2');
+      await fireEvent.press(screen.getByLabelText('更多操作'));
+      expect(screen.queryByText('AI 口语对练')).toBeNull();
+      expect(screen.queryByText('按等级')).toBeNull();
+      await fireEvent.press(screen.getByLabelText('导出900句 PDF'));
+      const closeExport = await screen.findByText('关闭导出');
+      if (platform === 'web') await act(async () => { mockSystemBack?.(); });
+      else await fireEvent.press(closeExport);
+      expect(screen.queryByText('关闭导出')).toBeNull();
+      expect(screen.getByText('2/2')).toBeTruthy();
+      expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
+    } finally { Object.defineProperty(Platform, 'OS', { value: original, configurable: true }); }
+  });
+
+  it.each(['ios', 'web'])('supports long-press and explicit word lookup without recording a choice on %s', async (platform) => {
+    const original = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: platform, configurable: true });
+    try {
+      const input = practice();
+      input.items = input.items.map((item) => item.card.kind === 'image' ? item : ({
+        ...item, card: { ...item.card, choices: ['Request deviation now.', 'Continue approach.'] },
+      }));
+      const screen = await render(<QuestionBankStudyScreen studyPackage={input} />);
+      await fireEvent(await screen.findByLabelText('长按查词：deviation'), 'longPress');
+      await screen.findByLabelText('收藏');
+      await fireEvent.press(screen.getByLabelText('关闭弹层'));
+      await fireEvent.press(screen.getByLabelText('开启查词模式'));
+      await fireEvent.press(await screen.findByLabelText('查词：deviation'), { stopPropagation: jest.fn() });
+      await screen.findByLabelText('收藏');
+      await fireEvent.press(screen.getByLabelText('关闭弹层'));
+      await fireEvent.press(screen.getByLabelText('关闭查词模式'));
+      expect(screen.getByLabelText('长按查词：deviation')).toBeTruthy();
+      expect(screen.queryByLabelText('正确答案')).toBeNull();
+      await fireEvent.press(screen.getByTestId('study-footer-finish'));
+      await waitFor(() => expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1));
+      expect(jest.mocked(sqliteLearningStore.addRecord).mock.calls[0][0]).toMatchObject({ answeredCount: 0, correctCount: 0 });
+    } finally { Object.defineProperty(Platform, 'OS', { value: original, configurable: true }); }
+  });
+
+  it('opens the OPI voice landing route without starting a call or submitting the original study', async () => {
+    const dataset = data.find(bank => bank.id === 'opi') as QuestionBankDataset;
+    const category = dataset.categories[0];
+    const topic = { ...category.topics[0], cards: category.topics[0].cards.slice(0, 2) };
+    const screen = await render(<QuestionBankStudyScreen category={category} dataset={dataset} topic={topic} />);
+    await fireEvent.press(await screen.findByLabelText('更多操作'));
+    expect(screen.queryByText('导出 / 打印 PDF')).toBeNull();
+    await fireEvent.press(screen.getByText('AI 口语对练'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/content/voice-study'));
+    expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
+  });
+
+  it('reveals the right listening choice on each memorized card without answering', async () => {
+    const input = practice();
+    input.items = input.items.map((item, index) => item.card.kind === 'image' ? item : ({...item, card: {...item.card, correctChoiceIndex: index % 2, choicesZh: ['译文甲', '译文乙']}}));
+    const screen = await render(<QuestionBankStudyScreen studyPackage={input} />);
+    await fireEvent.press(await screen.findByLabelText('更多操作'));
+    await fireEvent(screen.getByLabelText('背题模式'), 'valueChange', true);
+    await fireEvent.press(screen.getByLabelText('关闭更多操作'));
+    expect(within(screen.getByLabelText('选项 A：正确选项；翻译：译文甲')).getByLabelText('正确答案')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('下一题'));
+    await screen.findByText('2/20');
+    expect(within(screen.getByLabelText('选项 B：另一个选项；翻译：译文乙')).getByLabelText('正确答案')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('上一题'));
+    await screen.findByText('1/20');
+    expect(within(screen.getByLabelText('选项 A：正确选项；翻译：译文甲')).getByLabelText('正确答案')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('收起答案'));
+    expect(screen.queryByLabelText('正确答案')).toBeNull();
+    await fireEvent.press(screen.getByTestId('study-footer-finish'));
+    await waitFor(() => expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(sqliteLearningStore.addRecord).mock.calls[0][0]).toMatchObject({ answeredCount: 0, correctCount: 0, studiedCount: 2 });
+  });
+});
+
+it('releases the report back handler before replacing a restored study route', async () => {
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  const input = paper(false);
+  input.record = { ...input.record, recordType: 'session', mockExam: undefined };
+  function Host() {
+    const [active, setActive] = useState(true);
+    mockRouter.replace.mockImplementation(() => {
+      if (mockSystemBack) mockSystemBack();
+      else setActive(false);
+    });
+    return active ? <QuestionBankStudyScreen studyPackage={input} onReturn={() => mockRouter.replace('/annotations')} />
+      : <MockText>已恢复原标注页</MockText>;
+  }
+  try {
+    const view = await render(<Host />);
+    await waitFor(() => expect(view.getByTestId('study-footer-finish')).toBeTruthy());
+    await fireEvent.press(view.getByTestId('study-footer-finish'));
+    await waitFor(() => expect(view.getByText('学习回顾')).toBeTruthy());
+    await fireEvent.press(view.getByLabelText('返回'));
+    expect(view.getByText('已恢复原标注页')).toBeTruthy();
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1);
+  } finally { mockRouter.replace.mockReset(); }
+});
+
+it('returns from a direct scene report without trapping the pop inside the local back handler', async () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  // Resolve the catalog's lazy entry synchronously under Jest's CommonJS runtime.
+  const lazy = jest.spyOn(React, 'lazy').mockImplementationOnce(() => QuestionBankStudyScreen as never);
+  const { QuestionBankCatalog } = jest.requireActual<typeof import('../components/QuestionBankCatalog.native')>('../components/QuestionBankCatalog.native');
+  lazy.mockRestore();
+  const { sentenceScenarioPackage } = jest.requireActual<typeof import('../lib/sentence-scenarios')>('../lib/sentence-scenarios');
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  const dataset = data.find(bank => bank.id === 'sentences900') as QuestionBankDataset;
+  const input = sentenceScenarioPackage(dataset, 'basic');
+  jest.requireMock('../lib/catalog-practice.native').loadCatalogPractice.mockResolvedValueOnce(input);
+  function SceneHost() {
+    const [active, setActive] = useState(true);
+    mockRouter.back.mockImplementation(() => {
+      if (mockSystemBack) mockSystemBack();
+      else setActive(false);
+    });
+    return active ? <QuestionBankCatalog dataset={dataset} initialScene="basic" /> : <MockText>场景来源</MockText>;
+  }
+  try {
+    const view = await render(<SceneHost />);
+    await waitFor(() => expect(view.getByTestId('study-footer-finish')).toBeTruthy(), { timeout: 4000 });
+    await fireEvent.press(view.getByTestId('study-footer-finish'));
+    await waitFor(() => expect(view.getByText('学习回顾')).toBeTruthy());
+    await fireEvent.press(view.getByLabelText('返回'));
+    await waitFor(() => expect(view.getByText('场景来源')).toBeTruthy());
+    expect(view.queryByText('学习回顾')).toBeNull();
+    expect(sqliteLearningStore.addRecord).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  } finally { mockRouter.back.mockReset(); }
 });

@@ -12,11 +12,12 @@ export function PracticeSummary({ report, analyzing, summarizing, onSummarize, r
   const questions = report.questions.filter(q => !q.removed && q.kind === 'practice');
   const answered = questions.filter(q => report.attempts.some(a => a.questionId === q.id));
   const duration = practiceDuration(report.duration);
+  const completed = report.attempts.filter(item => item.analysis).length;
   const stats = [[`${answered.length}/${questions.length}`, '完成题目']];
   if (duration) stats.push([duration.value, duration.label]);
   return <View style={s.root}>
     <AppText style={s.meta}>
-      {new Date(report.createdAt).toLocaleString()} · {report.mode === 'exam' ? 'OPI 模拟考试' : '口语对练'}
+      {new Date(report.createdAt).toLocaleString()} · {report.mode === 'exam' ? 'OPI 模拟考试' : 'AI 口语对练'}
     </AppText>
     <View style={s.stats}>
       {stats.map(([value, label], index) =>
@@ -39,9 +40,14 @@ export function PracticeSummary({ report, analyzing, summarizing, onSummarize, r
       <PracticeDimensions dimensions={report.overall.dimensions} />
       {!readOnly && (report.overall.version ?? 0) < 4 ? <Button style={{ alignSelf: 'flex-start' }} variant="outline" size="sm" disabled={summarizing || !!analyzing.length} onPress={onSummarize}>{summarizing ? '正在更新总评' : '更新本轮总评'}</Button> : null}
     </> : <View style={s.card}>
+      {report.endedAt && report.attempts.length > 0 ? (
+        <AppText style={s.meta} accessibilityLiveRegion="polite">
+          已完成 {completed} / {report.attempts.length} 条点评
+        </AppText>
+      ) : null}
       {!readOnly && report.attempts.length > 0 && !analyzing.length && !summarizing
         ? <Button variant="outline" onPress={onSummarize}>生成本轮总评</Button>
-        : <AppText style={s.overview} color={colors.mutedForeground}>{!report.attempts.length ? '本轮尚未作答。' : readOnly ? '暂无总评' : analyzing.length ? '正在分析各题回答…' : '正在整理本轮总评…'}</AppText>}
+        : <AppText style={s.overview} color={colors.mutedForeground}>{!report.attempts.length ? '本轮尚未作答。' : analyzing.length ? '正在分析各题回答，可稍后在历史报告查看。' : summarizing ? '正在整理总评，可稍后在历史报告查看。' : '暂无总评'}</AppText>}
     </View>}
   </View>;
 }
