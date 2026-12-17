@@ -113,7 +113,7 @@ export function VocabularyStudyView({
             <View style={styles.between}><AppText style={styles.book}>释义</AppText>
               {savedStatus && <Tag tone={markedWrong ? 'destructive' : 'primary'}>{statusText[savedStatus]}</Tag>}
             </View>
-            <AppText style={styles.meaning}>{word.meaning}</AppText>
+            <AppText style={styles.meaning}>{word.learningContent?.partOfSpeech ? <AppText style={styles.partOfSpeech}>{word.learningContent.partOfSpeech} </AppText> : null}{word.meaning}</AppText>
             <VocabularyLearningDetails word={word} />
           </View>
         ) : (
@@ -206,6 +206,7 @@ const styles = StyleSheet.create({
   sound:{alignItems:'center',backgroundColor:'rgba(0,122,255,.1)',borderRadius:18,minHeight:36,justifyContent:'center',gap:7,paddingHorizontal:15,flexDirection:'row'},
   playText:{fontWeight:'600',fontSize:13.5,lineHeight:18,color:'#007aff'},
   reveal:{gap:12,paddingTop:14,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:'rgba(60,60,67,.12)'},
+  partOfSpeech:{fontSize:14,fontWeight:'600',color:'#007aff'},
   meaning:{fontSize:20,lineHeight:28,letterSpacing:-.32,fontWeight:'600'},
   prompt:{alignItems:'center',gap:10},
   actions:{backgroundColor:'rgba(255,255,255,.96)',borderTopColor:'rgba(60,60,67,.09)',borderTopWidth:StyleSheet.hairlineWidth,paddingHorizontal:18,paddingTop:10,width:'100%',maxWidth:776,alignSelf:'center'},

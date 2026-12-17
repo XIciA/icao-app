@@ -494,14 +494,19 @@ describe('StudyAudioPlayer', () => {
       <StudyAudioPlayer label="Sentence6" playbackKey="card-6" uri="https://example.test/card-6.mp3" />,
     );
 
-    fireEvent.press(screen.getByLabelText('播放速度 1 倍'));
+    await fireEvent.press(screen.getByLabelText('播放速度 1 倍'));
 
     await waitFor(() => expect(screen.getByLabelText('0.75 倍')).toBeTruthy());
     expect(screen.getByLabelText('1 倍')).toBeTruthy();
     expect(screen.getByLabelText('1.25 倍')).toBeTruthy();
     expect(screen.getByLabelText('1.5 倍')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('1.25 倍'));
+    expect(screen.getByLabelText('0.5 倍')).toBeTruthy();
+    expect(screen.getByLabelText('2 倍')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('1.25 倍'));
     expect(mockPlayer.setPlaybackRate).toHaveBeenLastCalledWith(1.25);
+    await screen.rerender(<StudyAudioPlayer label="Sentence7" playbackKey="card-7" uri="https://example.test/card-7.mp3" />);
+    await fireEvent.press(screen.getByLabelText('播放速度 1.25 倍'));
+    await fireEvent.press(await screen.findByLabelText('1 倍'));
   });
 
   it('renders the recording variant directly on the outer card surface', async () => {

@@ -2,7 +2,7 @@ import { GlassSurface } from '@/components/visual/GlassSurface';
 import { InlineLoadingState } from '@/components/states/EmptyState';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
 import { circumference, ringHit, ringSegments } from './community-ring';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type Ref, useImperativeHandle, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import * as Crypto from 'expo-crypto';
@@ -175,7 +175,7 @@ export function CommunityCard({ item, embedded = false, blockedExternalGesture, 
     </View>
   </GestureDetector>;
 }
-export function AskTeacherButton({ item, answerText, selectedChoiceIndex, recording }: { item: QuestionBankStudyItem; answerText?: string; selectedChoiceIndex?: number; recording?: RecordingAsset }) {
+export function AskTeacherButton({ item, answerText, selectedChoiceIndex, recording, triggerRef }: { triggerRef?: Ref<() => void>; item: QuestionBankStudyItem; answerText?: string; selectedChoiceIndex?: number; recording?: RecordingAsset }) {
   const owner = useSyncExternalStore(subscribeNativeCommerceEnvironment, getNativeCommerceEnvironmentState, getNativeCommerceEnvironmentState);
   const { height } = useAppViewportDimensions();
   const { dashboard, refresh, error: dashboardError, errorCause: dashboardErrorCause } = useTeachingDashboard(); const router = useAppRouter(); const login = useLoginEntry();
@@ -194,15 +194,18 @@ export function AskTeacherButton({ item, answerText, selectedChoiceIndex, record
     const version = ++requestVersion.current; const assertOwner = captureCollaborationOwner(); preparing.current = true; setOpen(true); setQuestion(undefined); setError(''); setErrorCause(undefined); setTeacherId(linked[0]?.teacherId ?? ''); messageId.current = Crypto.randomUUID();
     try { if (recording) await queueStudentRecording(recording, item); await flushStudentRecordings(true); assertOwner(); const next = await captureCollaborationQuestion(item, answerText, selectedChoiceIndex); if (version === requestVersion.current) setQuestion(next); } catch (cause) { if (version === requestVersion.current) { setErrorCause(cause); setError(formatInlineRequestError(cause, '题目状态或录音暂未保存完成，请联网后重试。') || '题目状态或录音暂未保存完成，请联网后重试。'); } } finally { if (version === requestVersion.current) preparing.current = false; }
   }
+  // The study menu closes before presenting this sheet. Keep the controller
+  // mounted with the active question so its recording and permissions stay current.
+  useImperativeHandle(triggerRef, () => () => { void prepare(); });
   const askError = error ? classifyRequestError(errorCause) : undefined;
   const scrollMaxHeight = Math.max(260, Math.min(height * 0.72, 620));
   return (
     <>
-      <Pressable accessibilityLabel="答疑" accessibilityRole="button" hitSlop={5} onPress={() => { void prepare(); }} style={studyMaterial.pill}>
+      {!triggerRef && <Pressable accessibilityLabel="答疑" accessibilityRole="button" hitSlop={5} onPress={() => { void prepare(); }} style={studyMaterial.pill}>
         <GlassSurface />
         <MessageCircle size={14} color={studyInk} />
         <AppText style={studyMaterial.pillText}>答疑</AppText>
-      </Pressable>
+      </Pressable>}
       <BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel="答疑" dismissOnHandleDrag keyboard scrollable={false}>
         <View style={styles.sheetHeader}>
           <AppText variant="sectionTitle">答疑</AppText>

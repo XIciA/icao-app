@@ -61,10 +61,11 @@ describe('OPI hotspot restricted states', () => {
     mockState = { status: 'loading' };
   });
 
-  it.each([HotspotDetailScreen, HotspotStudyScreen])('shows the shared loading surface without a header or button in %p', async (Component) => {
+  it.each([HotspotDetailScreen, HotspotStudyScreen])('keeps one way back while loading %p', async (Component) => {
     const screen = await render(withSafeArea(<Component briefId={brief.id} />));
-    expect(screen.getByText('正在准备学习空间')).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText(/正在读取热点/)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('返回'));
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it.each([HotspotDetailScreen, HotspotStudyScreen])('returns direct links to the hotspot list after a load failure in %p', async (Component) => {

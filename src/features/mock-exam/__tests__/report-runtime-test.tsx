@@ -113,11 +113,46 @@ beforeEach(async () => {
   jest.mocked(reviewLearningAnswer).mockImplementation(async (_input, _signal, id) => response(id!));
 });
 
+it('reloads a missing completed review without resubmitting or charging again', async () => {
+  const record = await submit('complete');
+  await runMockReport(record);
+  const storage = jest.requireActual<typeof import('@/features/question-bank/platform/learning-record-storage.native')>(
+    '@/features/question-bank/platform/learning-record-storage.native',
+  );
+  const load = jest.spyOn(storage, 'loadLearningRecordReview').mockResolvedValue({ ...record, studyFeedback: {} });
+  try {
+    const view = await render(<MockReport record={record} onOpen={jest.fn()} />);
+    await waitFor(() => expect(view.getByText(/评分完成/)).toBeTruthy());
+    await fireEvent.press(view.getByText('900 句'));
+    expect(view.getByText('已评分，点评暂时不可用。')).toBeTruthy();
+    load.mockRestore();
+    await fireEvent.press(view.getByText('重新读取点评'));
+    await waitFor(() => expect(view.getByText('Flight level 310.')).toBeTruthy());
+    expect(freezeMockReport).toHaveBeenCalledTimes(1);
+    expect(reviewLearningAnswer).toHaveBeenCalledTimes(1);
+    await view.unmount();
+  } finally {
+    load.mockRestore();
+  }
+});
+
 it('persists a confirmed early submission, scores once on opening, and reads the same report from history', async () => {
   const record = await submit('early');
   expect(record).toMatchObject({ hasMockReport: true, reason: 'abort' });
-  const view = await render(<MockReport record={record} onOpen={jest.fn()} />);
+  const open = jest.fn();
+  const view = await render(<MockReport record={record} onOpen={open} />);
   await waitFor(() => expect(view.getByText(/已评 1 \/ 1 题 · 已用 5 点/)).toBeTruthy());
+  expect(view.getByText(/已评 1 \/ 共 2 题/)).toBeTruthy();
+  expect(view.getByText(/跳过 1 题/)).toBeTruthy();
+  await fireEvent.press(view.getByText('900 句'));
+  expect(view.getAllByText('Flight level 310.')).toHaveLength(1);
+  expect(view.getByText('未作答，已跳过')).toBeTruthy();
+  await fireEvent.press(view.getByLabelText('第 1 题点评'));
+  expect(view.queryByText('Flight level 310.')).toBeNull();
+  await fireEvent.press(view.getByLabelText('查看第 1 题原题与作答'));
+  expect(open).toHaveBeenCalledWith(items[0].id);
+  await fireEvent.press(view.getByLabelText('第 1 题点评'));
+  expect(view.getByText('Flight level 310.')).toBeTruthy();
   await view.unmount();
   expect(freezeMockReport).toHaveBeenCalledWith(expect.objectContaining({ points: 5,
     ready: [expect.objectContaining({ recordingId: 'audio-0', itemId: items[0].id })] }));

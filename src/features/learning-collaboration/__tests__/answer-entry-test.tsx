@@ -1,6 +1,8 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { createRef } from 'react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { AskTeacherButton } from '../StudyCollaboration';
 import type { QuestionBankStudyItem } from '@/features/question-bank/types';
+import type { RecordingAsset } from '@/features/question-bank/recording/types';
 const mockPush=jest.fn(), mockLogin=jest.fn(), mockQueue=jest.fn(), mockCapture=jest.fn();
 let mockOwner={accountId:'member',generation:1,status:'active'};
 let mockDashboard:any={profile:null,relations:[]};
@@ -37,4 +39,17 @@ it('captures the current question for an assigned approved student',async()=>{
  expect(screen.getByText('接收老师：老师')).toBeTruthy();
  expect(screen.getByLabelText('关闭答疑')).toBeTruthy();
  await fireEvent.press(screen.getByLabelText('关闭答疑'));
+});
+it('opens from the study menu with the latest question, answer and recording', async () => {
+  mockDashboard = { profile: { role: 'student', status: 'approved' }, relations: [{ teacherId: 't', name: '老师' }] };
+  const triggerRef = createRef<() => void>();
+  const view = await render(<AskTeacherButton item={item} triggerRef={triggerRef} />);
+  expect(view.queryByLabelText('答疑')).toBeNull();
+  const next = { ...item, id: 'opi:next' };
+  const recording = { id: 'latest' } as RecordingAsset;
+  await view.rerender(<AskTeacherButton item={next} triggerRef={triggerRef} answerText="my answer" recording={recording} />);
+  await act(async () => { triggerRef.current?.(); });
+  await waitFor(() => expect(mockCapture).toHaveBeenCalledWith(next, 'my answer', undefined));
+  expect(mockQueue).toHaveBeenCalledWith(recording, next);
+  expect(view.getByLabelText('关闭答疑')).toBeTruthy();
 });

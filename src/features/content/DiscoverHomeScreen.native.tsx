@@ -15,7 +15,7 @@ import { useMemberAction } from '@/features/auth/use-member-action';
 import { ArticleCover } from '@/features/editorial/ArticleCover';
 import { useResourceEditorial } from '@/features/editorial/use-editorial.native';
 import { useRadioPlayer } from '@/features/radio-player/RadioPlayerProvider';
-import { bookArt, useDiscoveryBriefs } from '@/features/search/use-discovery-content';
+import { bookArt } from '@/features/search/use-discovery-content';
 import { statsForBook, useVocabularyState } from '@/features/vocabulary/progress-store.native';
 import { useVocabularyCatalog } from '@/features/vocabulary/use-vocabulary-catalog';
 import { trackProductClick } from '@/platform/product-clicks.native';
@@ -31,17 +31,19 @@ function Posters({ wide }: { wide: boolean }) {
   const rail = useRef<ScrollView>(null);
   const router = useAppRouter();
   const login = useLoginEntry();
-  const briefs = useDiscoveryBriefs();
   const items = [
-    { kicker: 'OPI 热点', title: briefs[0]?.title ?? '全国考点风向速报', id: 'discover-hotspot', cta: '查看热点',
+    { kicker: 'OPI 热点', title: '最新 OPI 热点速报', id: 'discover-hotspot', cta: '查看热点',
       onPress: () => { trackProductClick('feature_open', 'hotspot'); router.push('/content/hotspot'); } },
-    { kicker: '飞猪 ICAO', title: '飞猪考官嘉宾 · 五级冲刺带教', id: 'promo-feizhu', cta: '了解更多', onPress: () => router.push('/content/courses') },
+    { kicker: '飞猪 ICAO', title: '飞猪 ICAO · 系统备考课程', id: 'promo-feizhu', cta: '了解更多', onPress: () => router.push('/content/courses') },
     { kicker: '使用指南', title: '3 分钟上手「听你五个」', id: 'promo-guide', cta: '打开指南', onPress: () => login('/info/guide') },
   ];
   const cards = items.map(({ kicker, title, id, cta, onPress }) =>
     <Pressable key={id} accessibilityRole="button" accessibilityLabel={kicker} onPress={onPress}
       style={state => [s.poster, wide ? s.widePoster : { width: cardWidth }, pressed(state)]}>
-      <Artwork id={id} style={s.image} /><PhotoShade tone="poster" />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Artwork id={id} style={s.fillImage} />
+        <PhotoShade tone="poster" />
+      </View>
       <AppText style={s.kicker}>{kicker}</AppText>
       <AppText style={s.headline} numberOfLines={2}>{title}</AppText>
       <View style={s.cta}><AppText variant="caption" color={white} style={s.semibold}>{cta}</AppText><ChevronRight size={14} color={white} /></View>
@@ -68,6 +70,8 @@ function Section({ title, open, extra }: { title: string; open?: () => void; ext
 }
 
 function Books({ wide }: { wide: boolean }) {
+  const { width, fontScale } = useWindowDimensions();
+  const narrowCover = !wide && width / fontScale < 430;
   const { loadResult, loadError, retry } = useVocabularyCatalog();
   const { state, ready } = useVocabularyState();
   const router = useAppRouter();
@@ -83,7 +87,9 @@ function Books({ wide }: { wide: boolean }) {
           <View style={s.spine} />
           <Pressable accessibilityRole="button" accessibilityLabel={book.name} onPress={() => router.push(url as Href)} style={s.bookBody}>
             <AppText style={s.badge}>{book.id === 'preview' ? '入门' : book.id === 'icao4' ? '核心' : '进阶'}</AppText>
-            <View><AppText numberOfLines={2} style={[s.bookTitle, wide && s.largeBookTitle]}>{book.name}</AppText>
+            <View><AppText numberOfLines={2} style={[s.bookTitle, wide && s.largeBookTitle]}>
+              {narrowCover ? book.name.replace(/^(ICAO(?: [45])?) *(?=[\u4e00-\u9fff])/, '$1\n') : book.name}
+            </AppText>
               <AppText numberOfLines={1} style={s.counter}>{ready ? stats.learned + '/' : ''}{stats.total}</AppText></View>
           </Pressable>
           <Pressable accessibilityLabel={'直接继续学习' + book.name} accessibilityRole="button" hitSlop={6}
@@ -124,7 +130,7 @@ export function DiscoverHomeScreen() {
   const wide = useWindowDimensions().width >= 740;
   const playing = radio.playing || radio.waitingForNext;
   const tools = [
-    { id: 'voice', title: 'ICAO 口语对练', sub: '自由练习与模考', slug: 'voice-study', action: '历史记录', more: () => router.push('/content/voice-study?history=1') },
+    { id: 'voice', title: 'AI 口语对练', sub: '自由练习与模考', slug: 'voice-study', action: '历史记录', more: () => router.push('/content/voice-study?history=1') },
     { id: 'mock', title: '模拟练习', sub: '全真计时与四维评估', slug: 'mock-exam', action: '模拟历史', more: () => login('/learning-records?filter=mock_exam') },
     { id: 'radio', title: '随身听', sub: radio.currentTrack?.title ?? '选择题库与播放范围', slug: 'radio', action: '播放列表', more: () => router.push('/content/radio?queue=1') },
   ] as const;
@@ -185,6 +191,7 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   flow: { gap: 28 }, block: { gap: 12 }, tight: { gap: 10 }, columns: { flexDirection: 'row', gap: 14 },
   image: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  fillImage: { width: '100%', height: '100%' },
   pressed: { opacity: 0.82, transform: [{ scale: 0.985 }] },
   rail: { marginHorizontal: -18 }, strip: { paddingHorizontal: 18, gap: 12 },
   dots: { justifyContent: 'center', flexDirection: 'row', gap: 6, paddingTop: 10 },
@@ -210,7 +217,7 @@ const s = StyleSheet.create({
   bookBody: { flex: 1, justifyContent: 'space-between', alignItems: 'flex-start', paddingTop: 11, paddingHorizontal: 12, paddingBottom: 10 },
   badge: { fontSize: 10.5, fontWeight: '600', lineHeight: 15, backgroundColor: '#0E142257', color: white, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 11, overflow: 'hidden' },
   spine: { position: 'absolute', left: 6, top: 0, bottom: 0, width: 2, borderLeftWidth: 1, borderLeftColor: '#00000029', borderRightWidth: 1, borderRightColor: '#FFFFFF3D' },
-  bookTitle: { fontSize: 14, lineHeight: 17, fontWeight: '700', color: white, paddingRight: 18 },
+  bookTitle: { fontSize: 13.5, lineHeight: 17.5, fontWeight: '700', color: white, marginBottom: 14 },
   largeBookTitle: { fontSize: 17, lineHeight: 22 },
   counter: { fontSize: 11, color: white, lineHeight: 15, fontVariant: ['tabular-nums'] },
   playBook: { position: 'absolute', bottom: 10, right: 9, width: 28, height: 28, backgroundColor: '#FFFFFFEF', borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

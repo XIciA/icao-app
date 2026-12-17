@@ -8,7 +8,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react
 import { AppText, Button } from '@/components/ui';
 import { colors, radii, shadows, spacing } from '@/theme';
 
-import { studyMaterial, studyInk, studySurface } from './study-material';
+import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
+import { studyToolLayout, studyMaterial, studyInk, studySurface } from './study-material';
 import { annotationToneColors } from '../annotations/colors';
 import type { AnnotationDefinition, AnnotationToneKey } from '../annotations/types';
 
@@ -75,6 +76,7 @@ export function AnnotationToolbar({
   showTags,
   tagMode = false,
 }: ToolbarProps) {
+  const layout = studyToolLayout(useAppViewportDimensions().width);
   function toggleDictionary() {
     if (dictionaryMode) {
       onDictionaryModeChange(false);
@@ -106,44 +108,42 @@ export function AnnotationToolbar({
   }
 
   return (
-    <View style={styles.toolbar} testID="annotation-toolbar">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} style={styles.stripFrame} keyboardShouldPersistTaps="handled">
+    <View style={[styles.toolbar, { gap: layout.gap }]} testID="annotation-toolbar">
       {leading}
       {showDictionary ? (
-        <Pressable hitSlop={4}
+        <Pressable accessibilityRole="button" hitSlop={4}
           accessibilityLabel={dictionaryMode ? '关闭查词模式' : '开启查词模式'}
           accessibilityState={{ selected: dictionaryMode }}
           onPress={toggleDictionary}
-          style={[styles.tool, dictionaryMode ? styles.toolActive : null]}
+          style={[styles.tool, layout.tool, dictionaryMode ? styles.toolActive : null]}
         >
           <Search color={dictionaryMode ? colors.primary : studyInk} size={14} />
-          <AppText color={dictionaryMode ? colors.primary : studyInk} style={studyMaterial.toolText}>查词</AppText>
+          <AppText color={dictionaryMode ? colors.primary : studyInk} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} style={[studyMaterial.toolText, layout.text]}>查词</AppText>
         </Pressable>
       ) : null}
       {showHighlights ? (
-        <Pressable hitSlop={4}
+        <Pressable accessibilityRole="button" hitSlop={4}
           accessibilityLabel={highlightMode ? '关闭高亮模式' : '开启高亮模式'}
           disabled={readOnly}
           accessibilityState={{ disabled: readOnly, expanded: highlightMode, selected: highlightMode }}
           onPress={() => { trackProductClick('highlight'); toggleHighlightMode(); }}
-          style={[styles.tool, readOnly ? { opacity: 0.45 } : null, highlightMode ? styles.toolActive : null]}
+          style={[styles.tool, layout.tool, readOnly ? { opacity: 0.45 } : null, highlightMode ? styles.toolActive : null]}
         >
           {!highlightMode ? <GuideAnchor id="sentence-highlight-tool" /> : null}<Highlighter color={highlightMode ? colors.primary : studyInk} size={14} />
-          <AppText color={highlightMode ? colors.primary : studyInk} style={studyMaterial.toolText}>高亮</AppText>
+          <AppText color={highlightMode ? colors.primary : studyInk} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} style={[studyMaterial.toolText, layout.text]}>高亮</AppText>
         </Pressable>
       ) : null}
       {showTags ? (
-        <Pressable hitSlop={4}
+        <Pressable accessibilityRole="button" hitSlop={4}
           accessibilityLabel={tagMode ? '关闭标签模式' : '开启标签模式'}
           accessibilityState={{ expanded: tagMode, selected: tagMode }}
           onPress={() => { trackProductClick('tag'); toggleTags(); }}
-          style={[styles.tool, tagMode ? styles.toolActive : null]}
+          style={[styles.tool, layout.tool, tagMode ? styles.toolActive : null]}
         >
           {!tagMode ? <GuideAnchor id="sentence-tag-tool" /> : null}<Tags color={tagMode ? colors.primary : studyInk} size={14} />
-          <AppText color={tagMode ? colors.primary : studyInk} style={studyMaterial.toolText}>标签</AppText>
+          <AppText color={tagMode ? colors.primary : studyInk} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15} style={[studyMaterial.toolText, layout.text]}>标签</AppText>
         </Pressable>
       ) : null}
-      </ScrollView>
       {trailing}
     </View>
   );
@@ -245,7 +245,7 @@ function AnnotationFloatingPanelContent({ readOnly = false, activeHighlightId, h
           </Pressable>)}</View>
         </ScrollView>
         {pendingTone ? <View style={{ gap: spacing[2] }}><AppText variant="caption">切换颜色会放弃未保存的名称修改。</AppText><Button size="sm" onPress={() => selectTone(pendingTone)}>放弃修改并切换</Button><Button size="sm" variant="outline" onPress={() => setPendingTone(undefined)}>继续编辑</Button></View> : null}
-        {deleting && definition ? <View style={{ gap: spacing[2] }}><AppText variant="caption">删除“{definition.label}”及其在 {definitionUsage?.(kind, definition.id) ?? 0} 道题上的{kind === 'tag' ? '标签' : '高亮'}？其他标记和笔记保留。</AppText><Button size="sm" disabled={busy} onPress={() => { void remove(); }}>确认删除</Button><Button size="sm" disabled={busy} variant="outline" onPress={() => setDeleting(false)}>取消删除</Button></View> : null}
+        {deleting && definition ? <View style={{ gap: spacing[2] }}><AppText variant="caption">删除“{definition.label}”及其在 {definitionUsage?.(kind, definition.id) ?? 0} 道题上的{kind === 'tag' ? '标签' : '高亮'}？其他标记和笔记保留。</AppText><Button size="sm" variant="destructive" disabled={busy} onPress={() => { void remove(); }}>确认删除</Button><Button size="sm" disabled={busy} variant="outline" onPress={() => setDeleting(false)}>取消删除</Button></View> : null}
         {error ? <AppText color={colors.destructive} variant="caption">{error}</AppText> : null}
         <View style={styles.creatorFooter}>
           {definition ? <Pressable accessibilityLabel="删除当前分类" disabled={busy} onPress={() => setDeleting(true)} style={styles.iconButton}><Trash2 color={colors.destructive} size={18} /></Pressable> : null}
@@ -297,8 +297,6 @@ function ToolOptions({ readOnly = false, definitions, onCreate, onSelect, select
 
 const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  stripFrame: { flex: 1, minWidth: 0 },
-  strip: { flexDirection: 'row', gap: 6, paddingVertical: 3, paddingHorizontal: 1 },
   tool: studyMaterial.tool,
   toolActive: studyMaterial.toolActive,
   floatingLayer: { ...StyleSheet.absoluteFillObject, zIndex: 40 },

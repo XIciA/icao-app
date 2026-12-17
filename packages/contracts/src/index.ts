@@ -560,10 +560,11 @@ export type VocabularyContentSource = {
 };
 
 export type VocabularyLearningContent = {
+  partOfSpeech?: string;
   schemaVersion: 1;
   examples: Array<{ text: string; translation: string; source: VocabularyContentSource }>;
   collocations: Array<{ wordId: string; word: string; meaning: string; source: VocabularyContentSource }>;
-  derivatives: Array<{ wordId: string; word: string; meaning: string; source: VocabularyContentSource }>;
+  derivatives: Array<{ wordId: string; word: string; partOfSpeech?: string; meaning: string; source: VocabularyContentSource }>;
   roots: Array<{ part: string; meaning: string; source: VocabularyContentSource }>;
   coverage: {
     example: 'question-bank' | 'reviewed-vocabulary';

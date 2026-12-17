@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { AudioLines, BookOpen, ChevronDown, ChevronRight, Headphones, Languages, MessageCircle, RadioTower, RefreshCw, Star } from '@/components/ui/icons';
-import { AppText, Button, Screen } from '@/components/ui';
+import { AudioLines, Bookmark, BookOpen, ChevronDown, ChevronRight, Headphones, History, Languages, ListChecks, MessageCircle, RadioTower, RefreshCw, Star } from '@/components/ui/icons';
+import { AppText, Screen } from '@/components/ui';
 import { TopBar } from '@/components/navigation/TopBar';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { colors, spacing } from '@/theme';
@@ -20,7 +20,14 @@ import { StudyReviewRow, reviewStyles, reviewCanvas } from './StudyReviewRow';
 import { objectiveReview } from '../lib/session-recap';
 
 export type SessionRecapKind = 'all' | 'annotations' | 'words' | 'wrong';
-export type SessionRecapViewState = { onlyFavorites: boolean; scrollY: number; expandedSources?: string[] };
+const annotationModes = [
+  { mode: 'combined', title: '全部' },
+  { mode: 'highlights', title: '高亮' },
+  { mode: 'tags', title: '标签' },
+  { mode: 'notes', title: '笔记' },
+] as const;
+type AnnotationMode = (typeof annotationModes)[number]['mode'];
+export type SessionRecapViewState = { onlyFavorites: boolean; scrollY: number; expandedSources?: string[]; annotationMode?: AnnotationMode };
 type Props = {
   kind: SessionRecapKind; onKindChange?(next: SessionRecapKind): void; record: LearningRecord; onBack(): void; onOpen(id: string): void;
   initialViewState?: SessionRecapViewState; onViewStateChange?(state: SessionRecapViewState): void;
@@ -30,6 +37,7 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
   const viewState = useRef<SessionRecapViewState>(initialViewState ?? { onlyFavorites: false, scrollY: 0 });
   const initialOffset = useRef({ x: 0, y: viewState.current.scrollY }).current;
   const [onlyFavorites, setOnlyFavorites] = useState(viewState.current.onlyFavorites);
+  const [annotationMode, setAnnotationMode] = useState<AnnotationMode>(viewState.current.annotationMode ?? 'combined');
   const [expandedSources, setExpandedSources] = useState(viewState.current.expandedSources ?? []);
   const { fontScale } = useWindowDimensions();
   const favorites = useWordFavorites();
@@ -43,7 +51,17 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
   // Keep all attempts but collapse repeated source questions in the annotation filter.
   const annotatedItems = [...new Map(all.filter(item => annotated.has(item.card.id)).map(item =>
     [questionBankCardTargetKey({ bankId: item.dataset.id, cardId: item.card.id, categoryId: item.category.id, topicId: item.topic.id }), item])).values()];
-  const items = kind === 'annotations' ? annotatedItems : kind === 'wrong' ? all.filter(item => wrong.has(item.id)) : all;
+  const annotationOf = (item: QuestionBankStudyItem) => annotations.store.entries[questionBankCardTargetKey({
+    bankId: item.dataset.id, categoryId: item.category.id, topicId: item.topic.id, cardId: item.card.id,
+  })];
+  const visibleAnnotations = annotatedItems.filter(item => {
+    const entry = annotationOf(item);
+    if (annotationMode === 'tags') return entry?.tagIds.length;
+    if (annotationMode === 'highlights') return entry?.highlights.length;
+    if (annotationMode === 'notes') return entry?.note.trim();
+    return true;
+  });
+  const items = kind === 'annotations' ? visibleAnnotations : kind === 'wrong' ? all.filter(item => wrong.has(item.id)) : all;
   const tabs = [
     { kind: 'all', title: '全部', count: all.length },
     { kind: 'wrong', title: '错题', count: wrong.size },
@@ -61,8 +79,9 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
     viewState.current = { ...viewState.current, ...patch };
     onViewStateChange?.(viewState.current);
   }
-  const loading = kind === 'annotations' ? !annotations.hydrated : kind === 'words' ? hasLookedUpWords && !favorites.ready : false;
-  const loadError = kind === 'annotations' ? annotations.loadErrorMessage : kind === 'words' ? (hasLookedUpWords ? favorites.error : undefined) : undefined;
+  const needsAnnotations = kind === 'annotations' && annotatedItems.length > 0;
+  const loading = needsAnnotations ? !annotations.hydrated : kind === 'words' ? hasLookedUpWords && !favorites.ready : false;
+  const loadError = needsAnnotations ? annotations.loadErrorMessage : kind === 'words' ? (hasLookedUpWords ? favorites.error : undefined) : undefined;
   const retry = () => { if (kind === 'annotations') void annotations.refresh(); else void favorites.retry(); };
   const empty = kind === 'words' ? !words.length : !items.length;
   const showWordFilter = kind === 'words' && hasLookedUpWords && !loading && !loadError;
@@ -82,7 +101,15 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
     {kind !== 'words' && onKindChange && <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel="回顾筛选">
       {tabs.map(tab => <Pressable key={tab.kind} style={[styles.tab, kind === tab.kind && styles.selected]} accessibilityRole="tab"
         accessibilityState={{ selected: kind === tab.kind }} onPress={() => onKindChange(tab.kind)}>
-        <AppText style={styles.tabText}>{tab.title} ({tab.count})</AppText>
+        <AppText style={[styles.tabText, kind === tab.kind && styles.selectedLabel]}>{tab.title} ({tab.count})</AppText>
+      </Pressable>)}
+    </View>}
+    {needsAnnotations && !loading && !loadError && <View style={styles.filters} accessibilityRole="tablist" accessibilityLabel="标注类型">
+      {annotationModes.map(({ mode, title }) => <Pressable key={mode} accessibilityRole="tab"
+        accessibilityState={{ selected: annotationMode === mode }}
+        onPress={() => { setAnnotationMode(mode); remember({ annotationMode: mode, scrollY: 0 }); }}
+        style={({ pressed }) => [styles.mode, annotationMode === mode && styles.filterActive, pressed && styles.pressed]}>
+        <AppText style={[styles.tabText, annotationMode === mode && styles.selectedLabel]}>{title}</AppText>
       </Pressable>)}
     </View>}
     <View style={[reviewStyles.group, wordsStateOnly && styles.wordsStateGroup]}>
@@ -107,9 +134,15 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
             title="本次没有查词记录"
             description={lookupGuide}
           />
-      : loadError ? <View style={styles.empty}><AppText>标注暂时无法读取</AppText><Button variant="outline" onPress={retry}>重试</Button></View>
-      : loading ? <View style={styles.empty}><AppText>正在读取标注…</AppText></View>
-      : empty ? <View style={styles.empty}><AppText>{kind === 'annotations' ? '本次没有标注题目' : kind === 'wrong' ? '本次没有错题' : '本次没有练习记录'}</AppText></View>
+      : loadError ? <EmptyState icon={RefreshCw} tone="red" title="标注暂时无法读取" description="请稍后重试，已保存的标注会保留。" actionLabel="重试" onAction={retry} />
+      : loading ? <InlineLoadingState label="正在读取标注…" />
+      : empty ? kind === 'annotations'
+        ? <EmptyState icon={Bookmark} tone="blue"
+            title={annotationMode === 'combined' ? '本次没有标注题目' : '本次没有' + annotationModes.find(row => row.mode === annotationMode)?.title}
+            description="做题时添加高亮、标签或笔记，即可在这里回顾。" />
+        : kind === 'wrong'
+          ? <EmptyState icon={ListChecks} tone="blue" title="本次没有错题" description="答错的选择题会在这里汇总。" />
+          : <EmptyState icon={History} title="本次没有练习记录" description="完成练习后可在这里逐题回顾。" />
       : <CollectionList style={reviewStyles.surface}>
         {kind === 'words' ? words.map(({ word }, index) => {
           const entry = findStaticWordLookup(word);
@@ -128,10 +161,13 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
               {expanded ? sources.map(item => <SourceLink key={item.id} item={item} onOpen={onOpen} />) : null}
             </> : null}
           </WordCollectionRow>;
-        }) : kind === 'annotations' ? annotatedItems.map((item, index) => {
-          const entry = annotations.store.entries[questionBankCardTargetKey({ bankId: item.dataset.id, categoryId: item.category.id, topicId: item.topic.id, cardId: item.card.id })];
-          return <AnnotationQuestionRow key={item.id} title={item.card.taskTitle} card={item.card} entry={entry} mode="combined" definitions={definitions}
-            markers={annotations.tagDefinitions.filter(tag => entry?.tagIds.includes(tag.id))} last={index === annotatedItems.length - 1}
+        }) : kind === 'annotations' ? visibleAnnotations.map((item, index) => {
+          const entry = annotationOf(item);
+          const markers = annotationMode === 'highlights'
+            ? annotations.highlightDefinitions.filter(def => entry?.highlights.some(row => row.colorId === def.id))
+            : annotations.tagDefinitions.filter(tag => entry?.tagIds.includes(tag.id));
+          return <AnnotationQuestionRow key={annotationMode + item.id} title={item.card.taskTitle} card={item.card} entry={entry} mode={annotationMode} definitions={definitions}
+            markers={markers} last={index === visibleAnnotations.length - 1}
             accessibilityLabel={`查看标注题目 ${item.card.taskTitle}`} onPress={() => onOpen(item.id)} />;
         }) : items.map((item, index) => {
           const selected = record.studyReview?.states[item.id]?.selectedChoiceIndex;
@@ -163,14 +199,17 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   total: { fontSize: 12.5, lineHeight: 17, fontWeight: '500', color: '#8E8E93', paddingRight: 14, fontVariant: ['tabular-nums'] },
   tabs: { flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.12)', padding: 3, borderRadius: 12 },
-  tab: { flex: 1, justifyContent: 'center', alignItems: 'center', borderRadius: 9, paddingVertical: 7 },
-  tabText: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  tab: { flex: 1, minWidth: 0, minHeight: 38, justifyContent: 'center', alignItems: 'center', borderRadius: 9, paddingVertical: 7 },
+  tabText: { textAlign: 'center', fontSize: 13, fontWeight: '500', lineHeight: 18 },
+  selectedLabel: { color: colors.primary, fontWeight: '600' },
+  filters: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  mode: { minHeight: 44, minWidth: 56, flexGrow: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.card, borderRadius: 22, paddingVertical: 6 },
   selected: { backgroundColor: colors.card, boxShadow: '0px 1px 4px rgba(0,0,0,0.08)' },
   filter: { minHeight: 34, maxWidth: '100%', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.card, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(60, 60, 67, 0.12)' },
   filterActive: { backgroundColor: colors.primary10, borderColor: colors.primary20 },
   filterTextActive: { fontWeight: '600' },
   wordsStateGroup: { flex: 1, justifyContent: 'center' },
   source: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[1], minHeight: 44 },
-  sourceText: { flexShrink: 1 }, empty: { alignItems: 'center', gap: spacing[3], paddingVertical: spacing[8] },
+  sourceText: { flexShrink: 1 },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
 });

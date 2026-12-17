@@ -38,13 +38,15 @@ describe('<DiscoverTab />', () => {
   it('keeps the public OPI directory accessible directly from the hero', async () => {
     mockCanAccessApp = false;
     const screen = await render(<DiscoverTab />);
+    expect(screen.getByText('最新 OPI 热点速报')).toBeTruthy();
+    expect(screen.getByText('飞猪 ICAO · 系统备考课程')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('OPI 热点'));
     expect(mockPush).toHaveBeenCalledWith('/content/hotspot');
     expect(mockRememberPendingPath).not.toHaveBeenCalled();
   });
   it('shows production features and keeps the two retired entries off the new gallery', async () => {
     const screen = await render(<DiscoverTab />);
-    ['ICAO 口语对练', '单词学习', '随身听', '模拟练习', 'OPI 热点', '资源分享'].forEach((label) => {
+    ['AI 口语对练', '单词学习', '随身听', '模拟练习', 'OPI 热点', '资源分享'].forEach((label) => {
       expect(screen.getByText(label)).toBeTruthy();
     });
     ['AI 模考','学习报告','体系课程','专项训练'].forEach(label => expect(screen.queryByText(label)).toBeNull());
@@ -72,7 +74,7 @@ describe('<DiscoverTab />', () => {
   it('keeps training out of discovery and opens AI practice', async () => {
     const screen = await render(<DiscoverTab />);
     expect(screen.queryByText('专项训练')).toBeNull();
-    await fireEvent.press(screen.getByLabelText('打开ICAO 口语对练'));
+    await fireEvent.press(screen.getByLabelText('打开AI 口语对练'));
     expect(mockPush).toHaveBeenCalledWith('/content/voice-study');
   });
 });

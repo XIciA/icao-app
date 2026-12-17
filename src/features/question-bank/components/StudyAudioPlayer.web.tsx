@@ -1,3 +1,5 @@
+import { playbackSpeeds as speeds } from '@/platform/audio/playback-speeds';
+import { useStudySpeed } from './use-study-speed';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { AlertCircle, Check, Headphones, Pause, Play, RotateCcw } from '@/components/ui/icons';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
@@ -16,7 +18,7 @@ import { colors, spacing } from '@/theme';
 import { SPEED_MENU_WIDTH, SPEED_MENU_HEIGHT, studyAudioStyles as styles } from './study-audio-styles';
 import { AudioTimeline } from './AudioTimeline';
 
-const speeds = [0.75, 1, 1.25, 1.5];
+
 export const WEB_AUDIO_FIRST_FRAME_TIMEOUT_MS = 20_000;
 
 type WebPlaybackPhase =
@@ -156,7 +158,7 @@ export function StudyAudioPlayer({
 }: StudyAudioPlayerProps) {
   const { height: windowHeight, width: windowWidth } = useAppViewportDimensions();
   const [playback, setPlayback] = useState<WebPlaybackState>(() => initialPlaybackState(durationHint));
-  const [speedIndex, setSpeedIndex] = useState(1);
+  const [speedIndex, setSpeedIndex] = useStudySpeed();
   const [speedMenuPosition, setSpeedMenuPosition] = useState<{ left: number; top: number }>();
   const mediaRef = useRef<HTMLAudioElement | undefined>(undefined);
   const audioLeaseRef = useRef<AudioLease | undefined>(undefined);
@@ -168,7 +170,7 @@ export function StudyAudioPlayer({
   const operationGenerationRef = useRef(0);
   const startTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const playbackPhaseRef = useRef<WebPlaybackPhase>('ready');
-  const speedRef = useRef(1);
+  const speedRef = useRef(speeds[speedIndex]);
   const speedButtonRef = useRef<View>(null);
   const speedMenuAnchorRef = useRef<{ left: number; top: number } | undefined>(undefined);
   const resumeAfterScrubRef = useRef(false);
@@ -490,6 +492,7 @@ export function StudyAudioPlayer({
 
     media.crossOrigin = 'anonymous';
     media.preload = 'metadata';
+    media.defaultPlaybackRate = speedRef.current;
     media.playbackRate = speedRef.current;
     media.src = uri;
     try {
@@ -595,6 +598,14 @@ export function StudyAudioPlayer({
     onSeekInteractionChange?.(false);
   }, [onSeekInteractionChange]);
 
+  useEffect(() => {
+    speedRef.current = speeds[speedIndex];
+    if (mediaRef.current) {
+      mediaRef.current.defaultPlaybackRate = speedRef.current;
+      mediaRef.current.playbackRate = speedRef.current;
+    }
+  }, [speedIndex]);
+
   function measureSpeedButton(updateVisiblePosition: boolean) {
     speedButtonRef.current?.measureInWindow((x, y, width, height) => {
       const left = Math.max(
@@ -635,6 +646,7 @@ export function StudyAudioPlayer({
     setPhase('ready');
     media.crossOrigin = 'anonymous';
     media.preload = 'metadata';
+    media.defaultPlaybackRate = speedRef.current;
     media.playbackRate = speedRef.current;
     media.src = uri;
     try {

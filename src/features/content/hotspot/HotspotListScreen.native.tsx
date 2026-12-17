@@ -1,5 +1,5 @@
 import { CenteredState } from '@/components/states/CenteredState';
-import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
@@ -8,7 +8,7 @@ import { Artwork } from '@/components/visual/Artwork';
 import { hotspotCenters, hotspotSources, selectHotspotSource } from '@icao/contracts/app-content';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { ChevronRight } from '@/components/ui/icons';
+import { ChevronRight, Flame, WifiOff } from '@/components/ui/icons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { TopBar } from '@/components/navigation/TopBar';
@@ -61,15 +61,21 @@ function HotspotListContent() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]));
 
-  if (!briefs.length && loading) return <Screen><GlobalLoadingScreen /></Screen>;
+  if (!briefs.length && loading) {
+    return (
+      <Screen header={<TopBar title="OPI 考情热点" />}>
+        <InlineLoadingState label="正在读取考情热点…" />
+      </Screen>
+    );
+  }
   if (!briefs.length && warning) {
     const classified = classifyRequestError(warningError);
     const actionLabel = requestErrorActionLabel(classified.action);
     if (classified.action === 'login') {
-      return <Screen><HotspotListLoginState actionLabel={actionLabel} /></Screen>;
+      return <Screen header={<TopBar title="OPI 考情热点" />}><HotspotListLoginState actionLabel={actionLabel} /></Screen>;
     }
     return (
-      <Screen>
+      <Screen header={<TopBar title="OPI 考情热点" />}>
         <CenteredState
           kind={classified.kind}
           actionLabel={actionLabel}
@@ -78,7 +84,13 @@ function HotspotListContent() {
       </Screen>
     );
   }
-  if (!briefs.length) return <Screen><CenteredState kind="empty" /></Screen>;
+  if (!briefs.length) {
+    return (
+      <Screen header={<TopBar title="OPI 考情热点" />}>
+        <EmptyState icon={Flame} tone="amber" title="暂无考情热点" description="考情热点汇总更新后会显示在这里。" />
+      </Screen>
+    );
+  }
 
   const selectable = (brief: typeof briefs[number]) => hotspotSources(brief)
     .filter(source => source.kind === 'feedback').flatMap(hotspotCenters);
@@ -92,7 +104,17 @@ function HotspotListContent() {
   return (
     <Screen contentStyle={styles.screen} scroll header={<TopBar title="OPI 考情热点" />}>
       <View style={styles.list}>
-        {warning ? <View><AppText>{inlineWarning || '暂时无法更新热点，正在显示本机已有内容，可能缺少最新考点。请联网后重试。'}</AppText><Button variant="outline" onPress={() => setAttempt(n => n + 1)}>重新加载热点</Button></View> : null}
+        {warning ? (
+          <View style={styles.cacheNotice}>
+            <View style={styles.cacheRow}>
+              <WifiOff color={colors.accent} size={16} />
+              <AppText color={colors.foreground} style={styles.cacheText} variant="caption">
+                {inlineWarning || '暂时无法更新热点，正在显示本机已有内容，可能缺少最新考点。请联网后重试。'}
+              </AppText>
+            </View>
+            <Button size="sm" variant="outline" onPress={() => setAttempt(n => n + 1)}>重新加载热点</Button>
+          </View>
+        ) : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
           {['all', ...centers].map(center => <Pressable key={center} accessibilityRole="button"
             accessibilityState={{selected: selected === center}} onPress={() => setSelection(center)}
@@ -152,4 +174,7 @@ const styles = StyleSheet.create({
   summary: { fontSize: 13.5, lineHeight: 20 },
   thumb: { width: 84, height: 84, borderRadius: 15 },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 0.5, borderColor: colors.border, paddingTop: 10 },
+  cacheNotice: { alignItems: 'flex-start', backgroundColor: 'rgba(183,118,16,0.10)', borderRadius: 16, gap: 10, padding: 14 },
+  cacheRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  cacheText: { flex: 1 },
 });

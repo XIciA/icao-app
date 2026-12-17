@@ -50,7 +50,8 @@ it('declares the v5 policy on both review requests, including historical reports
 it('saves each answer and the next position in one write, through all ten questions', async () => {
   for (let i = 0; i < 10; i++) {
     expect(stored.currentId).toBe(`q${i}`);
-    const next = await savePracticeAnswer(stored, stored.currentId!, asset(`audio-${i}`), 'Spoken answer');
+    const { report: next, attemptId } = await savePracticeAnswer(stored, stored.currentId!, asset(`audio-${i}`), 'Spoken answer');
+    expect(attemptId).toBe(next.attempts[i].id);
     expect(next.currentId).toBe(i === 9 ? undefined : `q${i + 1}`);
     expect(next.attempts).toHaveLength(i + 1);
   }
@@ -67,11 +68,11 @@ it('retains the durable pending audio on failure and retries without duplicating
   await expect(savePracticeAnswer(stored, 'q0', asset('audio'), 'Answer')).rejects.toThrow('offline');
   expect(stored.currentId).toBe('q0'); expect(mockData.size).toBe(1); expect(mockDiscard).not.toHaveBeenCalled();
   offline = false;
-  const result = await savePracticeAnswer(stored, 'q0', asset('audio'), 'Answer');
+  const { report: result } = await savePracticeAnswer(stored, 'q0', asset('audio'), 'Answer');
   expect(result.currentId).toBe('q1'); expect(result.attempts).toHaveLength(1); expect(mockId).toBe(1);
 });
 it('keeps ordinary practice on its selected question for follow-up and repeated answers', async () => {
   stored = { ...stored, mode: 'list' };
-  const result = await savePracticeAnswer(stored, 'q0', asset('audio'), 'Answer');
+  const { report: result } = await savePracticeAnswer(stored, 'q0', asset('audio'), 'Answer');
   expect(result.currentId).toBe('q0');
 });

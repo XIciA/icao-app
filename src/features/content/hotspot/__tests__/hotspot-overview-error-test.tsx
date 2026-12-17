@@ -45,6 +45,14 @@ describe('useHotspotOverview + HotspotDetailScreen error classification', () => 
     jest.clearAllMocks();
   });
 
+  it('keeps a working back action when the detail request is still pending', async () => {
+    mockApiRequest.mockImplementationOnce(() => new Promise(() => {}));
+    const screen = await render(withSafeArea(<HotspotDetailScreen briefId={brief.id} />));
+    expect(screen.getByText('热点详情')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('返回'));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     [new ApiClientError('invalid_session', 401), '请重新登录后继续', '重新登录'],
     [new ApiClientError('content_access_revoked', 403), '当前账号无法访问这部分内容', '返回'],

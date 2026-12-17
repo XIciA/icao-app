@@ -1,3 +1,5 @@
+import { playbackSpeeds as speeds } from '@/platform/audio/playback-speeds';
+import { useStudySpeed } from './use-study-speed';
 import { requestErrorActionLabel, type ClassifiedRequestError, type RequestErrorAction } from '@/platform/request-error';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { trackProductClick } from '@/platform/product-clicks.native';
@@ -20,7 +22,7 @@ import {
 import { useAudioLoadTimeout } from '../hooks/useAudioLoadTimeout';
 import { AudioTimeline } from './AudioTimeline';
 
-const speeds = [0.75, 1, 1.25, 1.5];
+
 export const WEB_AUDIO_FIRST_FRAME_TIMEOUT_MS = 6_000;
 
 type WebAudioStartState = 'idle' | 'needs-gesture' | 'starting' | 'timed-out';
@@ -82,9 +84,9 @@ export function StudyAudioPlayer({
     preferredForwardBufferDuration: 10,
   });
   const status = useAudioPlayerStatus(player);
-  const [speedIndex, setSpeedIndex] = useState(1);
+  const [speedIndex, setSpeedIndex] = useStudySpeed();
   const [speedMenuPosition, setSpeedMenuPosition] = useState<{ left: number; top: number }>();
-  const speedRef = useRef(1);
+  const speedRef = useRef(speeds[speedIndex]);
   const speedButtonRef = useRef<View>(null);
   const speedMenuAnchorRef = useRef<{ left: number; top: number } | undefined>(undefined);
   const pendingAutoPlayRef = useRef(false);
@@ -168,6 +170,11 @@ export function StudyAudioPlayer({
       return false;
     }
   }, [player]);
+
+  useEffect(() => {
+    speedRef.current = speeds[speedIndex];
+    trySetPlaybackRate(speedRef.current);
+  }, [speedIndex, trySetPlaybackRate]);
 
   const tryPlayPlayer = useCallback(() => {
     try {

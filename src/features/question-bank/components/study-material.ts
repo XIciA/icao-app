@@ -39,3 +39,21 @@ export const studyMaterial = StyleSheet.create({
   recordingGradient: controlGradient('#FF453A', '#E02820'),
   blueControl: { backgroundColor: colors.primary, borderRadius: 999, boxShadow: '0px 4px 14px rgba(0,122,255,0.24)' },
 });
+
+// Match the workbench's fixed counter and four equal-width mobile controls.
+// Compact widths keep the labels on one line without a horizontal scroller.
+export function studyToolLayout(width: number) {
+  const wide = width >= 540;
+  const compact = width <= 380;
+  const tiny = width < 350;
+  return {
+    gap: wide ? 8 : tiny ? 3 : compact ? 4.5 : 6,
+    tool: {
+      ...(!wide && { flex: 1, minWidth: 0 }),
+      gap: compact ? 3 : 3.5,
+      paddingHorizontal: wide ? 14 : tiny ? 1 : compact ? 4 : 6,
+    },
+    text: { fontSize: compact ? 12.5 : 13, flexShrink: 1 },
+    counter: { paddingHorizontal: wide ? 14 : tiny ? 5 : compact ? 9 : 10, maxWidth: '30%' as const },
+  };
+}

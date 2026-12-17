@@ -19,7 +19,7 @@ export const ANDROID_DOWNLOAD_URL = /^https:\/\/cloud\.readyoufife\.com\/storage
 
 const advantages = [
   [BookOpen, '五大题库离线练'], [Headphones, '后台随身听'],
-  [Sparkles, 'ICAO 口语对练'], [CloudCheck, '账号云端同步'],
+  [Sparkles, 'AI 口语对练'], [CloudCheck, '账号云端同步'],
 ] as const;
 
 function PlatformMark({ apple, size, color }: { apple: boolean; size: number; color: string }) {

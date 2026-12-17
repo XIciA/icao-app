@@ -16,8 +16,10 @@ export function HotspotBriefCard({ brief }: { brief: OpiHotspotBrief }) {
   const wide = useWindowDimensions().width >= 740;
   return (
     <View style={[styles.heroCard, wide && styles.wide]}>
-      <Artwork id={hotspotArt(brief)} style={styles.cover} />
-      <PhotoShade tone="hotspot" />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Artwork id={hotspotArt(brief)} style={styles.cover} />
+        <PhotoShade tone="hotspot" />
+      </View>
       <View style={styles.centers}>
         {hotspotCenters(brief).map(center => <AppText key={center} style={styles.kicker}>{center}</AppText>)}
         <AppText style={styles.kicker}>{brief.date}</AppText>
@@ -132,7 +134,7 @@ export function HotspotAccessNotice({
 const styles = StyleSheet.create({
   heroCard: { gap: 6, borderRadius: 24, overflow: 'hidden', minHeight: 196, padding: 20, justifyContent: 'flex-end', backgroundColor: '#1a2333' },
   wide: { minHeight: 236, padding: 26 },
-  cover: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  cover: { width: '100%', height: '100%' },
   centers: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   kicker: { color: '#FFFFFFDB', fontSize: 12, fontWeight: '600', letterSpacing: 0.24, lineHeight: 16 },
   heroTitle: { fontSize: 22, lineHeight: 27, fontWeight: '700', color: colors.card, letterSpacing: -0.44 },

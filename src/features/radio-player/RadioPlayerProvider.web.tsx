@@ -1,3 +1,4 @@
+import { playbackSpeeds as speedOptions } from '@/platform/audio/playback-speeds';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState } from 'react-native';
@@ -13,7 +14,7 @@ import { clampRadioInterval } from './radio-interval';
 import type { RadioBankId, RadioCatalog, RadioPlaybackMode, RadioPlayerContextValue, RadioSubtitleMode, RadioTrack } from './types';
 
 const STORAGE_KEY = 'icao.radio-player.v1';
-const speedOptions = [0.75, 1, 1.25, 1.5] as const;
+
 const RadioContext = createContext<RadioPlayerContextValue | undefined>(undefined);
 
 type Snapshot = {
