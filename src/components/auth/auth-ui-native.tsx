@@ -21,10 +21,6 @@ export function AuthTopBar({ onBack, title }: { onBack?: () => void; title?: str
   const router = useRouter();
   const handleBack = () => {
     if (onBack) { onBack(); return; }
-    if (Platform.OS === 'web') {
-      router.back();
-      return;
-    }
     if (router.canGoBack()) router.back();
     else router.replace('/auth/login');
   };

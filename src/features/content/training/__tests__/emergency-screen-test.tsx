@@ -40,3 +40,5 @@ it('restores pre-correction progress and shows the corrected phrase when opening
   expect(savePhrasePosition).toHaveBeenLastCalledWith('A', { id: 'phrases-104', revealed: true, expanded: true, listening: false });
   expect(mockPush).toHaveBeenLastCalledWith(expect.objectContaining({ params: expect.objectContaining({ cardId: 'sentence900-main-467', returnTo: 'training' }) }));
 });
+
+jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), usePreventRemove: jest.fn() }));

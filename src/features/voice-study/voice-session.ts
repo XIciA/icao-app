@@ -27,7 +27,15 @@ function newVoiceAudio() {
 type State = { status: 'idle' | 'connecting' | 'connected' | 'error'; muted: boolean; mode: 'free' | 'opi' | 'practice'; message: string; transcript: string; recording: boolean; messages: VoiceMessage[]; level: number; phase: 'listening' | 'thinking' | 'speaking'; errorCause?: unknown };
 const listeners = new Set<() => void>();
 let state: State = { status: 'idle', muted: false, mode: 'free', message: '', transcript: '', recording: false, messages: [], level: 0, phase: 'listening', errorCause: undefined };
-const update = (patch: Partial<State>) => { state = { ...state, ...patch }; for (const listener of listeners) listener(); };
+// Meter ticks have their own subscriber. Do not rebuild the transcript, report
+// and every control ten times per second when only microphone level changed.
+let conversation = state;
+export const conversationSnapshot = () => conversation;
+const update = (patch: Partial<State>) => {
+  state = { ...state, ...patch };
+  if (patch.level === undefined || Object.keys(patch).length > 1) conversation = state;
+  for (const listener of listeners) listener();
+};
 export const subscribeVoiceSession = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const voiceSnapshot = () => state;
 let audio: VoiceAudio | undefined, preparedAudio: VoiceAudio | undefined;

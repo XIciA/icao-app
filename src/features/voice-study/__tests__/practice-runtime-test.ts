@@ -17,6 +17,9 @@ jest.mock('../practice/client', () => ({
   analyzePracticeAttempt: jest.fn(),
   summarizePracticeReport: jest.fn(),
 }));
+jest.mock('@/features/sync/learning-sync.native', () => ({
+  captureLearningWriteContext: () => ({}), assertLearningWriteContext: jest.fn(),
+}));
 jest.mock('@/features/learning-collaboration/client', () => ({
   captureCollaborationOwner: () => () => undefined,
 }));
@@ -41,6 +44,8 @@ const seed = (): PracticeReport => ({
 let runtime: PracticeRuntime;
 beforeEach(async () => {
   jest.clearAllMocks();
+  jest.mocked(api.analyzePracticeAttempt).mockReset();
+  jest.mocked(api.summarizePracticeReport).mockReset();
   jest.mocked(api.createPracticeReport).mockResolvedValue(seed());
   jest
     .mocked(api.savePracticeReport)
@@ -48,23 +53,81 @@ beforeEach(async () => {
   jest
     .mocked(api.savePracticeAnswer)
     .mockImplementation(async (r, id, _asset, transcript) => ({
-      ...r,
-      revision: r.revision + 1,
-      attempts: [
-        ...r.attempts,
-        {
-          id: 'answer',
-          mediaId: 'audio',
-          questionId: id,
-          transcript,
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      attemptId: 'answer',
+      report: {
+        ...r,
+        revision: r.revision + 1,
+        attempts: [
+          ...r.attempts,
+          {
+            id: 'answer',
+            mediaId: 'audio',
+            questionId: id,
+            transcript,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
     }));
   runtime = new PracticeRuntime();
   await runtime.create('icao4', 'list', [q('first'), q('second')]);
 });
 afterEach(() => runtime.dispose());
+it('saves a standalone answer on an ended report without regrading any answer or the aggregate', async () => {
+  const ended = { ...seed(), endedAt: new Date().toISOString() };
+  jest.mocked(api.retryPracticeAnswers).mockResolvedValueOnce(ended);
+  await runtime.open(ended.id);
+  await runtime.answer('first', {} as RecordingAsset, 'Manual recording');
+  expect(runtime.snapshot().report?.attempts[0].transcript).toBe('Manual recording');
+  expect(api.analyzePracticeAttempt).not.toHaveBeenCalled();
+  expect(api.summarizePracticeReport).not.toHaveBeenCalled();
+});
+
+it('reviews only the current call recording when sync also brings in older unpaid attempts', async () => {
+  const r = seed();
+  const attempt = { questionId: 'first', mediaId: 'audio', transcript: 'answer', createdAt: r.createdAt };
+  const report = { ...r, attempts: [{ ...attempt, id: 'another-device' }, { ...attempt, id: 'live' }] };
+  jest.mocked(api.savePracticeAnswer).mockResolvedValueOnce({ report, attemptId: 'live' });
+  jest.mocked(api.analyzePracticeAttempt).mockResolvedValue({
+    ...report, attempts: [report.attempts[0], { ...report.attempts[1], analysis: {
+      version: 5, content: '', language: '', organization: '', corrected: '', polished: '',
+    } }],
+  });
+  runtime.authorizeConversation();
+  await getVoiceStudyBridge()!.saveAnswer({} as RecordingAsset, 'answer');
+  await runtime.finish();
+  await settle();
+  expect(jest.mocked(api.analyzePracticeAttempt).mock.calls).toEqual([[r.id, 'live']]);
+  expect(api.summarizePracticeReport).not.toHaveBeenCalled();
+});
+
+it.each(['list', 'exam'] as const)('reviews an authorized %s and generates a single aggregate at the end', async mode => {
+  const r = { ...seed(), mode };
+  jest.mocked(api.retryPracticeAnswers).mockResolvedValueOnce(r);
+  await runtime.open(r.id);
+  runtime.authorizeConversation();
+  jest.mocked(api.analyzePracticeAttempt).mockImplementation(async () => {
+    const current = runtime.snapshot().report!;
+    return { ...current, attempts: current.attempts.map(a => ({ ...a, analysis: {
+      version: 5 as const, content: '', language: '', organization: '', corrected: '', polished: '',
+    } })) };
+  });
+  jest.mocked(api.summarizePracticeReport).mockImplementation(async () => ({
+    ...runtime.snapshot().report!,
+    overall: { version: 5, overview: 'Done', dimensions: {} as never, attemptIds: ['answer'] },
+  }));
+  await getVoiceStudyBridge()!.saveAnswer({} as RecordingAsset, 'answer');
+  await settle();
+  expect(api.analyzePracticeAttempt).toHaveBeenCalledTimes(mode === 'exam' ? 0 : 1);
+  expect(api.summarizePracticeReport).not.toHaveBeenCalled();
+  await runtime.finish();
+  await runtime.finish();
+  await settle();
+  expect(api.analyzePracticeAttempt).toHaveBeenCalledTimes(1);
+  expect(api.summarizePracticeReport).toHaveBeenCalledTimes(1);
+  expect(runtime.snapshot().report?.overall?.overview).toBe('Done');
+});
+
 it('undoing removal of the last pending question restores a usable current question', async () => {
   await runtime.remove('first');
   await runtime.remove('second');
@@ -117,7 +180,8 @@ it('late analysis cannot replace newer questions or the current position', async
         resolve = r;
       }),
   );
-  await runtime.answer('first', {} as RecordingAsset, 'My answer');
+  runtime.authorizeConversation();
+  await getVoiceStudyBridge()!.saveAnswer({} as RecordingAsset, 'My answer');
   const older = runtime.snapshot().report!;
   await runtime.add([q('new')]);
   await runtime.choose('second');
@@ -141,6 +205,32 @@ it('late analysis cannot replace newer questions or the current position', async
   expect(runtime.snapshot().report?.attempts[0].analysis?.content).toBe(
     'clear',
   );
+});
+it('a delayed question save preserves feedback received while moving to the next question', async () => {
+  let review!: (r: PracticeReport) => void;
+  jest.mocked(api.analyzePracticeAttempt).mockImplementationOnce(() => new Promise(resolve => { review = resolve; }));
+  runtime.authorizeConversation();
+  await getVoiceStudyBridge()!.saveAnswer({} as RecordingAsset, 'My answer');
+  const initial = runtime.snapshot().report!;
+  const pendingReview = runtime.analyze('answer');
+  let save!: () => void;
+  const saving = new Promise<void>(started => {
+    jest.mocked(api.savePracticeReport).mockImplementationOnce(report => new Promise(resolve => {
+      save = () => resolve({ ...report, revision: report.revision + 1 });
+      started();
+    }));
+  });
+  const moving = runtime.choose('second');
+  await saving;
+  const analysis = { content: 'clear', language: '', organization: '', corrected: '', polished: '' };
+  review({ ...initial, attempts: [{ ...initial.attempts[0], analysis }] });
+  await pendingReview;
+  save();
+  await moving;
+  expect(runtime.snapshot().report).toMatchObject({
+    currentId: 'second', revision: initial.revision + 1, attempts: [{ id: 'answer', analysis }],
+  });
+  expect(api.analyzePracticeAttempt).toHaveBeenCalledTimes(1);
 });
 it('discussion is saved separately and does not move or overwrite the pending practice question', async () => {
   await getVoiceStudyBridge()!.execute({

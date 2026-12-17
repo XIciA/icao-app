@@ -1,10 +1,10 @@
-import { teachingTrainingCounts, type TeachingTrainingGoal } from '@icao/contracts/learning-collaboration';
+import { useLocalBack } from '@/components/navigation/useLocalBack';
+import { teachingTrainingCounts, type TeachingTrainingGoal , TeachingDashboard, TeachingItem, TeachingMessage, TeachingTask } from '@icao/contracts/learning-collaboration';
 import { TrainingGoalPicker, TrainingTask } from './TrainingTask';
 import { topicLabels } from './training-labels';
 import { TeachingGroup, TeachingRow, TeachingSegments, teachingStyles } from './TeachingControls';
 import { teachingTimeLabel, teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import { TeachingStatus, homeworkStatusLabels } from './TeachingStatus';
-import type { TeachingDashboard, TeachingItem, TeachingMessage, TeachingTask } from '@icao/contracts/learning-collaboration';
 import { randomUUID } from 'expo-crypto';
 import { useRef, useState, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -51,10 +51,14 @@ export function TeachingHomework({ dashboard, onBack, onCreate, onEdit, onSubmit
     const value = previous?.fingerprint === fingerprint ? previous : { fingerprint, id: randomUUID() }; pendingIds.current.set(key, value);
     return { id: value.id, text, mediaIds };
   };
+  const back = useLocalBack(!editing && view !== 'list' && view !== 'create', () => {
+    if (view === 'list') onBack();
+    else setView('list');
+  }, view);
   if (editing && item && onEdit) return <HomeworkForm dashboard={dashboard} initial={item} onBack={() => setEditing(false)} onSubmit={async draft => { await onEdit(item.id, { kind: 'requirements', title: draft.title, tasks: draft.tasks.map((text, i) => ({ id: item.data.tasks?.[i]?.id ?? randomUUID(), text })) }); setEditing(false); }} />;
   if (view === 'create') return <HomeworkForm dashboard={dashboard} onBack={() => setView('list')} onSubmit={async draft => { await onCreate(draft); setView('list'); }} />;
   const active = item?.status !== 'void';
-  return <Screen scroll keyboard header={<TopBar title={item ? '作业详情' : teacher ? '作业管理' : '我的作业'} onBack={() => view === 'list' ? onBack() : setView('list')} actionWidth={!item && teacher ? 104 : undefined} right={!item && teacher ? <Button size="sm" onPress={() => setView('create')}>布置作业</Button> : undefined} />} contentStyle={styles.page}>
+  return <Screen scroll keyboard header={<TopBar title={item ? '作业详情' : teacher ? '作业管理' : '我的作业'} onBack={back} actionWidth={!item && teacher ? 104 : undefined} right={!item && teacher ? <Button size="sm" onPress={() => setView('create')}>布置作业</Button> : undefined} />} contentStyle={styles.page}>
     {item ? <>
       <View style={styles.section}>
         <AppText variant="sectionTitle">{item.title}</AppText>
@@ -129,6 +133,7 @@ function HomeworkForm({ dashboard, onBack, onSubmit, initial }: { initial?: Teac
     catch (error) { Alert.alert('作业未发布', error instanceof Error ? error.message : '请稍后重试，已填写内容会保留。'); }
     finally { lock.current = false; setBusy(false); }
   };
+  useLocalBack(!selectingTemplate, () => { if (!busy) onBack(); });
   if (selectingTemplate) return <TeachingHomeworkTemplates onBack={() => setSelectingTemplate(false)} onSelect={template => { setTitle(template.title); setTasks([...template.tasks]); setGoals([]); setSelectingTemplate(false); }} />;
   return <Screen scroll keyboard header={<TopBar title={initial ? '修改作业要求' : '布置作业'} onBack={onBack} />} contentStyle={styles.page}>
     {!dashboard.relations.length ? <TeachingEmptyState title="暂无学生" icon={Users} /> : <>

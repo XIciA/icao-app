@@ -5,7 +5,8 @@ import { selectHotspotSource } from '@icao/contracts/app-content';
 import { buildHotspotStudyPackage } from './build-hotspot-study-package.native';
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
-import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
+import { TopBar } from '@/components/navigation/TopBar';
+import { InlineLoadingState } from '@/components/states/EmptyState';
 import { CenteredState } from '@/components/states/CenteredState';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { Screen } from '@/components/ui';
@@ -41,7 +42,11 @@ function HotspotStudyContent({ briefId }: { briefId: string }) {
     return dataset&&brief.topics.length?buildHotspotStudyPackage(brief,dataset):undefined;
   },[state,center]);
   const goBack = () => { if (router.canGoBack()) router.back(); else router.replace('/content/hotspot'); };
-  if (state.status === 'loading') return <Screen contentStyle={styles.screen} ><GlobalLoadingScreen /></Screen>;
+  if (state.status === 'loading') {
+    return <Screen contentStyle={styles.screen} header={<TopBar title="OPI 热点" onBack={goBack} />}>
+      <InlineLoadingState label="正在读取热点题目…" />
+    </Screen>;
+  }
 
   if (state.status !== 'ready') {
     const noticeProps = {

@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { AppText } from '@/components/ui';
-import { Check, Clock, Download, Headphones, Sparkles, type LucideIcon } from '@/components/ui/icons';
+import { bankTools, type BankTool } from './bank-tools';
+import { Check, Download } from '@/components/ui/icons';
 import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import type { QuestionBankId } from '../types';
 
@@ -28,15 +29,9 @@ export function MenuTrigger({ bankId, active, onOpen, onExport }: {
 
 type Props = {
   bankId: QuestionBankId; sceneMode: boolean; onClose: () => void; onMode: (scene: boolean) => void;
-  onExport: () => void; onRadio: () => void; onMock: () => void; onAI: () => void;
+  onTool: (tool: BankTool) => void;
 };
-export function CatalogMenu({ bankId, sceneMode, onClose, onMode, onExport, onRadio, onMock, onAI }: Props) {
-  const action = (title: string, Icon: LucideIcon, run: () => void, label?: string) => (
-    <Pressable accessibilityLabel={label ?? title} accessibilityRole="button" style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-      onPress={() => { onClose(); run(); }}>
-      <Icon color="#3a3a3c" size={16} /><AppText style={styles.label}>{title}</AppText>
-    </Pressable>
-  );
+export function CatalogMenu({ bankId, sceneMode, onClose, onMode, onTool }: Props) {
   return <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onAccessibilityEscape={onClose}>
     <Pressable accessibilityRole="button" accessibilityLabel="关闭菜单" style={StyleSheet.absoluteFill} onPress={onClose} />
     <View pointerEvents="box-none" style={styles.anchor}>
@@ -49,10 +44,16 @@ export function CatalogMenu({ bankId, sceneMode, onClose, onMode, onExport, onRa
           </Pressable>)}
           <View style={styles.divider} />
         </>}
-        {action('打开随身听', Headphones, onRadio)}
-        {action('模拟练习', Clock, onMock)}
-        {bankId === 'sentences900' && action('导出 / 打印 PDF', Download, onExport, '导出900句 PDF')}
-        {bankId === 'opi' && <><View style={styles.divider} />{action('AI 口语对练', Sparkles, onAI)}</>}
+        {bankTools(bankId).map(({ id, label, accessibilityLabel, Icon }) => (
+          <View key={id}>
+            {id === 'voice-study' && <View style={styles.divider} />}
+            <Pressable accessibilityLabel={accessibilityLabel ?? label} accessibilityRole="button"
+              style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+              onPress={() => { onClose(); onTool(id); }}>
+              <Icon color="#3a3a3c" size={16} /><AppText style={styles.label}>{label}</AppText>
+            </Pressable>
+          </View>
+        ))}
       </View>
     </View>
   </View>;

@@ -217,3 +217,48 @@ it('filters all attempts to a wrong answer and restores the filter after reviewi
   expect(screen.getByText('错题列表')).toBeTruthy();
   expect(screen.queryByText('正确')).toBeNull();
 });
+
+it('leaves the embedded report immediately after returning from the recap list without submitting again', async () => {
+  const dataset = data[0] as QuestionBankDataset, category = dataset.categories[0], topic = category.topics[0], card = topic.cards[0];
+  const saved = { ...record, studyReview: captureStudyReview([{ id: card.id, dataset, category, topic, card }], {}, {}) };
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  function EmbeddedExam() {
+    const [finished, setFinished] = useState(true);
+    return finished
+      ? <StudyReport localReturn record={saved} noteCount={0} interaction="choices" onReturn={() => setFinished(false)} />
+      : <Text>模拟练习设置</Text>;
+  }
+  const view = await render(<EmbeddedExam />);
+  await fireEvent.press(view.getByLabelText('查看本次全部回顾'));
+  expect(view.getByText('本次回顾')).toBeTruthy();
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now());
+  try {
+    await fireEvent.press(view.getByLabelText('返回'));
+    expect(view.getByText('学习回顾')).toBeTruthy();
+    await fireEvent.press(view.getByLabelText('返回'));
+    expect(view.queryByText('学习回顾')).toBeNull();
+    expect(view.getByText('模拟练习设置')).toBeTruthy();
+  } finally { clock.mockRestore(); }
+});
+it('omits duplicate bottom return button and removed subtitles on normal reports while preserving checkpoint actions', async () => {
+  const onReturn = jest.fn();
+  const screen = await render(<StudyReport record={record} noteCount={0} interaction="choices" onReturn={onReturn} returnLabel="返回题库" />);
+  expect(screen.queryByText('返回题库')).toBeNull();
+  expect(screen.queryByText('查看每题作答与解析')).toBeNull();
+  expect(screen.queryByText('快速定位题号与标注状态')).toBeNull();
+  expect(screen.getByText('本次学习记录')).toBeTruthy();
+  expect(screen.getByText('查看答题卡')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('返回'));
+  expect(onReturn).toHaveBeenCalledTimes(1);
+
+  const onContinue = jest.fn();
+  const onEnd = jest.fn();
+  const checkpoint = await render(
+    <StudyReport record={record} noteCount={0} interaction="choices" onReturn={onReturn} onContinue={onContinue} onEnd={onEnd} />,
+  );
+  expect(checkpoint.getByText('进入下一板块')).toBeTruthy();
+  expect(checkpoint.getByText('结束考试')).toBeTruthy();
+  await fireEvent.press(checkpoint.getByText('进入下一板块'));
+  expect(onContinue).toHaveBeenCalledTimes(1);
+});

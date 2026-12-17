@@ -1,3 +1,4 @@
+import { useLocalBack } from '@/components/navigation/useLocalBack';
 import { lessonClock } from './lesson-clock';
 import { teachingRecordTitle, teachingTimeLabel } from '@icao/contracts/learning-collaboration';
 import {teachingLessonTypes, countsAsRegularLesson, type TeachingLessonType, type TeachingDashboard, type TeachingItem, type TeachingRelation} from '@icao/contracts/learning-collaboration';
@@ -69,8 +70,13 @@ export function TeachingLessons({ dashboard, onBack, onCreate, onEdit, initialMo
   const colorFor = (id: string) => studentColor(id, teacher ? studentIds : [id]);
   const lessons = dashboard.items.filter(item => item.kind === 'lesson' && item.status==='completed' && (!teacher || !student || item.studentId === student));
   const records = [...lessons].sort((a, b) => `${b.data.date} ${b.data.start}`.localeCompare(`${a.data.date} ${a.data.start}`));
-  const back = () => (view === 'create' && createReturnsHome) || (typeof view === 'object' && view.id === initialItemId) ? onBack() : typeof view === 'object' || view === 'create' ? setView('calendar') : onBack();
-  if(editing&&typeof view==='object'&&view.status==='completed')return <LessonForm dashboard={dashboard} initial={view} onBack={()=>setEditing(false)} onSubmit={async draft=>{await onEdit?.(view.id,draft);setEditing(false);if(initialItemId===view.id)onBack();else setView('calendar');}}/>;
+  const nested = (view === 'create' && !createReturnsHome) || (typeof view === 'object' && view.id !== initialItemId);
+  const back = useLocalBack(editing || nested, () => {
+    if (editing) setEditing(false);
+    else if (nested) setView('calendar');
+    else onBack();
+  }, editing ? 'edit' : typeof view === 'object' ? view.id : view);
+  if(editing&&typeof view==='object'&&view.status==='completed')return <LessonForm dashboard={dashboard} initial={view} onBack={back} onSubmit={async draft=>{await onEdit?.(view.id,draft);setEditing(false);if(initialItemId===view.id)onBack();else setView('calendar');}}/>;
   if (view === 'create') return <LessonForm dashboard={dashboard} defaultStudentId={student || undefined} onBack={back} onSubmit={async value => { await onCreate(value); if (createReturnsHome) onBack(); else setView('calendar'); }} />;
   return <Screen scroll header={<TopBar title="课程记录" onBack={back} actionWidth={teacher && view === 'calendar' ? 112 : undefined} right={teacher && view === 'calendar' ? <Button size="sm" onPress={() => { setCreateReturnsHome(false); setView('create'); }}>填写课程单</Button> : undefined} />} contentStyle={view === 'calendar' ? teachingStyles.widePage : teachingStyles.page}>
     {typeof view === 'object' ? <Card style={styles.section}>

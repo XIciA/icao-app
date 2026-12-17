@@ -203,7 +203,7 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
   </Screen>;
 }
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 0 }, list: { paddingHorizontal: spacing[5], paddingBottom: spacing[6], gap: spacing[3] },
+  screen: { paddingHorizontal: 0 }, list: { width: '100%', maxWidth: 776, alignSelf: 'center', paddingHorizontal: spacing[5], paddingBottom: 52, gap: spacing[3] },
   group: { gap: spacing[2] }, day: { fontWeight: '500', paddingHorizontal: spacing[4], paddingTop: spacing[2] },
   error: { gap: spacing[2] },
   swipe: { borderRadius: radii.lg }, card: { borderRadius: 16, backgroundColor: colors.card, gap: spacing[2] }, content: { gap: spacing[3] }, titleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },

@@ -1,4 +1,5 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, View } from 'react-native';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
@@ -87,7 +88,7 @@ function TrainingWorkspace({ owner, topicId }: { owner: string; topicId?: string
     position={topic.kind === 'phrases' ? phrase : undefined} offline={offline} retry={retry} />;
 
   const open = (item: TrainingTopic) => item.kind === 'phrases' ? router.push('/emergency-phrases') : setTopic(item);
-  return <Screen canvas={colors.grouped} scroll header={<TopBar title="专项训练" onBack={() => router.dismissTo('/teaching')} />} contentStyle={s.page}>
+  return <Screen canvas={colors.grouped} scroll header={<TopBar title="专项训练" onBack={topicId ? home : () => router.dismissTo('/teaching')} />} contentStyle={s.page}>
     {error ? <EmptyState icon={RefreshCw} tone="red" title="暂时无法读取练习记录" actionLabel="重新加载" onAction={retry} />
       : !ready ? <InlineLoadingState label="正在读取练习记录" />
       : <>

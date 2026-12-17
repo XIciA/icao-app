@@ -36,6 +36,8 @@ export { default as ExternalLink } from 'lucide-react-native/icons/external-link
 export { default as Eye } from 'lucide-react-native/icons/eye';
 export { default as EyeOff } from 'lucide-react-native/icons/eye-off';
 export { default as FileText } from 'lucide-react-native/icons/file-text';
+export { default as FileDown } from 'lucide-react-native/icons/file-down';
+export { default as Timer } from 'lucide-react-native/icons/timer';
 export { default as Flag } from 'lucide-react-native/icons/flag';
 export { default as Flame } from 'lucide-react-native/icons/flame';
 export { default as FolderOpen } from 'lucide-react-native/icons/folder-open';

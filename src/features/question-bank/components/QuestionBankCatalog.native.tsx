@@ -19,6 +19,7 @@ import { AppText, Button, Screen } from '@/components/ui';
 import { airlineName, bankUnit, catalogDestination, catalogGroups, categoryArt, categoryName, isTopicLocked, type CatalogHit } from '../lib/catalog-browser';
 import { loadCatalogPractice, type PracticeSelection } from '../lib/catalog-practice.native';
 import { STUDY_SCOPE_OPTIONS } from '../lib/study-scope-options';
+import { openBankTool, type BankTool } from './bank-tools';
 import { CatalogAction, CatalogMenu, MenuTrigger } from './CatalogActions';
 import { CatalogRow, CatalogSearch, CatalogSearchResults, CatalogSection, CatalogTopics } from './CatalogRows';
 import { loadCatalogProgress, type CatalogProgressMap } from '../lib/catalog-progress';
@@ -60,6 +61,7 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
   });
   const scenarioCounts = useMemo(() => sentenceScenarioCounts(dataset), [dataset]);
   const [scenePackage, setScenePackage] = useState<QuestionBankStudyPackage>();
+  const catalogScroll = useRef({ key: '', y: 0 });
   const [sceneBusy, setSceneBusy] = useState(false);
   const [initializing, setInitializing] = useState(Boolean(initial));
   const [sceneError, setSceneError] = useState<
@@ -227,10 +229,9 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
   function exportPdf() {
     guide?.event('export-open'); setExporting(true);
   }
-  function openRadio() {
-    router.push({ pathname: '/content/[slug]', params: { slug: 'radio', bankId: dataset.id } });
+  function openTool(tool: BankTool) {
+    openBankTool(dataset.id, tool, router.push, exportPdf);
   }
-  function openAI() { router.push('/content/voice-study'); }
 
   const unit = bankUnit(dataset);
   function summary(learned: number, total: number) {
@@ -241,17 +242,19 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
   const opi = dataset.id === 'opi';
   if (scenePackage) return <Suspense fallback={<GlobalLoadingScreen />}>
     <ScenarioStudyScreen studyPackage={scenePackage}
-      onReturn={() => { if (initial) back(); else setScenePackage(undefined); }}
-      returnLabel={initial ? '返回' : '返回场景目录'} returnHref={initial ? '/(tabs)' : '/question-bank/sentences900'} />
+      // Direct links own a route. A local return handler would intercept its own pop.
+      onReturn={initial ? undefined : () => setScenePackage(undefined)}
+      returnLabel={initial ? '返回' : '返回场景目录'} />
   </Suspense>;
   if (sceneBusy || initializing) return <GlobalLoadingScreen />;
   if (exporting) return <SentenceExportScreen dataset={dataset} initialBrowseMode={sceneMode ? 'scene' : 'level'} onBack={() => { if (guide?.current === 'export') guide.pause(); setExporting(false); }} />;
   const headerAction = sharedSource ? null : inTopics
-    ? <CatalogAction label={opi ? 'AI 口语对练' : '随身听'} onPress={opi ? openAI : openRadio}>
+    ? <CatalogAction label={opi ? 'AI 口语对练' : '随身听'} onPress={() => openTool(opi ? 'voice-study' : 'radio')}>
         {opi ? <Sparkles size={20} /> : <Headphones size={20} />}
       </CatalogAction>
     : <MenuTrigger bankId={dataset.id} active={browseMenuVisible} onExport={exportPdf} onOpen={() => setBrowseMenuVisible(true)} />;
 
+  const listKey = [dataset.id, inTopics?.id, normalized, sceneMode].join('/');
   return <Screen contentStyle={styles.screen}>
     <CatalogSearch title={inTopics ? categoryName(inTopics) : dataset.title} value={query} onChange={setQuery} active={searching} onActive={setSearching}
       header={<QuestionBankSwitcherHeader
@@ -260,6 +263,9 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
       onSelect={sharedSource?.onSelectBank ?? ((bankId) => router.replace({ pathname: '/question-bank/[bankId]', params: { bankId } }))}
       value={dataset.id} />} />
     <ScrollView key={inTopics?.id ?? (normalized ? 'search' : 'browse')}
+      contentOffset={{ x: 0, y: catalogScroll.current.key === listKey ? catalogScroll.current.y : 0 }}
+      onScroll={event => { catalogScroll.current = { key: listKey, y: Math.max(0, event.nativeEvent.contentOffset.y) }; }}
+      scrollEventThrottle={32}
       keyboardShouldPersistTaps="handled" contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}
       refreshControl={onRetry && !searching ? <RefreshControl refreshing={false} onRefresh={onRetry} /> : undefined}>
       {progressError ? <View><AppText>学习进度暂时无法读取，记录未被清除。题目仍可学习。</AppText><Button variant="outline" onPress={() => setProgressAttempt(n => n + 1)}>重试读取进度</Button></View> : null}
@@ -286,7 +292,7 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
             const learned = item.topics.reduce((sum, topic) => sum + (progress[topic.id]?.learned ?? 0), 0);
             const pct = Math.min(100, Math.round(learned * 100 / Math.max(1, item.declaredCardCount)));
             const previewCount = opi && !single ? 3 : item.id === 'atc-scoring-points' ? 2 : 0;
-            const meta = previewCount ? item.topics.slice(0, previewCount).map(topic => topic.name).join(' · ') +
+            const meta = previewCount ? [...new Set(item.topics.map(topic => topic.name))].slice(0, previewCount).join(' · ') +
               (progressReady ? ' · 已练 ' + pct + '%' : '') : summary(learned, item.declaredCardCount);
             const cn = dataset.id === 'radiotelephony' && airlineName(item);
             const name = categoryName(item);
@@ -299,8 +305,7 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
         </CatalogSection>)}
     </ScrollView>
     {browseMenuVisible && !sharedSource && <CatalogMenu bankId={dataset.id} sceneMode={sceneMode} onClose={() => setBrowseMenuVisible(false)}
-      onMode={setSceneMode} onExport={exportPdf} onRadio={openRadio} onAI={openAI}
-      onMock={() => router.push({ pathname: '/content/[slug]', params: { slug: 'mock-exam', bankId: dataset.id } })} />}
+      onMode={setSceneMode} onTool={openTool} />}
   </Screen>;
 }
 

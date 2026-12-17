@@ -22,7 +22,7 @@ let mockDashboardState: {
 };
 let mockOwner = { accountId: 'teacher-1', generation: 1, status: 'active' };
 
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true, usePreventRemove: jest.fn() }));
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn(async () => undefined),
   setIsAudioActiveAsync: jest.fn(async () => undefined),

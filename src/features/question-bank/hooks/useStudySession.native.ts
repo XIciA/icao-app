@@ -670,6 +670,7 @@ export function useStudySession(options: UseStudySessionOptions) {
     markFeedback,
     finish,
     saveCheckpoint,
+    flushProgress,
     prepareLogin,
     saveListeningResult,
   };

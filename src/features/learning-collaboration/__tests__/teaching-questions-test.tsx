@@ -1,11 +1,11 @@
-jest.mock('expo-crypto', () => ({ randomUUID: () => 'request-id' }));
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { teachingTimeLabel } from '@icao/contracts/learning-collaboration';
 import { TeachingQuestions } from '../TeachingQuestions';
 import { collaborationRequest, refreshTeachingDashboardStrict } from '../client';
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'request-id' }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true, usePreventRemove: jest.fn() }));
 jest.mock('../client', () => ({ collaborationRequest: jest.fn(), captureCollaborationOwner: () => () => undefined, refreshTeachingDashboardStrict: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true }) }));
 jest.mock('../recording-archive', () => ({ flushStudentRecordings: jest.fn(() => { throw new Error('direct questions must not sync learning'); }) }));

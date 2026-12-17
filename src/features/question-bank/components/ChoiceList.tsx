@@ -40,7 +40,7 @@ function ChoiceRow({ examMode, highlightMode, renderChoiceText, choice, choiceZh
   const incorrect = showResult && selected && correctChoiceIndex !== undefined && correctChoiceIndex !== index;
   const translationVisible = Boolean(showTranslations && choiceZh);
   const choose = () => {
-    if (readOnly || highlightMode) return;
+    if (readOnly || highlightMode || (lookupInteraction === 'tap' && onLookupWord)) return;
     if (lookupHandled.current) {
       lookupHandled.current = false;
       return;

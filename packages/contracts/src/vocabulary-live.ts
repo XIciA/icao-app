@@ -52,9 +52,10 @@ function validateLearningContent(word: VocabularyWord) {
     return value.url === undefined || typeof value.url === 'string' && /^https:\/\//u.test(value.url) && value.url.length <= 500;
   };
   check(object(content) && content.schemaVersion === 1, `invalid_vocabulary_learning_content:${word.id}`);
+  check(content.partOfSpeech === undefined || text(content.partOfSpeech, 40), `invalid_vocabulary_part_of_speech:${word.id}`);
   check(Array.isArray(content.examples) && content.examples.length > 0 && content.examples.length <= 3 && content.examples.every(row => object(row) && text(row.text) && text(row.translation) && source(row.source)), `invalid_vocabulary_examples:${word.id}`);
   for (const key of ['collocations','derivatives'] as const) {
-    check(Array.isArray(content[key]) && content[key].length <= 10 && content[key].every(row => object(row) && text(row.wordId, 160) && text(row.word, 300) && text(row.meaning) && source(row.source)), `invalid_vocabulary_${key}:${word.id}`);
+    check(Array.isArray(content[key]) && content[key].length <= 10 && content[key].every(row => object(row) && text(row.wordId, 160) && (!('partOfSpeech' in row) || row.partOfSpeech === undefined || text(row.partOfSpeech, 40)) && text(row.word, 300) && text(row.meaning) && source(row.source)), `invalid_vocabulary_${key}:${word.id}`);
   }
   check(Array.isArray(content.roots) && content.roots.length <= 10 && content.roots.every(row => object(row) && text(row.part, 100) && text(row.meaning) && source(row.source)), `invalid_vocabulary_roots:${word.id}`);
   check(object(content.coverage) && ['question-bank','reviewed-vocabulary'].includes(content.coverage.example), `invalid_vocabulary_coverage:${word.id}`);

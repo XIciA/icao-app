@@ -9,7 +9,9 @@ import type {
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
 import { bindVoiceStudyBridge, type StudyVoiceAction } from '../study-bridge';
 import { captureCollaborationOwner } from '@/features/learning-collaboration/client';
+import { assertLearningWriteContext, captureLearningWriteContext } from '@/features/sync/learning-sync.native';
 import * as api from './client';
+import { enqueuePracticeReview, mergePracticeReview, watchPracticeReviews } from './review-queue';
 import { practiceSelection } from './catalog';
 import { pendingQuestions, practiceExclusions, selectedTopics } from './topic-queue';
 
@@ -25,7 +27,8 @@ export class PracticeRuntime {
   private state: PracticeState = { error: '', analyzing: [], summarizing:false };
   private listeners = new Set<() => void>();
   private chain: Promise<unknown> = Promise.resolve();
-  private analysisChain: Promise<unknown> = Promise.resolve();
+  private stopWatching?: () => void;
+  private liveReviews?: { reportId: string; attempts: Set<string>; check: () => void };
   private unbind?: () => void;
   private disposed = false;
   private discussionId?: string;
@@ -99,12 +102,37 @@ export class PracticeRuntime {
     if (this.disposed) return;
     this.assertOwner();
     const previous = this.state.report;
+    // Saving a question and reviewing a previous answer can finish in either
+    // order. Reviews do not bump the answer revision, so a delayed save may
+    // lack feedback we already received for the same immutable attempt.
+    if (previous?.id === report.id && previous.attempts.some(a => a.analysis) &&
+        report.attempts.some(a => !a.analysis)) {
+      const received = new Map(previous.attempts.map(a => [a.id, a.analysis]));
+      report = { ...report, attempts: report.attempts.map(attempt => {
+        const analysis = received.get(attempt.id);
+        return !attempt.analysis && analysis ? { ...attempt, analysis } : attempt;
+      }) };
+    }
     if (previous?.id !== report.id || this.replayId !== report.currentId) this.replayId = undefined;
     if (previous?.id !== report.id || report.endedAt || report.mode !== 'list') {
       this.refill = undefined;
       this.exhausted = false;
     }
     this.emit({ report, error: '', ...(this.state.report?.id !== report.id ? {analyzing:[],summarizing:false} : {}) });
+    if (previous?.id !== report.id) {
+      this.liveReviews = undefined;
+      this.stopWatching?.();
+      this.stopWatching = watchPracticeReviews(report.id, progress => {
+        const current = this.state.report;
+        if (!current || current.id !== report.id) return;
+        this.emit({
+          analyzing: progress.analyzing,
+          summarizing: progress.summarizing,
+          ...(progress.error && { error: progress.error }),
+          report: mergePracticeReview(current, progress.result),
+        });
+      });
+    }
     this.unbind?.();
     if (report.endedAt) return;
     const q = report.questions.find(
@@ -139,6 +167,7 @@ export class PracticeRuntime {
           q.id,
           { ...asset, createdAt: capturedAt ?? asset.createdAt },
           transcript,
+          report.id,
         );
       },
       onTeacherReply: async (text) => {
@@ -175,7 +204,7 @@ export class PracticeRuntime {
       catch(error){if((error as {status?:number}).status===404&&this.state.report?.id===id)this.reset();throw error;}
     });
   }
-  reset(){this.refill=undefined;this.unbind?.();this.discussionId=undefined;this.emit({report:undefined,error:'',analyzing:[],summarizing:false});}
+  reset(){this.liveReviews=undefined;this.stopWatching?.();this.refill=undefined;this.unbind?.();this.discussionId=undefined;this.emit({report:undefined,error:'',analyzing:[],summarizing:false});}
   async refresh() {
     return this.serial(async () => {
       if (this.state.report)
@@ -295,88 +324,78 @@ export class PracticeRuntime {
       };
     });
   }
-  async answer(id: string, asset: RecordingAsset, transcript: string) {
+  // Restoring an exam, opening history and saving a manual recording grant no
+  // review permission. Only the actual voice start flow calls this method.
+  authorizeConversation() {
+    this.assertOwner();
+    const report = this.current();
+    if (report.endedAt || (report.deadline && Date.parse(report.deadline) <= Date.now()))
+      throw new Error('本轮已结束，请查看报告。');
+    if (this.authorizedAttempts(report)) return;
+    const context = captureLearningWriteContext();
+    this.liveReviews = {
+      reportId: report.id, attempts: new Set(),
+      check: () => assertLearningWriteContext(context, true),
+    };
+  }
+  private authorizedAttempts(report: PracticeReport) {
+    const grant = this.liveReviews;
+    if (this.disposed || !grant || grant.reportId !== report.id) return;
+    try {
+      this.assertOwner();
+      grant.check();
+      return grant.attempts;
+    } catch { return; }
+  }
+  private finishReviews(report: PracticeReport) {
+    const allowed = this.authorizedAttempts(report);
+    if (!allowed?.size || !report.endedAt) return;
+    const missing = report.attempts.filter(a => !a.analysis);
+    // A resumed report can contain other-device answers or separately
+    // recorded answers. Leave those and their aggregate for explicit consent.
+    if (missing.some(a => !allowed.has(a.id))) {
+      for (const attempt of missing) if (allowed.has(attempt.id)) void this.analyze(attempt.id);
+    } else void this.summarize();
+  }
+  async answer(id: string, asset: RecordingAsset, transcript: string, voiceReportId?: string) {
     await this.serial(async () => {
       const r = this.current();
-      const next = await api.savePracticeAnswer(r, id, asset, transcript);
+      if (voiceReportId && voiceReportId !== r.id) throw new Error('练习已切换');
+      const { report: next, attemptId } = await api.savePracticeAnswer(r, id, asset, transcript);
       if (this.replayId === id) this.replayId = undefined;
       this.accept(next);
-      if(next.mode==='exam'&&next.endedAt){for(const attempt of next.attempts.filter(a=>!a.analysis))void this.analyze(attempt.id);}
-      else if (next.mode !== 'exam') void this.analyze(next.attempts.at(-1)!.id);
+      const allowed = voiceReportId && this.authorizedAttempts(next);
+      if (!allowed || !next.attempts.some(a => a.id === attemptId && a.questionId === id)) return;
+      allowed.add(attemptId);
+      if (next.endedAt) this.finishReviews(this.current());
+      else if (next.mode !== 'exam') void this.analyze(attemptId);
     });
   }
   async analyze(id: string) {
-    const r = this.current();
-    if (this.state.analyzing.includes(id)) return;
-    this.emit({ analyzing: [...this.state.analyzing, id] });
-    const previous = this.analysisChain;
-    let release!: () => void;
-    this.analysisChain = new Promise<void>(resolve => { release = resolve; });
-    try {
-      await previous;
-      this.assertOwner();
-      if (this.disposed || this.state.report?.id !== r.id) return;
-      const updated = await api.analyzePracticeAttempt(r.id, id);
-      await this.serial(async () => {
-        const current = this.current();
-        if (current.id !== r.id) return;
-        const analysis = updated.attempts.find((a) => a.id === id)?.analysis;
-        this.accept({
-          ...current,
-          duration: updated.duration ?? current.duration,
-          overall: undefined,
-          attempts: current.attempts.map((a) =>
-            a.id === id ? { ...a, analysis } : a,
-          ),
-        });
-      });
-    } catch {
-      if (this.state.report?.id===r.id) this.emit({ error: '部分建议暂未生成，可在报告内重试。' });
-    } finally {
-      release();
-      if (this.state.report?.id===r.id) {
-        this.emit({ analyzing: this.state.analyzing.filter((v) => v !== id) });
-        const latest = this.state.report;
-        if (latest?.endedAt && !latest.overall && latest.attempts.every(a=>a.analysis) && !this.state.analyzing.length) void this.summarize();
-      }
-    }
+    if (this.disposed) return;
+    try { this.assertOwner(); } catch { return; }
+    this.emit({ error: '' });
+    await enqueuePracticeReview(this.current(), id);
   }
   async summarize() {
-    const r = this.state.report;
-    if (!r?.endedAt || !r.attempts.length || (r.overall?.version ?? 0) >= 4 || this.state.summarizing || this.state.analyzing.length) return;
-    this.emit({summarizing:true,error:''});
-    try {
-      await Promise.all(r.attempts.filter(a=>!a.analysis).map(a=>this.analyze(a.id)));
-      if (this.state.report?.id!==r.id) return;
-      const updated = await api.summarizePracticeReport(r.id);
-      await this.serial(async()=>{
-        const current = this.state.report;
-        if (current?.id !== r.id || current.attempts.map(a=>a.id).join() !== updated.overall?.attemptIds.join()) return;
-        this.accept({...current, duration:updated.duration ?? current.duration, overall:updated.overall});
-      });
-    } catch {
-      if (this.state.report?.id===r.id) this.emit({error:'本轮总评暂未完成，可重试生成；原始记录已保留。'});
-    } finally {
-      if (this.state.report?.id===r.id) this.emit({summarizing:false});
-    }
+    if (this.disposed) return;
+    try { this.assertOwner(); } catch { return; }
+    this.emit({ error: '' });
+    await enqueuePracticeReview(this.current());
   }
   async finish() {
     await this.serial(async () => {
       const r = this.current();
-      if (!r.endedAt)
+      if (!r.endedAt) {
         this.accept(
           await api.savePracticeReport({
             ...r,
             endedAt: new Date().toISOString(),
           }),
         );
+        if (!this.disposed) this.finishReviews(this.current());
+      }
     });
-    const r = this.current();
-    for (const a of r.attempts.filter(
-      (a) => !a.analysis,
-    ))
-      void this.analyze(a.id);
-    if (r.attempts.every(a=>a.analysis)) void this.summarize();
   }
   private async action(action: StudyVoiceAction) {
     const r = this.current();
@@ -464,6 +483,7 @@ export class PracticeRuntime {
   }
   dispose() {
     this.disposed = true;
+    this.stopWatching?.();
     this.refill = undefined;
     this.unbind?.();
     this.listeners.clear();

@@ -185,7 +185,7 @@ export function VocabularyTestResultView({ result, onBack, onRestart, onReview }
   return (
     <Screen scroll contentStyle={styles.zero} header={<TopBar title="测评结果" onBack={onBack} />}>
       <View style={styles.report}>
-        <View style={styles.column}>
+        <View style={styles.column} testID="vocabulary-result-summary">
           <View style={styles.resultCard}>
             <View style={styles.rowBetween}>
               <View><AppText variant="caption">总识别率</AppText>
@@ -212,7 +212,7 @@ export function VocabularyTestResultView({ result, onBack, onRestart, onReview }
           </View>
           <AppText variant="caption">本结果仅用于安排词汇学习，不是正式 ICAO 等级结论。</AppText>
         </View>
-        <View style={styles.column}>
+        <View style={styles.column} testID="vocabulary-result-words">
           <AppText variant="sectionTitle">本次错词 ({wrong.length})</AppText>
           {wrong.length ? <View>{wrong.map(answer => <View key={answer.wordId} style={styles.wrongCard}>
             <View style={styles.grow}><AppText variant="cardTitle">{answer.word}</AppText><AppText variant="caption">{answer.meaning}</AppText></View>
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   page: {alignSelf:'center',width:'100%',maxWidth:776,gap:16,padding:18,paddingBottom:36},
   report:{alignSelf:'center',width:'100%',maxWidth:976,flexDirection:'row',flexWrap:'wrap',padding:18,paddingBottom:36,gap:22},
-  column:{flexGrow:1,flexBasis:365,minWidth:0,gap:16},
+  column:{flexGrow:1,flexShrink:1,flexBasis:365,minWidth:0,maxWidth:'100%',gap:16},
   resultCard:{backgroundColor:'#f5f5f7',borderRadius:24,padding:20,gap:12},
   score:{fontSize:47,fontWeight:'700',lineHeight:54},
   bar:{gap:6},
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   ruleNumber: { alignItems: 'center', backgroundColor: colors.primary10, borderRadius: radii.full, height: 30, justifyContent: 'center', width: 30 },
   notice: { backgroundColor: colors.secondary, borderRadius: radii.lg, padding: spacing[3] },
   lastResult: { gap: spacing[2] },
-  rowBetween: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  rowBetween: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   testTopBar:{alignItems:'center',flexDirection:'row',justifyContent:'space-between',minHeight:56,paddingHorizontal:14},
   iconButton:{alignItems:'center',borderRadius:20,height:40,justifyContent:'center',width:40,backgroundColor:'#fff',boxShadow:'0 6px 28px rgba(15,23,42,.10), 0 0.5px 1px rgba(15,23,42,.14)'},
   topCenter:{alignItems:'center',flexDirection:'row',gap:7},

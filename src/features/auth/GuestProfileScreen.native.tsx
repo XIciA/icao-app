@@ -64,7 +64,7 @@ export function GuestProfileScreen() {
   </ProfileLayout>;
 }
 const styles = StyleSheet.create({
-  screen: { gap: spacing[4], paddingTop: spacing[3] },
+  screen: { gap: spacing[4], paddingTop: spacing[3], paddingBottom: 172 },
   card: { alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 420, borderRadius: 20, gap: spacing[4], paddingVertical: spacing[6], backgroundColor: colors.secondary },
   statusTitle: { textAlign: 'center' },
   statusAction: { width: '100%', maxWidth: 280 },

@@ -22,6 +22,23 @@ it('allows immediate retry if dispatch itself fails', () => {
   expect(retry).toHaveBeenCalledTimes(1);
 });
 
+it('recovers after a missing transition end and still debounces the next tap burst', () => {
+  let now = 1000;
+  const gate = createNavigationGate(() => now);
+  const back = jest.fn();
+  gate.beginTransition();
+  now += 5000;
+  gate(back);
+  expect(back).not.toHaveBeenCalled();
+  now += 3500;
+  gate(back);
+  gate(back);
+  expect(back).toHaveBeenCalledTimes(1);
+  now += 451;
+  gate(back);
+  expect(back).toHaveBeenCalledTimes(2);
+});
+
 it('shares a burst across different controls on one screen but allows the next screen to return', () => {
   let focused = true;
   const owner = { isFocused: () => focused };

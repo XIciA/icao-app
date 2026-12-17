@@ -1,9 +1,10 @@
+import { playbackSpeeds } from '@/platform/audio/playback-speeds';
 import { StyleSheet } from 'react-native';
 import { colors, radii, shadows, spacing } from '@/theme';
 import { studyMaterial, studySurface } from './study-material';
 
 export const SPEED_MENU_WIDTH = 104;
-export const SPEED_MENU_HEIGHT = 159;
+export const SPEED_MENU_HEIGHT = 9 + 36 * playbackSpeeds.length + 2 * (playbackSpeeds.length - 1);
 
 export const studyAudioStyles = StyleSheet.create({
   root: { alignSelf: 'stretch' },

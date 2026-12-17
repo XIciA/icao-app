@@ -231,3 +231,30 @@ it('leaves other recap categories unchanged when empty', async () => {
   expect(annotatedScreen.getByText('0 题')).toBeTruthy();
   expect(annotatedScreen.getByText('本次没有标注题目')).toBeTruthy();
 });
+
+it('filters the current session by annotation kind, preserves the source identity and restores the selected kind', async () => {
+  const entries = [item, { ...item, card: { ...item.card, id: 'note-card', taskTitle: '笔记题' }, id: 'note-attempt' }];
+  const base = { bankId: dataset.id, categoryId: category.id, topicId: topic.id, updatedAt: '2026-11-04' };
+  const first = { ...base, cardId: card.id, tagIds: ['memory'], note: '', highlights: [] };
+  const second = { ...base, cardId: 'note-card', tagIds: [], note: '航向复习', highlights: [] };
+  mockEntries[questionBankCardTargetKey(first)] = first;
+  mockEntries[questionBankCardTargetKey(second)] = second;
+  const record = makeRecord(entries);
+  record.sessionRecap!.annotatedCardIds.push('note-card');
+  const open = jest.fn(), remember = jest.fn();
+  const view = await render(<SessionRecapList kind="annotations" record={record} onBack={jest.fn()} onOpen={open} onViewStateChange={remember} />);
+  await fireEvent.press(view.getByText('高亮'));
+  expect(view.getByText('本次没有高亮')).toBeTruthy();
+  await fireEvent.press(view.getByText('标签'));
+  expect(view.queryByText('笔记题')).toBeNull();
+  expect(view.getByText('Sentence647')).toBeTruthy();
+  await fireEvent.press(view.getByText('笔记'));
+  expect(view.getByText('航向复习')).toBeTruthy();
+  expect(view.queryByText('Sentence647')).toBeNull();
+  await fireEvent.press(view.getByLabelText('查看标注题目 笔记题'));
+  expect(open).toHaveBeenCalledWith('note-attempt');
+  await view.unmount();
+  const restored = await render(<SessionRecapList kind="annotations" record={record} onBack={jest.fn()} onOpen={open} initialViewState={remember.mock.calls.at(-1)?.[0]} />);
+  expect(restored.getByText('航向复习')).toBeTruthy();
+  expect(restored.queryByText('Sentence647')).toBeNull();
+});

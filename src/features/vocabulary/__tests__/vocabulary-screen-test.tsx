@@ -1,6 +1,7 @@
 jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnected: true }), addNetworkStateListener: () => ({ remove() {} }) }));
 /* eslint-disable import/first */
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { StyleSheet, type View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { VocabularyBook, VocabularyDataset } from '../types';
@@ -15,11 +16,12 @@ jest.mock('lucide-react-native', () => {
 });
 
 let mockParams: Record<string,string> = {};
-beforeEach(()=> {mockParams = {};});
+const mockBack = jest.fn();
+beforeEach(()=> {mockParams = {}; mockBack.mockClear();});
 jest.mock('@/features/sync/learning-sync.native',()=>({captureLearningWriteContext:()=>({}),assertLearningWriteContext:jest.fn()}));
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
-  useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ back: mockBack, replace: jest.fn(), canGoBack: () => true }),
 }));
 
 jest.mock('../speech', () => ({ speakVocabulary: jest.fn(async () => true), speakVocabularyWithFeedback: jest.fn(async () => true), stopVocabularySpeech: jest.fn(async () => undefined) }));
@@ -79,13 +81,74 @@ jest.mock('../progress-store.native', () => ({
 }));
 
 import { VocabularyScreen } from '../VocabularyScreen';
-import { VocabularyTestRunner } from '../components/VocabularyTestViews';
+import { VocabularyTestResultView, VocabularyTestRunner } from '../components/VocabularyTestViews';
+import { VocabularyOrderSelector } from '../components/VocabularyOrderSelector';
+import { buildVocabularyTestResult } from '../test-engine';
 
 function withSafeArea(node: React.ReactNode) {
   return <SafeAreaProvider initialMetrics={{ frame: { height: 812, width: 375, x: 0, y: 0 }, insets: { bottom: 34, left: 0, right: 0, top: 47 } }}>{node}</SafeAreaProvider>;
 }
 
 describe('VocabularyScreen', () => {
+  it('keeps a single working back action while loading and on a failed catalog request', async () => {
+    const repository = jest.requireMock('../repository') as { loadVocabulary: jest.Mock };
+    let fail!: () => void;
+    repository.loadVocabulary.mockReturnValueOnce(new Promise((_, reject) => {
+      fail = () => reject({ status: 503 });
+    }));
+    const screen = await render(withSafeArea(<VocabularyScreen />));
+    expect(screen.getByText('单词学习')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('返回'));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    await act(async () => fail());
+    expect(screen.getByText('重试')).toBeTruthy();
+    expect(screen.getAllByLabelText('返回')).toHaveLength(1);
+    await fireEvent.press(screen.getByText('重试'));
+    expect(await screen.findByText('航空词书')).toBeTruthy();
+  });
+
+  it('clears an empty filter and dismisses search before leaving the word list', async () => {
+    const screen = await render(withSafeArea(<VocabularyScreen />));
+    await fireEvent.press(await screen.findByLabelText('查看ICAO考前预习详情'));
+    await fireEvent.press(screen.getByLabelText('筛选收藏'));
+    expect(screen.getByText('没有符合条件的单词')).toBeTruthy();
+    await fireEvent.press(screen.getByText('清除筛选'));
+    expect(screen.getByLabelText('筛选收藏').props.accessibilityState.checked).toBe(false);
+    const search = screen.getByLabelText('在「ICAO考前预习」中查找');
+    await fireEvent(search, 'focus');
+    await fireEvent.changeText(search, 'missing');
+    await act(async () => mockLocalBack?.());
+    expect(screen.queryByLabelText('退出查找')).toBeNull();
+    expect(screen.getByText('掌握分布')).toBeTruthy();
+    await act(async () => mockLocalBack?.());
+    expect(screen.getByText('航空词书')).toBeTruthy();
+  });
+
+  it('aligns the order popup with the measured trigger in a full desktop viewport', async () => {
+    const rn = jest.requireActual<typeof import('react-native')>('react-native');
+    const viewport = jest.spyOn(rn, 'useWindowDimensions').mockReturnValue({ width: 1360, height: 900, scale: 1, fontScale: 1 });
+    const close = jest.fn();
+    const trigger = { measureInWindow: (callback: (x:number,y:number,w:number,h:number) => void) => callback(1224, 55, 40, 40) } as View;
+    try {
+      const screen = await render(withSafeArea(<VocabularyOrderSelector anchor={{ current: trigger }}
+        value="frequency" onChange={jest.fn()} onClose={close} onReset={jest.fn()} />));
+      expect(StyleSheet.flatten(screen.getByTestId('vocabulary-order-menu').props.style)).toMatchObject({ right: 96, top: 101 });
+      await fireEvent.press(screen.getByLabelText('关闭菜单'));
+      expect(close).toHaveBeenCalledTimes(1);
+    } finally { viewport.mockRestore(); }
+  });
+
+  it('keeps both assessment columns within a narrow phone and wrong-word audio actionable', async () => {
+    const result = buildVocabularyTestResult([{ wordId: 'preview-1', word: 'deviation', meaning: '偏离',
+      bookId: 'preview', bookName: '考前预习', level: 3, questionNo: 1, mode: 'normal', phase: 'calibration', correct: false }]);
+    const screen = await render(withSafeArea(<VocabularyTestResultView result={result} onBack={jest.fn()} onRestart={jest.fn()} />));
+    for (const column of ['vocabulary-result-summary', 'vocabulary-result-words']) {
+      expect(StyleSheet.flatten(screen.getByTestId(column).props.style)).toMatchObject({ flexShrink: 1, maxWidth: '100%', minWidth: 0 });
+    }
+    await fireEvent.press(screen.getByLabelText('播放deviation发音'));
+    expect(jest.requireMock('../speech').speakVocabularyWithFeedback).toHaveBeenCalledWith('deviation');
+  });
+
   it('renders all three real-size books and opens the 30-question assessment', async () => {
     const screen = await render(withSafeArea(<VocabularyScreen />));
     await waitFor(() => expect(screen.getByText('ICAO考前预习')).toBeTruthy());
@@ -106,9 +169,7 @@ describe('VocabularyScreen', () => {
     expect(screen.queryByLabelText('退出测评')).toBeNull();
     fireEvent.press(screen.getByLabelText('返回'));
     await waitFor(() => expect(screen.getByText('开始 30 题测评')).toBeTruthy());
-    const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 451);
     await act(async () => { mockLocalBack?.(); });
-    clock.mockRestore();
     await waitFor(() => expect(screen.getByText('ICAO考前预习')).toBeTruthy());
     expect(mockLocalBack).toBeUndefined();
   });
@@ -148,8 +209,14 @@ it('labels the completion return for the originating word list and returns there
     await fireEvent.press(screen.getByText('完成本轮'));
     expect(screen.getByText('返回词书详情')).toBeTruthy();
     expect(screen.queryByText('返回词书')).toBeNull();
+    await fireEvent.press(screen.getByText('查看本轮单词'));
+    expect(screen.getByText('本轮单词')).toBeTruthy();
+    await act(async () => mockLocalBack?.());
+    expect(screen.getByText('返回词书详情')).toBeTruthy();
     await fireEvent.press(screen.getByText('返回词书详情'));
     expect(screen.getByText('掌握分布')).toBeTruthy();
+    await act(async () => mockLocalBack?.());
+    expect(screen.getByText('航空词书')).toBeTruthy();
   } finally { mockBooks[0].words = words; }
 });
 

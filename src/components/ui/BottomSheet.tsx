@@ -12,6 +12,8 @@ type Props = PropsWithChildren<{
   visible: boolean;
   onClose: () => void;
   onClosed?: () => void;
+  /** Use when onClosed may present a second UIKit modal. */
+  waitForIOSDismiss?: boolean;
   accessibilityLabel?: string;
   footer?: ReactNode;
   scrollable?: boolean;
@@ -24,6 +26,7 @@ export function BottomSheet({
   visible,
   onClose,
   onClosed,
+  waitForIOSDismiss = false,
   children,
   footer,
   scrollable = true,
@@ -60,8 +63,19 @@ export function BottomSheet({
   })).current;
   const progress = useRef(new Animated.Value(0)).current;
   const requested = useRef(visible); requested.current = visible;
+  const awaitingDismiss = useRef(false);
   const onShow = useCallback(() => { if (requested.current) setPresented(true); }, []);
-  useEffect(() => { if (visible) setMounted(true); else if (!presented && mounted) { setMounted(false); closed.current?.(); } }, [mounted, presented, visible]);
+  const onDismiss = useCallback(() => {
+    if (!awaitingDismiss.current) return;
+    awaitingDismiss.current = false;
+    if (requested.current) setMounted(true);
+    else closed.current?.();
+  }, []);
+  useEffect(() => {
+    if (awaitingDismiss.current) return;
+    if (visible) setMounted(true);
+    else if (!presented && mounted) { setMounted(false); closed.current?.(); }
+  }, [mounted, presented, visible]);
   useEffect(() => {
     if (!mounted || !presented) return;
     const animation = Animated.timing(progress, {
@@ -71,10 +85,15 @@ export function BottomSheet({
       useNativeDriver: Platform.OS !== 'web',
     });
     animation.start(({ finished }) => {
-      if (finished && !requested.current) { setMounted(false); setPresented(false); closed.current?.(); }
+      if (finished && !requested.current) {
+        awaitingDismiss.current = waitForIOSDismiss && Platform.OS === 'ios';
+        setMounted(false);
+        setPresented(false);
+        if (!awaitingDismiss.current) closed.current?.();
+      }
     });
     return () => animation.stop();
-  }, [mounted, presented, progress, visible]);
+  }, [mounted, presented, progress, visible, waitForIOSDismiss]);
 
   const sheetNode = (
     <Animated.View
@@ -116,7 +135,7 @@ export function BottomSheet({
   );
 
   return (
-    <AppModal guideBackdropRef={sheet} animationType="none" onShow={onShow} onRequestClose={onClose} transparent visible={mounted}>
+    <AppModal guideBackdropRef={sheet} animationType="none" onShow={onShow} onDismiss={waitForIOSDismiss ? onDismiss : undefined} onRequestClose={onClose} transparent visible={mounted}>
       <View
         accessibilityLabel={content.accessibilityLabel}
         pointerEvents={visible ? 'auto' : 'none'}

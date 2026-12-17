@@ -148,7 +148,7 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
         <TextInput accessibilityLabel="搜索题目、词汇、热点" autoFocus autoCorrect={false} autoCapitalize="none" returnKeyType="search"
           onSubmitEditing={remember} placeholder="搜索题目、词汇、热点" placeholderTextColor={colors.tertiary}
           value={input} style={styles.field} onChangeText={change} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
-        {!!input && <Pressable hitSlop={9} onPress={() => change('')} accessibilityLabel="清空关键词"><X size={16} color={colors.tertiary} /></Pressable>}
+        {!!input && <Pressable hitSlop={9} onPress={() => change('')} accessibilityRole="button" accessibilityLabel="清空关键词"><X size={16} color={colors.tertiary} /></Pressable>}
       </View>
       <Pressable style={styles.circle} accessibilityLabel="退出搜索" accessibilityRole="button" onPress={close}><GlassSurface /><X size={20} /></Pressable>
     </View>

@@ -20,8 +20,10 @@ describe('<ChoiceList /> in web lookup mode', () => {
     const lookupTarget = screen.getByLabelText('查词：deviation');
     expect(StyleSheet.flatten(lookupTarget.props.style).cursor).toBe('pointer');
     expect(StyleSheet.flatten(screen.getByText('deviation').props.style).textDecorationLine).toBeUndefined();
-    fireEvent.press(lookupTarget);
+    await fireEvent.press(lookupTarget);
+    await fireEvent.press(screen.getByText('Request'));
     expect(onLookupWord).toHaveBeenCalledWith('deviation');
+    expect(onLookupWord).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
