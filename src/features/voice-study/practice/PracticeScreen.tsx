@@ -21,7 +21,7 @@ import {
   AppState,
   ActivityIndicator,
 } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter as useExitRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import type {
   PracticeReport,
@@ -98,6 +98,7 @@ type Sheet =
   | 'exam'
   | 'consent'
   | undefined;
+type Operation = 'connect' | 'leave' | 'finish' | 'other';
 function formatPracticeError(error: unknown, fallback = '操作未完成，请重试'): string {
   const classified = classifyRequestError(error);
   if (classified.category === 'cancelled') return '';
@@ -159,11 +160,14 @@ function OwnedPracticeScreen({
       conversationSnapshot,
     ),
     router = useAppRouter();
+  const exitRouter = useExitRouter();
+  const exitDispatched = useRef(false);
   const [sheet, setSheet] = useState<Sheet>(initialHistory ? 'history' : undefined),
     [selectedTopics, setSelectedTopics] = useState<string[]>([]),
     [captions, setCaptions] = useState<'all' | 'mine' | 'off'>('all'),
     [picture, setPicture] = useState(true),
-    [busy, setBusy] = useState(false),
+    [pending, setPending] = useState<Operation>(),
+    [retrySave, setRetrySave] = useState<'leave' | 'finish'>(),
     [error, setError] = useState(''),
     [errorCause, setErrorCause] = useState<unknown>(),
     [closingHistory, setClosingHistory] = useState(false),
@@ -187,7 +191,7 @@ function OwnedPracticeScreen({
   const billing = useVoiceBillingQuote(sheet === 'consent');
   const mounted = useRef(true),
     voiceStartGeneration = useRef(0),
-    working = useRef(false),
+    working = useRef<{ kind: Operation } | undefined>(undefined),
     deleting = useRef(false),
     ownsVoice = useRef(!initialHistory),
     expiring = useRef(false),
@@ -196,7 +200,9 @@ function OwnedPracticeScreen({
     examDraw = useRef<AbortController | undefined>(undefined),
     historyRequestSeq = useRef(0);
   const reviewPrompt = useRef(0);
-  const active = voice.status === 'connected' || voice.status === 'connecting',
+  const busy = !!pending,
+    canCancel = pending === 'connect' || (!busy && voice.status === 'connecting'),
+    active = voice.status === 'connected' || voice.status === 'connecting',
     r = report,
     current = r?.questions.find((q) => q.id === r.currentId && !q.removed),
     exam = r?.mode === 'exam' && !r.endedAt;
@@ -244,23 +250,29 @@ function OwnedPracticeScreen({
     }
     return null;
   }
-  async function run(fn: () => Promise<unknown>) {
-    if (working.current) return;
-    working.current = true;
-    setBusy(true);
+  async function run(fn: () => Promise<unknown>, kind: Operation = 'other') {
+    if (working.current && !(kind === 'leave' && working.current.kind === 'connect')) return;
+    // Back can interrupt permission prompts and network waits. A late response
+    // from the interrupted operation must not unlock a pending save or exit.
+    const operation = { kind };
+    working.current = operation;
+    setPending(kind);
+    setRetrySave(undefined);
     setError('');
     setErrorCause(undefined);
     try {
       await fn();
     } catch (e) {
       // A user-cancelled exam draw is not an error; the sheet is already closed.
-      if (mounted.current && !(e instanceof Error && e.message === EXAM_DRAW_CANCELLED)) {
+      if (mounted.current && working.current === operation && !(e instanceof Error && e.message === EXAM_DRAW_CANCELLED)) {
         setErrorCause(e);
         setError(formatPracticeError(e));
       }
     } finally {
-      working.current = false;
-      if (mounted.current) setBusy(false);
+      if (working.current === operation) {
+        working.current = undefined;
+        if (mounted.current) setPending(undefined);
+      }
     }
   }
   async function openHistory() {
@@ -421,9 +433,11 @@ function OwnedPracticeScreen({
       if (mounted.current) setHistoryDeleteBusy(false);
     }
   }
-  async function pause() {
-    if (!(await stopVoiceSession()))
+  async function pause(retryAction?: 'leave' | 'finish') {
+    if (!(await stopVoiceSession())) {
+      if (mounted.current) setRetrySave(retryAction);
       throw new Error('录音尚未保存，请重试后再继续');
+    }
   }
   async function ensure(stillCurrent = () => mounted.current) {
     if (!runtime.snapshot().report || runtime.snapshot().report?.endedAt) {
@@ -438,8 +452,8 @@ function OwnedPracticeScreen({
     // Restore the selected queue only. Microphone/billing still require "继续练习".
     if (working.current || active || historyDetail?.id !== id || historyDetail.endedAt || (r && !r.endedAt)) return;
     const seq = ++historyRequestSeq.current;
-    working.current = true;
-    setBusy(true);
+    working.current = { kind: 'other' };
+    setPending('other');
     try {
       const latest = await runtime.open(id);
       if (!mounted.current || seq !== historyRequestSeq.current) return;
@@ -452,8 +466,8 @@ function OwnedPracticeScreen({
     } catch (e) {
       if (mounted.current && seq === historyRequestSeq.current) setHistoryDetailError(e);
     } finally {
-      working.current = false;
-      if (mounted.current) setBusy(false);
+      working.current = undefined;
+      if (mounted.current) setPending(undefined);
     }
   }
   useEffect(() => {
@@ -466,9 +480,10 @@ function OwnedPracticeScreen({
       // question route may create a queue before the learner presses Start.
       const category = initial.initialCategoryId;
       if (category) void run(async () => {
+        const stillCurrent = voiceStartGuard();
         const qs = await practiceScope(category, initial.initialTopicId);
-        if (mounted.current) await runtime.create('icao4', 'list', qs);
-      });
+        if (stillCurrent()) await runtime.create('icao4', 'list', qs);
+      }, 'connect');
     }
     return () => {
       mounted.current = false;
@@ -483,6 +498,7 @@ function OwnedPracticeScreen({
   }, [runtime, initial]);
   useFocusEffect(
     useCallback(() => {
+      exitDispatched.current = false;
       function refresh() {
         const current = runtime.snapshot().report;
         if (ownsVoice.current && current) void run(() => runtime.open(current.id));
@@ -513,7 +529,7 @@ function OwnedPracticeScreen({
         Math.ceil((Date.parse(r.deadline!) - Date.now()) / 1000),
       );
       setSeconds(left);
-      if (!left && !expiring.current) {
+      if (!left && !expiring.current && working.current?.kind !== 'finish' && working.current?.kind !== 'leave') {
         expiring.current = true;
         void pause()
           .then(() => runtime.finish())
@@ -568,9 +584,43 @@ function OwnedPracticeScreen({
     await startVoiceSession('practice', billing.quote);
   }
   async function finish() {
-    await pause();
+    await pause('finish');
     if (runtime.snapshot().report) await runtime.finish();
     setSheet(undefined);
+  }
+  function requestFinish() {
+    if (!r || working.current || expiring.current || r.endedAt) return;
+    if (!exam) { void run(finish, 'finish'); return; }
+    const stillCurrent = voiceStartGuard();
+    let decided = false;
+    Alert.alert('结束本次模拟考试？', '结束后不能继续作答，已完成的回答会保留。', [
+      { text: '继续作答', style: 'cancel', onPress: () => { decided = true; } },
+      { text: '确认结束', style: 'destructive', onPress: () => {
+        const latest = runtime.snapshot().report;
+        if (decided || !stillCurrent() || expiring.current || latest?.id !== r.id || latest.endedAt) return;
+        decided = true;
+        void run(finish, 'finish');
+      } },
+    ]);
+  }
+  function requestLeave() {
+    if (exitDispatched.current) return;
+    void run(async () => {
+      const leaving = ++voiceStartGeneration.current;
+      setSheet(undefined);
+      // stopVoiceSession also invalidates a pending socket or microphone start.
+      await pause('leave');
+      if (!mounted.current || leaving !== voiceStartGeneration.current) return;
+      if (runtime.snapshot().report?.endedAt) {
+        clearVoiceConversation();
+        runtime.reset();
+        setSelectedTopics([]);
+        return;
+      }
+      exitDispatched.current = true;
+      if (exitRouter.canGoBack()) exitRouter.back();
+      else exitRouter.replace('/(tabs)');
+    }, 'leave');
   }
   async function requestStart() {
     // Prepare browser playback in the click gesture; only first-time consent
@@ -663,10 +713,11 @@ function OwnedPracticeScreen({
   }, sheet);
   // Remove the detail back handler before dismissing the dedicated history route.
   useEffect(() => {
-    if (!closingHistory) return;
-    if (router.canGoBack()) router.back();
-    else router.replace('/(tabs)/discover');
-  }, [closingHistory, router]);
+    if (!closingHistory || exitDispatched.current) return;
+    exitDispatched.current = true;
+    if (exitRouter.canGoBack()) exitRouter.back();
+    else exitRouter.replace('/(tabs)/discover');
+  }, [closingHistory, exitRouter]);
   if (historyPage) return <Screen scroll contentStyle={sheet === 'history-detail' ? StyleSheet.flatten([s.historyPage, s.historyDetail]) : s.historyPage}>
     <StatusBar style="dark" />
           {sheet === 'history' ? (
@@ -798,9 +849,13 @@ function OwnedPracticeScreen({
   const studio = !r && !active;
   const dark = !r?.endedAt;
   const issue = error || reportError || (voice.status === 'error' ? voice.message : '');
-  const errorAction = renderRequestErrorAction(
+  const errorAction = retrySave ? (
+    <Button variant="secondary" size="sm" disabled={busy} onPress={retrySave === 'leave' ? requestLeave : requestFinish}>
+      {retrySave === 'leave' ? '重试保存并返回' : '重试保存并结束'}
+    </Button>
+  ) : renderRequestErrorAction(
     error ? errorCause : voice.status === 'error' ? voice.errorCause : undefined,
-    error ? undefined : voice.status === 'error' ? () => void run(requestStart) : undefined,
+    error ? undefined : voice.status === 'error' ? () => void run(requestStart, 'connect') : undefined,
   );
   const stateText = busy ? '正在处理…' : voice.status === 'connecting' ? '正在连接'
     : !active ? '准备开始' : voice.muted ? '麦克风已静音' : voice.phase === 'speaking' ? 'ICAO 考官提问中'
@@ -810,17 +865,8 @@ function OwnedPracticeScreen({
       <StatusBar style={dark ? 'light' : 'dark'} />
       <View testID="practice-page" style={s.page} onLayout={e => setLayout(e.nativeEvent.layout)}>
         <View style={s.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="返回" style={[s.icon, dark && s.darkControl]}
-            onPress={() => void run(async () => {
-              await pause();
-              if (runtime.snapshot().report?.endedAt) {
-                clearVoiceConversation();
-                runtime.reset();
-                setSelectedTopics([]);
-                setSheet(undefined);
-              } else if (router.canGoBack()) router.back();
-              else router.replace('/(tabs)');
-            })}>
+          <Pressable accessibilityRole="button" accessibilityLabel="返回" disabled={busy && !canCancel}
+            style={[s.icon, dark && s.darkControl, busy && !canCancel && s.controlDisabled]} onPress={requestLeave}>
             <ChevronLeft size={20} color={dark ? 'white' : colors.foreground} />
           </Pressable>
           <View style={s.titleSpace}>
@@ -872,7 +918,7 @@ function OwnedPracticeScreen({
           }); }}>开始新的对练</Button></View>
           </View>
         ) : studio ? (
-          <PracticeStudio selected={selectedTopics} onSelect={setSelectedTopics} busy={busy} onStart={() => void run(requestStart)} onExam={() => setSheet('exam')}>
+          <PracticeStudio selected={selectedTopics} onSelect={setSelectedTopics} busy={busy} onStart={() => void run(requestStart, 'connect')} onExam={() => setSheet('exam')}>
             {issue ? <AppText style={s.errorText} accessibilityRole="alert">{issue}</AppText> : null}
             {errorAction}
           </PracticeStudio>
@@ -899,8 +945,8 @@ function OwnedPracticeScreen({
             <AppText style={s.state}>{stateText}</AppText>
             {current && <AppText style={s.topic}>{[current.category, current.topic].filter(Boolean).join(' · ')}</AppText>}
             {voice.phase === 'speaking' && <AppText style={s.topic}>轻点上方状态可打断考官</AppText>}
-            {issue ? <AppText style={s.errorText} accessibilityRole="alert">{issue}</AppText> : null}
-            {errorAction}
+            {issue && !retrySave ? <AppText style={s.errorText} accessibilityRole="alert">{issue}</AppText> : null}
+            {!retrySave && errorAction}
           </View>
           {picture && current?.image && <SharedMaterial bankId="opi" uri={current.image} label={current.imageAlt} />}
           {captions !== 'off' ? (() => {
@@ -923,6 +969,10 @@ function OwnedPracticeScreen({
             });
           })() : <AppText style={s.topic}>字幕已关闭</AppText>}
         </ScrollView>
+        {retrySave && <View style={s.saveRetry}>
+          <AppText style={s.errorText} accessibilityRole="alert">{issue}</AppText>
+          {errorAction}
+        </View>}
         {active && voice.recording && !voice.muted && voice.phase === 'listening' && <MicrophoneLevel />}
         <View style={s.turnSlot}>
           {active && voice.recording && voice.phase === 'listening' && !voice.muted && (
@@ -941,28 +991,31 @@ function OwnedPracticeScreen({
               <AppText style={s.dockLabel}>{voice.muted ? '已静音' : '麦克风开'}</AppText>
             </View>
             <View style={s.controlGroup}>
-              <Pressable accessibilityRole="button" accessibilityLabel="结束本轮" disabled={busy || !r} style={({ pressed }) => [s.control, s.endControl, (busy || !r) && s.controlDisabled, pressed && !busy && r && s.controlPressed]} onPress={() => void run(finish)}>
+              <Pressable accessibilityRole="button" accessibilityLabel={canCancel ? '取消连接并返回' : '结束本轮'} disabled={!canCancel && (busy || !r)}
+                style={({ pressed }) => [s.control, s.endControl, !canCancel && (busy || !r) && s.controlDisabled, pressed && s.controlPressed]}
+                onPress={canCancel ? requestLeave : requestFinish}>
                 <View pointerEvents="none" style={s.hangup}>
                   <Phone size={23} color="#FFFFFF" strokeWidth={2} />
                 </View>
               </Pressable>
-              <AppText style={s.dockLabel}>结束本轮</AppText>
+              <AppText style={s.dockLabel}>{canCancel ? '取消连接' : '结束本轮'}</AppText>
             </View>
           </View>
           <AppText style={s.dockHint}>{voice.muted ? '轻点麦克风开口作答，右上角切换字幕' : '说完可点「我说完了」立即交由考官追问'}</AppText>
         </> : <View style={s.idleControls}>
-          <Button style={{ flex: 1 }} disabled={busy || (!!exam && seconds === 0)} accessibilityLabel="开始练习" leading={<Play size={16} color="white" />} onPress={() => void run(requestStart)}>继续练习</Button>
+          <Button style={{ flex: 1 }} disabled={busy || (!!exam && seconds === 0)} accessibilityLabel="开始练习" leading={<Play size={16} color="white" />} onPress={() => void run(requestStart, 'connect')}>继续练习</Button>
           {!exam && !voice.messages.length && !r?.attempts.length && <Button variant="secondary" disabled={busy} accessibilityLabel="开始模考" leading={<Clock size={16} color={colors.foreground} />} onPress={() => setSheet('exam')}>开始模考</Button>}
-          {r && (voice.messages.length || r.attempts.length || exam) ? <Button variant="secondary" disabled={busy} accessibilityLabel="结束本轮" onPress={() => void run(finish)}>结束本轮</Button> : null}
+          {r && (voice.messages.length || r.attempts.length || exam) ? <Button variant="secondary" disabled={busy} accessibilityLabel="结束本轮" onPress={requestFinish}>结束本轮</Button> : null}
         </View>}
         </View>}
-        {layout.width > 0 && !studio && !r?.endedAt ? <PracticeRoundWidget width={layout.width} height={layout.height} done={done} total={visible.length} examPosition={exam ? Math.max(1, visible.findIndex(q => q.id === current?.id) + 1) : undefined} onPress={() => setSheet('report')} /> : null}
+        {layout.width > 0 && !studio && !r?.endedAt ? <PracticeRoundWidget width={layout.width} height={layout.height} done={done} total={visible.length} examPosition={exam ? Math.max(1, visible.findIndex(q => q.id === current?.id) + 1) : undefined} onPress={() => { if (!busy) setSheet('report'); }} /> : null}
       </View>
       <BottomSheet
         visible={!!sheet}
         scrollable={sheet !== 'add'}
         onClose={() => {
           if (examDraw.current) cancelExamDraw();
+          else if (sheet === 'consent' && canCancel) requestLeave();
           else if (!busy) setSheet(undefined);
         }}
         accessibilityLabel="对练面板"
@@ -1048,11 +1101,12 @@ function OwnedPracticeScreen({
               <Button
                 disabled={busy || !billing.ready}
                 onPress={() => {
-                  void run(() => connect(true));
+                  void run(() => connect(true), 'connect');
                 }}
               >
                 同意并开始
               </Button>
+              {canCancel && <Button variant="secondary" onPress={requestLeave}>取消连接并返回</Button>}
             </>
           ) : null}
           {sheet === 'exam' ? (
@@ -1155,6 +1209,7 @@ const s = StyleSheet.create({
   state: { fontSize: 20, fontWeight: '600', color: 'white', letterSpacing: -0.4, lineHeight: 26, textAlign: 'center' },
   topic: { fontSize: 13.5, color: stageMuted, lineHeight: 20, maxWidth: 300, textAlign: 'center', alignSelf: 'center' },
   errorText: { color: '#FF9B93', textAlign: 'center' },
+  saveRetry: { alignItems: 'center', gap: 8 },
   empty: { gap: 16, paddingVertical: 32, alignItems: 'center' },
   statusPill: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, borderRadius: 999, backgroundColor: 'rgba(48,209,88,0.16)' },
   statusText: { fontSize: 13, lineHeight: 18, fontWeight: '600', fontVariant: ['tabular-nums'] },

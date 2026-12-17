@@ -1,13 +1,13 @@
 import { playbackSpeeds as speeds } from '@/platform/audio/playback-speeds';
+import { requestErrorActionLabel, type ClassifiedRequestError, type RequestErrorAction } from '@/platform/request-error';
 import { useStudySpeed } from './use-study-speed';
 import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { AlertCircle, Check, Headphones, Pause, Play, RotateCcw } from '@/components/ui/icons';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { GestureType } from 'react-native-gesture-handler';
 
 import { AppModal } from '@/components/platform/AppModal';
-import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
 import { AppText } from '@/components/ui';
 import {
   audioSessionOrchestrator,
@@ -54,6 +54,10 @@ type StudyAudioPlayerProps = {
   attemptInitialAutoPlay?: boolean;
   tagColors?: string[];
   resolving?: boolean;
+  resourceError?: string;
+  resourceUnavailable?: boolean;
+  resourceFailure?: ClassifiedRequestError;
+  onResourceAction?: (action: RequestErrorAction) => void;
   onRetry?: () => void;
   onSeekInteractionChange?: (active: boolean) => void;
   blockedExternalGesture?: GestureType;
@@ -143,6 +147,10 @@ export function StudyAudioPlayer({
   attemptInitialAutoPlay = false,
   tagColors = [],
   resolving = false,
+  resourceError,
+  resourceUnavailable = false,
+  resourceFailure,
+  onResourceAction,
   onRetry,
   onSeekInteractionChange,
   blockedExternalGesture,
@@ -156,7 +164,8 @@ export function StudyAudioPlayer({
   durationHint,
   variant = 'default',
 }: StudyAudioPlayerProps) {
-  const { height: windowHeight, width: windowWidth } = useAppViewportDimensions();
+  // Both measureInWindow and the modal portal use full browser coordinates.
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const [playback, setPlayback] = useState<WebPlaybackState>(() => initialPlaybackState(durationHint));
   const [speedIndex, setSpeedIndex] = useStudySpeed();
   const [speedMenuPosition, setSpeedMenuPosition] = useState<{ left: number; top: number }>();
@@ -701,6 +710,28 @@ export function StudyAudioPlayer({
   const displayDuration = playback.duration > 0 ? playback.duration : durationHint ?? 0;
   const canSeek = Boolean(uri && playback.metadataReady && displayDuration > 0 && !playback.error);
   const failureCopy = playback.error ? errorCopy(playback.error) : undefined;
+  const resourceAction = resourceFailure?.action ?? (resourceUnavailable ? 'none' : 'retry');
+  const resourceLabel = requestErrorActionLabel(resourceAction);
+  // A failed URL lookup has no media element to reload. Retry the resolver
+  // directly and keep existing browser playback retries for resolved URLs.
+  const recoverResource = resourceAction === 'retry'
+    ? uri ? retry : onRetry
+    : resourceAction !== 'none' && onResourceAction ? () => onResourceAction(resourceAction) : undefined;
+  const failureStatus = audioFailed ? (
+    <View style={integrated ? styles.integratedStatus : resourceUnavailable ? styles.generated : styles.error}>
+      <AlertCircle color={resourceUnavailable ? colors.mutedForeground : colors.destructive} size={18} />
+      <View style={styles.errorCopy}>
+        <AppText variant="button">{resourceUnavailable ? resourceError ?? resourceFailure?.title ?? '音频暂不可用' : failureCopy?.title ?? '音频加载失败'}</AppText>
+        <AppText variant="caption">{resourceUnavailable ? '可继续查看文字' : failureCopy?.detail ?? resourceError ?? resourceFailure?.title ?? '原文与题目仍可继续学习。'}</AppText>
+      </View>
+      {resourceLabel && recoverResource ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={resourceAction === 'retry' ? '重试音频' : resourceLabel} onPress={recoverResource} style={styles.retry}>
+          <RotateCcw color={colors.destructive} size={15} />
+          <AppText color={colors.destructive} variant="caption">{resourceLabel}</AppText>
+        </Pressable>
+      ) : null}
+    </View>
+  ) : null;
 
   const speedControl = (
     <Pressable
@@ -749,21 +780,7 @@ export function StudyAudioPlayer({
                 <AppText variant="caption">OPI 题目按既定方向使用生成语音，本阶段不捆绑本地问题音频。</AppText>
               </View>
             </View>
-          ) : audioFailed ? (
-            <View style={styles.integratedStatus}>
-              <AlertCircle color={colors.destructive} size={18} />
-              <View style={styles.errorCopy}>
-                <AppText variant="button">{failureCopy?.title ?? '音频加载失败'}</AppText>
-                <AppText variant="caption">{failureCopy?.detail ?? '原文与题目仍可继续学习。'}</AppText>
-              </View>
-              {uri ? (
-                <Pressable accessibilityLabel="重试音频" onPress={retry} style={styles.retry}>
-                  <RotateCcw color={colors.destructive} size={15} />
-                  <AppText color={colors.destructive} variant="caption">重试</AppText>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : (
+          ) : failureStatus ?? (
             <View style={styles.integratedTimeline}>
               <AudioTimeline study
                 blockedExternalGesture={blockedExternalGesture}
@@ -826,21 +843,7 @@ export function StudyAudioPlayer({
                 <AppText variant="caption">OPI 题目按既定方向使用生成语音，本阶段不捆绑本地问题音频。</AppText>
               </View>
             </View>
-          ) : audioFailed ? (
-            <View style={styles.error}>
-              <AlertCircle color={colors.destructive} size={18} />
-              <View style={styles.errorCopy}>
-                <AppText variant="button">{failureCopy?.title ?? '音频加载失败'}</AppText>
-                <AppText variant="caption">{failureCopy?.detail ?? '原文与题目仍可继续学习。'}</AppText>
-              </View>
-              {uri ? (
-                <Pressable accessibilityLabel="重试音频" onPress={retry} style={styles.retry}>
-                  <RotateCcw color={colors.destructive} size={15} />
-                  <AppText color={colors.destructive} variant="caption">重试</AppText>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : (
+          ) : failureStatus ?? (
             <View style={styles.playerRow}>
               <Pressable
                 accessibilityLabel={waitingForFirstFrame ? '音频正在启动' : playing ? '暂停' : '播放'}

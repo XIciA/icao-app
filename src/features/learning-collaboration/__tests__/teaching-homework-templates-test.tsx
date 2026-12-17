@@ -1,3 +1,4 @@
+import { usePreventRemove } from '@react-navigation/native';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
@@ -9,11 +10,25 @@ jest.mock('@/features/auth/use-login-entry', () => ({ useLoginEntry: () => jest.
 jest.mock('expo-crypto', () => ({ randomUUID: () => `template-${++mockId}` }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true }) }));
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true, usePreventRemove: jest.fn() }));
 jest.mock('../AudioMessageComposer', () => ({ AudioMessageComposer: () => null }));
 jest.mock('../MediaAttachment', () => ({ MediaAttachment: () => null }));
 const template = { id: 'saved-template', title: '通话练习', tasks: ['练习一', '练习二'], updatedAt: '2026-12-03T00:00:00Z' };
 beforeEach(() => { mockRequest.mockReset(); });
+it('closes the template editor on system back and stays in the template list', async () => {
+  const onBack = jest.fn();
+  mockRequest.mockResolvedValue({ templates: [] });
+  const screen = await render(<TeachingHomeworkTemplates onBack={onBack} />);
+  await waitFor(() => expect(screen.getByText('暂无模板')).toBeTruthy());
+  jest.mocked(usePreventRemove).mockClear();
+  await fireEvent.press(screen.getByText('新建模板'));
+  const pending = jest.mocked(usePreventRemove).mock.calls.filter(([enabled]) => enabled).pop();
+  expect(pending).toBeDefined();
+  await act(async () => { pending![1]({} as never); });
+  expect(screen.getByText('我的作业模板')).toBeTruthy();
+  expect(screen.queryByLabelText('模板标题')).toBeNull();
+  expect(onBack).not.toHaveBeenCalled();
+});
 it('creates a reusable template, preserving the request ID when saving fails', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   mockRequest.mockResolvedValueOnce({ templates: [] }).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(template);

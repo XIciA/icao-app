@@ -130,7 +130,7 @@ export function DiscoverHomeScreen() {
   const wide = useWindowDimensions().width >= 740;
   const playing = radio.playing || radio.waitingForNext;
   const tools = [
-    { id: 'voice', title: 'AI 口语对练', sub: '自由练习与模考', slug: 'voice-study', action: '历史记录', more: () => router.push('/content/voice-study?history=1') },
+    { id: 'voice', title: 'AI 口语对练', sub: '自由练习与模考', slug: 'voice-study', action: '历史记录', more: () => login('/content/voice-study?history=1') },
     { id: 'mock', title: '模拟练习', sub: '全真计时与四维评估', slug: 'mock-exam', action: '模拟历史', more: () => login('/learning-records?filter=mock_exam') },
     { id: 'radio', title: '随身听', sub: radio.currentTrack?.title ?? '选择题库与播放范围', slug: 'radio', action: '播放列表', more: () => router.push('/content/radio?queue=1') },
   ] as const;
@@ -155,7 +155,8 @@ export function DiscoverHomeScreen() {
             const open = () => {
               trackProductClick('feature_open', tool.slug);
               if (light) openMember('/content/mock-exam');
-              else router.push(audio ? '/content/radio' : '/content/voice-study');
+              else if (audio) router.push('/content/radio');
+              else login('/content/voice-study');
             };
             const label = audio ? (playing ? '暂停' : '播放') : '开始';
             return <View key={tool.id} style={[s.tool, light && s.light, wide && s.wideTool]}>

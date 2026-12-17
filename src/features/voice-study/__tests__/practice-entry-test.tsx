@@ -1,5 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { PracticeScreen } from '../practice/PracticeScreen';
 import { prepareVoiceSessionAudio, startVoiceSession, stopVoiceSession } from '../voice-session';
@@ -11,7 +11,7 @@ let mockDataEnvironment = 'testing';
 const mockPolicyRequest = jest.fn();
 jest.mock('@/config/data-environment', () => ({ get DATA_ENVIRONMENT() { return mockDataEnvironment; } }));
 jest.mock('@/platform/api-client', () => ({ apiRequest: (...args: unknown[]) => mockPolicyRequest(...args) }));
-jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
+jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), useRouter: () => mockRouter }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'opening-question' }));
 const mockRouter={back:jest.fn(),canGoBack:jest.fn(()=>false),push:jest.fn(),replace:jest.fn()};
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => mockRouter }));
@@ -113,6 +113,8 @@ it('has a real fallback for direct-entry back, and hides unused image controls',
  expect(screen.getByText('开始模考')).toBeTruthy();expect(screen.queryByLabelText('显示题目图片')).toBeNull();
  await fireEvent.press(screen.getByLabelText('返回'));
  await waitFor(()=>expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)'));
+ await fireEvent.press(screen.getByLabelText('返回'));
+ expect(mockRouter.replace).toHaveBeenCalledTimes(1);
  expect(mockRouter.back).not.toHaveBeenCalled();
 });
 it('returns from the finished report to one-tap practice without a router back action',async()=>{
@@ -359,6 +361,110 @@ it('does not show a report or discard a draft when stopping cannot save its reco
   await waitFor(() => expect(screen.getByText('录音尚未保存，请重试后再继续')).toBeTruthy());
   expect(screen.queryByText('对练报告')).toBeNull();
   expect(jest.mocked(api.savePracticeReport).mock.calls.every(([r]) => !r.endedAt)).toBe(true);
+  await fireEvent.press(screen.getByText('重试保存并结束'));
+  expect(await screen.findByText('对练报告')).toBeTruthy();
+});
+
+it('keeps the draft on a failed exit and lets the learner retry without ending the report', async () => {
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  await waitFor(() => expect(startVoiceSession).toHaveBeenCalled());
+  jest.mocked(stopVoiceSession).mockResolvedValueOnce(false);
+  await fireEvent.press(screen.getByLabelText('返回'));
+  const retry = await screen.findByText('重试保存并返回');
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  expect(mockRouter.back).not.toHaveBeenCalled();
+  await fireEvent.press(retry);
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)'));
+  expect(jest.mocked(api.savePracticeReport).mock.calls.every(([r]) => !r.endedAt)).toBe(true);
+});
+
+it('cancels paid setup during permission preparation without applying consent later', async () => {
+  mockDataEnvironment = 'production';
+  const screen = await ready();
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  let prepared!: () => void;
+  jest.mocked(prepareVoiceSessionAudio).mockImplementationOnce(() => new Promise<void>(resolve => { prepared = resolve; }));
+  await fireEvent.press(await screen.findByText('同意并开始'));
+  await waitFor(() => expect(prepared).toBeDefined());
+  await fireEvent.press(screen.getByText('取消连接并返回'));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)'));
+  await act(async () => { prepared(); });
+  expect(acceptAiConsent).not.toHaveBeenCalled();
+  expect(api.createPracticeReport).not.toHaveBeenCalled();
+  expect(startVoiceSession).not.toHaveBeenCalled();
+});
+
+it('allows back during topic loading and ignores a late result before creating a report', async () => {
+  const screen = await ready();
+  let loaded!: () => void;
+  jest.mocked(practiceSelection).mockImplementationOnce(() => new Promise(resolve => { loaded = () => resolve([]); }));
+  await fireEvent.press(screen.getByLabelText('气象'));
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  await waitFor(() => expect(loaded).toBeDefined());
+  mockRouter.canGoBack.mockReturnValueOnce(true);
+  await fireEvent.press(screen.getByLabelText('返回'));
+  await waitFor(() => expect(mockRouter.back).toHaveBeenCalledTimes(1));
+  await act(async () => { loaded(); });
+  expect(api.createPracticeReport).not.toHaveBeenCalled();
+  expect(startVoiceSession).not.toHaveBeenCalled();
+});
+
+it('cancels a pending voice connection from the red control without ending the report', async () => {
+  const screen = await ready();
+  let connected!: () => void;
+  jest.mocked(startVoiceSession).mockImplementationOnce(() => new Promise<void>(resolve => { connected = resolve; }));
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  await waitFor(() => expect(connected).toBeDefined());
+  mockVoice.status = 'connecting';
+  await screen.rerender(<PracticeScreen />);
+  await fireEvent.press(screen.getByLabelText('取消连接并返回'));
+  await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)'));
+  await act(async () => { connected(); });
+  expect(stopVoiceSession).toHaveBeenCalled();
+  expect(jest.mocked(api.savePracticeReport).mock.calls.every(([r]) => !r.endedAt)).toBe(true);
+});
+
+it('does not unlock a pending exit when an interrupted connection finishes late', async () => {
+  const screen = await ready();
+  let prepared!: () => void, saved!: () => void;
+  jest.mocked(prepareVoiceSessionAudio).mockImplementationOnce(() => new Promise<void>(resolve => { prepared = resolve; }));
+  jest.mocked(stopVoiceSession).mockImplementationOnce(() => new Promise<boolean>(resolve => { saved = () => resolve(true); }));
+  await fireEvent.press(screen.getByLabelText('开始练习'));
+  await fireEvent.press(screen.getByLabelText('返回'));
+  await waitFor(() => expect(saved).toBeDefined());
+  await act(async () => { prepared(); });
+  await fireEvent.press(screen.getByLabelText('返回'));
+  expect(stopVoiceSession).toHaveBeenCalledTimes(1);
+  expect(mockRouter.replace).not.toHaveBeenCalled();
+  await act(async () => { saved(); });
+  expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+  expect(startVoiceSession).not.toHaveBeenCalled();
+});
+
+it.each(['connected', 'idle'])('requires confirmation before ending a %s exam', async status => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  try {
+    jest.mocked(examQuestions).mockResolvedValueOnce(examPool as never);
+    const screen = await ready();
+    await fireEvent.press(screen.getByLabelText('开始模考'));
+    await fireEvent.press(screen.getByText('抽题并开始计时'));
+    await fireEvent.press(await screen.findByText('同意并开始'));
+    await waitFor(() => expect(startVoiceSession).toHaveBeenCalled());
+    mockVoice.status = status;
+    await screen.rerender(<PracticeScreen />);
+    await fireEvent.press(screen.getByLabelText('结束本轮'));
+    expect(alert).toHaveBeenCalledWith('结束本次模拟考试？', expect.any(String), expect.any(Array));
+    await act(async () => { alert.mock.calls[0][2]?.find(btn => btn.style === 'cancel')?.onPress?.(); });
+    expect(jest.mocked(api.savePracticeReport).mock.calls.every(([r]) => !r.endedAt)).toBe(true);
+    await fireEvent.press(screen.getByLabelText('结束本轮'));
+    await act(async () => {
+      const confirm = alert.mock.calls[1][2]?.find(btn => btn.style === 'destructive')?.onPress;
+      confirm?.(); confirm?.();
+    });
+    expect(await screen.findByText('对练报告')).toBeTruthy();
+    expect(jest.mocked(api.savePracticeReport).mock.calls.filter(([r]) => r.endedAt)).toHaveLength(1);
+  } finally { alert.mockRestore(); }
 });
 
 it('opens exam pictures by default and lets the student hide and show them', async () => {

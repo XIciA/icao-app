@@ -145,3 +145,5 @@ it('suggests separate serials and remembers teacher edits per lesson type', asyn
   await choose('常规课');
   expect(screen.getByLabelText('第几课时').props.value).toBe('2');
 });
+
+jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), usePreventRemove: jest.fn() }));

@@ -4,12 +4,13 @@ import { AskTeacherButton } from '../StudyCollaboration';
 import type { QuestionBankStudyItem } from '@/features/question-bank/types';
 import type { RecordingAsset } from '@/features/question-bank/recording/types';
 const mockPush=jest.fn(), mockLogin=jest.fn(), mockQueue=jest.fn(), mockCapture=jest.fn();
+const mockRefresh = jest.fn();
 let mockOwner={accountId:'member',generation:1,status:'active'};
 let mockDashboard:any={profile:null,relations:[]};
 jest.mock('@/components/navigation/useAppRouter',()=>({useAppRouter:()=>({push:mockPush})}));
 jest.mock('@/features/auth/use-login-entry',()=>({useLoginEntry:()=>mockLogin}));
 jest.mock('@/features/native-commercial-testflight/commerce-environment.native',()=>({getNativeCommerceEnvironmentState:()=>mockOwner,subscribeNativeCommerceEnvironment:()=>()=>{}}));
-jest.mock('../client',()=>({useTeachingDashboard:()=>({dashboard:mockDashboard,refresh:jest.fn()}),captureCollaborationOwner:()=>()=>{},collaborationRequest:jest.fn()}));
+jest.mock('../client',()=>({useTeachingDashboard:()=>({dashboard:mockDashboard,refresh:mockRefresh}),captureCollaborationOwner:()=>()=>{},collaborationRequest:jest.fn()}));
 jest.mock('../recording-archive',()=>({queueStudentRecording:(...args:unknown[])=>mockQueue(...args),flushStudentRecordings:async()=>{}}));
 jest.mock('../question-state',()=>({captureCollaborationQuestion:(...args:unknown[])=>mockCapture(...args)}));
 jest.mock('../SharedQuestionView',()=>({SharedQuestionView:()=>null}));
@@ -52,4 +53,32 @@ it('opens from the study menu with the latest question, answer and recording', a
   await waitFor(() => expect(mockCapture).toHaveBeenCalledWith(next, 'my answer', undefined));
   expect(mockQueue).toHaveBeenCalledWith(recording, next);
   expect(view.getByLabelText('关闭答疑')).toBeTruthy();
+});
+
+it('prepares from the refreshed dashboard on the first retry', async () => {
+  mockDashboard = null;
+  mockRefresh.mockImplementationOnce(async () => {
+    mockDashboard = { profile: { role: 'student', status: 'approved' }, relations: [{ teacherId: 't', name: '新老师' }] };
+  });
+  const view = await render(<AskTeacherButton item={item} />);
+  await fireEvent.press(view.getByLabelText('答疑'));
+  await fireEvent.press(view.getByText('重试'));
+  expect(await view.findByText('接收老师：新老师')).toBeTruthy();
+  expect(mockRefresh).toHaveBeenCalledTimes(1);
+  expect(mockCapture).toHaveBeenCalledTimes(1);
+});
+
+it.each(['close', 'switch'])('abandons a delayed retry on %s', async action => {
+  mockDashboard = null;
+  let resolve!: () => void;
+  mockRefresh.mockReturnValueOnce(new Promise<void>(done => { resolve = done; }));
+  const view = await render(<AskTeacherButton item={item} />);
+  await fireEvent.press(view.getByLabelText('答疑'));
+  await fireEvent.press(view.getByText('重试'));
+  if (action === 'close') await fireEvent.press(view.getByLabelText('关闭答疑'));
+  else await view.rerender(<AskTeacherButton item={{ ...item, id: 'opi:next' }} />);
+  mockDashboard = { profile: { role: 'student', status: 'approved' }, relations: [{ teacherId: 't', name: '老师' }] };
+  await act(async () => { resolve(); });
+  expect(mockCapture).not.toHaveBeenCalled();
+  expect(view.queryByLabelText('关闭答疑')).toBeNull();
 });

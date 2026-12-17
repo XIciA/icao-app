@@ -9,7 +9,7 @@ import { hotspotCenters, hotspotSources, selectHotspotSource } from '@icao/contr
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { ChevronRight, Flame, WifiOff } from '@/components/ui/icons';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
@@ -30,6 +30,7 @@ export function HotspotListScreen() {
 }
 
 function HotspotListContent() {
+  const wide = useWindowDimensions().width >= 768;
   const router = useRouter();
   const guide = useGuide();
   const [selection, setSelection] = useState('all');
@@ -101,6 +102,13 @@ function HotspotListContent() {
     ? formatInlineRequestError(warningError, '暂时无法更新热点，正在显示本机已有内容，可能缺少最新考点。请联网后重试。')
     : '';
 
+  const filters = ['all', ...centers].map(center => <Pressable key={center} accessibilityRole="button"
+    accessibilityState={{selected: selected === center}} onPress={() => setSelection(center)}
+    style={[styles.chip, selected === center && styles.selected]}>
+    <AppText style={styles.chipText} color={selected === center ? colors.card : colors.foreground}>
+      {center === 'all' ? '全部考点' : center}
+    </AppText>
+  </Pressable>);
   return (
     <Screen contentStyle={styles.screen} scroll header={<TopBar title="OPI 考情热点" />}>
       <View style={styles.list}>
@@ -115,15 +123,11 @@ function HotspotListContent() {
             <Button size="sm" variant="outline" onPress={() => setAttempt(n => n + 1)}>重新加载热点</Button>
           </View>
         ) : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
-          {['all', ...centers].map(center => <Pressable key={center} accessibilityRole="button"
-            accessibilityState={{selected: selected === center}} onPress={() => setSelection(center)}
-            style={[styles.chip, selected === center && styles.selected]}>
-            <AppText style={styles.chipText} color={selected === center ? colors.card : colors.foreground}>
-              {center === 'all' ? '全部考点' : center}
-            </AppText>
-          </Pressable>)}
-        </ScrollView>
+        {wide ? <View style={[styles.rail, styles.wrap]}>{filters}</View> : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
+            {filters}
+          </ScrollView>
+        )}
         <ReadingGrid gap={13}>
           {visible.map((brief, index) => {
             const source = selectHotspotSource(brief, selected);
@@ -161,6 +165,7 @@ function HotspotListContent() {
 const styles = StyleSheet.create({
   screen: { alignSelf: 'center', width: '100%', maxWidth: 976 },
   list: { paddingTop: spacing[3], gap: 18, paddingBottom: spacing[8] },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   rail: { gap: 8, paddingTop: 2, paddingBottom: 4 },
   chip: { backgroundColor: colors.secondary, borderRadius: 17, paddingHorizontal: 14, height: 34, justifyContent: 'center' },
   selected: { backgroundColor: colors.foreground },

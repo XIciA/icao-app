@@ -292,7 +292,7 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
             const learned = item.topics.reduce((sum, topic) => sum + (progress[topic.id]?.learned ?? 0), 0);
             const pct = Math.min(100, Math.round(learned * 100 / Math.max(1, item.declaredCardCount)));
             const previewCount = opi && !single ? 3 : item.id === 'atc-scoring-points' ? 2 : 0;
-            const meta = previewCount ? item.topics.slice(0, previewCount).map(topic => topic.name).join(' · ') +
+            const meta = previewCount ? [...new Set(item.topics.map(topic => topic.name))].slice(0, previewCount).join(' · ') +
               (progressReady ? ' · 已练 ' + pct + '%' : '') : summary(learned, item.declaredCardCount);
             const cn = dataset.id === 'radiotelephony' && airlineName(item);
             const name = categoryName(item);

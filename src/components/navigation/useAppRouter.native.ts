@@ -7,15 +7,18 @@ import { isVercelLegacyWeb } from '@/config/web-runtime';
 /** One navigation action per tap burst, without changing route identity or history. */
 export function createNavigationGate(now = Date.now) {
   let until = 0;
-  let transitioning = false;
+  // A cancelled native transition may lose both its end and cancellation
+  // events. Protect long interactive swipes without permanently locking taps.
+  let transitionUntil = 0;
   const run = (action: () => void) => {
-    if (transitioning || now() < until) return;
-    until = now() + 450;
+    const time = now();
+    if (time < transitionUntil || time < until) return;
+    until = time + 450;
     try { action(); } catch (error) { until = 0; throw error; }
   };
   run.reset = () => { until = 0; };
-  run.beginTransition = () => { transitioning = true; };
-  run.endTransition = () => { transitioning = false; until = 0; };
+  run.beginTransition = () => { transitionUntil = now() + 8000; };
+  run.endTransition = () => { transitionUntil = 0; until = 0; };
   return run;
 }
 

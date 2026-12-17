@@ -76,7 +76,12 @@ export function VoiceCallSurface({ mode = 'free', compact = false, consentReques
     try { if (!await stopVoiceSession()) return false; await onEnded?.(); setEnded(true); return true; }
     catch { setError('回答暂未保存，请重试结束。'); return false; }
   }
-  async function leave() { if (await end()) router.back(); }
+  async function leave() {
+    if (!await end()) return;
+    if (router.canGoBack()) router.back();
+    else if (mode === 'opi') router.replace({ pathname: '/question-bank/[bankId]', params: { bankId: 'opi' } });
+    else router.replace('/(tabs)/discover');
+  }
   const selectedScenario = useRef<{categoryId?:string;topicId?:string;label:string}>({label:scenarioLabel??'自由对话'});
   const committedLabel=useRef(scenarioLabel??(mode==='opi'?'OPI 对练':'自由对话'));
   const selecting=useRef(false);

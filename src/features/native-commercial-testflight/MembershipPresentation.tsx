@@ -55,7 +55,9 @@ export function MembershipPresentation({ active, statusLoading, expiresLabel, ch
     </ScrollView>
     {dock && <View onLayout={event => setDockHeight(event.nativeEvent.layout.height)}
       style={[styles.dock, { maxHeight: height * .46, paddingBottom: Math.max(8, bottom) }]}>
-      {Platform.OS === 'ios' && <BlurView pointerEvents="none" style={StyleSheet.absoluteFill} tint="systemChromeMaterialLight" intensity={85} />}
+      {Platform.OS === 'ios' && <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <BlurView style={StyleSheet.absoluteFill} tint="systemChromeMaterialLight" intensity={85} />
+      </View>}
       <ScrollView bounces={false} contentContainerStyle={styles.actions}>{actions}</ScrollView>
     </View>}
   </Screen>;

@@ -52,6 +52,9 @@ describe('<DiscoverTab />', () => {
     ['AI 模考','学习报告','体系课程','专项训练'].forEach(label => expect(screen.queryByText(label)).toBeNull());
     await fireEvent.press(screen.getByLabelText('历史记录'));
     expect(mockPush).toHaveBeenCalledWith('/content/voice-study?history=1');
+  });
+  it('opens mock history independently of voice history', async () => {
+    const screen = await render(<DiscoverTab />);
     await fireEvent.press(screen.getByLabelText('模拟历史'));
     expect(mockPush).toHaveBeenCalledWith('/learning-records?filter=mock_exam');
   });
@@ -84,4 +87,14 @@ it('sends a guest directly to login when choosing member practice', async () => 
   const screen = await render(<DiscoverTab />);
   await fireEvent.press(screen.getByLabelText('打开模拟练习'));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/auth/[slug]', params: { slug: 'login', next: '/content/mock-exam', intent: 'feature', returnTo: '/discover' } });
+});
+
+it('returns guests to discovery when they cancel voice sign-in', async () => {
+  mockCanAccessApp = false;
+  const screen = await render(<DiscoverTab />);
+  await fireEvent.press(screen.getByLabelText('打开AI 口语对练'));
+  expect(mockPush).toHaveBeenCalledWith({
+    pathname: '/auth/[slug]',
+    params: { slug: 'login', next: '/content/voice-study', intent: 'feature', returnTo: '/discover' },
+  });
 });

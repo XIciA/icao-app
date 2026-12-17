@@ -1,11 +1,13 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native/pure';
-import { AppState } from 'react-native';
+import { AppState, StyleSheet } from 'react-native';
+import { classifyRequestError } from '@/platform/request-error';
 
 import {
   StudyAudioPlayer,
   WEB_AUDIO_FIRST_FRAME_TIMEOUT_MS,
 } from '../components/StudyAudioPlayer.web';
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
+jest.mock('@/components/platform/useAppViewportDimensions', () => jest.requireActual('@/components/platform/useAppViewportDimensions.web'));
 
 const mockAcquire = jest.fn();
 const mockRelease = jest.fn();
@@ -122,6 +124,50 @@ describe('StudyAudioPlayer.web', () => {
     await cleanup();
     jest.restoreAllMocks();
     jest.useRealTimers();
+  });
+
+  it.each(['default', 'integrated-recording'] as const)('retries a failed URL lookup before a media element exists in %s mode', async variant => {
+    const onRetry = jest.fn();
+    const onResourceAction = jest.fn();
+    const props = { variant, label: '题目', playbackKey: 'lookup', onRetry, onResourceAction };
+    const failure = classifyRequestError({ status: 503 });
+    const screen = await render(<StudyAudioPlayer {...props} resourceUnavailable resourceFailure={failure} resourceError="音频地址暂时无法获取" />);
+    expect(screen.getByText('音频地址暂时无法获取')).toBeTruthy();
+    expect(screen.getByText('可继续查看文字')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('重试音频'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onResourceAction).not.toHaveBeenCalled();
+    expect(MockAudio.instances).toHaveLength(0);
+    await screen.rerender(<StudyAudioPlayer {...props} resolving />);
+    expect(screen.getByText('正在获取音频…')).toBeTruthy();
+    expect(screen.queryByLabelText('重试音频')).toBeNull();
+    await screen.rerender(<StudyAudioPlayer {...props} uri="https://audio.example.test/resolved.mp3" />);
+    expect(screen.getByLabelText('播放').props.accessibilityState.disabled).toBe(false);
+    expect(currentAudio().play).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ status: 401 }, '重新登录', 'login'],
+    [{ status: 403, code: 'membership_required' }, '查看会员', 'membership'],
+    [{ code: 'offline_content_incomplete' }, '前往下载管理', 'download'],
+  ] as const)('routes blocked audio to its recovery action (%j)', async (error, label, action) => {
+    const onRetry = jest.fn();
+    const recover = jest.fn();
+    const failure = classifyRequestError(error);
+    const screen = await render(<StudyAudioPlayer label="题目" playbackKey="blocked" resourceUnavailable
+      resourceFailure={failure} onRetry={onRetry} onResourceAction={recover} />);
+    expect(screen.getByText(failure.title)).toBeTruthy();
+    expect(screen.queryByLabelText('重试音频')).toBeNull();
+    await fireEvent.press(screen.getByLabelText(label));
+    expect(recover).toHaveBeenCalledWith(action);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it('does not offer a futile retry for unavailable audio without a recovery action', async () => {
+    const screen = await render(<StudyAudioPlayer label="题目" playbackKey="offline" resourceUnavailable
+      resourceError="音频未下载" onRetry={jest.fn()} />);
+    expect(screen.getByText('音频未下载')).toBeTruthy();
+    expect(screen.queryByLabelText('重试音频')).toBeNull();
   });
 
   it('keeps playback clickable before loadeddata or metadata arrives', async () => {
@@ -347,6 +393,16 @@ describe('StudyAudioPlayer.web', () => {
     expect(MockAudio.instances).toHaveLength(1);
     expect(onReady).not.toHaveBeenCalled();
     expect(screen.getByLabelText('播放')).toBeTruthy();
+  });
+
+  it('uses full browser coordinates for the speed menu on wide displays', async () => {
+    const rn = jest.requireActual<typeof import('react-native')>('react-native');
+    jest.spyOn(rn, 'useWindowDimensions').mockReturnValue({ width: 2560, height: 1200, scale: 1, fontScale: 1 });
+    const screen = await render(<StudyAudioPlayer label="题目" playbackKey="wide" uri="https://audio.example.test/wide.mp3" />);
+    await fireEvent.press(screen.getByLabelText(/播放速度 .* 倍/));
+    const menu = StyleSheet.flatten(screen.getByTestId('speed-menu').props.style);
+    expect(menu.left).toBeGreaterThan(1280);
+    expect(menu.left + menu.width).toBeLessThanOrEqual(2560);
   });
 
   it('applies metadata, seeking, playback rate, and natural completion to the same element', async () => {

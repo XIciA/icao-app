@@ -1,5 +1,6 @@
 import { GuideBindingContext } from '@/features/usage-guide/GuideBindings';
 import { fireEvent, render, within } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { RadioTrack } from '../types';
@@ -13,6 +14,9 @@ const mockSelectBank = jest.fn();
 const mockPlay = jest.fn();
 const mockPause = jest.fn();
 const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockCanGoBack = jest.fn();
 const mockSetIntervalSeconds = jest.fn();
 let mockSubtitleMode = 'bilingual';
 let mockWaitingForNext = false;
@@ -38,7 +42,9 @@ const mockTrack = {
 let mockDirectoryTracks: RadioTrack[] = [mockTrack as RadioTrack];
 const mockSelectTrack = jest.fn();
 
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ back: jest.fn(), push: mockPush }) }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({
+  back: mockBack, push: mockPush, canGoBack: mockCanGoBack, replace: mockReplace,
+}) }));
 jest.mock('lucide-react-native', () => {
   const { View: MockView } = jest.requireActual('react-native');
   const MockIcon = () => <MockView />;
@@ -92,6 +98,25 @@ describe('radio learning entry', () => {
     mockWaitingForNext = false;
     mockIntervalSeconds = 0;
     mockIntervalRemaining = 0;
+  });
+
+  it.each([true, false])('returns from Web radio without changing playback when history is %s', async hasHistory => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
+    mockCanGoBack.mockReturnValue(hasHistory);
+    mockBack.mockClear(); mockReplace.mockClear();
+    try {
+      const screen = await render(
+        <SafeAreaProvider initialMetrics={{ frame: { height: 812, width: 375, x: 0, y: 0 }, insets: { bottom: 34, left: 0, right: 0, top: 47 } }}>
+          <RadioPlayerScreen />
+        </SafeAreaProvider>,
+      );
+      await fireEvent.press(screen.getByLabelText('返回'));
+      expect(mockBack).toHaveBeenCalledTimes(hasHistory ? 1 : 0);
+      if (hasHistory) expect(mockReplace).not.toHaveBeenCalled();
+      else expect(mockReplace).toHaveBeenCalledWith('/(tabs)/discover');
+      expect(mockPause).not.toHaveBeenCalled();
+    } finally { Object.defineProperty(Platform, 'OS', { configurable: true, value: os }); }
   });
 
   it('pauses radio and opens the exact source card with a radio return target', async () => {

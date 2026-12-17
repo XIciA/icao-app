@@ -58,7 +58,7 @@ import { contentReleaseOf } from '../data/content-version.native';
 import { contentFingerprint } from '../annotations/text';
 import { StudyHistoryPersonalContent } from './StudyHistoryPersonalContent.native';
 import { colors, motion, radii, spacing } from '@/theme';
-import { GlassSurface } from '@/components/visual/GlassSurface';
+import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { categoryName } from '../lib/catalog-browser';
 import { studyMaterial, studyInk, studySurface, studyToolLayout } from './study-material';
 import { useWordFavorites } from '@/features/vocabulary/progress-store.native';
@@ -1067,7 +1067,13 @@ function StudyContent(props: Props) {
     <SafeAreaView edges={['top']} style={styles.root} accessibilityElementsHidden={exporting} importantForAccessibility={exporting ? 'no-hide-descendants' : 'auto'}>
       <AppContentFrame style={styles.contentFrame}>
       <View style={[styles.topBar, !examMode && studyColumn]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={returnLabel ?? (returnTo === 'radio' ? '返回随身听' : returnTo === 'annotations' ? '返回我的标注' : '返回题库目录')} disabled={finishing || taskInteractionActive} onPress={() => void leaveStudy()} style={({ pressed }) => [returnTo === 'radio' && viewportWidth >= 480 ? styles.returnToRadioButton : styles.circleButton, pressed ? styles.topBarPressed : null]}><GlassSurface /><ChevronLeft color={colors.foreground} size={20} />{returnTo === 'radio' && viewportWidth >= 480 ? <AppText variant="button">返回随身听</AppText> : null}</Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={returnLabel ?? (returnTo === 'radio' ? '返回随身听' : returnTo === 'annotations' ? '返回我的标注' : '返回题库目录')}
+          disabled={finishing || taskInteractionActive} onPress={() => void leaveStudy()} hitSlop={5}
+          style={({ pressed }) => [returnTo === 'radio' && viewportWidth >= 480 ? styles.returnToRadioButton : styles.circleButton, pressed ? styles.topBarPressed : null]}>
+          <GlassSurface />
+          <ChevronLeft color={colors.foreground} size={20} strokeWidth={1.8} />
+          {returnTo === 'radio' && viewportWidth >= 480 ? <AppText variant="button">返回随身听</AppText> : null}
+        </Pressable>
         {examMode ? <>
           <View style={styles.examTimerSlot}><ExamElapsedTime startedAt={session.sessionStartedAt} /></View>
           <OfflineBadge offline={connectivity === 'offline'} />
@@ -1239,7 +1245,7 @@ const styles = StyleSheet.create({
     ...studyMaterial.bar, alignItems: 'center', flexDirection: 'row', gap: 6, minHeight: 56, paddingVertical: 6, paddingHorizontal: 14,
     maxWidth: 1120, width: '100%', alignSelf: 'center', flexWrap: 'wrap',
   },
-  circleButton: headerButton,
+  circleButton: { ...glassShell, ...headerButton },
   topBarPressed: { opacity: 0.65 },
   topSpacer: { flex: 1 },
   counterOnly: { alignItems: 'flex-end' },
@@ -1270,5 +1276,5 @@ const styles = StyleSheet.create({
   lookupTitle: { flex: 1, fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6 },
   lookupFavorite: { ...headerButton, height: 40 },
   lookupFavoritePressed: { backgroundColor: colors.secondary, transform: [{ scale: 0.95 }] },
-  returnToRadioButton: studyMaterial.pill,
+  returnToRadioButton: { ...glassShell, ...studyMaterial.pill, minHeight: 40 },
 });

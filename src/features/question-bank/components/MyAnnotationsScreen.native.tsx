@@ -44,6 +44,13 @@ export function MyAnnotationsScreen() {
   const [colorFilter, setColorFilter] = useState<string[]>([]);
   const [studyPackage, setStudyPackage] = useState<QuestionBankStudyPackage>();
   const scrollY = useRef(0);
+  const list = useRef<ScrollView>(null);
+  const [restoredOffset, setRestoredOffset] = useState({ x: 0, y: 0 });
+  function resetScroll() {
+    scrollY.current = 0;
+    setRestoredOffset({ x: 0, y: 0 });
+    list.current?.scrollTo({ y: 0, animated: false });
+  }
   const switcherItems = useMemo(() => [
     { icon: BookOpenText, label: '全部题库', summary: '汇总五套题库的标注与笔记', value: 'all' as const },
     ...banks.map((item) => ({ icon: bankIcons[item.icon], label: item.title, summary: item.summary, value: item.id })),
@@ -94,11 +101,13 @@ export function MyAnnotationsScreen() {
   }
 
   function chooseBank(value: BankFilter) {
+    resetScroll();
     setBankId(value);
     setColorFilter([]);
   }
 
   function chooseSegment(value: AnnotationSegment) {
+    resetScroll();
     setSegment(value);
     setColorFilter([]);
   }
@@ -122,6 +131,7 @@ export function MyAnnotationsScreen() {
       return;
     }
     guide?.event('recap-question');
+    setRestoredOffset({ x: 0, y: scrollY.current });
     setStudyPackage(next);
   }
 
@@ -137,7 +147,7 @@ export function MyAnnotationsScreen() {
       contentStyle={styles.screen}
       header={<QuestionBankSwitcherHeader items={switcherItems} onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')} onSelect={chooseBank} value={bankId} />}
     >
-      <ScrollView contentOffset={{ x: 0, y: scrollY.current }} onScroll={event => { scrollY.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={list} contentOffset={restoredOffset} onScroll={event => { scrollY.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.wrap}>
           <View style={styles.segmented}><GuideAnchor id="recap-filter" />
             {segments.map((item) => {

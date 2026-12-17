@@ -181,15 +181,44 @@ export function AskTeacherButton({ item, answerText, selectedChoiceIndex, record
   const { dashboard, refresh, error: dashboardError, errorCause: dashboardErrorCause } = useTeachingDashboard(); const router = useAppRouter(); const login = useLoginEntry();
   const [open, setOpen] = useState(false); const [question, setQuestion] = useState<CollaborationQuestion>(); const [error, setError] = useState(''); const [errorCause, setErrorCause] = useState<unknown>(undefined);
   const [teacherId, setTeacherId] = useState(''); const messageId = useRef(Crypto.randomUUID()); const preparing = useRef(false); const requestVersion = useRef(0);
+  const [refreshedVersion, setRefreshedVersion] = useState(0);
   useEffect(() => { requestVersion.current += 1; preparing.current = false; setOpen(false); setQuestion(undefined); setError(''); setErrorCause(undefined); return () => { requestVersion.current += 1; }; }, [item.id, owner.accountId, owner.generation]);
   const linked = dashboard?.relations ?? [];
+  function close() {
+    requestVersion.current += 1;
+    preparing.current = false;
+    setOpen(false);
+  }
+  async function retry() {
+    if (preparing.current) return;
+    const version = ++requestVersion.current;
+    preparing.current = true;
+    setError('');
+    setErrorCause(undefined);
+    try {
+      await refresh();
+      if (version === requestVersion.current) setRefreshedVersion(version);
+    } catch (cause) {
+      if (version !== requestVersion.current) return;
+      preparing.current = false;
+      setErrorCause(cause);
+      setError(formatInlineRequestError(cause, '答疑信息暂时无法读取，请重试。') || '答疑信息暂时无法读取，请重试。');
+    }
+  }
+  // refresh() publishes to an external store. Prepare only after React has
+  // committed its latest dashboard, and discard retries from a previous sheet.
+  useEffect(() => {
+    if (!open || !preparing.current || refreshedVersion !== requestVersion.current) return;
+    preparing.current = false;
+    void prepare();
+  });
   async function prepare() {
     if (preparing.current) return;
     const owner = getNativeCommerceEnvironmentState();
-    if (!owner.accountId || owner.status !== 'active') { login('/teaching?view=account'); return; }
+    if (!owner.accountId || owner.status !== 'active') { close(); login('/teaching?view=account'); return; }
     if (!dashboard) { setOpen(true); setErrorCause(dashboardErrorCause); setError(dashboardError || '正在读取答疑信息，请稍后重试。'); return; }
-    if (dashboard.profile?.status !== 'approved') { router.push('/teaching?view=account'); return; }
-    if (dashboard.profile.role === 'teacher') { router.push('/teaching?view=questions'); return; }
+    if (dashboard.profile?.status !== 'approved') { close(); router.push('/teaching?view=account'); return; }
+    if (dashboard.profile.role === 'teacher') { close(); router.push('/teaching?view=questions'); return; }
     if (!linked.length) { setOpen(true); return; }
     const version = ++requestVersion.current; const assertOwner = captureCollaborationOwner(); preparing.current = true; setOpen(true); setQuestion(undefined); setError(''); setErrorCause(undefined); setTeacherId(linked[0]?.teacherId ?? ''); messageId.current = Crypto.randomUUID();
     try { if (recording) await queueStudentRecording(recording, item); await flushStudentRecordings(true); assertOwner(); const next = await captureCollaborationQuestion(item, answerText, selectedChoiceIndex); if (version === requestVersion.current) setQuestion(next); } catch (cause) { if (version === requestVersion.current) { setErrorCause(cause); setError(formatInlineRequestError(cause, '题目状态或录音暂未保存完成，请联网后重试。') || '题目状态或录音暂未保存完成，请联网后重试。'); } } finally { if (version === requestVersion.current) preparing.current = false; }
@@ -206,14 +235,14 @@ export function AskTeacherButton({ item, answerText, selectedChoiceIndex, record
         <MessageCircle size={14} color={studyInk} />
         <AppText style={studyMaterial.pillText}>答疑</AppText>
       </Pressable>}
-      <BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel="答疑" dismissOnHandleDrag keyboard scrollable={false}>
+      <BottomSheet visible={open} onClose={close} accessibilityLabel="答疑" dismissOnHandleDrag keyboard scrollable={false}>
         <View style={styles.sheetHeader}>
           <AppText variant="sectionTitle">答疑</AppText>
           <Pressable
             accessibilityLabel="关闭答疑"
             accessibilityRole="button"
             hitSlop={8}
-            onPress={() => setOpen(false)}
+            onPress={close}
             style={({ pressed }) => [styles.sheetClose, pressed ? styles.pressed : null]}
           >
             <X size={16} color={colors.mutedForeground} />
@@ -229,15 +258,15 @@ export function AskTeacherButton({ item, answerText, selectedChoiceIndex, record
           {!linked.length && dashboard ? (
             <View style={styles.sheetNotice}>
               <AppText>尚未分配老师，请联系管理员。</AppText>
-              <Button onPress={() => { setOpen(false); router.push('/teaching?view=home'); }}>查看飞猪账号</Button>
+              <Button onPress={() => { close(); router.push('/teaching?view=home'); }}>查看飞猪账号</Button>
             </View>
           ) : error ? (
             <View style={styles.sheetNotice}>
               <AppText accessibilityRole="alert" color={colors.destructive} variant="caption">{error}</AppText>
               {askError?.action === 'login' ? (
-                <Button onPress={() => { setOpen(false); login('/teaching?view=account'); }}>重新登录</Button>
+                <Button onPress={() => { close(); login('/teaching?view=account'); }}>重新登录</Button>
               ) : askError?.action === 'none' ? null : (
-                <Button onPress={() => { void refresh().then(() => prepare()).catch((cause) => { setErrorCause(cause); setError(formatInlineRequestError(cause, '答疑信息暂时无法读取，请重试。') || '答疑信息暂时无法读取，请重试。'); }); }}>重试</Button>
+                <Button onPress={() => { void retry(); }}>重试</Button>
               )}
             </View>
           ) : !question ? (
@@ -266,7 +295,7 @@ export function AskTeacherButton({ item, answerText, selectedChoiceIndex, record
                   assertOwner();
                   if (version !== requestVersion.current) throw new Error('题目已切换，请重新提问');
                   await collaborationRequest('/questions', { method: 'POST', body: { id: messageId.current, teacherId, question: latestQuestion, message: { id: messageId.current, text, mediaIds } } });
-                  await refresh(); setOpen(false);
+                  await refresh(); if (version === requestVersion.current) close();
                 }}
               />
             </>

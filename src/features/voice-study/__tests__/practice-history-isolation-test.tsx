@@ -11,7 +11,8 @@ let mockDataEnvironment = 'testing';
 const mockPolicyRequest = jest.fn();
 jest.mock('@/config/data-environment', () => ({ get DATA_ENVIRONMENT() { return mockDataEnvironment; } }));
 jest.mock('@/platform/api-client', () => ({ apiRequest: (...args: unknown[]) => mockPolicyRequest(...args) }));
-jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
+const mockExitRouter = { back: jest.fn(), canGoBack: jest.fn(() => false), replace: jest.fn() };
+jest.mock('expo-router', () => ({ useFocusEffect: jest.fn(), useRouter: () => ({ ...mockExitRouter }) }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'opening-question' }));
 const mockRouter = { back: jest.fn(), canGoBack: jest.fn(() => false), push: jest.fn(), replace: jest.fn() };
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => mockRouter }));
@@ -547,10 +548,25 @@ it('opens a filtered history shortcut without resuming any pending report or tou
   expect(screen.getByText('2/10 题')).toBeTruthy();
   expect(screen.queryByText('1/4 题')).toBeNull();
   await fireEvent.press(screen.getByLabelText('关闭历史报告'));
-  expect(mockRouter.replace).toHaveBeenCalledWith('/(tabs)/discover');
+  expect(mockExitRouter.replace).toHaveBeenCalledWith('/(tabs)/discover');
+  expect(mockExitRouter.replace).toHaveBeenCalledTimes(1);
   expect(api.retryPracticeAnswers).not.toHaveBeenCalled();
   expect(startVoiceSession).not.toHaveBeenCalled();
   expect(clearVoiceConversation).not.toHaveBeenCalled();
+});
+
+it('closes standalone history once even while the shared navigation gate is locked', async () => {
+  jest.mocked(api.listPracticeReports).mockResolvedValueOnce([makeSummary('old')]);
+  jest.mocked(api.getPracticeReport).mockResolvedValueOnce(makeReport('old'));
+  mockExitRouter.canGoBack.mockReturnValueOnce(true);
+  const screen = await render(<PracticeScreen initialHistory />);
+  await fireEvent.press(await screen.findByText('1/2 题'));
+  await fireEvent.press(await screen.findByLabelText('关闭历史报告'));
+  await screen.rerender(<PracticeScreen initialHistory />);
+  expect(mockExitRouter.back).toHaveBeenCalledTimes(1);
+  expect(mockExitRouter.replace).not.toHaveBeenCalled();
+  expect(mockRouter.back).not.toHaveBeenCalled();
+  expect(mockRouter.replace).not.toHaveBeenCalled();
 });
 
 it('protects active items, verifies target identity on cancel and failure retry without deleting wrong reports', async () => {

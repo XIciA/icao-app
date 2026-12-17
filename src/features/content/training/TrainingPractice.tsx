@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useLocalBack } from '@/components/navigation/useLocalBack';
+import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { useRef, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
@@ -38,6 +39,11 @@ export function TrainingPractice({ owner, topic, marks, focused, onSaved, onBack
   const [played, setPlayed] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
+  const back = useLocalBack(directory || topic.kind !== 'phrases' || saving, () => {
+    if (busy.current) return;
+    if (directory) setDirectory(false);
+    else onBack();
+  }, directory ? 'directory' : 'practice');
   const id = round.ids[round.index];
   const itemIndex = topic.items.findIndex(entry => entry.id === id);
   const item = topic.items[itemIndex];
@@ -96,7 +102,7 @@ export function TrainingPractice({ owner, topic, marks, focused, onSaved, onBack
   const title = directory ? '紧急情况词组目录' : phrase ? '900句退阶练习' : topic.name;
   const oneMore = !phrase && round.mode !== '待巩固' && level < levels.length - 1;
   return <Screen key={directory ? 'directory' : complete ? 'summary' : id} canvas={colors.grouped} scroll
-    header={<TopBar title={title} onBack={() => { if (busy.current) return; if (directory) setDirectory(false); else onBack(); }} />}
+    header={<TopBar title={title} onBack={back} />}
     contentStyle={s.page}>
     {offline && <Button variant="ghost" onPress={retry}>当前显示本机记录，点击重试同步</Button>}
     {directory ? <PhraseDirectory marks={marks} onStart={group => start('顺序', 0, group)}
