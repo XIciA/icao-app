@@ -1,5 +1,18 @@
 # 听你五个 2.0.0 迁移与验收方案
 
+<a id="delivery-3596192"></a>
+
+## 2026-12-18 双端交付
+
+本轮按最后确认的要求并行交付正式网页与内部 TestFlight，免真机验收。下文早期阶段的顺序和构建号仅描述当时范围。
+
+- [功能整合 PR #497](https://github.com/XIciA/icao-app/pull/497) 与[正式发布 PR #498](https://github.com/XIciA/icao-app/pull/498) 已合入。[正式提交](https://github.com/XIciA/icao-app/commit/5cd0ceefb872acff33026b5fb6ee1581131b80a1) 与候选文件树一致，[主线检查](https://github.com/XIciA/icao-app/actions/runs/50113696462)通过。
+- 北京时间 01:29:44 已核对[产品网页](https://readyoufife.com/discover)。EdgeOne 部署 `dpj4zp28y3bu` 的 68 个回读文件一致。标签 `release/web/2.0.0-5cd0ceef`，本地归档 SHA-256 为 `1db6319fc1e97999aa159eca4e7b4f8b43d7aa83dfe599f160f04e1d146bf563`。
+- 北京时间 03:43:55 已核对 iOS 2.0.0（3596192）正式环境内测包。Apple 状态 `VALID`、`IN_BETA_TESTING`，已分配 1 个内部组。标签 `release/ios-testflight/v2.0.0-b3596192-production`，安装包 SHA-256 为 `3d697f97fdf5c6a8af91c7873fdcf0e0f8ad1bb8243982ad5d498c28d98d8976`。未提交 App Store 审核或发布 Android。
+- 两端 59 个工作台图位均通过文件摘要校验，12 个替换。客户端 374 套 2,892 项测试通过。反重力复查后修复独立历史、随身听直达、转场失效及词库窄屏等问题。正式网页以访客回归听力、900 句、OPI 结束与嵌套返回。未代替用户验收真机通话、系统中断、真实付费或登录态订单。
+- 服务端沿用 `production-migration-5d7fb1647a40`，就绪检查通过，无数据迁移。旧客户端转写接口保留，新版提供 AI 评分。词库 v9 保持，后续候选待内容审校、音频核实后另行更新。
+- 回退基线为 `release/web/2.0.0-5d7fb164` 与 `release/ios-testflight/v2.0.0-b3596191-production`。独立回退对应渠道，无需覆盖生产数据库。
+
 2026-12-16 · 2.0.0（3596189）集成候选。[页面与功能对照表](surfaces-2.0.md)记录实际核对范围。安装包处理、真机验收和正式上线分别以实际发布记录为准。
 
 ## 发现页飞猪 ICAO 课程入口
