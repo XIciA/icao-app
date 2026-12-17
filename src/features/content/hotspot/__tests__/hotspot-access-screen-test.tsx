@@ -1,6 +1,3 @@
-jest.mock('@/features/auth/use-member-action', () => ({useMemberAction:()=>mockPush}));
-jest.mock('@/features/auth/use-login-entry', () => ({useLoginEntry:()=>mockLogin}));
-jest.mock('../use-hotspot-overview.native', () => ({useHotspotOverview:()=>({retry:mockRetry,state:mockState})}));
 import { fireEvent,render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -8,6 +5,9 @@ import type { HotspotAccessResult } from '../access-state.native';
 import { HotspotDetailScreen } from '../HotspotDetailScreen';
 import { HotspotStudyScreen } from '../HotspotStudyScreen';
 import { loadHotspotBriefs } from '../repository';
+jest.mock('@/features/auth/use-member-action', () => ({useMemberAction:()=>mockPush}));
+jest.mock('@/features/auth/use-login-entry', () => ({useLoginEntry:()=>mockLogin}));
+jest.mock('../use-hotspot-overview.native', () => ({useHotspotOverview:()=>({retry:mockRetry,state:mockState})}));
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
