@@ -73,6 +73,22 @@ it('folds earlier submissions and revision attachments until explicitly opened',
   await fireEvent.press(screen.getByLabelText(/修订 1 ·/));
   expect(screen.getByText('historical-file')).toBeTruthy();
 });
+it('keeps the homework draft on screen if the header back button is pressed during submission', async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  const onCreate = jest.fn(() => pending);
+  const teacherDashboard: TeachingDashboard = { ...dashboard, profile: { ...dashboard.profile!, role: 'teacher', userId: 'teacher' }, relations: [{ studentId: 'student', teacherId: 'teacher', name: '李同学', sharedAt: null }, { studentId: 'student2', teacherId: 'teacher', name: '王同学', sharedAt: null }] };
+  const screen = await render(<TeachingHomework dashboard={teacherDashboard} onBack={jest.fn()} onCreate={onCreate} onSubmitTask={jest.fn()} onFeedback={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} initialMode="create" />);
+  await fireEvent.press(screen.getByText('王同学'));
+  await fireEvent.changeText(screen.getByLabelText('作业标题'), '课后练习');
+  await fireEvent.changeText(screen.getByLabelText('任务 1'), '复习进近通话');
+  await fireEvent.press(screen.getByText('发布作业'));
+  expect(onCreate).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByLabelText('返回'));
+  expect(screen.getByDisplayValue('复习进近通话')).toBeTruthy();
+  await act(async () => { finish(); await pending; });
+  expect(screen.queryByLabelText('作业标题')).toBeNull();
+});
 it('publishes independently selected students with one stable request ID on retry', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const onCreate = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);

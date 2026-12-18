@@ -66,13 +66,14 @@ export function TeachingMessageEntry({
     const mediaTone = isMe ? 'bubble-me' : 'bubble-other';
 
     return (
-      <View style={[styles.chatRow, isMe ? styles.chatRowMe : styles.chatRowOther]}>
+      <View style={[styles.chatRow, hasMedia && styles.mediaRow, isMe ? styles.chatRowMe : styles.chatRowOther]}>
         {showAuthor && !isMe ? (
           <AppText style={styles.chatSender}>{displayName}</AppText>
         ) : null}
         <View
           style={[
             styles.bubble,
+            hasMedia && styles.mediaBubble,
             isMe ? styles.bubbleMe : styles.bubbleOther,
             isLastOfGroup ? (isMe ? styles.bubbleTailMe : styles.bubbleTailOther) : null,
             hasMedia && !hasText ? styles.bubbleMediaOnly : null,
@@ -190,6 +191,8 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing[2] },
 
   chatRow: { maxWidth: '84%', gap: 3 },
+  mediaRow: { width: '84%', maxWidth: 360 },
+  mediaBubble: { width: '100%' },
   chatRowMe: { alignSelf: 'flex-end', alignItems: 'flex-end' },
   chatRowOther: { alignSelf: 'flex-start', alignItems: 'flex-start' },
   chatSender: {
