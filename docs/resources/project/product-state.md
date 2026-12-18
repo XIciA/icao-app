@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026-12-18 2.0.1（3596194）已向内部 TestFlight 分发。[正式网页](https://readyoufife.com/discover)和 API 已切换到 `6c070231`。原审核已撤回，同一版本换包重提，提交时为等待审核，保留手动发布。安卓在 `f4b733d3` 修复首次进入发现页的封面显示，正式签名包已通过模拟器覆盖安装，苹果审核通过后再更新官网下载。送审时双端正式下载仍为 1.3.3。用户本轮免真机验收。[交付与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596194)
+
 2026-12-18 [产品网页](https://readyoufife.com/discover)与 iOS TestFlight 2.0.0（3596192）已按同一正式提交 `5cd0ceef` 交付。更新学习结束返回、题库工具栏、AI 口语对练与配图。App Store 正式包、Android、API、数据库、词库 v9 保持原版本。[验证与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596192)
 
 2026-12-16 [本地 Web 发现页](http://localhost:8083/discover)的「飞猪 ICAO」海报打开[飞猪 ICAO 原版宣传页](http://localhost:8083/discover-courses.html)，卡片和详情保留课时、隐藏价格。「我的」保留教学入口。[浏览器核对结果与原生范围](../../workstreams/apple-ui-redesign/migration-2.0.md#发现页飞猪-icao-课程入口)。用户验收待完成，本次未上传 TestFlight 或更新正式站点。
