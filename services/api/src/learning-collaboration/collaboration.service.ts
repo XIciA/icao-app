@@ -1,4 +1,4 @@
-import { addStudentProgress, goalSchema, syncTraining, trainingSharing } from './training';
+import { syncTraining } from './training';
 import { isTeachingContact, directTeachingQuestionTitle, teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import { notifyTeachingRecipient, type TeachingItemData } from './teaching-attention';
 import { TeachingRecordsService, teachingItemView, nextTeachingEventTime } from './teaching-records.service';
@@ -59,7 +59,6 @@ export class CollaborationService {
     ]);
     const rows=[...new Map([...lessons,...recent,...unread].map(row=>[row.id,row])).values()];
     const items=rows.filter(r=>links.some(l=>l.studentId===r.studentId&&l.teacherId===r.teacherId)||p.role==='student').map(r=>outputItem(r,uid));
-    if (p.role==='student') await addStudentProgress(this.database.db,uid,items);
     return {profile:publicProfile(p),dossiers:await this.records.dossiers(uid,p.role),relations:links.map(l=>({...l,name:people.find(x=>x.userId===(p.role==='student'?l.teacherId:l.studentId))?.name??'飞猪账号',sharedAt:l.sharedAt?.toISOString()??null})),
       items};
   }
@@ -195,19 +194,17 @@ export class CollaborationService {
     if(!row)throw new ConflictException('课程单已提交，请刷新');return outputItem(row,uid);
   }
   syncTraining(uid:string,body:unknown){return syncTraining(this.database.db,uid,body);}
-  trainingSharing(uid:string,studentId?:string){return trainingSharing(this.database.db,uid,studentId);}
-  setTrainingSharing(uid:string,body:unknown){return trainingSharing(this.database.db,uid,undefined,body);}
-  async homework(uid:string,body:{id:string;studentId:string;title:string;tasks:string[];trainings?:(z.infer<typeof goalSchema>|null)[]}):Promise<TeachingItem>;
+  async homework(uid:string,body:{id:string;studentId:string;title:string;tasks:string[];trainings?:null[]}):Promise<TeachingItem>;
   async homework(uid:string,body:unknown):Promise<TeachingItem|{items:TeachingItem[]}>;
   async homework(uid:string,body:unknown){
     await this.profile(uid,'teacher');
-    const v=parse(homeworkContent.extend({trainings:z.array(goalSchema.nullable()).max(30).optional(),id:z.string().uuid(),dueAt:z.string().datetime().optional(),studentId:z.string().uuid().optional(),studentIds:z.array(z.string().uuid()).min(1).max(100).optional()}).strict().refine(v=>Boolean(v.studentId)!==Boolean(v.studentIds)),body);
-    if(v.trainings && v.trainings.length!==v.tasks.length) throw new BadRequestException('请核对专项任务');
+    const v=parse(homeworkContent.extend({trainings:z.array(z.null()).max(30).optional(),id:z.string().uuid(),dueAt:z.string().datetime().optional(),studentId:z.string().uuid().optional(),studentIds:z.array(z.string().uuid()).min(1).max(100).optional()}).strict().refine(v=>Boolean(v.studentId)!==Boolean(v.studentIds)),body);
+    if(v.trainings && v.trainings.length!==v.tasks.length) throw new BadRequestException('请核对作业任务');
     const studentIds=[...new Set(v.studentIds??[v.studentId!])].sort();
     return this.database.db.transaction(async tx=>{
       await this.lockAccount(tx,uid);
       for(const studentId of studentIds)await this.relation(studentId,uid,false,tx);
-      const rows=await tx.insert(teachingItems).values(studentIds.map((studentId,index)=>({id:index===0?v.id:randomUUID(),studentId,teacherId:uid,kind:'homework',title:v.title,status:'pending',data:{attention:{student:{version:1,readVersion:0}},tasks:v.tasks.map((text,i)=>({id:randomUUID(),text,...(v.trainings?.[i]?{training:v.trainings[i]}:{}),submissions:[]})),messages:[]}}))).onConflictDoNothing().returning();
+      const rows=await tx.insert(teachingItems).values(studentIds.map((studentId,index)=>({id:index===0?v.id:randomUUID(),studentId,teacherId:uid,kind:'homework',title:v.title,status:'pending',data:{attention:{student:{version:1,readVersion:0}},tasks:v.tasks.map(text=>({id:randomUUID(),text,submissions:[]})),messages:[]}}))).onConflictDoNothing().returning();
       // A repeated request rolls the entire batch back, including its additional students.
       if(rows.length!==studentIds.length)throw new ConflictException('作业已发布，请刷新');
       const items=rows.map(row=>outputItem(row,uid));return v.studentIds?{items}:items[0]!;
@@ -242,7 +239,6 @@ export class CollaborationService {
       const [row]=await tx.select().from(teachingItems).where(and(eq(teachingItems.id,id),eq(teachingItems.studentId,uid),eq(teachingItems.kind,'homework'))).for('update');
       if(!row)throw new NotFoundException();if(row.status==='void')throw new BadRequestException('记录已作废');await this.relation(uid,row.teacherId,false,tx);
       const data=row.data as TeachingItemData;const task=data.tasks?.find(t=>t.id===taskId);if(!task)throw new NotFoundException();
-      if(task.training)throw new BadRequestException('完成专项训练后将自动提交');
       if(task.submissions.some(s=>s.id===v.id))return outputItem(row,uid);
       const eventAt=nextTeachingEventTime(row);
       task.submissions.push({id:v.id,by:uid,role:'student',text:v.text,mediaIds:v.mediaIds,createdAt:eventAt});

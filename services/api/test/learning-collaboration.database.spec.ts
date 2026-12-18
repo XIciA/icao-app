@@ -661,68 +661,44 @@ it('T06 merges independent marks, rejects stale generations and invalid or cross
   await expect(sync.push(student,{mutations:[{
     mutationId:randomUUID(),kind:'document',payload:{documentKey:'teaching-training-v1',document:{},version:2,updatedAt:new Date().toISOString()},
   }]})).rejects.toThrow('reserved_document_key');
-  await s.setTrainingSharing(student,{teacherId:teacher,enabled:true});
   await sync.clearLearningData(student,{confirmation:'清除学习数据',idempotencyKey:randomUUID()});
   await expect(s.syncTraining(student,input)).rejects.toThrow();
   expect((await s.syncTraining(student,{...input,dataGeneration:1,marks:{}})).marks).toEqual({});
-  expect(await s.trainingSharing(teacher,student)).toMatchObject({enabled:false,topics:[]});
 });
 
-it('T07 requires individual consent on the current link, respects revocation and never shares answer history',async()=>{
-  const {s,student,teacher}=await pair(), other=await pair();
-  await s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{
-    'frequency-1':{understood:false,updatedAt:new Date().toISOString()},
-    'frequency-2':{understood:true,updatedAt:new Date().toISOString()},
-  }});
-  expect(await s.trainingSharing(teacher,student)).toEqual({teacherId:teacher,enabled:false,topics:[]});
-  await expect(s.trainingSharing(other.teacher,student)).rejects.toThrow();
-  await expect(s.setTrainingSharing(student,{teacherId:other.teacher,enabled:true})).rejects.toThrow();
-  await expect(s.setTrainingSharing(teacher,{teacherId:teacher,enabled:true})).rejects.toThrow();
-  const enabled={teacherId:teacher,enabled:true};
-  await s.setTrainingSharing(student,enabled);
-  const shared=await s.trainingSharing(teacher,student);
-  expect(shared.topics[0]).toEqual({topicId:'frequency',practiced:2,weak:1,weakIds:['frequency-1']});
-  expect(JSON.stringify(shared)).not.toMatch(/understood|updatedAt|frequency-2/);
-  await database.update(schema.teachingProfiles).set({status:'rejected'}).where(eq(schema.teachingProfiles.userId,teacher));
-  await expect(s.trainingSharing(teacher,student)).rejects.toThrow();
-  await s.setTrainingSharing(student,{...enabled,enabled:false});
-  await database.update(schema.teachingProfiles).set({status:'approved'}).where(eq(schema.teachingProfiles.userId,teacher));
-  expect((await s.trainingSharing(teacher,student)).topics).toEqual([]);
-  await s.setTrainingSharing(student,enabled);
-  await database.update(schema.teachingLinks).set({createdAt:new Date(Date.now()+1000)}).where(eq(schema.teachingLinks.studentId,student));
-  expect((await s.trainingSharing(teacher,student)).enabled).toBe(false);
+it('T07 keeps legacy consent inert and marks private without a sharing API',async()=>{
+  const {s,student,teacher}=await pair();
+  const marks={'frequency-1':{understood:false,updatedAt:new Date().toISOString()}};
+  await database.insert(schema.userDocuments).values({userId:student,documentKey:'teaching-training-v1',
+    payload:{marks,consent:{teacherId:teacher,linkedAt:new Date().toISOString()}}});
+  expect(s).not.toHaveProperty('trainingSharing');
+  expect(s).not.toHaveProperty('setTrainingSharing');
+  expect(await s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{}})).toEqual({marks,refresh:false});
+  expect(JSON.stringify(await s.dashboard(teacher))).not.toContain('frequency-1');
 });
 
-it('T08 counts distinct in-scope post-assignment marks, preserves goals on edit and submits once without disclosing self-assessment',async()=>{
+it('T08 rejects new linked tasks, keeps legacy homework readable and accepts manual work',async()=>{
   const {s,teacher,student}=await pair();
-  const goal={topicId:'runway',count:2};
-  const create={id:randomUUID(),studentId:student,title:'专项练习',tasks:['两道跑道听辨'],trainings:[goal]};
-  await expect(s.homework(teacher,{...create,trainings:[]})).rejects.toThrow();
-  await expect(s.homework(teacher,{...create,trainings:[{...goal,count:37}]})).rejects.toThrow();
-  const hw=await s.homework(teacher,create),task=hw.data.tasks![0]!;
-  expect(task.training).toEqual(goal);
-  await expect(s.submitTask(student,hw.id,task.id,{id:randomUUID(),text:'手动完成'})).rejects.toThrow();
-  await records().editItem(teacher,hw.id,{kind:'requirements',title:'练习',tasks:[{id:task.id,text:'请听完'}]});
-  const mark={understood:false,updatedAt:new Date(Date.now()+50).toISOString()};
-  const first={accountId:student,dataGeneration:0,marks:{'runway-0':mark,'runway-1':{...mark,updatedAt:new Date(Date.now()-10000).toISOString()},'distance-0':mark}};
-  await s.syncTraining(student,first);
-  await s.syncTraining(student,first);
-  const view=async (uid:string)=>(await s.dashboard(uid)).items.find(i=>i.id===hw.id)!;
-  expect((await view(student)).data.tasks![0]).toMatchObject({training:goal,trainingProgress:1,submissions:[]});
-  expect((await view(teacher)).data.tasks![0]).not.toHaveProperty('trainingProgress');
-  const final={...first,marks:{'runway-1':mark}};
-  await Promise.all([s.syncTraining(student,final),s.syncTraining(student,final)]);
-  const submitted=await view(teacher);
-  expect(submitted.status).toBe('submitted');
-  expect(submitted.data.tasks![0]!.submissions).toHaveLength(1);
-  expect(submitted.unreadVersion).toBe(1);
-  expect(JSON.stringify(submitted.data)).not.toMatch(/understood|runway-1/);
-  expect((await s.trainingSharing(teacher,student)).topics).toEqual([]);
-  const message=submitted.data.tasks![0]!.submissions[0]!;
-  await expect(records().editItem(student,hw.id,{kind:'submission',taskId:task.id,message:{id:message.id,text:'编辑自动记录'}})).rejects.toThrow();
-  await s.message(teacher,hw.id,{id:randomUUID(),text:'完成'});
-  await s.syncTraining(student,{...first,marks:{'runway-2':mark}});
-  expect((await view(student)).status).toBe('completed');
+  const input={id:randomUUID(),studentId:student,title:'专项练习',tasks:['两道跑道听辨']};
+  const training={topicId:'runway',count:1};
+  await expect(s.homework(teacher,{...input,trainings:[training]})).rejects.toThrow();
+  const hw=await s.homework(teacher,{...input,trainings:[null]});
+  const task=hw.data.tasks![0]!;
+  expect(task).not.toHaveProperty('training');
+  await database.update(schema.teachingItems).set({data:{...hw.data,tasks:[{...task,training}]}}).where(eq(schema.teachingItems.id,hw.id));
+  await s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{'runway-0':{understood:true,updatedAt:new Date().toISOString()}}});
+  for (const viewer of [student,teacher]) {
+    const row=(await s.dashboard(viewer)).items.find(i=>i.id===hw.id)!;
+    expect(row.data.tasks).toEqual([task]);
+    expect(row.status).toBe('pending');
+  }
+  const id=randomUUID();
+  await s.submitTask(student,hw.id,task.id,{id,text:'手动作答'});
+  await records().editItem(student,hw.id,{kind:'submission',taskId:task.id,message:{id,text:'补充说明'}});
+  const updated=(await s.dashboard(teacher)).items.find(i=>i.id===hw.id)!;
+  expect(updated.data.tasks![0]!.submissions[0]!.text).toBe('补充说明');
+  expect(updated.data.history?.at(-1)?.data.tasks).toMatchObject([{id:task.id,submissions:[{text:'手动作答'}]}]);
+  expect(updated.data.history?.at(-1)?.data.tasks).not.toHaveProperty('0.training');
 });
 
 it('F07 limits the student to their own exam, keeps failed results and does not graduate a passing student', async () => {
@@ -857,11 +833,11 @@ it('F06 F07 serializes concurrent staff changes and refuses stale free-text exam
  expect((await read()).examDate).toBe('2025-03-02');
 });
 
-it('F10 F11 F12 T08 keeps mixed homework retry-safe and requires a new review after supplemental work',async()=>{
+it('F10 F11 F12 T08 keeps multi-task homework retry-safe and requires a new review after supplemental work',async()=>{
  const {s,student,teacher}=await pair(),other=await pair(),r=records();
  const input={id:randomUUID(),studentId:student,title:'混合任务',tasks:['笔记','专项']};
  await expect(s.homework(teacher,{...input,tasks:Array<string>(31).fill('任务')})).rejects.toThrow();
- const hw=await s.homework(teacher,{...input,trainings:[null,{topicId:'runway',count:1}]});
+ const hw=await s.homework(teacher,{...input,trainings:[null,null]});
  const task=hw.data.tasks![0]!;
  const audio=async(userId:string)=>{
   const id=randomUUID();
@@ -879,7 +855,7 @@ it('F10 F11 F12 T08 keeps mixed homework retry-safe and requires a new review af
    expect(item.status).toBe('pending');
    expect(item.data.tasks![0]!.submissions).toHaveLength(1);
  }
- await s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{'runway-0':{understood:true,updatedAt:new Date(Date.now()+50).toISOString()}}});
+ await s.submitTask(student,hw.id,hw.data.tasks![1]!.id,{id:randomUUID(),text:'已完成'});
  const view=async(uid:string)=>(await s.dashboard(uid)).items.find(i=>i.id===hw.id)!;
  expect((await view(teacher)).status).toBe('submitted');
  const feedback={id:randomUUID(),text:'',mediaIds:[reply]};
@@ -907,7 +883,7 @@ it('F02 F03 returns the selected course for every package without private pricin
  }
 });
 
-it('T06 T07 concurrent marks survive across devices without leaking progress during teacher suspension',async()=>{
+it('T06 T07 concurrent marks survive across devices independently of teacher suspension',async()=>{
  const {s,teacher,student}=await pair(),r=records(),admin=await administrator();
  const base={accountId:student,dataGeneration:0};
  const newer={understood:true,updatedAt:new Date(Date.now()-10).toISOString()};
@@ -917,30 +893,22 @@ it('T06 T07 concurrent marks survive across devices without leaking progress dur
   s.syncTraining(student,{...base,marks:{'frequency-0':newer,'runway-2':newer}}),
  ]);
  expect((await s.syncTraining(student,{...base,marks:{}})).marks).toEqual({'frequency-0':newer,'distance-2':older,'runway-2':newer});
- await s.setTrainingSharing(student,{teacherId:teacher,enabled:true});
  await r.setAccess(teacher,{enabled:false,reason:'暂停教学'},admin,randomUUID());
- await expect(s.trainingSharing(teacher,student)).rejects.toThrow();
- await s.setTrainingSharing(student,{teacherId:teacher,enabled:false});
+ expect((await s.syncTraining(student,{...base,marks:{}})).marks['frequency-0']).toEqual(newer);
  await r.setAccess(teacher,{enabled:true,reason:'恢复教学'},admin,randomUUID());
- expect(await s.trainingSharing(teacher,student)).toMatchObject({enabled:false,topics:[]});
 });
 
-it('F12 T08 simultaneous teacher feedback and training completion retain both writes and stop on unlink',async()=>{
+it('F12 simultaneous teacher feedback and personal training writes stay independent',async()=>{
  const {s,student,teacher}=await pair();
- const create=()=>s.homework(teacher,{id:randomUUID(),studentId:student,title:'专项',tasks:['一条'],trainings:[{topicId:'distance',count:1}]});
- const finish=(index:number)=>s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{['distance-'+index]:{understood:true,updatedAt:new Date(Date.now()+20).toISOString()}}});
- const work=await create();
- await Promise.all([finish(0),s.message(teacher,work.id,{id:randomUUID(),text:'收到'})]);
+ const work=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'作业',tasks:['一条']});
+ await Promise.all([
+   s.syncTraining(student,{accountId:student,dataGeneration:0,marks:{'distance-1':{understood:true,updatedAt:new Date().toISOString()}}}),
+   s.message(teacher,work.id,{id:randomUUID(),text:'收到'})
+ ]);
  const latest=(await s.dashboard(teacher)).items.find(i=>i.id===work.id)!;
- const submissions=latest.data.tasks![0]!.submissions;
- expect(submissions).toHaveLength(1);
+ expect(latest.data.tasks![0]!.submissions).toEqual([]);
  expect(latest.data.messages).toHaveLength(1);
- expect(latest.status).toBe(Date.parse(latest.data.messages![0]!.createdAt)>Date.parse(submissions[0]!.createdAt)?'completed':'submitted');
- const second=await create();
- await database.delete(schema.teachingLinks).where(eq(schema.teachingLinks.studentId,student));
- await finish(1);
- expect((await s.dashboard(student)).items.find(i=>i.id===second.id)?.data.tasks![0]?.submissions).toEqual([]);
- expect((await s.dashboard(teacher)).items).toEqual([]);
+ expect(latest.status).toBe('pending');
 });
 
 it('F14 refuses access to retained whole-bank recordings once whole-bank sharing is off',async()=>{

@@ -190,9 +190,9 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
                 {record.sourceUnavailable ? <AppText variant="micro">原题已不可用</AppText> : <ChevronRight color={colors.mutedForeground} size={18} />}
               </View>
               <View style={styles.metrics}>
-                <View style={styles.metric}><Target color={colors.primary} size={14} /><AppText variant="micro">{record.recordType === 'mock_exam' ? `已答 ${record.answeredCount ?? record.completedCount}/${record.totalCount} 题` : `本次学习 ${record.studiedCount ?? record.totalCount} 题`}</AppText></View>
-                <View style={styles.metric}><Clock3 color={colors.primary} size={14} /><AppText variant="micro">{record.durationSeconds < 60 ? `${record.durationSeconds} 秒` : `${Math.floor(record.durationSeconds / 60)} 分`}</AppText></View>
-                <AppText style={styles.date} variant="micro">{new Date(record.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })}</AppText>
+                <View style={styles.metric}><Target color={colors.primary} size={14} /><AppText style={[styles.metricText, record.recordType === 'mock_exam' && styles.metricPrimary]}>{record.recordType === 'mock_exam' ? `已答 ${record.answeredCount ?? record.completedCount}/${record.totalCount} 题` : `本次学习 ${record.studiedCount ?? record.totalCount} 题`}</AppText></View>
+                <View style={styles.metric}><Clock3 color={colors.mutedForeground} size={14} /><AppText style={styles.metricText}>{record.durationSeconds < 60 ? `${record.durationSeconds} 秒` : `${Math.floor(record.durationSeconds / 60)} 分`}</AppText></View>
+                <AppText style={styles.date}>{new Date(record.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })}</AppText>
               </View>
               {openingId === record.id ? <AppText variant="caption">正在打开…</AppText> : deletingId === record.id ? <AppText variant="caption">正在删除…</AppText> : null}
             </Pressable>
@@ -209,6 +209,9 @@ const styles = StyleSheet.create({
   swipe: { borderRadius: radii.lg }, card: { borderRadius: 16, backgroundColor: colors.card, gap: spacing[2] }, content: { gap: spacing[3] }, titleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[2] },
   icon: { alignItems: 'center', backgroundColor: colors.primary08, borderRadius: radii.lg, height: 40, justifyContent: 'center', width: 40 }, copy: { flex: 1 },
   metrics: { alignItems: 'center', borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3], paddingTop: spacing[3] },
-  metric: { alignItems: 'center', flexDirection: 'row', gap: spacing[1] }, date: { color: colors.mutedForeground, flex: 1, textAlign: 'right' },
+  metric: { alignItems: 'center', flexDirection: 'row', gap: 5 },
+  metricText: { fontSize: 13, lineHeight: 18, fontWeight: '500', color: colors.mutedForeground, fontVariant: ['tabular-nums'] },
+  metricPrimary: { color: colors.foreground, fontWeight: '600' },
+  date: { color: '#8E8E93', flex: 1, fontSize: 12.5, lineHeight: 17, fontVariant: ['tabular-nums'], textAlign: 'right' },
   delete: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.destructive, gap: spacing[1], paddingHorizontal: spacing[5] },
 });

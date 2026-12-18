@@ -23,12 +23,6 @@ export class CollaborationController {
   @Post('unlink/:id') unlink(@Req() r:AuthenticatedRequest,@Param('id') id:string){return this.result(r,this.service.unlink(r.user!.id,identifier(id)));}
   @Post('training/sync')
   trainingSync(@Req() r:AuthenticatedRequest,@Body() body:unknown){return this.result(r,this.service.syncTraining(r.user!.id,body));}
-  @Get('training/sharing') @Header('Cache-Control','private, no-store')
-  trainingSharing(@Req() r:AuthenticatedRequest,@Query('studentId') studentId?:string){
-    return this.result(r,this.service.trainingSharing(r.user!.id,studentId===undefined?undefined:identifier(studentId)));
-  }
-  @Post('training/sharing')
-  setTrainingSharing(@Req() r:AuthenticatedRequest,@Body() body:unknown){return this.result(r,this.service.setTrainingSharing(r.user!.id,body));}
   @Post('sync') sync(@Req() r:AuthenticatedRequest,@Body() b:unknown){return this.result(r,this.service.sync(r.user!.id,b));}
   @Get('space/:studentId') @Header('Cache-Control','private, no-store')
   space(@Req() r:AuthenticatedRequest,@Param('studentId') id:string,@Query('bankId') bankId?:string,@Query('offset') offset?:string,@Query('categoryId') categoryId?:string,@Query('topicId') topicId?:string){if(offset!==undefined&&!/^\d{1,9}$/.test(offset))throw new BadRequestException();return this.result(r,this.service.space(r.user!.id,identifier(id),bankId,Number(offset??0),categoryId,topicId));}

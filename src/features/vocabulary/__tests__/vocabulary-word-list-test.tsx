@@ -41,7 +41,7 @@ it('does not invent a fallback when a cached word has no sourced original exampl
  expect(screen.queryByLabelText('播放原文例句')).toBeNull();
 });
 
-it('shows example counts and only the supplied word family attribution and part of speech', async () => {
+it('shows examples and word family parts of speech without a source link', async () => {
  const {VocabularyLearningDetails} = jest.requireActual('../components/VocabularyLearningDetails') as typeof import('../components/VocabularyLearningDetails');
  const base = book.words.find(item=>item.learningContent?.examples.length===2)!;
  const source = {kind:'dictionary' as const,label:'审校来源'};
@@ -49,7 +49,7 @@ it('shows example counts and only the supplied word family attribution and part 
    {wordId:'family',word:'acceleration',meaning:'加速度',partOfSpeech:'n.',source},
  ]}};
  const screen = await render(<VocabularyLearningDetails word={word}/>);
- expect(screen.getByText('审校来源')).toBeTruthy();
+ expect(screen.queryByText('审校来源')).toBeNull();
  expect(screen.getByText(/acceleration n\./)).toBeTruthy();
  expect(screen.getByText('1 条')).toBeTruthy(); // the other entry is not a sourced original
  expect(screen.queryByText(/Princeton WordNet/)).toBeNull();
