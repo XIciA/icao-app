@@ -53,30 +53,31 @@ it('preserves the generated PDF when teaching is restarted or stopped',async()=>
  expect(view.getByText('PDF 已生成')).toBeTruthy();
 });
 
-it('waits for the multi-select scope sheet to close before advancing teaching', async () => {
- const event = jest.fn();
- const binding = { current:'export', step:'export-levels', event, register:jest.fn(), surface:()=>null } as unknown as GuideBinding;
- const view = await render(<SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}><GuideBindingContext.Provider value={binding}><SentenceExportScreen dataset={dataset} onBack={jest.fn()}/></GuideBindingContext.Provider></SafeAreaProvider>);
- await waitFor(() => expect(view.getByRole('button', {name:'生成 PDF 文档'})).toBeEnabled());
- await fireEvent.press(view.getByText('选择句子范围'));
- await fireEvent.press(view.getByRole('checkbox', { name:'3级' }));
- expect(event).not.toHaveBeenCalled();
- await fireEvent.press(view.getByText('全选'));
- expect(event).not.toHaveBeenCalled();
- await fireEvent.press(view.getByText('完成'));
- expect(event).toHaveBeenCalledTimes(1); expect(event).toHaveBeenCalledWith('export-levels');
- expect(view.queryByText('导出范围')).toBeNull();
- event.mockClear();
- await fireEvent.press(view.getByText('选择句子范围'));
- await fireEvent.press(view.getByRole('checkbox', { name:'3级' }));
- await fireEvent.press(view.getByText('完成'));
- expect(event).not.toHaveBeenCalled();
- await fireEvent.press(view.getByText('选择句子范围'));
- await fireEvent.press(view.getByText('全选'));
- await fireEvent.press(view.getByLabelText('关闭弹层'));
- expect(event).not.toHaveBeenCalled();
+it('keeps level selection inline and confirms the selected range for the guide', async () => {
+ const confirm=jest.fn();
+ const binding={current:'export',step:'export-levels',confirm,register:jest.fn()} as unknown as GuideBinding;
+ const repo=jest.requireMock('../data/repository.native').questionBankRepository;
+ const categories=['3级','4级','5级'].map(name=>{
+   repo.getTopic.mockResolvedValueOnce({id:name,cards:[{id:name,kind:'sentence'}]});
+   return {id:name,name,topics:[{id:name,cards:[],scopeCardIds:{all:[name],selected:[],crash:[]}}]};
+ });
+ const view=await render(<GuideBindingContext.Provider value={binding}><SentenceExportScreen dataset={{id:'sentences900',categories} as never} onBack={jest.fn()}/></GuideBindingContext.Provider>);
+ const chip=(name:string)=>view.getByRole('checkbox',{name});
+ await waitFor(()=>expect(confirm).toHaveBeenCalledWith('export-levels',true));
+ expect(view.queryByText('选择句子范围')).toBeNull();
+ expect(chip('全部等级')).toBeChecked();
+ await fireEvent.press(chip('3级'));
+ expect(chip('全部等级')).not.toBeChecked();
+ expect(chip('3级')).toBeChecked();
+ await fireEvent.press(chip('5级'));
+ expect(chip('5级')).toBeChecked();
+ expect(chip('4级')).not.toBeChecked();
+ expect(view.getByLabelText('预计导出 2 句')).toBeTruthy();
+ await fireEvent.press(chip('全部等级'));
+ expect(chip('全部等级')).toBeChecked();
+ expect(chip('3级')).not.toBeChecked();
+ expect(view.getByLabelText('预计导出 3 句')).toBeTruthy();
 });
-
 
 it('keeps an in-flight PDF job alive when teaching exits and releases it on page unmount', async () => {
   let complete!: (value: {bytes:Uint8Array;pageCount:number;sentenceCount:number}) => void;
@@ -156,25 +157,21 @@ it('starts from browsing mode, keeps each selection independent and never hydrat
  const view=await render(<SentenceExportScreen dataset={scoped} initialBrowseMode="scene" onBack={jest.fn()}/>);
  await waitFor(()=>expect(view.getByRole('button',{name:'生成 PDF 文档'})).toBeEnabled());
  expect(view.getByText('按场景')).toBeTruthy();
- await fireEvent.press(view.getByText('选择句子范围'));
  expect(view.queryByRole('checkbox',{name:'其它情况通话术语'})).toBeNull();
  await fireEvent.press(view.getByRole('checkbox',{name:'基本通话术语'}));
- await fireEvent.press(view.getByText('完成'));
  expect(view.queryByText(/将导出.*句/u)).toBeNull();
  await fireEvent.press(view.getByRole('radio',{name:'按等级'}));
  expect(view.queryByText(/将导出.*句/u)).toBeNull();
- await fireEvent.press(view.getByText('选择句子范围'));
  await fireEvent.press(view.getByRole('checkbox',{name:'4级'}));
- await fireEvent.press(view.getByText('完成'));
- expect(view.getByRole('button',{name:'生成 PDF 文档'})).toBeDisabled();
+ expect(view.getByRole('checkbox',{name:'全部等级'})).toBeChecked();
  await fireEvent.press(view.getByRole('radio',{name:'按场景'}));
  expect(view.queryByText(/将导出.*句/u)).toBeNull();
  await fireEvent.press(view.getByText('生成 PDF 文档'));
  await waitFor(()=>expect(view.getByText('PDF 已生成')).toBeTruthy());
  const call=jest.mocked(generateSentencesPdf).mock.calls.at(-1)!;
  expect(call[0].map(row=>row.card.id)).toEqual(ids);
- expect(call[1]).toMatchObject({browseMode:'scene',levels:[]});
- expect(call[1].scenes).not.toContain('basic');
+ expect(call[1]).toMatchObject({browseMode:'scene',levels:['4级']});
+ expect(call[1].scenes).toEqual(['basic']);
  expect(selectedSentences(call[0],call[1])).toHaveLength(1);
 });
 
@@ -229,9 +226,9 @@ it('applies visible tag chips as a union and restores the original PDF scope aft
   await fireEvent.press(screen.getByLabelText('按「记忆」标签筛选'));
   expect(screen.getByRole('button',{name:'生成 PDF 文档'})).toBeEnabled();
   expect(screen.getByText('有标注句子')).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText('不限标签'));
+  await fireEvent.press(screen.getByLabelText('全部标签'));
   expect(screen.getByText('全部句子')).toBeTruthy();
-  expect(screen.getByRole('checkbox',{name:'不限标签',checked:true})).toBeTruthy();
+  expect(screen.getByRole('checkbox',{name:'全部标签',checked:true})).toBeTruthy();
 });
 
 it('lets users change highlights and tags together or separately, preserving the export flags', async () => {

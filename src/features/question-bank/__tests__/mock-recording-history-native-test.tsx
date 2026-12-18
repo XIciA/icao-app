@@ -43,6 +43,24 @@ beforeEach(async () => {
 });
 afterEach(() => resetLearningSyncForTests());
 
+it('locks the first committed mock answer even for racing callbacks or clear requests', async () => {
+  const studyPackage = paper('single');
+  const hook = await renderHook(() => useStudySession({ studyPackage, store }));
+  await waitFor(() => expect(hook.result.current.hydrated).toBe(true));
+  const { recordAnswer, clearRecording } = hook.result.current;
+  const first = asset('original');
+  await act(async () => {
+    const commit = recordAnswer(first);
+    await expect(recordAnswer(asset('duplicate'))).rejects.toThrow('mock_answer_locked');
+    await expect(commit).resolves.toBe(first);
+    await clearRecording();
+    await expect(recordAnswer(first)).resolves.toBe(first);
+  });
+  expect(hook.result.current.recording).toBe(first);
+  expect(recordingRepository.discard).not.toHaveBeenCalled();
+  await hook.unmount();
+});
+
 async function complete(id: string, recording = asset(id)) {
   const studyPackage = paper(id);
   const hook = await renderHook(() => useStudySession({ studyPackage, store }));

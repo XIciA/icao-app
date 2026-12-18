@@ -33,6 +33,17 @@ export function teachingItemView(row: typeof teachingItems.$inferSelect, student
   const data = structuredClone(row.data) as TeachingItemData;
   const attention = teachingAttention(data, student ? 'student' : 'teacher');
   delete data.attention; delete data.dueAt;
+  // Old homework stays accessible as ordinary tasks. Never expose private training goals.
+  if (row.kind === 'homework') {
+    for (const tasks of [data.tasks, ...(data.history ?? []).map(edit => edit.data.tasks)]) {
+      if (!Array.isArray(tasks)) continue;
+      for (const task of tasks) {
+        if (!task || typeof task !== 'object') continue;
+        delete task.training;
+        delete task.trainingProgress;
+      }
+    }
+  }
   if (student && row.kind === 'lesson') { delete data.score; delete data.note; delete data.history; }
   return { ...row, ...attention, status: row.kind === 'homework' ? teachingHomeworkStatus({status: row.status, data}) : row.status, kind: row.kind as TeachingItem['kind'], data, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
 }
@@ -210,7 +221,6 @@ export class TeachingRecordsService {
             return {...t,...(existing?.training?{training:existing.training}:{}),submissions:existing?.submissions??[]};
           });}
         else {
-          if(v.kind==='submission' && data.tasks?.find(t=>t.id===v.taskId)?.training) throw new BadRequestException('专项完成记录不可修改');
           const messages=v.kind==='feedback'?data.messages:data.tasks?.find(t=>t.id===v.taskId)?.submissions;const m=messages?.find(m=>m.id===v.message.id);if(!m||m.by!==uid||(v.kind==='feedback'?row.teacherId!==uid:row.studentId!==uid))throw new ForbiddenException();if(JSON.stringify(m.mediaIds)!==JSON.stringify(v.message.mediaIds))throw new BadRequestException('修改时保留原附件；新增材料请再次提交');if(m.text===v.message.text)return {saved:true};m.text=v.message.text;m.updatedAt=eventAt;}
       } else if(row.kind==='question') {
         const v=parseTeaching(z.object({kind:z.literal('message'),message:messageSchema}).strict(),input);

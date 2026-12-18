@@ -6,7 +6,6 @@ import { collaborationRequest } from '../client';
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), canGoBack: () => true }) }));
-jest.mock('../training-sync', () => ({ getTrainingSharing: jest.fn(async () => ({enabled:false,topics:[]})) }));
 jest.mock('../client', () => ({ collaborationRequest: jest.fn() }));
 const dossier: TeachingDossier = { studentId: 'student', name: '学员甲', phone: '19900000000', studentNumber: 'FZ-001', course: '四级课程', enrolledAt: '2026-12-01', teacherId: 'teacher', teacherName: '教师甲', historicalLessons: 2, completedLessons: 1, graduated: false, learningSummary: '公开学情', examinations: [], followups: [] };
 const dashboard: TeachingDashboard = { profile: { userId: 'student', role: 'student', status: 'approved', name: '学员甲', inviteCode: '' }, relations: [], items: [], dossiers: [dossier] };
@@ -26,8 +25,8 @@ it('lets the linked teacher edit one private note, retains legacy history and op
   ] }] };
   const screen = await render(<TeachingDossierScreen dashboard={teacherDashboard} studentId="student" onBack={jest.fn()} onRefresh={jest.fn()} onSpace={onSpace} />);
   expect(screen.queryByText('老师记录')).toBeNull();
-  expect(screen.getByText('专项训练共享')).toBeTruthy();
-  expect(screen.getByText('学员暂未共享专项训练')).toBeTruthy();
+  expect(screen.queryByText('专项训练共享')).toBeNull();
+  expect(screen.queryByText('学员暂未共享专项训练')).toBeNull();
   await fireEvent.press(screen.getByText('修改历史'));
   expect(screen.getByText('老师记录')).toBeTruthy(); expect(screen.getByText('管理员记录')).toBeTruthy();
   await fireEvent.press(screen.getByText('查看学习空间')); expect(onSpace).toHaveBeenCalledTimes(1);

@@ -1,3 +1,4 @@
+import { useLocalBack } from '@/components/navigation/useLocalBack';
 import { subscribeLearningProgress } from '@/features/sync/learning-progress-events';
 import { contentFailure } from '../lib/content-failure';
 import { requestErrorActionLabel } from '@/platform/request-error';
@@ -256,6 +257,7 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
 
   const listKey = [dataset.id, inTopics?.id, normalized, sceneMode].join('/');
   return <Screen contentStyle={styles.screen}>
+    {sharedSource ? <SharedCatalogBack layer={listKey} onBack={back} /> : null}
     <CatalogSearch title={inTopics ? categoryName(inTopics) : dataset.title} value={query} onChange={setQuery} active={searching} onActive={setSearching}
       header={<QuestionBankSwitcherHeader
       right={headerAction} fixedTitle={inTopics ? categoryName(inTopics) : switcherItems.some(item => item.value === dataset.id) ? undefined : dataset.title}
@@ -314,3 +316,9 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 96, width: '100%', alignSelf: 'center', maxWidth: 776, gap: 22 },
   empty: { alignItems: 'center', gap: 18, paddingVertical: 60 },
 });
+
+// Only the embedded student catalog owns local navigation. Standalone banks use routes.
+function SharedCatalogBack({ layer, onBack }: { layer: string; onBack: () => void }) {
+  useLocalBack(true, onBack, layer);
+  return null;
+}

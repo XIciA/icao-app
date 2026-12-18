@@ -73,6 +73,22 @@ it('folds earlier submissions and revision attachments until explicitly opened',
   await fireEvent.press(screen.getByLabelText(/修订 1 ·/));
   expect(screen.getByText('historical-file')).toBeTruthy();
 });
+it('keeps the homework draft on screen if the header back button is pressed during submission', async () => {
+  let finish!: () => void;
+  const pending = new Promise<void>(resolve => { finish = resolve; });
+  const onCreate = jest.fn(() => pending);
+  const teacherDashboard: TeachingDashboard = { ...dashboard, profile: { ...dashboard.profile!, role: 'teacher', userId: 'teacher' }, relations: [{ studentId: 'student', teacherId: 'teacher', name: '李同学', sharedAt: null }, { studentId: 'student2', teacherId: 'teacher', name: '王同学', sharedAt: null }] };
+  const screen = await render(<TeachingHomework dashboard={teacherDashboard} onBack={jest.fn()} onCreate={onCreate} onSubmitTask={jest.fn()} onFeedback={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} initialMode="create" />);
+  await fireEvent.press(screen.getByText('王同学'));
+  await fireEvent.changeText(screen.getByLabelText('作业标题'), '课后练习');
+  await fireEvent.changeText(screen.getByLabelText('任务 1'), '复习进近通话');
+  await fireEvent.press(screen.getByText('发布作业'));
+  expect(onCreate).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByLabelText('返回'));
+  expect(screen.getByDisplayValue('复习进近通话')).toBeTruthy();
+  await act(async () => { finish(); await pending; });
+  expect(screen.queryByLabelText('作业标题')).toBeNull();
+});
 it('publishes independently selected students with one stable request ID on retry', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const onCreate = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
@@ -123,34 +139,29 @@ it('combines student and review-state filters, with templates only in the assign
 });
 
 
-it('T08 限制练习条数，混合作业按位置绑定专项，保留普通任务', async () => {
+it('T08 只创建普通多任务作业，不发送专项训练目标', async () => {
   const alert = jest.spyOn(Alert,'alert').mockImplementation(()=>undefined);
   const onCreate=jest.fn().mockResolvedValue(undefined);
   const teacher: TeachingDashboard = { ...dashboard, profile: { ...dashboard.profile!, role:'teacher', userId:'teacher' } };
   const screen=await render(<TeachingHomework dashboard={teacher} onBack={jest.fn()} onCreate={onCreate}
     onFeedback={jest.fn()} onSubmitTask={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} initialMode="create"/>);
-  await fireEvent.press(screen.getByLabelText('任务类型 1'));
-  await fireEvent.press(screen.getByText('频率专项'));
-  await fireEvent.changeText(screen.getByLabelText('任务 1 练习条数'),'37');
-  await fireEvent.press(screen.getByText('发布作业'));
-  expect(onCreate).not.toHaveBeenCalled();
-  await fireEvent.changeText(screen.getByLabelText('任务 1 练习条数'),'20');
+  expect(screen.queryByLabelText('任务类型 1')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('任务 1'),'听写');
   await fireEvent.press(screen.getByText('添加任务'));
   await fireEvent.changeText(screen.getByLabelText('任务 2'),'录音');
   await fireEvent.press(screen.getByText('发布作业'));
   expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
-    tasks:['频率专项','录音'], trainings:[{topicId:'frequency',count:20},null],
+    tasks:['听写','录音'],
   }));
+  expect(onCreate.mock.calls[0][0]).not.toHaveProperty('trainings');
   alert.mockRestore();
 });
-it('T08 学员查看训练目标与进度，自动提交不能手动补交',async()=>{
+it('T08 旧数据中附带专项训练时也允许手动作答',async()=>{
   const task={id:'t',text:'练习跑道',training:{topicId:'runway',count:20},trainingProgress:3,submissions:[]};
   const screen=await render(<TeachingHomework dashboard={{...dashboard,items:[{...work,data:{tasks:[task]}}]}}
     onBack={jest.fn()} onCreate={jest.fn()} onFeedback={jest.fn()} onSubmitTask={jest.fn()} onStudentSpace={jest.fn()} onSync={jest.fn()} initialItemId="work"/>);
-  expect(screen.getByText(/已练 3 .*20 条/)).toBeTruthy();
-  expect(screen.getByText(/每个难度有 12 道题.*换个难度/)).toBeTruthy();
-  expect(screen.getByText('去练习')).toBeTruthy();
-  expect(screen.queryByText('提交作业')).toBeNull();
+  expect(screen.queryByText('去练习')).toBeNull();
+  expect(screen.getByText('提交作业')).toBeTruthy();
 });
 
 it('F10 selects and clears the full class, caps tasks at thirty and removes the intended row', async () => {

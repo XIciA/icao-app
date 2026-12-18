@@ -221,7 +221,7 @@ export function ExamQuestionAudio({ resourceError, resourceUnavailable, replay, 
     {exam && practiceControls ? <>
       <View style={styles.line} />
       <AppText color={colors.mutedForeground} style={styles.hint}>
-        {replay ? '听完示范句后直接英文复述，如有遗漏可使用本组唯一一次 Say Again。' : '听完音频后，请点击下方开始口述作答，提交前可重录。'}
+        {replay ? '听完示范句后直接英文复述，如有遗漏可使用本组唯一一次 Say Again。' : '听完音频后，请点击下方开始口述作答，每题仅可录音一次。'}
       </AppText>
     </> : null}
     {practiceControls}

@@ -108,7 +108,7 @@ function AccountView({ dashboard, onBack, onApply, onOpen }: { dashboard: Teachi
     catch (e) { Alert.alert('未能提交', teachingUserMessage(e, '请重试')); }
     finally { setBusy(false); }
   }
-  return <Screen canvas={colors.grouped} scroll keyboard header={<TopBar title={!profile || editing ? '申请飞猪教学身份' : '飞猪 ICAO'} onBack={onBack} />} contentStyle={styles.accountPage}>
+  return <Screen scroll keyboard header={<TopBar title={!profile || editing ? '申请飞猪教学身份' : '飞猪 ICAO'} onBack={onBack} />} contentStyle={styles.accountPage}>
     {!profile || editing ? <>
       <TeachingRoleField value={role} onChange={setRole} disabled={Boolean(profile) || busy} />
       <Card style={styles.formCard}>
@@ -128,7 +128,7 @@ function AccountView({ dashboard, onBack, onApply, onOpen }: { dashboard: Teachi
 const styles = StyleSheet.create({
   page: teachingStyles.page,
   accountPage: { ...teachingStyles.page, paddingTop: 12, paddingBottom: 56 },
-  formCard: { backgroundColor: colors.card, borderRadius: 20, gap: 14, padding: 16 },
+  formCard: { backgroundColor: colors.secondary, borderRadius: 20, gap: 14, padding: 18 },
   sectionTitle: { fontSize: 13, lineHeight: 18, color: colors.mutedForeground, fontWeight: '500' },
-  account: { backgroundColor: colors.card, borderRadius: 20, gap: spacing[3.5], padding: 20 },
+  account: { backgroundColor: colors.secondary, borderRadius: 20, gap: spacing[3.5], padding: 20 },
 });

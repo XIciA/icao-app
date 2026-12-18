@@ -3,21 +3,21 @@ import { ExamSpeakingPractice } from '../components/ExamSpeakingPractice.native'
 import type { RecordingAsset } from '../recording/types';
 const mockController = { phase: 'idle', asset: undefined as RecordingAsset | undefined, durationMillis: 0, pressIn: jest.fn(), pressOut: jest.fn(async () => undefined), retryPermission: jest.fn(), permissionDenied: false, error: undefined };
 jest.mock('../recording/use-speaking-recording-controller', () => ({ SpeakingRecordingControllerHost: ({ children }: { children: (controller: typeof mockController) => React.ReactNode }) => children(mockController) }));
-it('keeps the existing recording controller, permits rerecording, and never mounts playback controls', async () => {
+it('keeps the existing recording controller, locks confirmed answers, and never mounts playback controls', async () => {
   const props = { cardId: 'card', sessionId: 'session', onClear: jest.fn(), onRecorded: jest.fn(), onRecordingIntent: jest.fn() };
   const screen = await render(<ExamSpeakingPractice {...props} />);
   expect(screen.getByText('开始口述作答')).toBeTruthy();
-  mockController.asset = { id: 'recording', cardId: 'card', sessionId: 'session', uri: 'file:///temporary.m4a', durationMillis: 2100, byteSize: 20000, mimeType: 'audio/mp4', format: 'm4a', storageKind: 'native-file', createdAt: '2026-09-09T00:00:00Z' };
-  await screen.rerender(<ExamSpeakingPractice {...props} />);
-  await fireEvent(screen.getByLabelText('点击重新录音'), 'press');
-  await fireEvent(screen.getByLabelText('点击重新录音'), 'pressOut');
-  expect(mockController.pressOut).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByLabelText('开始录音'));
   mockController.phase = 'recording';
   await screen.rerender(<ExamSpeakingPractice {...props} />);
   await fireEvent.press(screen.getByLabelText('停止录音'));
   expect(mockController.pressOut).toHaveBeenCalledTimes(1);
+  mockController.asset = { id: 'recording', cardId: 'card', sessionId: 'session', uri: 'file:///temporary.m4a', durationMillis: 2100, byteSize: 20000, mimeType: 'audio/mp4', format: 'm4a', storageKind: 'native-file', createdAt: '2026-09-09T00:00:00Z' };
   mockController.phase = 'ready';
   await screen.rerender(<ExamSpeakingPractice {...props} />);
   expect(mockController.pressIn).toHaveBeenCalledTimes(1); expect(props.onRecordingIntent).toHaveBeenCalledTimes(1);
-  expect(screen.queryByText(/回放|回听|播放|暂停/u)).toBeNull(); expect(screen.getByText('已录音 · 点击重录')).toBeTruthy();
+  expect(screen.queryByText(/回放|回听|播放|暂停/u)).toBeNull(); expect(screen.queryByText(/重录/)).toBeNull();
+  expect(screen.queryByLabelText('开始录音')).toBeNull();
+  expect(screen.queryByLabelText('点击重新录音')).toBeNull();
+  expect(screen.getAllByText(/已录音|已作答|已保存/).length).toBeGreaterThan(0);
 });
