@@ -1,7 +1,7 @@
 import { teachingTrainingCounts } from '@icao/contracts/learning-collaboration';
 import {saveSession,readSessions,makeRound} from '@/features/content/training/sessions';
 import {trainingTopics} from '@/features/content/training/catalog';
-import { flushPendingTraining, syncTrainingProgress, getTrainingSharing, setTrainingSharing } from '../training-sync';
+import { flushPendingTraining, syncTrainingProgress } from '../training-sync';
 import { clearTrainingProgress, pendingTrainingSync, readTrainingProgress, saveTrainingMark, subscribeTrainingUpdates } from '@/features/content/training/progress';
 import Storage from '@/platform/storage';
 
@@ -75,17 +75,6 @@ it.each(['logout','clear'])('T06 ignores an in-flight response after %s',async a
   if(action==='clear') expect(await Storage.getItem('icao.training.v1.student.sessions')).toBeNull();
   else await expect(syncTrainingProgress(owner)).rejects.toThrow('request_aborted');
 });
-it('T07 reads and revokes training consent separately from general sharing',async()=>{
-  const value={enabled:false,teacherId:'teacher',topics:[]};
-  mockRequest.mockResolvedValue(value);
-  expect(await getTrainingSharing()).toEqual(value);
-  expect(mockRequest).toHaveBeenCalledWith('/training/sharing');
-  await setTrainingSharing('teacher',false);
-  expect(mockRequest).toHaveBeenCalledWith('/training/sharing',{method:'POST',body:{teacherId:'teacher',enabled:false}});
-  await getTrainingSharing('student');
-  expect(mockRequest).toHaveBeenCalledWith('/training/sharing?studentId=student');
-});
-
 it('T06 serializes local clearing against round saves, prevents stale continuations and keeps other users untouched',async()=>{
   const round=makeRound(trainingTopics[0],{},'顺序');
   await saveSession('other','frequency',round);

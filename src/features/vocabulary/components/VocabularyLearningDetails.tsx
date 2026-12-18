@@ -62,7 +62,6 @@ function ExampleText({text,word}: {text:string; word:VocabularyWord}) {
 export function VocabularyLearningDetails({ word, examplesOnly }: { word: VocabularyWord; examplesOnly?: boolean }) {
   const content = examplesOnly ? undefined : word.learningContent;
   const examples = originalExamplesFor(word);
-  const sources = [...new Map(content?.derivatives.map(({ source }) => [source.label, source])).values()];
   return <View style={styles.sections}>
     {examples.length > 0 && <View style={styles.section}>
       <View style={styles.row}>
@@ -93,9 +92,7 @@ export function VocabularyLearningDetails({ word, examplesOnly }: { word: Vocabu
       {content.derivatives.map((item,index) => <View key={item.wordId+":"+index} style={[styles.entry,index > 0 && styles.rule]}>
         <AppText style={styles.head}>{item.word}{item.partOfSpeech ? <AppText style={styles.pos}> {item.partOfSpeech}</AppText> : null}</AppText>
         <AppText style={styles.meaning}>{item.meaning}</AppText>
-        {sources.length > 1 && <SourceLink source={item.source} />}
       </View>)}
-      {sources.length === 1 && <View style={styles.rule}><SourceLink source={sources[0]} /></View>}
     </View> : null}
     {content?.roots.length ? <View style={styles.section}>
       <AppText style={styles.title}>词根构词</AppText>
@@ -113,14 +110,6 @@ export function VocabularyLearningDetails({ word, examplesOnly }: { word: Vocabu
       </View>)}
     </View> : null}
   </View>;
-}
-
-function SourceLink({ source }: { source: { label: string; url?: string } }) {
-  const url = source.url;
-  if (!url?.startsWith('https://')) return <AppText style={styles.source}>{source.label}</AppText>;
-  return <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(url).catch(() => undefined)} hitSlop={6}>
-    <AppText style={styles.linkLabel}>{source.label}</AppText>
-  </Pressable>;
 }
 
 const styles = StyleSheet.create({

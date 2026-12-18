@@ -424,6 +424,12 @@ export function useStudySession(options: UseStudySessionOptions) {
   const recordAnswer = useCallback(async (recording: RecordingAsset) => {
     if (readOnly || !item) return;
     assertLearningWriteContext(writeContext);
+    // Use the synchronous ref so a duplicate callback cannot win before React renders.
+    if (examMode) {
+      const accepted = recordingsRef.current[item.id];
+      if (accepted?.id === recording.id) return accepted;
+      if (accepted || currentIndex !== committedIndex.current) throw new Error('mock_answer_locked');
+    }
     if (historyRecord && retainMockRecordings && !historyRecord.hasMockReport) {
       const retained = await inLocalLearningWorkspace(writeContext, () => saveLearningRecordRecordings(
         historyRecord.id, { ...recordingsRef.current, [item.id]: recording },
@@ -447,10 +453,10 @@ export function useStudySession(options: UseStudySessionOptions) {
     if (!examMode && behavior.workbenchTabs.includes('mine')) setActiveTab('mine');
     if (previous && previous.id !== recording.id && !(historyRecord?.hasMockReport && previous.persistentPath)) recordingRepository.discard(previous);
     return recording;
-  }, [behavior.workbenchTabs, examMode, item, persistCard, historyRecord, retainMockRecordings, writeContext, readOnly]);
+  }, [behavior.workbenchTabs, currentIndex, examMode, item, persistCard, historyRecord, retainMockRecordings, writeContext, readOnly]);
 
   const clearRecording = useCallback(async () => {
-    if (readOnly || !item) return;
+    if (readOnly || examMode || !item) return;
     const previous = recordingsRef.current[item.id];
     const nextRecordings = { ...recordingsRef.current };
     delete nextRecordings[item.id];
@@ -466,7 +472,7 @@ export function useStudySession(options: UseStudySessionOptions) {
     const answered = Boolean(answersRef.current[item.id]?.trim()) || statesRef.current[item.id]?.selectedChoiceIndex !== undefined;
     persistCard(item.id, { recorded: false, completed: answered });
     if (!answered) setCompletedCardIds((current) => { const next = new Set(current); next.delete(item.id); return next; });
-  }, [item, persistCard, historyRecord, retainMockRecordings, writeContext, readOnly]);
+  }, [examMode, item, persistCard, historyRecord, retainMockRecordings, writeContext, readOnly]);
 
   const updateAnswer = useCallback((text: string) => {
     if (readOnly || !item || text === (answersRef.current[item.id] ?? '')) return;

@@ -27,10 +27,6 @@ export const teachingTrainingCounts: Readonly<Record<string, number>> = {
 };
 export type TeachingTrainingGoal = { topicId: string; count: number };
 export type TeachingTrainingMarks = Record<string, { understood: boolean; updatedAt: string }>;
-export type TeachingTrainingSharing = {
-  enabled: boolean; teacherId: string | null;
-  topics: { topicId: string; practiced: number; weak: number; weakIds: string[] }[];
-};
 export type TeachingTask = {
   id: string; text: string; submissions: TeachingMessage[];
   training?: TeachingTrainingGoal;

@@ -1,5 +1,4 @@
 import { trainingResetEpoch } from '@/features/content/training/training-storage';
-import type { TeachingTrainingSharing } from '@icao/contracts/learning-collaboration';
 import {
   readTrainingProgress, mergeTrainingProgress, pendingTrainingSync, type TrainingProgress,
 } from '@/features/content/training/progress';
@@ -48,23 +47,4 @@ async function synchronize(owner:string, onlyPending:boolean) {
   requests.set(key,request);
   try {return await request;}
   finally {if (requests.get(key)===request) requests.delete(key);}
-}
-
-export async function getTrainingSharing(studentId?:string):Promise<TeachingTrainingSharing> {
-  const check=captureCollaborationOwner();
-  check();
-  const result=await collaborationRequest<TeachingTrainingSharing>(
-    '/training/sharing'+(studentId?'?studentId='+encodeURIComponent(studentId):''));
-  check();
-  return result;
-}
-
-export async function setTrainingSharing(teacherId:string,enabled:boolean):Promise<TeachingTrainingSharing> {
-  const check=captureCollaborationOwner();
-  check();
-  const result=await collaborationRequest<TeachingTrainingSharing>('/training/sharing',{
-    method:'POST',body:{teacherId, enabled},
-  });
-  check();
-  return result;
 }

@@ -9,7 +9,7 @@ import { useLocalBack } from '@/components/navigation/useLocalBack';
 import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import { SessionRecapList, type SessionRecapViewState, type SessionRecapKind } from './SessionRecapList.native';
 import { objectiveReview, selectReview } from '../lib/session-recap';
-import { Bookmark, Grid3X3, History, Languages, ListChecks } from '@/components/ui/icons';
+import { Bookmark, ChevronRight, Grid3X3, History, Languages, ListChecks } from '@/components/ui/icons';
 import { StudyReviewRow, reviewStyles, reviewCanvas } from './StudyReviewRow';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -129,17 +129,27 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
     if (guide?.current === 'study' && guide.step === 'study-recap') guide.event('study-recap');
     action();
   };
+  const totalCount = Math.max(0, record.totalCount);
+  const answeredCount = Math.max(0, record.answeredCount ?? record.completedCount);
+  const skippedCount = Math.max(0, totalCount - answeredCount);
+  const examRatio = totalCount > 0 ? Math.min(1, answeredCount / totalCount) : 0;
+  const examPercent = Math.round(examRatio * 100);
+  const subtitle = record.source === 'hotspot'
+    ? record.hotspot?.title
+    : exam
+      ? [record.categoryTitle, record.topicTitle].filter(Boolean).join(' · ') || record.bankTitle
+      : [record.bankTitle, record.topicTitle].filter(Boolean).join(' · ');
   const page = <Screen scroll canvas={reviewCanvas} contentStyle={reviewStyles.screen}
     header={<TopBar style={reviewStyles.bar} title="学习回顾" onBack={onContinue && onEnd ? () => { if (!busy) onEnd(); } : back} />}>
     <View style={reviewStyles.card}>
       <View style={styles.header}>
         <View style={reviewStyles.copy}>
           <AppText style={styles.title}>{title}</AppText>
-          <AppText style={reviewStyles.subtitle}>{record.source === 'hotspot' ? record.hotspot?.title : [record.bankTitle, record.topicTitle].filter(Boolean).join(' · ')}</AppText>
+          <AppText style={reviewStyles.subtitle}>{subtitle}</AppText>
         </View>
         <View style={styles.badges}>
           {!onContinue && exam && !complete && <AppText style={[reviewStyles.pill, reviewStyles.red]}>未完成</AppText>}
-          <AppText style={reviewStyles.pill} accessibilityLabel={'学习时长 ' + duration}>{duration}</AppText>
+          {(!exam || Boolean(onContinue)) && <AppText style={reviewStyles.pill} accessibilityLabel={'学习时长 ' + duration}>{duration}</AppText>}
         </View>
       </View>
       {listening && <>
@@ -150,19 +160,76 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
         </View>
         <AppText style={styles.detail}>答对 {listening.correctCount} / {listening.totalCount} 题 · 作答 {listening.answeredCount} / {listening.totalCount} 题</AppText>
       </>}
-      {!onContinue && <>
+      {!onContinue && exam && <>
+        <View style={styles.divider} />
+        <View style={styles.healthSection}>
+          <View style={styles.healthHeader}>
+            <AppText style={styles.healthEyebrow}>作答概览</AppText>
+            <AppText style={[styles.healthPercent, examPercent === 100 && styles.healthPercentDone]}>{examPercent}%</AppText>
+          </View>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: totalCount, now: Math.min(answeredCount, totalCount) }}
+            style={styles.healthTrack}
+          >
+            <View style={[styles.healthFill, examPercent === 100 && styles.healthFillDone, { width: `${examPercent}%` }]} />
+          </View>
+          <View style={styles.healthGrid}>
+            <View style={styles.healthRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="查看本次全部回顾"
+                onPress={guideAction(() => void openList('all'))}
+                style={({ pressed }) => [styles.healthTile, pressed && styles.healthTilePressed]}
+              >
+                <View style={styles.healthTileTop}>
+                  <AppText style={styles.healthLabel}>已作答</AppText>
+                  <ChevronRight color="#C7C7CC" size={14} strokeWidth={2.2} />
+                </View>
+                <View style={styles.healthValueRow}>
+                  <AppText style={[styles.healthValue, answeredCount > 0 && styles.healthValuePrimary]}>{answeredCount}</AppText>
+                  <AppText style={styles.healthUnit}>题</AppText>
+                </View>
+              </Pressable>
+              <View style={styles.healthTile}>
+                <AppText style={styles.healthLabel}>总题量</AppText>
+                <View style={styles.healthValueRow}>
+                  <AppText style={styles.healthValue}>{totalCount}</AppText>
+                  <AppText style={styles.healthUnit}>题</AppText>
+                </View>
+              </View>
+            </View>
+            <View style={styles.healthRow}>
+              <View style={styles.healthTile}>
+                <AppText style={styles.healthLabel}>跳过</AppText>
+                <View style={styles.healthValueRow}>
+                  <AppText style={[styles.healthValue, skippedCount > 0 ? styles.healthValueAmber : styles.healthValueMuted]}>{skippedCount}</AppText>
+                  <AppText style={styles.healthUnit}>题</AppText>
+                </View>
+              </View>
+              <View accessible accessibilityLabel={'学习时长 ' + duration} style={styles.healthTile}>
+                <AppText style={styles.healthLabel}>耗时</AppText>
+                <View style={styles.healthValueRow}>
+                  <AppText style={styles.healthValue}>{duration}</AppText>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+      </>}
+      {!onContinue && !exam && <>
         <View style={styles.divider} />
         <View style={styles.strip}>
-          <Metric label={exam ? '作答题数' : '已练习'} value={exam ? (record.answeredCount ?? record.completedCount) + ' / ' + record.totalCount : practiced + ' 题'}
+          <Metric label="已练习" value={practiced + ' 题'}
             accessibilityLabel="查看本次全部回顾" onPress={guideAction(() => void openList('all'))} />
-          {!exam && interaction === 'choices' && <Metric label="正确率" divided accessibilityLabel="查看错题回顾"
+          {interaction === 'choices' && <Metric label="正确率" divided accessibilityLabel="查看错题回顾"
             value={objective.answered > 0 ? Math.round(objective.correct / objective.answered * 100) + '%' : '—'}
             onPress={guideAction(() => void openList('wrong'))} />}
-          {!exam && <Metric label="查词收藏" value={words.filter(word => word.favorited).length + ' 词'} divided accessibilityLabel="查看查词收藏"
+          <Metric label="查词收藏" value={words.filter(word => word.favorited).length + ' 词'} divided accessibilityLabel="查看查词收藏"
             onPress={guideAction(() => {
               recapViews.current.words = { onlyFavorites: true, scrollY: 0 };
               void openList('words');
-            })} />}
+            })} />
         </View>
       </>}
     </View>
@@ -240,6 +307,35 @@ const styles = StyleSheet.create({
   vertical: { position: 'absolute', top: 10, bottom: 10, left: 0, width: 0.5, backgroundColor: 'rgba(60,60,67,0.12)' },
   value: { width: '100%', textAlign: 'center', fontSize: 22, fontWeight: '700', lineHeight: 26, letterSpacing: -0.55, fontVariant: ['tabular-nums'] },
   label: { fontSize: 12, lineHeight: 16, color: '#8E8E93' },
+  healthSection: { gap: 10 },
+  healthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  healthEyebrow: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: -0.1, color: '#6E6E73' },
+  healthPercent: { fontSize: 13, lineHeight: 18, fontWeight: '600', fontVariant: ['tabular-nums'], color: colors.primary },
+  healthPercentDone: { color: '#248A3D' },
+  healthTrack: { height: 6, borderRadius: 999, backgroundColor: '#EFEFF4', overflow: 'hidden' },
+  healthFill: { height: '100%', borderRadius: 999, backgroundColor: colors.primary },
+  healthFillDone: { backgroundColor: '#248A3D' },
+  healthGrid: { gap: 10, paddingTop: 2 },
+  healthRow: { flexDirection: 'row', gap: 10 },
+  healthTile: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: '#F5F5F7',
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    gap: 6,
+  },
+  healthTilePressed: { backgroundColor: '#EBEBF0' },
+  healthTileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  healthLabel: { fontSize: 12.5, lineHeight: 17, fontWeight: '500', color: '#6E6E73' },
+  healthValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
+  healthValue: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'], color: colors.foreground },
+  healthValuePrimary: { color: colors.primary },
+  healthValueAmber: { color: colors.accent },
+  healthValueMuted: { color: '#8E8E93' },
+  healthUnit: { fontSize: 13, lineHeight: 18, fontWeight: '500', color: '#6E6E73' },
   checkpointActions: { gap: 10 },
   page: { flex: 1 },
   behind: { ...StyleSheet.absoluteFillObject, opacity: 0 },

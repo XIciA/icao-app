@@ -123,7 +123,6 @@ it('reloads a missing completed review without resubmitting or charging again', 
   try {
     const view = await render(<MockReport record={record} onOpen={jest.fn()} />);
     await waitFor(() => expect(view.getByText(/评分完成/)).toBeTruthy());
-    await fireEvent.press(view.getByText('900 句'));
     expect(view.getByText('已评分，点评暂时不可用。')).toBeTruthy();
     load.mockRestore();
     await fireEvent.press(view.getByText('重新读取点评'));
@@ -143,9 +142,12 @@ it('persists a confirmed early submission, scores once on opening, and reads the
   const view = await render(<MockReport record={record} onOpen={open} />);
   await waitFor(() => expect(view.getByText(/已评 1 \/ 1 题 · 已用 5 点/)).toBeTruthy());
   expect(view.getByText(/已评 1 \/ 共 2 题/)).toBeTruthy();
-  expect(view.getByText(/跳过 1 题/)).toBeTruthy();
-  await fireEvent.press(view.getByText('900 句'));
   expect(view.getAllByText('Flight level 310.')).toHaveLength(1);
+  expect(view.queryByText('未作答，已跳过')).toBeNull();
+  await fireEvent.press(view.getByText('900 句'));
+  expect(view.queryByText('Flight level 310.')).toBeNull();
+  await fireEvent.press(view.getByText('900 句'));
+  await fireEvent.press(view.getByText('已跳过 1 题'));
   expect(view.getByText('未作答，已跳过')).toBeTruthy();
   await fireEvent.press(view.getByLabelText('第 1 题点评'));
   expect(view.queryByText('Flight level 310.')).toBeNull();
