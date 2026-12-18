@@ -1,6 +1,6 @@
 # 项目管理概览与产品状态
 
-2026-12-18 2.0.1（3596194）已向内部 TestFlight 分发。[正式网页](https://readyoufife.com/discover)和 API 已切换到 `6c070231`。原审核已撤回，同一版本换包重提，提交时为等待审核，保留手动发布。安卓在 `f4b733d3` 修复首次进入发现页的封面显示，正式签名包已通过模拟器覆盖安装，苹果审核通过后再更新官网下载。送审时双端正式下载仍为 1.3.3。用户本轮免真机验收。[交付与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596194)
+2026-12-19 听你五个 2.0.1（3596194）已通过苹果审核。[中国区 App Store](https://apps.apple.com/cn/app/id6800583111)、[官网安卓下载](https://readyoufife.com/download)和内部 TestFlight 均可用。[正式网页](https://readyoufife.com/discover)、iOS 和 API 基于 `6c070231`，安卓使用仅修复封面显示的 `f4b733d3`。两个正式渠道已开启可选更新。正式词库 v10、App Content v63 和 OPI v56 已核对。用户本轮免真机验收。[交付与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596194)
 
 2026-12-18 [产品网页](https://readyoufife.com/discover)与 iOS TestFlight 2.0.0（3596192）已按同一正式提交 `5cd0ceef` 交付。更新学习结束返回、题库工具栏、AI 口语对练与配图。App Store 正式包、Android、API、数据库、词库 v9 保持原版本。[验证与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596192)
 
