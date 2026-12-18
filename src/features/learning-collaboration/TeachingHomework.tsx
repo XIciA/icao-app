@@ -572,7 +572,7 @@ function HomeworkForm({ dashboard, onBack, onSubmit, initial }: {
     }
   };
 
-  useLocalBack(!selectingTemplate, () => { if (!busy) onBack(); });
+  const back = useLocalBack(!selectingTemplate, () => { if (!lock.current) onBack(); });
 
   if (selectingTemplate) {
     return (
@@ -591,7 +591,7 @@ function HomeworkForm({ dashboard, onBack, onSubmit, initial }: {
   const visibleRelations = dashboard.relations.filter(relation => !initial || relation.studentId === initial.studentId);
 
   return (
-    <Screen scroll keyboard header={<TopBar title={initial ? '修改作业要求' : '布置作业'} onBack={onBack} />} contentStyle={styles.page}>
+    <Screen scroll keyboard header={<TopBar title={initial ? '修改作业要求' : '布置作业'} onBack={back} />} contentStyle={styles.page}>
       {!dashboard.relations.length ? (
         <TeachingEmptyState title="暂无学生" icon={Users} />
       ) : (

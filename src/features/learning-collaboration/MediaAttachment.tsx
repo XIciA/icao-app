@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
   Image,
@@ -84,6 +85,7 @@ export function MediaAttachment({
   loginDestination?: string;
   tone?: MediaAttachmentTone;
 }) {
+  const insets = useSafeAreaInsets();
   const [media, setMedia] = useState<CollaborationMedia>();
   const [error, setError] = useState<unknown>(undefined);
   const [attempt, setAttempt] = useState(0);
@@ -176,7 +178,6 @@ export function MediaAttachment({
         <StudyAudioPlayer
           uri={media.url}
           label="语音消息"
-          variant="integrated-recording"
           playbackKey={`collaboration:${id}:${attempt}`}
           durationHint={media.durationMillis > 0 ? media.durationMillis / 1000 : undefined}
           onRetry={() => setAttempt(n => n + 1)}
@@ -230,7 +231,12 @@ export function MediaAttachment({
 
         {media.url ? (
           <AppModal visible={previewOpen} transparent animationType="fade" onRequestClose={() => setPreviewOpen(false)}>
-            <View style={styles.lightbox}>
+            <View style={[styles.lightbox, {
+              paddingTop: Math.max(48, insets.top + 8),
+              paddingBottom: Math.max(32, insets.bottom + 8),
+              paddingLeft: Math.max(18, insets.left + 8),
+              paddingRight: Math.max(18, insets.right + 8),
+            }]}>
               <Pressable accessibilityLabel="关闭图片预览" style={StyleSheet.absoluteFill} onPress={() => setPreviewOpen(false)} />
               <View style={styles.lightboxTop}>
                 <AppText numberOfLines={1} style={styles.lightboxTitle}>
@@ -331,7 +337,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    minWidth: 216,
     width: '100%',
   },
   audioCardMuted: { backgroundColor: '#F5F5F7' },
@@ -387,8 +392,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'rgba(12, 13, 18, 0.94)',
     justifyContent: 'space-between',
-    paddingVertical: 48,
-    paddingHorizontal: 18,
   },
   lightboxTop: {
     flexDirection: 'row',
