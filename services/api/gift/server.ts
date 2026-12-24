@@ -24,7 +24,8 @@ export const phaseAt = (now: number) =>
         ? 'redeem'
         : 'ended';
 const phone = z.string().regex(/^1[3-9]\d{9}$/);
-const channels = ['moment', 'group', 'academy', 'xhs', 'douyin', 'bilibili', 'invite', 'direct'] as const;
+const posters = ['internal', 'official', 'moment', 'xhs', 'douyin', 'other', 'invite'] as const;
+const channels = [...posters, 'group', 'academy', 'bilibili', 'direct'] as const;
 const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 const random = () => randomBytes(32).toString('base64url');
 const mask = (s: string) => s.slice(0, 3) + '****' + s.slice(-4);
@@ -147,6 +148,7 @@ export function buildGift(p: Ports) {
     res.type('audio/mpeg').header('Cache-Control', 'public, max-age=86400').send(music),
   );
   for (const [route, file] of Object.entries({
+    ...Object.fromEntries(posters.map((key) => [`/poster-${key}.jpg`, `poster-${key}.jpg`])),
     '/': 'index.html',
     '/admin': 'admin.html',
     '/admin/': 'admin.html',
