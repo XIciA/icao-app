@@ -69,7 +69,7 @@ otp.client = () => ({
     },
   },
 });
-let now = Date.parse('2026-12-24T16:00:00Z');
+let now = Date.parse('2026-12-24T08:44:00Z');
 let admin = true;
 const app = buildGift({
   dir,
