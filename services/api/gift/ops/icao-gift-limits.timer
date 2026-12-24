@@ -1,7 +1,7 @@
 [Unit]
-Description=Christmas SMS limits, midnight China time
+Description=Christmas SMS limits, China time
 [Timer]
-OnCalendar=2026-12-24 16:00:00 UTC
+OnCalendar=2026-12-24 08:44:00 UTC
 OnCalendar=2026-12-31 16:00:00 UTC
 AccuracySec=1s
 Persistent=true

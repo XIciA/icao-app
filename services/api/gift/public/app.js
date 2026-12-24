@@ -263,7 +263,7 @@
     $('btn-find-top').hidden = isClaimed;
 
     // Header
-    $('date-pill').textContent = is2027 ? '2027 兑换期' : '12.25 — 12.31';
+    $('date-pill').textContent = is2027 ? '2027 兑换期' : '12.24 — 12.31';
     if (is2027) {
       $('hero-title').textContent = isClaimed ? '你的 2026 圣诞会员券' : '找回我的 2026 圣诞会员券';
       $('hero-sub').textContent = '领券与升级已结束，2027 年全年凭券码兑换';
@@ -353,8 +353,8 @@
 
     $('btn-claim').disabled = phase === 'soon';
     if (phase === 'soon') {
-      $('btn-claim').textContent = '12 月 25 日开领';
-      $('hero-promise').textContent = '12 月 25 日开领，2027 年全年可兑换';
+      $('btn-claim').textContent = '12 月 24 日开领';
+      $('hero-promise').textContent = '12 月 24 日开领，2027 年全年可兑换';
       $('return-banner').hidden = true;
     }
     // Claimed collapsible code & invite history
@@ -423,7 +423,7 @@
       <p class="sheet-desc">选一种方式，用手机号和验证码登录，即可注册。</p>
       <a class="btn-primary btn-link-base" id="web" href="https://readyoufife.com/auth/login" target="_blank" rel="noopener noreferrer">网页注册 · 无需下载</a>
       <a class="btn-secondary btn-link-base" id="download" href="${OFFICIAL_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer">下载 App 注册</a>
-      <p class="sheet-desc">${phase === 'soon' ? '12 月 25 日起，' : ''}回到本页，用同一手机号领券。</p>
+      <p class="sheet-desc">${phase === 'soon' ? '12 月 24 日起，' : ''}回到本页，用同一手机号领券。</p>
       <details><summary>不确定怎么注册？</summary><p class="how">网页直接选「验证码登录」。App 打开「我的」→「登录 / 注册」，用手机号登录。微信里无法下载时，可直接选网页注册。</p></details>
       ${phase === 'claim' ? '<button class="signup" id="back-claim">已经注册，去领券 →</button>' : ''}
     </div>`,
@@ -644,7 +644,7 @@
     c.textAlign = 'left';
     c.fillStyle = '#f5d999';
     c.font = '600 28px "SF Mono", Menlo, monospace';
-    c.fillText('12.25 — 12.31', 60, H - 190);
+    c.fillText('12.24 — 12.31', 60, H - 190);
 
     c.fillStyle = '#ffffff';
     c.font = '600 32px -apple-system, "PingFang SC", sans-serif';
@@ -670,8 +670,8 @@
     const previewUrl = SHARE;
 
     const shareCopy = isMaxed
-      ? `听你五个送 10 天 ICAO 会员券，2027 年全年可兑换。\n12 月 25 日至 31 日领取：${previewUrl}`
-      : `听你五个送 10 天 ICAO 会员券，明年备考再用。新老用户都能领，网页就能注册。把注册手机号私发给我，还能帮我加 10 天。\n12 月 25 日至 31 日领取：${previewUrl}`;
+      ? `听你五个送 10 天 ICAO 会员券，2027 年全年可兑换。\n12 月 24 日至 31 日领取：${previewUrl}`
+      : `听你五个送 10 天 ICAO 会员券，明年备考再用。新老用户都能领，网页就能注册。把注册手机号私发给我，还能帮我加 10 天。\n12 月 24 日至 31 日领取：${previewUrl}`;
 
     showSheet(
       isMaxed ? '送好友一份圣诞礼物' : '邀请好友',
@@ -825,7 +825,7 @@
 
     g.fillStyle = '#6f7c96';
     g.font = '400 20px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('2026.12.25—31 仅领券升级，不提前消耗天数 · 升级后可重新保存', px + 40, perfY + 174);
+    g.fillText('2026.12.24—31 仅领券升级，不提前消耗天数 · 升级后可重新保存', px + 40, perfY + 174);
 
     // Subtle decorative barcode
     let bx = px + pw - 252;
@@ -925,7 +925,7 @@
     showSheet(
       '活动规则',
       `
-  <div class="how"><strong>领券 · 2026 年 12 月 25 至 31 日</strong>新老用户验证注册手机号，每人领一张 10 天 ICAO 会员券。${phase === 'soon' || phase === 'claim' ? signupLink : ''}</div>
+  <div class="how"><strong>领券 · 2026 年 12 月 24 至 31 日</strong>新老用户验证注册手机号，每人领一张 10 天 ICAO 会员券。${phase === 'soon' || phase === 'claim' ? signupLink : ''}</div>
   <div class="how"><strong>助力 · 每人加 10 天，最高 30 天</strong>填入好友注册手机号即可。新老用户都能助力，全场仅一次，先核验成功者获得。不能给自己助力，不影响本人领券。</div>
   <div class="how"><strong>兑换 · 2027 年全年</strong>凭券码联系班主任，一次开通最终天数。原手机号可查券。以上均为北京时间。</div>
   <button class="btn-primary" data-close>我知道了</button>`,

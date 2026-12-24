@@ -11,7 +11,7 @@ import { DatabaseService } from '../src/database/database.service';
 import type { ApiConfig } from '../src/config';
 import { opsLoginSchema } from '../src/admin/admin.schemas';
 
-const open = '2026-12-25T00:00:00+08:00',
+const open = '2026-12-24T16:44:00+08:00',
   freeze = '2027-01-01T00:00:00+08:00',
   close = '2028-01-01T00:00:00+08:00';
 export const phaseAt = (now: number) =>
