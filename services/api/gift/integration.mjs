@@ -96,6 +96,10 @@ if (process.argv[2] === 'preview') {
   console.log('fixture preview listening');
 } else {
   try {
+    const music = await app.inject({ method: 'GET', url: '/snowflight.mp3' });
+    assert.equal(music.statusCode, 200);
+    assert.equal(music.headers['content-type'], 'audio/mpeg');
+    assert.deepEqual(music.rawPayload, readFileSync(resolve(dir, 'snowflight.mp3')));
     const client = () => {
       const jar = {};
       return async (path, payload = {}, expected = 200) => {
