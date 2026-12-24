@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026 年 12 月 24 日 20:21（北京时间），[Gift 正式站](https://gift.readyoufife.com/) 已发布登机牌和邀请页精修、拆信转场及可静音的圣诞配乐。正式提交 [88970922](https://github.com/XIciA/icao-app/pull/516) 与 [开发候选 5fd63423](https://github.com/XIciA/icao-app/pull/515) 源码一致，标签为 `release/gift/20261224-88970922`。网页资源、正式域名播放、注册和验证入口已检查，服务返回 `claim`。真实收码和微信真机保存待本人验收。可回退至 `8858b699`。未改主站、会员后台、数据库结构、短信配置或管理员权限。
+
 2026-12-19 听你五个 2.0.1（3596194）已通过苹果审核。[中国区 App Store](https://apps.apple.com/cn/app/id6800583111)、[官网安卓下载](https://readyoufife.com/download)和内部 TestFlight 均可用。[正式网页](https://readyoufife.com/discover)、iOS 和 API 基于 `6c070231`，安卓使用仅修复封面显示的 `f4b733d3`。两个正式渠道已开启可选更新。正式词库 v10、App Content v63 和 OPI v56 已核对。用户本轮免真机验收。[交付与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596194)
 
 2026-12-18 [产品网页](https://readyoufife.com/discover)与 iOS TestFlight 2.0.0（3596192）已按同一正式提交 `5cd0ceef` 交付。更新学习结束返回、题库工具栏、AI 口语对练与配图。App Store 正式包、Android、API、数据库、词库 v9 保持原版本。[验证与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596192)
