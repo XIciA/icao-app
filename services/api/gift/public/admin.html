@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Gift · 听你五个核销台</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6fb;
+        color: #152748;
+        font:
+          15px/1.6 system-ui,
+          'PingFang SC',
+          sans-serif;
+      }
+      header {
+        background: linear-gradient(115deg, #0b1c45, #234f96);
+        color: white;
+        padding: 22px 5%;
+      }
+      header strong {
+        font-size: 22px;
+      }
+      header small {
+        color: #ffe6af;
+        letter-spacing: 1px;
+      }
+      main,
+      .wrap {
+        max-width: 1220px;
+        margin: auto;
+      }
+      main {
+        padding: 24px;
+      }
+      section,
+      article,
+      dialog {
+        background: white;
+        border-radius: 18px;
+        padding: 22px;
+        box-shadow: 0 5px 30px #233c6b0a;
+        border: 1px solid #e0e6f1;
+      }
+      section {
+        margin-bottom: 20px;
+      }
+      h2 {
+        font-size: 19px;
+        margin: 0 0 16px;
+      }
+      p,
+      small,
+      summary {
+        color: #566884;
+      }
+      summary {
+        cursor: pointer;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #d5deed;
+        background: #fff;
+        color: inherit;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+        background: #eaf2ff;
+        color: #1851af;
+        border: 0;
+      }
+      button:hover {
+        filter: brightness(0.96);
+      }
+      button:disabled {
+        opacity: 0.38;
+        cursor: default;
+      }
+      .primary,
+      [aria-selected='true'] {
+        background: #155ace;
+        color: white;
+      }
+      .flex,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      nav {
+        margin-bottom: 18px;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        padding: 14px 12px;
+        border-bottom: 1px solid #e7edf6;
+        font-size: 14px;
+      }
+      th {
+        font-weight: 500;
+        color: #627593;
+        background: #f5f8fc;
+      }
+      td button {
+        padding: 6px 11px;
+      }
+      td strong {
+        display: block;
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #login {
+        max-width: 410px;
+        margin: 8vh auto;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        margin-bottom: 16px;
+        font-weight: 500;
+      }
+      form button[type='submit'] {
+        width: 100%;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      article b {
+        display: block;
+        font-size: 32px;
+        line-height: 1.4;
+        letter-spacing: -1px;
+      }
+      .ok {
+        color: #04735e;
+      }
+      .pending {
+        color: #945606;
+      }
+      #notice,
+      #err {
+        color: #b03b28;
+        font-weight: 550;
+      }
+      dialog {
+        width: min(440px, 96%);
+        color: inherit;
+        max-height: 90dvh;
+        overflow: auto;
+        overflow-wrap: anywhere;
+      }
+      dialog::backdrop {
+        background: #051b42a8;
+        backdrop-filter: blur(4px);
+      }
+      #q {
+        flex: 1;
+        min-width: 180px;
+      }
+      .stripe {
+        display: block;
+        height: 5px;
+        border-radius: 4px;
+        background: #77a7ff;
+      }
+      code {
+        font-size: 14px;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid #e2e8f3;
+      }
+      #pages {
+        margin-top: 14px;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #e8b963;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 620px) {
+        main,
+        section,
+        article {
+          padding: 14px;
+        }
+        .grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 9px;
+        }
+        nav button {
+          font-size: 14px;
+          padding: 10px;
+        }
+        header {
+          padding: 16px;
+        }
+        .flex {
+          gap: 7px;
+        }
+        h2 {
+          margin-bottom: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap flex spread">
+        <strong>✈　听你五个　<small>GIFT</small></strong>
+        <div id="user" hidden><span id="email"></span>　<button id="logout">退出</button></div>
+      </div>
+    </header>
+    <main>
+      <p id="notice" role="status"></p>
+      <section id="login">
+        <h2>圣诞会员券管理</h2>
+        <p>使用现有管理员账号登录</p>
+        <form id="access">
+          <label>邮箱<input type="email" id="mail" autocomplete="username" required /></label
+          ><label
+            >密码<input type="password" autocomplete="current-password" id="pwd" required minlength="12" /></label
+          ><label>动态口令或恢复码（如已启用）<input id="factor" autocomplete="one-time-code" /></label
+          ><button type="submit" class="primary">登录</button>
+        </form>
+      </section>
+      <div id="workspace" hidden>
+        <div class="flex spread">
+          <nav>
+            <button data-panel="coupons" aria-selected="true">会员券管理</button
+            ><button data-panel="stats">数据概览</button><button data-panel="channels">推广渠道</button>
+          </nav>
+          <nav><small id="phase"></small><button id="refresh">刷新</button></nav>
+        </div>
+        <div id="coupons">
+          <section>
+            <form class="flex" id="search">
+              <input id="q" placeholder="手机号、券码或昵称" aria-label="搜索" maxlength="64" /><select
+                id="filter"
+                aria-label="核销状态"
+              >
+                <option value="all">全部状态</option>
+                <option value="unused">未核销</option>
+                <option value="used">已核销</option></select
+              ><select id="channel" aria-label="来源">
+                <option value="all">全部渠道</option></select
+              ><button class="primary">查询</button>
+            </form>
+            <p>核销后，请另到会员后台手动开通。所有时间均为北京时间。</p>
+            <div class="scroll" id="list"></div>
+            <div class="flex spread" id="pages">
+              <small id="count"></small>
+              <div><button id="prev">上一页</button> <button id="next">下一页</button></div>
+            </div>
+          </section>
+        </div>
+        <div id="stats" hidden>
+          <div class="grid" id="metrics"></div>
+          <section>
+            <h2>每日趋势</h2>
+            <div class="scroll" id="daily"></div>
+            <p>
+              访客按浏览器首次访问去重。全站新增仅统计活动期间首次用手机号注册的账号，包含非活动来源。已核销按当前有效状态统计。
+            </p>
+          </section>
+        </div>
+        <div id="channels" hidden>
+          <section>
+            <h2>推广链接与来源</h2>
+            <div class="scroll" id="sources"></div>
+            <p>
+              来源按首次访问记录。网页与下载统计点击入口的浏览器数，不能代表安装量。「可归因新增」仅包含先访问、再首次注册并在相同浏览器领券的账号，跨设备或未领券可能漏记。
+            </p>
+          </section>
+        </div>
+      </div>
+    </main>
+    <dialog id="detail" aria-labelledby="detailTitle">
+      <div class="flex spread">
+        <h2 id="detailTitle">会员券详情</h2>
+        <button id="close">关闭</button>
+      </div>
+      <div id="info"></div>
+      <form id="change">
+        <label
+          >核对手机号后四位<input
+            id="last"
+            required
+            inputmode="numeric"
+            maxlength="4"
+            pattern="[0-9]{4}"
+            autocomplete="off" /></label
+        ><label>操作备注<input id="reason" required minlength="2" maxlength="150" /></label
+        ><button id="confirm" type="submit" class="primary"></button>
+      </form>
+      <p id="err" role="alert"></p>
+      <details>
+        <summary>核销与撤销记录</summary>
+        <div id="audit"></div>
+      </details>
+    </dialog>
+    <script src="/admin.js"></script>
+  </body>
+</html>
