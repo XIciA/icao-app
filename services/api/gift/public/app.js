@@ -33,15 +33,6 @@
   }
   const getCurrentAccount = () => acc,
     getCurrentDays = () => acc?.days || 10;
-  function drawQR(c, x, y, width) {
-    const q = qrcodegen.QrCode.encodeText(SHARE, qrcodegen.QrCode.Ecc.MEDIUM);
-    const scale = Math.floor(width / (q.size + 8)),
-      inset = Math.floor((width - q.size * scale) / 2);
-    c.fillStyle = '#122042';
-    for (let i = 0; i < q.size; i++)
-      for (let j = 0; j < q.size; j++)
-        if (q.getModule(i, j)) c.fillRect(x + inset + i * scale, y + inset + j * scale, scale, scale);
-  }
   async function api(path, body = {}) {
     const r = await fetch('/api/' + path, {
       method: 'POST',
@@ -353,7 +344,6 @@
     document.body.classList.toggle('has-pass', isClaimed);
     document.body.classList.toggle('lookup', is2027 && !isClaimed);
     document.body.classList.toggle('preheat', phase === 'soon');
-    $('btn-find-top').hidden = isClaimed || phase !== 'claim' || unpacked;
     musicButton.hidden = !AudioPlayer || phase === 'ended';
     if (phase === 'ended') {
       requested = false;
@@ -434,7 +424,7 @@
     $('pending-dual-2026').hidden = is2027;
     $('pending-hint-2026').hidden = is2027;
     $('btn-claim-2027').hidden = !is2027;
-    $('btn-claim').textContent = returned ? '验证手机号领券' : '已注册，立即领取';
+    $('btn-claim').textContent = returned ? '验证手机号领券' : '已注册，领券或查券';
 
     $('btn-claim').hidden = phase === 'soon';
     $('btn-claim').disabled = phase === 'soon';
@@ -547,7 +537,7 @@
           210,
         );
       }
-      move($('btn-unpack'), [{ opacity: 1 }, { opacity: 0, transform: 'translateY(8px)' }], 165);
+      move(piece('hint'), [{ opacity: 1 }, { opacity: 0, transform: 'translateY(8px)' }], 165);
       move(
         piece('stamp'),
         [
@@ -657,7 +647,6 @@
   }
 
   $('envelope-trigger').addEventListener('click', unpackEnvelope);
-  $('btn-unpack').addEventListener('click', unpackEnvelope);
   $('btn-toggle-code').addEventListener('click', () => {
     codeExpanded = !codeExpanded;
     render();
@@ -784,7 +773,7 @@
     };
   }
   $('sheet').onclose = closeModalTimers;
-  for (const id of ['btn-claim', 'btn-claim-2027', 'btn-find-top']) $(id).onclick = openSelfVerifyModal;
+  for (const id of ['btn-claim', 'btn-claim-2027']) $(id).onclick = openSelfVerifyModal;
   $('bp-account-btn').onclick = () => {
     showSheet(
       '切换账号',
@@ -847,88 +836,10 @@
       $('image-hint').textContent = '图片暂时无法保存，请使用截图。';
       return;
     }
-    img.alt = canvas.id === 'poster-canvas' ? '长按保存邀请海报' : '长按保存个人登机牌';
+    img.alt = '长按保存个人登机牌';
     canvas.hidden = true;
     canvas.after(img);
   }
-  function drawSharePoster(targetCanvas) {
-    const W = 720,
-      H = 1280;
-    targetCanvas.width = W;
-    targetCanvas.height = H;
-    const c = targetCanvas.getContext('2d');
-
-    const grad = c.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#0d173a');
-    grad.addColorStop(0.65, '#132356');
-    grad.addColorStop(1, '#08112b');
-    c.fillStyle = grad;
-    c.fillRect(0, 0, W, H);
-
-    const dl = $('btn-dl-poster');
-    const img = new Image();
-    img.onload = () => {
-      c.drawImage(img, 0, 0, W, H);
-      paintPosterOverlay(c, W, H);
-      prepareImage(targetCanvas, dl);
-    };
-    img.onerror = () => {
-      paintPosterOverlay(c, W, H);
-      prepareImage(targetCanvas, dl);
-    };
-    img.src = 'bg-mobile.jpg';
-  }
-
-  function paintPosterOverlay(c, W, H) {
-    const topScrim = c.createLinearGradient(0, 0, 0, 270);
-    topScrim.addColorStop(0, 'rgba(9,18,46,0.72)');
-    topScrim.addColorStop(1, 'rgba(9,18,46,0)');
-    c.fillStyle = topScrim;
-    c.fillRect(0, 0, W, 270);
-
-    const botScrim = c.createLinearGradient(0, H - 360, 0, H);
-    botScrim.addColorStop(0, 'rgba(9,18,46,0)');
-    botScrim.addColorStop(0.52, 'rgba(9,18,46,0.88)');
-    botScrim.addColorStop(1, 'rgba(9,18,46,0.97)');
-    c.fillStyle = botScrim;
-    c.fillRect(0, H - 360, W, 360);
-
-    c.textAlign = 'center';
-    c.fillStyle = '#e6c37e';
-    c.font = '500 26px -apple-system, "PingFang SC", sans-serif';
-    c.fillText('听你五个 · 圣诞礼物', W / 2, 84);
-
-    c.fillStyle = '#ffffff';
-    c.font = '600 48px "Songti SC", Georgia, serif';
-    c.fillText('免费领 10 天 ICAO 会员券', W / 2, 148);
-
-    c.fillStyle = '#ffe9ba';
-    c.font = '500 25px -apple-system, "PingFang SC", sans-serif';
-    c.fillText('2027 年全年可兑换', W / 2, 196);
-
-    // Bottom activity info + activity-page QR (ZERO personal voucher code!)
-    c.textAlign = 'left';
-    c.fillStyle = '#f5d999';
-    c.font = '600 28px "SF Mono", Menlo, monospace';
-    c.fillText('12.24 — 12.31', 60, H - 190);
-
-    c.fillStyle = '#ffffff';
-    c.font = '600 32px -apple-system, "PingFang SC", sans-serif';
-    c.fillText('扫码进入圣诞活动页', 60, H - 138);
-
-    c.fillStyle = 'rgba(240, 244, 255, 0.74)';
-    c.font = '400 20px -apple-system, "PingFang SC", sans-serif';
-    c.fillText('好友助力，最高可领 30 天', 60, H - 94);
-
-    const qx = W - 216,
-      qy = H - 236,
-      qs = 156;
-    c.fillStyle = '#fffdf8';
-    roundRect(c, qx, qy, qs, qs, 16);
-    c.fill();
-    drawQR(c, qx, qy, qs);
-  }
-
   // Feedback stays in the sheet so it never covers an action or a private code.
   function connectImageActions(downloadId, name, copyId, value, copied) {
     const hint = $('image-hint');
@@ -987,22 +898,23 @@
     showSheet(
       maxed ? '分享活动' : '邀请好友',
       `<div class="share-preview">
-        <div class="invite-image"><canvas id="poster-canvas"></canvas></div>
+        <div class="invite-image"><img id="invite-poster" src="/poster-invite.jpg" alt="听你五个圣诞礼物，扫码领 10 天会员券，最高 30 天"></div>
         <div class="invite-steps">${instructions}</div>
       </div>
       <div class="action-pair">
         <button type="button" class="btn-secondary" id="btn-copy-invite">复制文案和链接</button>
-        <a class="btn-primary btn-link-base" aria-disabled="true" id="btn-dl-poster">保存海报</a>
+        <a class="btn-primary btn-link-base" href="/poster-invite.jpg" id="btn-dl-poster">保存海报</a>
       </div>
       <p class="sheet-note" id="image-hint" role="status">海报不含个人券码，${window.matchMedia('(pointer: fine)').matches ? '可放心转发' : '可长按保存'}。</p>
       <textarea readonly hidden id="copy-fallback" aria-label="活动文案和链接"></textarea>
       ${maxed ? '' : '<button type="button" class="btn-ghost-dark" id="btn-invite-to-verify">填写好友手机号 →</button>'}`,
     );
-    const pc = $('poster-canvas');
-    drawSharePoster(pc);
+    $('invite-poster').onerror = () => {
+      $('image-hint').textContent = '海报加载失败，请复制活动链接分享。';
+    };
     connectImageActions(
       'btn-dl-poster',
-      'ReadYou5-Christmas-Invite-2026.png',
+      '听你五个-圣诞礼物-用户自行宣传.jpg',
       'btn-copy-invite',
       shareCopy,
       '文案和活动链接已复制，可发给好友。',
@@ -1208,12 +1120,13 @@
       <section class="rule">
         <h3>${icon('M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3')}领券</h3>
         <p><b>2026 年 12 月 24 日至 31 日</b>（北京时间）</p>
-        <p>新老用户验证注册手机号，每人可领一张 <b>10 天</b> ICAO 会员券。</p>
+        <p>新老用户验证手机号，每人领一张 <b>10 天</b> ICAO 会员券。</p>
+        ${canRegister ? signupLink : ''}
       </section>
       <section class="rule">
         <h3>${icon('M4 18 20 6m-9 0h9v9M4 8V4m-2 2h4')}好友助力</h3>
-        <p>活动期间，填写好友的注册手机号。每位好友助力 <b>加 10 天</b>，最多领 <b>30 天</b>。</p>
-        <small>新老用户都能为他人助力一次，不能给自己助力。以首次核验成功为准，不影响本人领券。</small>
+        <p>填写好友的注册手机号，每人<b>加 10 天</b>，最高 <b>30 天</b>。</p>
+        <small>每个账号只能为他人助力一次，以首次核验成功为准，不影响自己领券。</small>
       </section>
       <section class="rule">
         <h3>${icon('M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5')}兑换</h3>
@@ -1221,7 +1134,6 @@
       </section>
       <div class="rule-actions">
         <button class="btn-primary" data-close>我知道了</button>
-        ${canRegister ? signupLink : ''}
       </div>`,
     );
   };

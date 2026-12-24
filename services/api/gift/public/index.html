@@ -53,7 +53,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible {outline:2px solid #b
 #music-toggle[aria-pressed=true] {color:var(--gold);border-color:#ffdd9b99}
 #music-toggle[aria-pressed=true] .mute-line {display:none}
 #music-toggle[aria-busy=true] {opacity:.7}
-#btn-find-top {border:none;background:none;color:var(--gold)}
 .hero-head {text-align:center;margin:22px 0 28px}
 .hero-title {font:600 clamp(23px,3vw,32px)/1.4 var(--serif);letter-spacing:.035em;text-shadow:0 1px 12px #091735}
 .hero-title em {font:normal 1.15em/.9 "Times New Roman",Georgia,serif;color:var(--gold);letter-spacing:-.04em}
@@ -102,7 +101,7 @@ body:not(.loaded) .corner-tools {visibility:hidden}
   .corner-tools {gap:2px}
   .brand-pill svg {display:none}
 }
-.envelope-btn {display:block;margin:0 auto;position:relative;width:min(76vw,36svh,324px);aspect-ratio:400/230;outline-offset:6px}
+.envelope-btn {display:block;margin:0 auto;position:relative;width:min(78vw,39svh,330px);aspect-ratio:400/230;outline-offset:6px}
 .envelope-btn:active {opacity:1!important}
 .envelope-btn>svg,.mail-back {position:absolute;top:0;left:0;width:100%;height:auto;display:block;pointer-events:none}
 .mail-back,.mail-pocket {border-radius:5% / 8%}
@@ -114,18 +113,17 @@ body:not(.loaded) .corner-tools {visibility:hidden}
 .envelope-btn .mail-lid,.mail-lining {height:58%}
 .mail-lining {position:absolute;width:100%;left:0;top:1px;opacity:0}
 .envelope-btn .mail-stamp {width:23%;left:38.5%;top:30%;z-index:6;transform-origin:center}
-.env-cta-btn {position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin:clamp(13px,2.35svh,24px) auto 4px;
-  min-height:48px;width:min(75%,280px);background:linear-gradient(110deg,#f1d399,#fff2d3 51%,#f2d295);
-  font-size:17px;letter-spacing:.12em;font-weight:650;color:#3c270e;border-radius:30px;
-  box-shadow:inset 0 1px 1px #fffffff0,0 8px 20px -10px #d9984199}
-.env-cta-btn .ic {width:17px;height:17px}
+.mail-hint {position:absolute;z-index:5;left:0;right:0;bottom:10%;text-align:center;color:var(--gold);
+ font-size:clamp(13px,1.92svh,16px);letter-spacing:.18em;text-indent:.18em;font-weight:500;line-height:1.4;
+ text-shadow:0 1px 5px #08112a;pointer-events:none}
+.envelope-btn {transition:transform .22s ease-out}
+@media(hover:hover) and (pointer:fine){body:not(.opening) .envelope-btn:hover {transform:translateY(-3px)}}
 .envelope-stage.departing {position:absolute;pointer-events:none}
 .opening .card-arena,.opening .corner-tools {pointer-events:none}
 .opening .boarding-pass {box-shadow:none}
 .pass-stage {position:relative;z-index:2;transform-origin:top center}
 @media(max-height:640px) {
-  .env-cta-btn {min-height:44px}
-  .envelope-btn {width:min(68vw,33svh)}
+  .envelope-btn {width:min(72vw,36svh)}
   .hero-head {margin-top:3px}
 }
 html {overflow-x:clip}
@@ -149,7 +147,9 @@ html {overflow-x:clip}
 .bp-days {display:inline-block;font:500 54px/.98 "Times New Roman",Georgia,serif;letter-spacing:-.045em}
 .bp-unit {font-size:19px;font-weight:600}
 .bp-window {display:grid;gap:5px;justify-items:end;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}
-.bp-route {align-self:center;flex:1;max-width:82px;min-width:24px;color:#aa8146}
+.bp-route {display:block;align-self:center;flex:0 1 26%;width:26%;min-width:48px;max-width:92px;height:auto;aspect-ratio:5/2;color:#aa8146}
+.bp-window,.bp-top-row>div {flex:none}
+@media(max-width:359px){.bp-top-row {gap:5px}.bp-route {min-width:34px}}
 .bp-perf {height:2px;position:relative}
 .bp-perf-line {margin:0 15px;border-top:1px dashed #aab2c3}
 .bp-perf:before,.bp-perf:after {content:"";position:absolute;width:18px;height:18px;background:var(--night);border-radius:100%;top:-9px}
@@ -246,7 +246,8 @@ html {overflow-x:clip}
 .rule p b {font-weight:600;color:var(--ink)}
 .rule-actions {display:grid;gap:6px}
 .signup {width:100%;text-align:center}
-.rule-actions .signup {margin-bottom:-8px}
+.rule .signup {text-align:left;width:auto;min-height:36px;padding:0}
+@media(max-height:780px){.sheet:has(.rule) #sheet-body {gap:10px}.rule {padding-top:9px}.rule p {line-height:1.55}}
 .field {min-width:0}
 .field-top {display:flex;justify-content:space-between;margin-bottom:7px;font-size:14px;font-weight:550}
 .input-box {min-height:50px;border-radius:13px;background:#eef2f8;border:1px solid transparent;gap:10px;padding:0 12px}
@@ -324,7 +325,6 @@ details[open] summary {margin-bottom:4px}
             <path class="mute-line" d="M3 3l18 18" stroke="#132349" stroke-width="4"/><path class="mute-line" d="M3 3l18 18"/>
           </svg>
         </button>
-        <button type="button" class="tool-pill" id="btn-find-top" hidden>查券</button>
         <button type="button" class="tool-pill" id="btn-rules">活动规则</button>
       </div>
     </header>
@@ -559,8 +559,8 @@ details[open] summary {margin-bottom:4px}
   <use href="#ry5stp-num5" transform="translate(-0.45 -0.45)" fill="#fff6db" opacity="0.72"/>
   <use href="#ry5stp-num5" fill="url(#ry5stp-gold-num)" stroke="#fff4d2" stroke-opacity="0.32" stroke-width="0.35" stroke-linejoin="round"/>
 </svg>
+          <span class="mail-hint" aria-hidden="true">点击拆信</span>
         </button>
-        <button type="button" class="env-cta-btn" id="btn-unpack">拆开礼物<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </section>
       <section class="pass-stage" id="view-pass" tabindex="-1" hidden aria-label="圣诞会员登机牌">
         <div class="boarding-pass" id="boarding-pass">
@@ -617,7 +617,7 @@ details[open] summary {margin-bottom:4px}
               <div id="opens-at" class="opens-at" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>12 月 24 日 16:44</b> 开始领取</div>
               <p class="phase-banner" id="lookup-note" hidden>领券已结束。用原手机号找回会员券，2027 年全年可兑换。</p>
               <div class="pending-dual-actions" id="pending-dual-2026">
-                <button type="button" class="btn-primary" id="btn-claim">已注册，立即领取</button>
+                <button type="button" class="btn-primary" id="btn-claim">已注册，领券或查券</button>
                 <button type="button" class="btn-secondary btn-download-entry" id="register">新用户注册</button>
               </div>
               <div class="pending-hint-row" id="pending-hint-2026">
@@ -684,4 +684,4 @@ details[open] summary {margin-bottom:4px}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<a class="filing" target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">蜀ICP备2026045996号-2</a><script src="/qr.js"></script><script src="/app.js"></script></body></html>
+<a class="filing" target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">蜀ICP备2026045996号-2</a><script src="/app.js"></script></body></html>
