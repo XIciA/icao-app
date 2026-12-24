@@ -142,6 +142,10 @@ export function buildGift(p: Ports) {
     });
   });
   app.setNotFoundHandler((_r, res) => res.code(404).send({ error: 'not_found' }));
+  const music = readFileSync(join(p.dir, 'snowflight.mp3'));
+  app.get('/snowflight.mp3', async (_r, res) =>
+    res.type('audio/mpeg').header('Cache-Control', 'public, max-age=86400').send(music),
+  );
   for (const [route, file] of Object.entries({
     '/': 'index.html',
     '/admin': 'admin.html',

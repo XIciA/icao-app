@@ -47,6 +47,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Gift': '1' },
       body: JSON.stringify(body),
+      signal: path === 'status' ? window.AbortSignal?.timeout?.(10000) : undefined,
       keepalive: ['download', 'web'].includes(path),
     });
     const data = await r.json();
@@ -60,7 +61,7 @@
           {
             slow: '操作频繁，请稍后再试。',
             invalid_phone_otp: '验证码有误或已过期，请重新确认。',
-            ineligible: '这次助力未成功。请填写另一位好友的注册手机号。',
+            ineligible: '未能助力，请换一位好友的注册手机号。',
             closed: '当前操作已结束，请刷新查看。',
             login: '请重新验证领券手机号。',
             no_coupon: '该账号没有领取记录，请核对手机号。',
@@ -83,6 +84,7 @@
       store.unpacked = true;
       saveStore();
     }
+    $('load-error').hidden = true;
     document.body.classList.add('loaded');
     render();
     if (upgraded && !REDUCED_MOTION) {
@@ -173,6 +175,88 @@
 
   initSnow();
   window.addEventListener('resize', initSnow);
+
+  // Decode a single same-origin recording only after a deliberate tap. Audio is optional.
+  const musicButton = $('music-toggle');
+  const AudioPlayer = window.AudioContext || window.webkitAudioContext;
+  let player, recording, track, quiet = false, requested = false, musicRequest = 0;
+  try {
+    quiet = localStorage.getItem('gift-muted') === 'yes';
+  } catch {
+    // Storage may be disabled inside an in-app browser.
+  }
+  function musicState(playing, loading = false) {
+    musicButton.setAttribute('aria-pressed', String(playing));
+    musicButton.setAttribute('aria-busy', String(loading));
+    musicButton.title = playing || loading ? '暂停圣诞音乐' : '播放圣诞音乐';
+  }
+  async function playMusic(manual = false) {
+    if (!AudioPlayer || quiet || document.hidden || phase === 'ended') return;
+    requested = true;
+    const request = ++musicRequest;
+    musicState(false, true);
+    try {
+      if (!player) {
+        player = new AudioPlayer();
+        player.onstatechange = () => {
+          if (track) musicState(requested && !document.hidden && player.state === 'running');
+        };
+      }
+      const resumed = player.resume();
+      if (!recording) {
+        recording = fetch('/snowflight.mp3', { signal: window.AbortSignal?.timeout?.(12000) })
+          .then((response) => {
+            if (!response.ok) throw Error();
+            return response.arrayBuffer();
+          })
+          .then((bytes) => player.decodeAudioData(bytes))
+          .catch((error) => {
+            recording = null;
+            throw error;
+          });
+      }
+      const [, buffer] = await Promise.all([resumed, recording]);
+      if (request !== musicRequest || document.hidden) return;
+      if (!track) {
+        track = player.createBufferSource();
+        track.buffer = buffer;
+        track.loop = true;
+        track.connect(player.destination);
+        track.start();
+      }
+      musicState(player.state === 'running');
+    } catch {
+      if (request !== musicRequest) return;
+      requested = false;
+      musicState(false);
+      if (manual) toast('音乐暂时无法播放，请稍后再试。');
+    }
+  }
+  function pauseMusic() {
+    musicRequest++;
+    musicState(false);
+    player?.suspend().catch(() => {});
+  }
+  musicButton.onclick = () => {
+    quiet = requested && (musicButton.getAttribute('aria-busy') === 'true' || player?.state === 'running');
+    try {
+      localStorage.setItem('gift-muted', quiet ? 'yes' : 'no');
+    } catch {
+      // Retain the choice in this page.
+    }
+    if (quiet) {
+      requested = false;
+      pauseMusic();
+    } else {
+      playMusic(true);
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (requested) {
+      if (document.hidden) pauseMusic();
+      else playMusic();
+    }
+  });
   if (!REDUCED_MOTION) requestAnimationFrame(tickSnow);
 
   function toast(msg) {
@@ -191,6 +275,8 @@
 
   function showSheet(title, html) {
     closeModalTimers();
+    clearTimeout(toastTimer);
+    $('toast').classList.remove('is-show');
     $('sheet-title').textContent = title;
     $('sheet-body').innerHTML = html;
     const sheet = $('sheet');
@@ -268,7 +354,10 @@
     document.body.classList.toggle('lookup', is2027 && !isClaimed);
     document.body.classList.toggle('preheat', phase === 'soon');
     $('btn-find-top').hidden = isClaimed || phase !== 'claim' || unpacked;
+    musicButton.hidden = !AudioPlayer || phase === 'ended';
     if (phase === 'ended') {
+      requested = false;
+      pauseMusic();
       $('hero-title').textContent = '圣诞活动已结束';
       $('hero-sub').textContent = '感谢参与，祝你一路顺风';
       $('date-pill').textContent = '';
@@ -297,6 +386,7 @@
     document.querySelector('.bp-body')?.toggleAttribute('hidden', is2027 && !isClaimed);
     $('bp-days').textContent = days;
     $('bp-kicker').textContent = 'ICAO 会员券';
+    $('window-label').textContent = acc?.redeemed ? '已兑换' : '兑换时间';
     $('window-date').textContent = acc?.redeemed
       ? new Date(acc.redeemed).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })
       : '2027 年全年';
@@ -304,7 +394,7 @@
     // 10 -> 20 -> 30 Flight Route (ONLY after claiming)
     $('route-box').hidden = !isClaimed || is2027 || codeExpanded;
     if (isClaimed) {
-      const promptMap = ['每位好友可帮你加 10 天', '再有 1 位好友助力，就能领满 30 天', '已领满 30 天'];
+      const promptMap = ['每位好友助力加 10 天', '再获 1 次助力，领满 30 天', '已领满 30 天'];
       $('route-prompt').textContent = promptMap[Math.min(invites, 2)];
 
       const fillPct = (Math.min(invites, 2) / 2) * 66.8;
@@ -369,7 +459,7 @@
     $('btn-save-pass').hidden = isMax && !is2027;
     $('btn-redeem').hidden = is2027;
     if (acc?.redeemed) {
-      $('phase-2027-banner').textContent = '已兑换，会员开通进度请咨询班主任。';
+      $('phase-2027-banner').textContent = '如需查询会员开通进度，请联系班主任。';
       $('btn-redeem-2027').textContent = '联系班主任';
       $('route-prompt').textContent = '已核销';
       $('btn-save-pass').hidden = true;
@@ -384,6 +474,7 @@
   let opening = false;
   async function unpackEnvelope() {
     if (unpacked || opening || phase === 'ended') return;
+    if (!requested) playMusic();
     const envelope = $('view-envelope');
     const mail = $('envelope-trigger');
     const pass = $('view-pass');
@@ -495,20 +586,21 @@
           piece(name),
           [
             { transform: 'none', opacity: 1 },
-            { transform: 'translateY(65%)', opacity: 1, offset: 0.55 },
-            { transform: 'translateY(120%)', opacity: 0 },
+            { transform: 'translateY(89%)', opacity: 1, offset: 0.59 },
+            { transform: 'translateY(154%)', opacity: 0 },
           ],
           355,
           403,
           'cubic-bezier(.32,0,.54,1)',
         );
       const card = (dy, scale) => 'translate(' + x + 'px,' + dy + 'px) scale(' + scale + ')';
-      const cover = Math.max(0, last.height - (box.height * 0.89) / inPocket);
+      // Keep the lower edge inside the pocket until the front has slid clear.
+      const cover = Math.max(0, last.height - (box.height * 0.82) / inPocket);
       move(
         pass,
         [{ clipPath: 'inset(0 0 ' + cover + 'px 0 round 14px)' }, { clipPath: 'inset(0 0 0 0 round 14px)' }],
-        228,
-        429,
+        242,
+        456,
         'cubic-bezier(.3,0,.65,1)',
       );
       move(
@@ -537,11 +629,17 @@
         );
       }
       const settle = () => layers.forEach((a) => a.finish());
+      const originalWidth = window.innerWidth;
+      const onResize = () => {
+        if (window.innerWidth !== originalWidth) settle();
+      };
+      window.addEventListener('resize', onResize);
       window.addEventListener('orientationchange', settle, { once: true });
       try {
         await Promise.all(layers.map((a) => a.finished));
       } finally {
         window.removeEventListener('orientationchange', settle);
+        window.removeEventListener('resize', onResize);
       }
     } catch {
       // An interrupted animation leaves the same usable ticket.
@@ -620,6 +718,9 @@
       warn = $('warn'),
       submit = $('verify-submit');
     if (sent) mobile.value = sent.phone;
+    pin.oninput = () => {
+      warn.textContent = '';
+    };
     function tick() {
       const remain = sent?.phone === mobile.value ? Math.ceil((sent.until - Date.now()) / 1000) : 0;
       send.disabled = remain > 0;
@@ -638,12 +739,15 @@
       send.disabled = true;
       send.textContent = '发送中';
       const phone = mobile.value;
+      mobile.readOnly = true;
       try {
         const r = await api('send', { phone });
         sent = { phone, id: r.id, until: Date.now() + r.wait * 1000 };
-        warn.style.color = 'var(--ink-muted)';
-        warn.textContent = '请使用最新收到的验证码。';
-        pin.focus();
+        if (send.isConnected && $('sheet').open) {
+          warn.style.color = 'var(--ink-muted)';
+          warn.textContent = '请使用最新收到的验证码。';
+          pin.focus();
+        }
       } catch (e) {
         if (e.wait) {
           sent = { phone, until: Date.now() + e.wait * 1000 };
@@ -654,7 +758,8 @@
           warn.textContent = e.message;
         }
       }
-      if (send.isConnected) {
+      mobile.readOnly = false;
+      if (send.isConnected && $('sheet').open) {
         tick();
         smsTimer = setInterval(tick, 1000);
       }
@@ -669,7 +774,7 @@
         codeExpanded = false;
         $('sheet').close();
         update(data);
-        toast(find ? '已找回会员券' : '已领取，券码已为你保存');
+        toast(find ? '已找回会员券' : '会员券已保存');
       } catch (e) {
         warn.style.color = 'var(--err)';
         warn.textContent = e.message;
@@ -700,34 +805,48 @@
   function openFriendVerifyModal() {
     showSheet(
       '好友助力',
-      `<p class="sheet-desc">新老用户都能助力，每人一次，无需好友收码。</p>
+      `<p class="sheet-desc">每人只能助力一次，好友无需收码。</p>
   <form id="assist">${numberField('好友注册手机号')}
     <p class="form-err" id="warn" role="alert"></p>
-    <button class="btn-primary" id="check">确认助力，增加 10 天</button></form>`,
+    <button class="btn-primary" id="check">验证并加 10 天</button></form>`,
     );
+    const field = $('mobile');
+    const message = $('warn');
+    field.oninput = () => {
+      message.textContent = '';
+    };
     $('assist').onsubmit = async (e) => {
       e.preventDefault();
-      const btn = $('check'),
-        warn = $('warn');
+      const btn = $('check');
+      const phone = field.value;
+      field.readOnly = true;
       btn.disabled = true;
       try {
-        const data = await api('invite', { phone: $('mobile').value });
+        const data = await api('invite', { phone });
+        codeExpanded = false;
         $('sheet').close();
         update(data);
-        toast('已增加至 ' + data.pass.days + ' 天，券码不变');
+        toast('已加至 ' + data.pass.days + ' 天，券码不变');
       } catch (e) {
-        warn.style.color = 'var(--err)';
-        warn.textContent = e.message;
+        message.textContent = e.message;
       } finally {
+        field.readOnly = false;
         btn.disabled = false;
       }
     };
   }
   $('btn-verify-friend').onclick = openFriendVerifyModal;
-  function enableLongPress(canvas) {
+  function prepareImage(canvas, link) {
     if (!canvas.isConnected) return;
     const img = new Image();
-    img.src = canvas.toDataURL('image/png');
+    try {
+      img.src = canvas.toDataURL('image/png');
+      link.href = img.src;
+      link.removeAttribute('aria-disabled');
+    } catch {
+      $('image-hint').textContent = '图片暂时无法保存，请使用截图。';
+      return;
+    }
     img.alt = canvas.id === 'poster-canvas' ? '长按保存邀请海报' : '长按保存个人登机牌';
     canvas.hidden = true;
     canvas.after(img);
@@ -747,18 +866,15 @@
     c.fillRect(0, 0, W, H);
 
     const dl = $('btn-dl-poster');
-    dl.disabled = true;
     const img = new Image();
     img.onload = () => {
       c.drawImage(img, 0, 0, W, H);
       paintPosterOverlay(c, W, H);
-      enableLongPress(targetCanvas);
-      dl.disabled = false;
+      prepareImage(targetCanvas, dl);
     };
     img.onerror = () => {
       paintPosterOverlay(c, W, H);
-      enableLongPress(targetCanvas);
-      dl.disabled = false;
+      prepareImage(targetCanvas, dl);
     };
     img.src = 'bg-mobile.jpg';
   }
@@ -813,219 +929,209 @@
     drawQR(c, qx, qy, qs);
   }
 
+  // Feedback stays in the sheet so it never covers an action or a private code.
+  function connectImageActions(downloadId, name, copyId, value, copied) {
+    const hint = $('image-hint');
+    const fallback = $('copy-fallback');
+    $(copyId).onclick = async () => {
+      const ok = await copyText(value);
+      if (!hint.isConnected) return;
+      if (fallback) {
+        fallback.hidden = ok;
+        if (!ok) {
+          fallback.value = value;
+          fallback.focus();
+          fallback.select();
+        }
+      }
+      hint.textContent = ok
+        ? copied
+        : fallback
+          ? '请长按下方文字复制。'
+          : '请返回登机牌，展开券码后长按复制。';
+    };
+    // A real link keeps the tap within the dialog and preserves the browser's save menu.
+    const link = $(downloadId);
+    link.download = name;
+    link.onclick = (event) => {
+      if (!link.hasAttribute('href')) {
+        event.preventDefault();
+        return;
+      }
+      if (/MicroMessenger/i.test(navigator.userAgent)) {
+        event.preventDefault();
+        hint.textContent = '请长按上方图片，选择「保存图片」。';
+      } else {
+        hint.textContent = matchMedia('(pointer: fine)').matches
+          ? '如未下载，可右键点击上方图片另存。'
+          : '如未自动保存，请长按上方图片保存。';
+        if (!('download' in link)) event.preventDefault();
+      }
+    };
+  }
+
   function openInviteModal() {
-    const acc = getCurrentAccount();
-    const isMaxed = Boolean(acc && acc.friends.length >= 2);
-    const canVerifyMore = Boolean(acc && acc.friends.length < 2 && store.phase === '2026');
-    const previewUrl = SHARE;
-
-    const shareCopy = isMaxed
-      ? `听你五个送 10 天 ICAO 会员券，2027 年全年可兑换。\n12 月 24 日至 31 日领取：${previewUrl}`
-      : `听你五个送 10 天 ICAO 会员券，明年备考再用。新老用户都能领，网页就能注册。把注册手机号私发给我，还能帮我加 10 天。\n12 月 24 日至 31 日领取：${previewUrl}`;
-
+    const ticket = getCurrentAccount();
+    if (!ticket || phase !== 'claim') return;
+    const maxed = ticket.days === 30;
+    const shareCopy =
+      (maxed
+        ? '听你五个送你 10 天 ICAO 会员券，新老用户都能领。'
+        : '一起领 10 天 ICAO 会员券。新老用户都能参加，网页就能注册。把注册手机号私发给我，就能帮我加 10 天，不用发验证码。') +
+      '\n领取截至 12 月 31 日 24 点，2027 年全年可兑换。\n' +
+      SHARE;
+    const instructions = maxed
+      ? '<div class="invite-step"><b>送好友 10 天会员</b><p>好友扫码或打开链接，即可验证领券。</p></div>'
+      : `<div class="invite-step"><b>发给好友</b><p>分享海报或链接。新老用户都能助力。</p></div>
+         <div class="invite-step"><b>为自己加时</b><p>填写好友注册手机号，核验成功加 10 天。</p></div>`;
     showSheet(
-      isMaxed ? '分享圣诞礼物' : '邀请好友',
-      `
-      <p class="sheet-desc">${isMaxed ? '把海报或链接发给好友，邀请他们免费领取会员券。' : '发给好友，再填写好友的注册手机号。'}</p>
-      <div class="poster-preview-wrap"><canvas id="poster-canvas"></canvas></div>
-      <div class="action-pair" style="margin-bottom:8px">
-        <button type="button" class="btn-secondary" id="btn-copy-invite">${isMaxed ? '复制活动链接' : '复制邀请链接'}</button>
-        <button type="button" class="btn-primary" id="btn-dl-poster">保存邀请海报</button>
+      maxed ? '分享活动' : '邀请好友',
+      `<div class="share-preview">
+        <div class="invite-image"><canvas id="poster-canvas"></canvas></div>
+        <div class="invite-steps">${instructions}</div>
       </div>
-      ${canVerifyMore ? '<button type="button" class="btn-ghost-dark" id="btn-invite-to-verify" style="margin-bottom:6px">填写好友手机号</button>' : ''}
-      <p class="sheet-note">长按海报也可保存，图中不含个人券码。</p>
-    `,
+      <div class="action-pair">
+        <button type="button" class="btn-secondary" id="btn-copy-invite">复制文案和链接</button>
+        <a class="btn-primary btn-link-base" aria-disabled="true" id="btn-dl-poster">保存海报</a>
+      </div>
+      <p class="sheet-note" id="image-hint" role="status">海报不含个人券码，${matchMedia('(pointer: fine)').matches ? '可放心转发' : '可长按保存'}。</p>
+      <textarea readonly hidden id="copy-fallback" aria-label="活动文案和链接"></textarea>
+      ${maxed ? '' : '<button type="button" class="btn-ghost-dark" id="btn-invite-to-verify">填写好友手机号 →</button>'}`,
     );
-
     const pc = $('poster-canvas');
     drawSharePoster(pc);
+    connectImageActions(
+      'btn-dl-poster',
+      'ReadYou5-Christmas-Invite-2026.png',
+      'btn-copy-invite',
+      shareCopy,
+      '文案和活动链接已复制，可发给好友。',
+    );
+    if (!maxed) $('btn-invite-to-verify').onclick = openFriendVerifyModal;
+  }
 
-    $('btn-copy-invite').addEventListener('click', async () => {
-      if (await copyText(shareCopy)) {
-        toast('已复制文案与活动链接');
-      } else {
-        toast('复制失败，请检查剪贴板权限');
-      }
-    });
-
-    $('btn-dl-poster').addEventListener('click', () => {
-      try {
-        const a = document.createElement('a');
-        a.download = 'ReadYou5-Christmas-Invite-2026.png';
-        a.href = pc.toDataURL('image/png');
-        a.click();
-        toast('邀请海报已生成，也可长按保存');
-      } catch {
-        toast('当前环境不支持直接下载，请长按海报保存');
-      }
-    });
-
-    if (canVerifyMore) {
-      $('btn-invite-to-verify').addEventListener('click', () => openFriendVerifyModal());
+  function renderPersonalPassCanvas(c) {
+    const ticket = getCurrentAccount();
+    if (!ticket) return;
+    const maxed = ticket.days === 30;
+    const W = 1080,
+      H = 734;
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    const ink = '#14274a',
+      muted = '#51627d',
+      gold = '#ffe3a6';
+    function text(value, x, y, size, opts = {}) {
+      const {
+        weight = 500,
+        align = 'left',
+        color = ink,
+        font = '-apple-system, "PingFang SC", sans-serif',
+        width,
+      } = opts;
+      g.fillStyle = color;
+      g.font = weight + ' ' + size + 'px ' + font;
+      g.textAlign = align;
+      if (width) g.fillText(value, x, y, width);
+      else g.fillText(value, x, y);
     }
+    const paper = g.createLinearGradient(0, 0, W, H);
+    paper.addColorStop(0, '#fff');
+    paper.addColorStop(0.54, '#f3f7ff');
+    paper.addColorStop(1, '#fff8e9');
+    const band = g.createLinearGradient(0, 0, W, 120);
+    band.addColorStop(0, maxed ? '#681828' : '#112554');
+    band.addColorStop(1, maxed ? '#982635' : '#26569d');
+    g.fillStyle = '#091632';
+    g.fillRect(0, 0, W, H);
+    g.save();
+    roundRect(g, 18, 18, W - 36, H - 36, 42);
+    g.clip();
+    g.fillStyle = paper;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = band;
+    g.fillRect(0, 0, W, 138);
+    g.restore();
+    g.strokeStyle = '#e4cf9b';
+    g.lineWidth = 2;
+    g.stroke();
+    text('听你五个 · 圣诞登机牌', 70, 93, 42, { weight: 600, color: '#fff' });
+    text('仅限本人', W - 70, 92, 36, { align: 'right', color: gold });
+    text('ICAO 会员券', 70, 222, 39, { color: muted });
+    text(String(ticket.days), 62, 365, 154, { font: '"Times New Roman", Georgia, serif' });
+    text('天', 78 + g.measureText(String(ticket.days)).width, 360, 54, { weight: 600 });
+    text('兑换时间', W - 70, 235, 37, { align: 'right', color: muted });
+    text('2027 年全年', W - 70, 311, 52, { align: 'right', weight: 600 });
+    // Echo the flight path on the live pass, without encoding any account data.
+    g.save();
+    g.strokeStyle = '#b18a54';
+    g.lineWidth = 3;
+    g.setLineDash([6, 10]);
+    g.beginPath();
+    g.moveTo(389, 313);
+    g.quadraticCurveTo(517, 207, 667, 287);
+    g.stroke();
+    g.restore();
+    g.save();
+    g.translate(481, 229);
+    g.rotate(-0.11);
+    g.scale(2.55, 2.55);
+    g.fillStyle = '#a47839';
+    g.fill(new Path2D('M3 11h7L3 2l3-1 12 10h9q6 3 0 5h-9L6 26l-3-1 7-9H3l-5 4h-2l2-7-2-6h2z'));
+    g.restore();
+    g.save();
+    g.setLineDash([11, 10]);
+    g.strokeStyle = '#acb6c6';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(68, 420);
+    g.lineTo(W - 68, 420);
+    g.stroke();
+    g.restore();
+    for (const x of [18, W - 18]) {
+      g.fillStyle = '#091632';
+      g.beginPath();
+      g.arc(x, 420, 24, 0, Math.PI * 2);
+      g.fill();
+    }
+    text('个人券码', 70, 504, 37, { color: muted });
+    text(ticket.code, 68, 584, 63, {
+      weight: 600,
+      font: '"SFMono-Regular", Menlo, Consolas, monospace',
+      width: W - 136,
+    });
+    text('兑换请联系班主任', 70, 668, 36, { color: muted });
+    text('微信  ' + CONTACT, W - 70, 668, 39, { align: 'right', weight: 600 });
+  }
+
+  function saveBoardingPassPNG() {
+    const ticket = getCurrentAccount();
+    if (!ticket) return;
+    showSheet(
+      '保存登机牌',
+      `<p class="sheet-desc">个人券码仅供本人兑换，请勿转发。</p>
+       <div class="pass-image"><canvas id="personal-pass-canvas"></canvas></div>
+       <div class="action-pair">
+         <button type="button" class="btn-secondary" id="btn-sheet-copy-code">复制券码</button>
+         <a class="btn-primary btn-link-base" aria-disabled="true" id="btn-dl-pass">保存图片</a>
+       </div>
+       <p class="sheet-note" id="image-hint" role="status">${ticket.days < 30 && phase === 'claim' ? '加时后券码不变，可重新保存图片。' : '兑换时向班主任出示这张登机牌。'}</p>`,
+    );
+    const pc = $('personal-pass-canvas');
+    renderPersonalPassCanvas(pc);
+    prepareImage(pc, $('btn-dl-pass'));
+    connectImageActions(
+      'btn-dl-pass',
+      'ReadYou5-Pass-' + ticket.days + 'Days.png',
+      'btn-sheet-copy-code',
+      ticket.code,
+      '券码已复制，请勿转发。',
+    );
   }
 
   $('btn-invite').addEventListener('click', openInviteModal);
   $('btn-share-max').addEventListener('click', openInviteModal);
-
-  function renderPersonalPassCanvas(c) {
-    const acc = getCurrentAccount();
-    if (!acc) return;
-    const days = getCurrentDays();
-    const isMax = acc.friends.length >= 2;
-
-    const W = 1080,
-      H = 680;
-    c.width = W;
-    c.height = H;
-    const g = c.getContext('2d');
-
-    g.fillStyle = '#0d173a';
-    g.fillRect(0, 0, W, H);
-
-    const px = 46,
-      py = 44,
-      pw = W - 92,
-      ph = H - 88;
-    g.fillStyle = '#fdfaf3';
-    roundRect(g, px, py, pw, ph, 28);
-    g.fill();
-
-    // Header band
-    g.save();
-    roundRect(g, px, py, pw, ph, 28);
-    g.clip();
-    const hg = g.createLinearGradient(px, py, px + pw, py);
-    if (isMax) {
-      hg.addColorStop(0, '#7c1321');
-      hg.addColorStop(1, '#b62435');
-    } else {
-      hg.addColorStop(0, '#132556');
-      hg.addColorStop(1, '#1654b8');
-    }
-    g.fillStyle = hg;
-    g.fillRect(px, py, pw, 92);
-    g.restore();
-
-    g.textAlign = 'left';
-    g.fillStyle = '#ffffff';
-    g.font = '600 30px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('听你五个 · Read You 5', px + 40, py + 58);
-
-    g.textAlign = 'right';
-    g.fillStyle = '#fce8bc';
-    g.font = '500 22px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('圣诞登机牌 · 仅限本人使用', px + pw - 40, py + 56);
-
-    // Days + Redemption Window & Tutor Placeholder Contact
-    g.textAlign = 'left';
-    g.fillStyle = '#5a6782';
-    g.font = '500 23px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('ICAO 英语备考会员券', px + 40, py + 150);
-
-    g.fillStyle = '#122042';
-    g.font = '700 112px "Songti SC", Georgia, serif';
-    g.fillText(`${days}`, px + 38, py + 270);
-
-    const numW = g.measureText(`${days}`).width;
-    g.font = '600 36px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('天', px + 54 + numW, py + 264);
-
-    g.textAlign = 'right';
-    g.fillStyle = '#122042';
-    g.font = '600 24px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('兑换期：2027 年 1 月 1 日 — 12 月 31 日', px + pw - 40, py + 196);
-
-    g.fillStyle = '#5a6782';
-    g.font = '400 22px -apple-system, "PingFang SC", sans-serif';
-    g.fillText(`班主任微信：${CONTACT}`, px + pw - 40, py + 240);
-
-    g.fillStyle = '#6f7c96';
-    g.font = '400 20px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('出示券码，核对领券账号后一次开通', px + pw - 40, py + 280);
-
-    // Dashed perforation + notches
-    const perfY = py + 340;
-    g.strokeStyle = 'rgba(18, 32, 66, 0.22)';
-    g.lineWidth = 2;
-    g.setLineDash([10, 8]);
-    g.beginPath();
-    g.moveTo(px + 24, perfY);
-    g.lineTo(px + pw - 24, perfY);
-    g.stroke();
-    g.setLineDash([]);
-
-    g.fillStyle = '#0d173a';
-    g.beginPath();
-    g.arc(px, perfY, 18, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.arc(px + pw, perfY, 18, 0, Math.PI * 2);
-    g.fill();
-
-    // Stub code & clear personal-only note
-    g.textAlign = 'left';
-    g.fillStyle = '#5a6782';
-    g.font = '500 22px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('个人券码 · 请勿转发', px + 40, perfY + 54);
-
-    g.fillStyle = '#122042';
-    g.font = '700 48px "SF Mono", Menlo, monospace';
-    g.fillText(acc.code, px + 40, perfY + 118, pw - 340);
-
-    g.fillStyle = '#6f7c96';
-    g.font = '400 20px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('天数以活动页为准，获得助力后可重新保存。', px + 40, perfY + 174);
-
-    // Subtle decorative barcode
-    let bx = px + pw - 252;
-    g.fillStyle = '#122042';
-    const bars = [4, 2, 6, 3, 2, 5, 2, 4, 7, 2, 3, 5, 2, 4, 2, 6, 3, 2, 5, 3, 4, 2, 6, 3, 2, 4];
-    bars.forEach((w, idx) => {
-      if (idx % 2 === 0) g.fillRect(bx, perfY + 74, w * 2.1, 78);
-      bx += w * 2.3;
-    });
-  }
-
-  function saveBoardingPassPNG() {
-    const acc = getCurrentAccount();
-    if (!acc) return;
-    const days = getCurrentDays();
-
-    showSheet(
-      '保存个人登机牌',
-      `
-      <p class="sheet-desc">仅供本人保存。兑换时向班主任出示即可。</p>
-      <div class="poster-preview-wrap"><canvas id="personal-pass-canvas" style="width:100%;border-radius:12px"></canvas></div>
-      <div class="action-pair">
-        <button type="button" class="btn-secondary" id="btn-sheet-copy-code">复制券码</button>
-        <button type="button" class="btn-primary" id="btn-dl-pass">下载图片</button>
-      </div>
-      <p class="sheet-note">天数增加后，券码保持不变。</p>
-    `,
-    );
-
-    const pc = $('personal-pass-canvas');
-    renderPersonalPassCanvas(pc);
-    enableLongPress(pc);
-
-    $('btn-sheet-copy-code').addEventListener('click', async () => {
-      if (await copyText(acc.code)) toast('专属券码已复制');
-    });
-
-    $('btn-dl-pass').addEventListener('click', () => {
-      try {
-        const a = document.createElement('a');
-        a.download = `ReadYou5-PersonalPass-${days}Days-${acc.code}.png`;
-        a.href = pc.toDataURL('image/png');
-        a.click();
-        toast(`已下载 ${days} 天个人登机牌`);
-      } catch {
-        toast('当前环境不支持直接下载，请长按图片保存');
-      }
-    });
-  }
-
   $('btn-save-pass').addEventListener('click', saveBoardingPassPNG);
   $('btn-save-max').addEventListener('click', saveBoardingPassPNG);
 
@@ -1059,11 +1165,21 @@
       )
       .join('');
 
+    if (!rows) {
+      showSheet(
+        '助力记录',
+        phase === 'claim'
+          ? '<p class="sheet-desc">还没有助力记录。邀请好友，每人可帮你加 10 天。</p><button type="button" class="btn-primary" id="history-invite">邀请好友</button>'
+          : '<p class="sheet-desc">活动期间未收到好友助力。</p><button type="button" class="btn-primary" data-close>返回登机牌</button>',
+      );
+      if ($('history-invite')) $('history-invite').onclick = openInviteModal;
+      return;
+    }
     showSheet(
       '助力记录',
       `
       <div class="inset-card">
-        ${rows || '<div style="color:var(--ink-muted)">暂无助力记录</div>'}
+        ${rows}
       </div>
       <p class="sheet-desc">已获 <strong>${acc.friends.length}</strong> 次助力，当前共 <strong>${getCurrentDays()} 天</strong>。</p>
       <button type="button" class="btn-primary" data-close>返回登机牌</button>
@@ -1072,6 +1188,18 @@
   });
 
   $('btn-rules').onclick = () => {
+    if (phase === 'ended' || phase === 'redeem') {
+      const note =
+        phase === 'ended'
+          ? '本次活动已结束。领券和助力于 2026 年 12 月 31 日截止，兑换于 2027 年 12 月 31 日截止。'
+          : '领券和助力已结束。用领券手机号查券，联系班主任一次兑换全部天数。兑换截止至 2027 年 12 月 31 日 24 时。';
+      showSheet(
+        '活动规则',
+        `<section class="rule"><p>${note}</p><small>以上均为北京时间。</small></section>
+         <button type="button" class="btn-primary" data-close>我知道了</button>`,
+      );
+      return;
+    }
     const icon = (path) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
     const canRegister = !acc && ['claim', 'soon'].includes(phase);
     showSheet(
@@ -1085,7 +1213,7 @@
       <section class="rule">
         <h3>${icon('M4 18 20 6m-9 0h9v9M4 8V4m-2 2h4')}好友助力</h3>
         <p>活动期间，填写好友的注册手机号。每位好友助力 <b>加 10 天</b>，最多领 <b>30 天</b>。</p>
-        <small>新老用户都能为他人助力一次，不影响自己领券。同一号码以首次核验成功为准。</small>
+        <small>新老用户都能为他人助力一次，不能给自己助力。以首次核验成功为准，不影响本人领券。</small>
       </section>
       <section class="rule">
         <h3>${icon('M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5')}兑换</h3>
@@ -1100,7 +1228,7 @@
   $('btn-redeem').onclick = $('btn-redeem-2027').onclick = () => {
     showSheet(
       '联系班主任',
-      `<div class="gift-gap"><p class="sheet-desc">2027 年内，向班主任出示券码。核对领券账号后，会员天数将一次开通。</p><div class="inset-card inset-row">班主任微信 <b>${CONTACT}</b></div><button class="btn-primary" id="copy">复制微信号</button></div>`,
+      `<div class="gift-gap"><p class="sheet-desc">${acc?.redeemed ? '已兑换。如需查询开通进度，请联系班主任。' : '2027 年全年可兑换。向班主任出示券码，核对账号后一次开通 ' + getCurrentDays() + ' 天会员。'}</p><div class="inset-card inset-row">班主任微信 <b>${CONTACT}</b></div><button class="btn-primary" id="copy">复制微信号</button></div>`,
     );
     $('copy').onclick = async () => {
       $('copy').textContent = (await copyText(CONTACT)) ? '已复制' : '请长按微信号复制';
@@ -1115,12 +1243,18 @@
       if (data.phase !== phase || Boolean(acc) !== Boolean(data.pass)) $('sheet').close();
       update(data);
     } catch {
-      if (!document.body.classList.contains('loaded')) {
-        showSheet('暂时无法加载', '<button id="retry" class="btn-primary">重新加载</button>');
-        $('retry').onclick = () => location.reload();
+      if (n === version && !document.body.classList.contains('loaded')) {
+        $('load-error').hidden = false;
+        $('retry').disabled = false;
+        $('retry').textContent = '重新加载';
       }
     }
   }
+  $('retry').onclick = () => {
+    $('retry').disabled = true;
+    $('retry').textContent = '加载中…';
+    refresh();
+  };
   window.addEventListener('pageshow', refresh);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refresh();
