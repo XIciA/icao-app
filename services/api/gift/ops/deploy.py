@@ -46,7 +46,8 @@ if not config.exists():
 sql(Path('services/api/gift/001-gift.sql').read_text())
 assert sql("""select count(*) from pg_class where relnamespace='public'::regnamespace and relkind in ('r','p') and relname not in ('phone_otp_intents','sms_delivery_attempts')
              and has_table_privilege('icao_gift',oid,'INSERT,UPDATE,DELETE')""")=='0'
-assert int(sql("set role icao_gift;select count(*) from gift.members"))>0
+# The hosted postgres role cannot SET ROLE to the isolated runtime principal.
+assert sql("select has_table_privilege('icao_gift','gift.members','SELECT') and exists(select 1 from gift.members)") == 't'
 if not config.exists():
     pwd=secrets.token_hex(32)
     run('docker','exec','-i',db,'psql','-X','-U','postgres','-d',database,'-v','ON_ERROR_STOP=1','-c',r'\password icao_gift',data=pwd+'\n'+pwd+'\n')
@@ -72,6 +73,16 @@ try:
         '--health-interval','20s','-v',str(release/'compiled')+':/app/services/api/dist/gift-build:ro',
         '-v',str(release/'compiled/contracts')+':/app/packages/contracts/src:ro',image,
         '/app/services/api/dist/gift-build/gift/server.js')
+    if not prod:
+        # The database bridge is internal-only. Keep the published port bound to loopback.
+        run('docker','network','connect','icao-testing-egress',name)
+    run('docker','exec','-w','/app/services/api',name,'node','-e',"""
+        const db = require('postgres')(process.env.DATABASE_URL, {max: 1, connect_timeout: 5});
+        db`select current_user as role, exists(select 1 from gift.members) as populated`
+          .then(([row]) => { if (row.role !== 'icao_gift' || !row.populated) process.exitCode = 1; })
+          .catch(() => { process.exitCode = 1; })
+          .finally(() => db.end());
+    """)
     for i in range(30):
         try:
             with urllib.request.urlopen('http://127.0.0.1:'+port+'/health',timeout=3) as response:
