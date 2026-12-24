@@ -1,0 +1,12 @@
+[Unit]
+Description=Gift Christmas SMS limits and restoration
+After=docker.service
+Requires=docker.service
+StartLimitIntervalSec=0
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/icao/production/gift/current/services/api/gift/ops/quota.py
+Restart=on-failure
+RestartSec=90
+TimeoutStartSec=420

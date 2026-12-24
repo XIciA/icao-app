@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026-12-19 听你五个 2.0.1（3596194）已通过苹果审核。[中国区 App Store](https://apps.apple.com/cn/app/id6800583111)、[官网安卓下载](https://readyoufife.com/download)和内部 TestFlight 均可用。[正式网页](https://readyoufife.com/discover)、iOS 和 API 基于 `6c070231`，安卓使用仅修复封面显示的 `f4b733d3`。两个正式渠道已开启可选更新。正式词库 v10、App Content v63 和 OPI v56 已核对。用户本轮免真机验收。[交付与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596194)
+
 2026-12-18 [产品网页](https://readyoufife.com/discover)与 iOS TestFlight 2.0.0（3596192）已按同一正式提交 `5cd0ceef` 交付。更新学习结束返回、题库工具栏、AI 口语对练与配图。App Store 正式包、Android、API、数据库、词库 v9 保持原版本。[验证与回退记录](../../workstreams/apple-ui-redesign/migration-2.0.md#delivery-3596192)
 
 2026-12-16 [本地 Web 发现页](http://localhost:8083/discover)的「飞猪 ICAO」海报打开[飞猪 ICAO 原版宣传页](http://localhost:8083/discover-courses.html)，卡片和详情保留课时、隐藏价格。「我的」保留教学入口。[浏览器核对结果与原生范围](../../workstreams/apple-ui-redesign/migration-2.0.md#发现页飞猪-icao-课程入口)。用户验收待完成，本次未上传 TestFlight 或更新正式站点。
@@ -58,6 +60,8 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 | 本地测试 Web | 专用入口 `http://127.0.0.1:48327`、教学后台 `http://127.0.0.1:8301`；干净 develop `b9e4cc2298`，PR #428／#429 已整合 | 直接提问、师生未读小点、消息展示层次及三类管理员预警；删除作业截止与逾期。原 64 身份／65 档案／30 条记录核对保留，AI 报告已优化层次和阅读宽度，发音／流利度使用文字初评；旧报告可主动更新，原音继续回放。真实表格导入及明确标注的预警演示身份见[教学交付](../../workstreams/feizhu-courses/web-delivery.md)。用户最终体验待验，未更新移动包或正式服务。 |
 
 ## 当前关注与下一步
+
+- [圣诞会员券 Gift](../../workstreams/christmas-pass-2026/README.md)独立发布，支持网页或 App 注册后领券、新老用户助力和班主任手动核销。以 Gift 发布标签和线上健康接口为准，真实短信收码及本人登录待验。
 
 - **1.3.3正式发布收口（12月14日）**：随身听续播与AI原生输出生命周期修复已随正式API、Web、官网Android交付，iOS 已上架，Ops/教学后台也已完成部署核验。教学名单尚缺可核实真实账号映射，0正式写入；不影响已发布渠道。[发布与验证边界](../../records/releases/20261214-audio-reliability-1.3.3.md)。
 
