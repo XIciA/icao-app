@@ -9,4 +9,4 @@ UMask=0077
 ExecStart=/usr/bin/python3 /opt/icao/production/gift/current/services/api/gift/ops/quota.py
 Restart=on-failure
 RestartSec=90
-TimeoutStartSec=240
+TimeoutStartSec=420
