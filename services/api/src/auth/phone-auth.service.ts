@@ -60,6 +60,14 @@ export class PhoneAuthService {
     }));
   }
 
+  /** Activity verification must never enroll a new phone, including in a lookup/send race. */
+  async startExisting(phone: string, sourceIp: string): Promise<StartPhoneOtpResponse> {
+    const { challengeId } = await this.reserveIntent(phone, 'login', undefined, new Date(), false, true);
+    return this.dispatchReservedIntent(phone, challengeId, async () => this.client(sourceIp).auth.signInWithOtp({
+      phone, options: { channel: 'sms', shouldCreateUser: false },
+    }));
+  }
+
   async startRecovery(phone: string, sourceIp: string): Promise<StartPhoneOtpResponse> {
     const startedAt = Date.now();
     const requestedAt = new Date(startedAt);
@@ -323,6 +331,7 @@ export class PhoneAuthService {
     accountId: string | undefined,
     startedAt: Date,
     maskBlocked = false,
+    includeRetry = false,
   ): Promise<{ challengeId: string; shouldDispatch: boolean }> {
     const phoneDigest = this.phoneDigest(phone);
     const reservation = await this.database.db.transaction(async (transaction) => {
@@ -389,7 +398,13 @@ export class PhoneAuthService {
           resendAnchor === undefined
           || resendAnchor + PHONE_OTP_RESEND_INTERVAL_MS > startedAt.getTime()
         )
-      ) return { blocked: true as const };
+      ) {
+        if (includeRetry && resendAnchor !== undefined) {
+          const seconds = Math.max(1, Math.ceil((resendAnchor + PHONE_OTP_RESEND_INTERVAL_MS - startedAt.getTime()) / 1000));
+          throw new HttpException({ message: 'phone_otp_rate_limited', retryIn: seconds }, HttpStatus.TOO_MANY_REQUESTS);
+        }
+        return { blocked: true as const };
+      }
       await transaction.update(phoneOtpIntents).set({
         consumedAt: new Date(),
         dispatchLeaseUntil: null,

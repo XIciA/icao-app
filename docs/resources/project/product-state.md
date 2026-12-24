@@ -61,6 +61,8 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 
 ## 当前关注与下一步
 
+- [圣诞会员券 Gift](../../workstreams/christmas-pass-2026/README.md)独立发布，支持网页或 App 注册后领券、新老用户助力和班主任手动核销。以 Gift 发布标签和线上健康接口为准，真实短信收码及本人登录待验。
+
 - **1.3.3正式发布收口（12月14日）**：随身听续播与AI原生输出生命周期修复已随正式API、Web、官网Android交付，iOS 已上架，Ops/教学后台也已完成部署核验。教学名单尚缺可核实真实账号映射，0正式写入；不影响已发布渠道。[发布与验证边界](../../records/releases/20261214-audio-reliability-1.3.3.md)。
 
 - **AI 对练交互接入（2026-12-10）**：已确认视觉参考接入真实题库和现有语音/报告业务，新增三档字幕、悬浮本轮记录和层级选题。仅开发网页候选，正式与 TestFlight 不动；真实麦克风通话仍待用户浏览器验收。[实现与验证边界](../../workstreams/voice-practice-visual-integration/README.md)。

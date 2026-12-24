@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {"rootDir":"..","outDir":"../dist/gift-build","sourceMap":false,"declaration":false},
+  "include":["./server.ts"],
+  "exclude":["../test"]
+}
