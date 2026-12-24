@@ -11,7 +11,8 @@ const sources = {
   direct: '直接访问',
 };
 const names = { soon: '预热中', claim: '领券与助力中', redeem: '兑换中', ended: '活动结束' };
-const when = (s) => (s ? new Date(s).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }) : '—');
+const when = (s) =>
+  s ? new Date(s).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }) : '—';
 function el(tag, content, cls) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -68,7 +69,7 @@ async function api(path, body = {}) {
     if (r.status === 401 || r.status === 403) signedOut();
     throw Error(
       path === 'login' && r.status < 429
-        ? '请检查管理员权限、邮箱、密码及动态口令。'
+        ? '请核对账号、密码和登录权限。使用管理员邮箱时，请检查动态口令。'
         : r.status === 409
           ? '请核对手机号、兑换日期和最新状态，刷新后重试。'
           : r.status === 429
@@ -96,13 +97,14 @@ async function show(row, phase) {
   $('detail').querySelector('details').open = false;
   $('info').replaceChildren(
     el('b', [(row.name || '学员') + '　' + (row.phone || '账号不可用')]),
-    el('p', row.code),
+    el('code', row.code),
     el('h2', row.days + ' 天　' + (row.redeemed ? '已核销' : '未核销')),
-    el('p', '注册于 ' + when(row.registered)),
-    el('p', '领取于 ' + when(row.issued)),
+    el('p', '推广来源　' + (sources[row.channel] || '直接访问')),
+    el('p', '注册时间　' + when(row.registered)),
+    el('p', '领取时间　' + when(row.issued)),
     el('p', row.redeemed ? '核销于 ' + when(row.redeemed) + ' · ' + row.operator : '2027 年全年可核销'),
     el('hr', ''),
-    el('p', '此操作只改券状态，会员需另行手动开通或调整。'),
+    el('p', '此处只更新券状态。请另到会员后台开通或调整。'),
   );
   $('change').hidden = phase !== 'redeem' || !row.phone;
   $('reason').value = row.redeemed ? '' : '已核对本人账号与券码';
@@ -193,17 +195,12 @@ async function report(initial = false) {
     );
     table(
       'sources',
-      ['来源', '访客', '网页注册点击', '下载点击', '可归因新增', '领券', '活动链接'],
+      ['来源', '活动链接', '访客', '网页注册点击', '下载点击', '可归因新增', '领券'],
       Object.entries(sources).map(([key, v]) => {
         const b = breakdown.find((s) => s.channel === key) || {};
         const link = 'https://gift.readyoufife.com/' + (key === 'direct' ? '' : '?from=' + key);
         return [
           v,
-          b.views || 0,
-          b.web || 0,
-          b.downloads || 0,
-          b.linked || 0,
-          b.claims || 0,
           button('复制链接', async (e) => {
             const btn = e.currentTarget;
             try {
@@ -213,6 +210,11 @@ async function report(initial = false) {
               $('notice').textContent = link;
             }
           }),
+          b.views || 0,
+          b.web || 0,
+          b.downloads || 0,
+          b.linked || 0,
+          b.claims || 0,
         ];
       }),
     );
@@ -220,13 +222,31 @@ async function report(initial = false) {
     if (!initial || !$('workspace').hidden || !e.message.includes('登录')) error(e);
   }
 }
+function updateLoginFields() {
+  const emailLogin = $('mail').value.includes('@');
+  $('factor-row').hidden = !emailLogin;
+  if (!emailLogin) $('factor').value = '';
+}
+$('mail').addEventListener('input', updateLoginFields);
+$('mail').addEventListener('change', updateLoginFields);
+$('access').addEventListener('reset', () => {
+  $('factor-row').hidden = true;
+});
+window.addEventListener('pageshow', updateLoginFields);
 $('access').onsubmit = async (e) => {
   e.preventDefault();
   const btn = e.submitter;
   btn.disabled = true;
   try {
     const totpCode = $('factor').value.trim();
-    await api('login', { email: $('mail').value, password: $('pwd').value, ...(totpCode ? { totpCode } : {}) });
+    const name = $('mail').value.trim().toLowerCase();
+    const password = $('pwd').value;
+    await api(
+      'login',
+      name.includes('@')
+        ? { email: name, password, ...(totpCode ? { totpCode } : {}) }
+        : { username: name, password },
+    );
     $('access').reset();
     await report();
   } catch (e) {
