@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { PhoneAuthService } from '../src/auth/phone-auth.service';
 import { DatabaseService } from '../src/database/database.service';
 import type { ApiConfig } from '../src/config';
+import { verifyOpsPassword } from '../src/admin/admin-crypto';
 import { opsLoginSchema } from '../src/admin/admin.schemas';
 
 const open = '2026-12-24T16:44:00+08:00',
@@ -33,7 +34,10 @@ const fail = (s: string, n = 400): never => {
 const closed = () => fail('closed', 409);
 const parse = <T>(schema: z.ZodType<T>, r: FastifyRequest) => schema.parse(r.body);
 type Admin = { email: string; role: string };
+const giftLogin = z.object({ username: z.literal('gift'), password: z.string().min(12).max(128) }).strict();
+type StaffSession = { until: number } & ({ kind: 'gift' } | { kind: 'ops'; token: string });
 type Ports = {
+  giftPasswordHash?: string;
   now: () => number;
   origin: string;
   secret: string;
@@ -82,7 +86,7 @@ export function buildGift(p: Ports) {
       returning hits`;
     if (Number(row?.hits) > max) fail('slow', 429);
   }
-  const sessions = new Map<string, { token: string; until: number }>();
+  const sessions = new Map<string, StaffSession>();
   const timer = setInterval(async () => {
     for (const [key, s] of sessions) if (s.until <= Date.now()) sessions.delete(key);
     try {
@@ -122,20 +126,20 @@ export function buildGift(p: Ports) {
       e instanceof HttpException ? e.getStatus() : e instanceof z.ZodError ? 400 : (e.statusCode ?? 500);
     if (status >= 500) console.error('gift_error', e.name, (e as { code?: string }).code ?? status);
     const retry =
-      status === 429 && e instanceof HttpException ? (e.getResponse() as { retryIn?: number }).retryIn : undefined;
-    res
-      .code(status)
-      .send({
-        retryIn: retry,
-        error:
-          status === 429
-            ? 'slow'
-            : status >= 500
-              ? 'unavailable'
-              : e instanceof HttpException
-                ? e.message
-                : 'invalid',
-      });
+      status === 429 && e instanceof HttpException
+        ? (e.getResponse() as { retryIn?: number }).retryIn
+        : undefined;
+    res.code(status).send({
+      retryIn: retry,
+      error:
+        status === 429
+          ? 'slow'
+          : status >= 500
+            ? 'unavailable'
+            : e instanceof HttpException
+              ? e.message
+              : 'invalid',
+    });
   });
   app.setNotFoundHandler((_r, res) => res.code(404).send({ error: 'not_found' }));
   for (const [route, file] of Object.entries({
@@ -186,7 +190,8 @@ export function buildGift(p: Ports) {
     return m;
   }
   async function coupon(account: string, mobile: string) {
-    const [pass] = await db`select code,days,issued,redeemed,revision from gift.coupons where account=${account}`;
+    const [pass] =
+      await db`select code,days,issued,redeemed,revision from gift.coupons where account=${account}`;
     if (!pass) return null;
     const friends = await db`select masked,at from gift.referrals where inviter=${account} order by slot`;
     return { ...pass, phone: mask(mobile), friends };
@@ -268,7 +273,8 @@ export function buildGift(p: Ports) {
     await db.begin(async (tx) => {
       const [own] = await tx`select days,redeemed from gift.coupons where account=${m.account} for update`;
       if (!own || own.redeemed || own.days >= 30 || phase() !== 'claim') return closed();
-      const [friend] = await tx`select account from gift.members where phone=${num} and account<>${m.account}`;
+      const [friend] =
+        await tx`select account from gift.members where phone=${num} and account<>${m.account}`;
       if (!friend) return fail('ineligible', 409);
       const [added] = await tx`insert into gift.referrals(friend,inviter,phone_key,masked,slot)
         values(${friend.account},${m.account},${mac(num)},${mask(num)},${own!.days / 10}) on conflict do nothing returning slot`;
@@ -279,18 +285,34 @@ export function buildGift(p: Ports) {
   });
   app.post('/api/admin/login', async (r, res) => {
     await limit('admin:' + ip(r), 7, 600);
-    const input = opsLoginSchema.parse(r.body);
-    const auth = await p.staff('login', undefined, { ...input, deviceName: 'Gift · 核销台' });
-    if (!auth.accessToken || auth.staff.role !== 'admin') return fail('admin_only', 403);
+    const local = giftLogin.safeParse(r.body);
+    const until = Date.now() + 8 * 3600000;
+    let session: StaffSession;
+    let email: string;
+    if (local.success) {
+      await limit('gift-login', 30, 60);
+      if (!p.giftPasswordHash || !(await verifyOpsPassword(local.data.password, p.giftPasswordHash)))
+        return fail('admin_login', 401);
+      session = { kind: 'gift', until };
+      email = local.data.username;
+    } else {
+      const input = opsLoginSchema.parse(r.body);
+      const auth = await p.staff('login', undefined, { ...input, deviceName: 'Gift · 核销台' });
+      if (!auth.accessToken || auth.staff.role !== 'admin') return fail('admin_only', 403);
+      session = { kind: 'ops', token: auth.accessToken, until };
+      email = auth.staff.email;
+    }
     const key = random();
     sessions.delete(digest(cookie(r, 'admin')));
-    sessions.set(digest(key), { token: auth.accessToken, until: Date.now() + 8 * 3600000 });
+    sessions.set(digest(key), session);
     remember(res, 'admin', key, 8 * 3600);
-    return { email: auth.staff.email };
+    return { email };
   });
   async function staff(r: FastifyRequest) {
     const s = sessions.get(digest(cookie(r, 'admin')));
     if (!s || s.until <= Date.now()) return fail('login', 401);
+    // The dedicated account is local to this process and has no upstream token.
+    if (s.kind === 'gift') return { email: 'gift' };
     const { staff: actor } = await p.staff('me', s.token);
     if (actor.role !== 'admin') return fail('admin_only', 403);
     return actor;
@@ -300,7 +322,7 @@ export function buildGift(p: Ports) {
     const s = sessions.get(k);
     remember(res, 'admin', '', 0);
     sessions.delete(k);
-    if (s) await p.staff('logout', s.token);
+    if (s?.kind === 'ops') await p.staff('logout', s.token);
     return { ok: true };
   });
   app.post('/api/admin/report', async (r) => {
@@ -393,6 +415,7 @@ async function main() {
       GIFT_RELEASE: z.string().min(8),
       GIFT_MODE: z.enum(['testing', 'production']),
       GIFT_SECRET: z.string().min(36),
+      GIFT_ADMIN_PASSWORD_HASH: z.string().min(64).max(256).optional(),
     })
     .parse(process.env);
   const production = config.GIFT_MODE === 'production';
@@ -413,6 +436,9 @@ async function main() {
     otp: production
       ? otp
       : { startExisting: async () => fail('disabled', 403), verifyLogin: async () => fail('disabled', 403) },
+    ...(production && config.GIFT_ADMIN_PASSWORD_HASH
+      ? { giftPasswordHash: config.GIFT_ADMIN_PASSWORD_HASH }
+      : {}),
     secret: config.GIFT_SECRET,
     release: config.GIFT_RELEASE,
     url: config.DATABASE_URL,

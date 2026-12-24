@@ -233,25 +233,89 @@
           margin-bottom: 10px;
         }
       }
+      #notice:empty, #err:empty {display:none}
+      #login h2 {font-size:22px}
+      #login input {font-size:16px;background:#f9fbfe}
+      #login p {margin-top:-6px}
+      h2 {letter-spacing:.015em}
+      .wrap strong {display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:.06em}
+      .wrap svg {width:22px;height:22px;fill:#ffdfa5}
+      #user {display:flex;align-items:center;gap:12px;min-width:0;font-size:14px}
+      #email {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #logout {flex:none;background:#ffffff12;color:white;border:1px solid #ffffff50;padding:7px 11px}
+      #workspace>div:first-child {align-items:center;gap:14px;margin-bottom:18px}
+      nav {margin:0}
+      section>p {font-size:14px;line-height:1.7}
+      .ok,.pending {display:inline-block;border-radius:8px;font-size:13px;padding:2px 8px;font-weight:550;background:#e5f5ef}
+      .pending {background:#fff4dc}
+      #detailTitle {margin:0}
+      #info {margin:20px 0 16px}
+      #info code {display:block;font-size:clamp(14px,4vw,17px);font-weight:600;margin:6px 0 15px;
+        background:#f2f6fd;color:#183f75;padding:10px;border-radius:9px;overflow-wrap:anywhere}
+      #info p {font-size:14px;margin:7px 0}
+      #info h2 {margin-bottom:10px}
+      #detail input {font-size:16px}
+      #detail details {margin-top:10px}
+      #workspace table {font-variant-numeric:tabular-nums}
+      #workspace table button {min-height:38px}
+      #sources td:first-child,#daily td:first-child {position:sticky;left:0;background:#fff}
+      #sources th:first-child,#daily th:first-child {position:sticky;left:0}
+      @media(max-width:740px) {
+        main {padding:14px}
+        header {padding:12px 16px}
+        .wrap strong {font-size:16px;gap:7px}
+        .wrap small {display:none}
+        #user {max-width:59%;gap:7px;font-size:13px}
+        #workspace>div:first-child {gap:9px;margin-bottom:12px}
+        #workspace nav {width:100%;justify-content:space-between;gap:4px}
+        #workspace nav:first-child {display:grid;grid-template-columns:repeat(3,1fr);border-radius:13px;background:#e5eaf4;padding:4px}
+        nav button {padding:9px 3px;font-size:14px;letter-spacing:0;white-space:nowrap}
+        [data-panel] {background:none;color:#475979}
+        [data-panel][aria-selected=true] {background:white;color:#124fae;box-shadow:0 2px 5px #192f5321}
+        #phase {font-size:13px;color:#496483;padding-left:6px}
+        #refresh {color:#164fb1;background:transparent;padding:5px 9px}
+        #search {display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+        #search input {grid-column:1/-1;font-size:16px}
+        #search select {width:100%;min-width:0;font-size:14px;padding:10px 4px}
+        #search button {padding:10px 12px}
+        section>p {font-size:13px}
+        #list table,#list tbody,#list tr,#list td {display:block;white-space:normal}
+        #list thead {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+        #list tr {display:grid;grid-template-columns:1fr auto auto;gap:5px 9px;align-items:center;border-top:1px solid #dce4f1;padding:14px 0}
+        #list td {padding:0;border:none;min-width:0}
+        #list td strong {max-width:100%;white-space:nowrap}
+        #list td:nth-child(4) {grid-row:2/4;grid-column:3;justify-self:end}
+        #list td:nth-child(5),#list td:nth-child(6) {grid-column:1/3;color:#526586;font-size:13px}
+        #list code {font-size:clamp(11px,3.5vw,14px);letter-spacing:-.01em;color:#163c7d}
+        #list td:nth-child(6):before {content:"领取于 "}
+        #list td:nth-child(n+7) {display:none}
+        #pages {border-top:1px solid #e5eaf4;padding-top:12px;margin-top:0}
+        #pages button {font-size:14px;padding:10px 9px}
+        #sources th,#sources td,#daily th,#daily td {padding:10px 8px;font-size:13px}
+        #metrics article {padding:12px 16px}
+        #metrics article b {font-size:26px}
+        #metrics small {font-size:13px}
+        #detail {padding:18px}
+      }
     </style>
   </head>
   <body>
     <header>
       <div class="wrap flex spread">
-        <strong>✈　听你五个　<small>GIFT</small></strong>
-        <div id="user" hidden><span id="email"></span>　<button id="logout">退出</button></div>
+        <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(45 12 12)"/></svg>听你五个<small>GIFT</small></strong>
+        <div id="user" hidden><span id="email"></span><button id="logout">退出</button></div>
       </div>
     </header>
     <main>
       <p id="notice" role="status"></p>
       <section id="login">
         <h2>圣诞会员券管理</h2>
-        <p>使用现有管理员账号登录</p>
+        <p>使用 Gift 账号或原管理员邮箱登录</p>
         <form id="access">
-          <label>邮箱<input type="email" id="mail" autocomplete="username" required /></label
+          <label>账号<input type="text" id="mail" autocapitalize="none" spellcheck="false" placeholder="账号或管理员邮箱" autocomplete="username" required /></label
           ><label
             >密码<input type="password" autocomplete="current-password" id="pwd" required minlength="12" /></label
-          ><label>动态口令或恢复码（如已启用）<input id="factor" autocomplete="one-time-code" /></label
+          ><label id="factor-row" hidden>动态口令或恢复码（如已启用）<input id="factor" autocomplete="one-time-code" /></label
           ><button type="submit" class="primary">登录</button>
         </form>
       </section>
@@ -277,7 +341,7 @@
                 <option value="all">全部渠道</option></select
               ><button class="primary">查询</button>
             </form>
-            <p>核销后，请另到会员后台手动开通。所有时间均为北京时间。</p>
+            <p>核销后，另到会员后台开通。时间均为北京时间。</p>
             <div class="scroll" id="list"></div>
             <div class="flex spread" id="pages">
               <small id="count"></small>

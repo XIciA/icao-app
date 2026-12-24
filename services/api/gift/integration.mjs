@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildGift, phaseAt } from '../dist/gift-build/gift/server.js';
+import { hashOpsPassword } from '../dist/gift-build/src/admin/admin-crypto.js';
 import { DatabaseService } from '../dist/gift-build/src/database/database.service.js';
 import { PhoneAuthService } from '../dist/gift-build/src/auth/phone-auth.service.js';
 
@@ -71,6 +72,8 @@ otp.client = () => ({
 });
 let now = Date.parse('2026-12-24T08:44:00Z');
 let admin = true;
+let upstreamCalls = 0;
+const giftPassword = randomUUID();
 const app = buildGift({
   dir,
   origin,
@@ -79,10 +82,14 @@ const app = buildGift({
   now: () => now,
   release: 'local-only',
   secret: randomUUID(),
-  staff: async () => ({
-    staff: { role: admin ? 'admin' : 'support', email: 'a@example.org' },
-    accessToken: 'local',
-  }),
+  giftPasswordHash: await hashOpsPassword(giftPassword),
+  staff: async () => {
+    upstreamCalls++;
+    return {
+      staff: { role: admin ? 'admin' : 'support', email: 'a@example.org' },
+      accessToken: 'local',
+    };
+  },
 });
 if (process.argv[2] === 'preview') {
   await app.listen({ port: 18769, host: '127.0.0.1' });
@@ -135,7 +142,10 @@ if (process.argv[2] === 'preview') {
     assert.notEqual(ca.code, cb.code);
     await a('invite', { phone: phones[0] }, 409);
     await a('invite', { phone: unknown }, 409);
-    const race = await Promise.allSettled([a('invite', { phone: phones[2] }), b('invite', { phone: phones[2] })]);
+    const race = await Promise.allSettled([
+      a('invite', { phone: phones[2] }),
+      b('invite', { phone: phones[2] }),
+    ]);
     assert.equal(race.filter((r) => r.status === 'fulfilled').length, 1);
     assert.match(String(race.find((r) => r.status === 'rejected').reason), /ineligible/);
     const win = race[0].status === 'fulfilled' ? a : b;
@@ -147,6 +157,17 @@ if (process.argv[2] === 'preview') {
     await win('invite', { phone: phones[4] }, 409);
     const report = { search: '', filter: 'all', page: 0, channel: 'all' };
     await manager('admin/report', report, 401);
+    const local = client();
+    const localLogin = { username: 'gift', password: giftPassword };
+    await local('admin/login', { ...localLogin, password: randomUUID() }, 401);
+    await local('admin/login', { ...localLogin, username: 'other' }, 400);
+    await local('admin/login', { ...localLogin, role: 'admin' }, 400);
+    await local('admin/report', report, 401);
+    await local('admin/login', localLogin);
+    assert.equal((await local('admin/report', report)).email, 'gift');
+    await local('admin/logout');
+    await local('admin/report', report, 401);
+    assert.equal(upstreamCalls, 0);
     const creds = { email: 'a@example.org', password: randomUUID() };
     admin = false;
     await manager('admin/login', creds, 403);
@@ -168,7 +189,12 @@ if (process.argv[2] === 'preview') {
     assert.equal(phaseAt(now - 1), 'claim');
     await win('invite', { phone: phones[4] }, 409);
     await manager('admin/change', { ...change, last4: '9999' }, 409);
-    await manager('admin/change', change);
+    const previousCalls = upstreamCalls;
+    await local('admin/login', localLogin);
+    await local('admin/change', change);
+    const audit = await local('admin/history', { code: pass.code });
+    assert.equal(audit[0].actor, 'gift');
+    assert.equal(upstreamCalls, previousCalls);
     await manager('admin/change', change, 409);
     assert.ok((await win('status')).pass.redeemed);
     await manager('admin/change', { ...change, action: 'undo', revision: change.revision + 1 });
