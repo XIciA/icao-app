@@ -1,13 +1,19 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const sources = {
+const posterNames = {
+  internal: '内部推广',
+  official: '公众号',
   moment: '朋友圈',
-  group: '微信群',
-  academy: '课程',
   xhs: '小红书',
   douyin: '抖音',
+  other: '其他备用',
+  invite: '用户自行宣传',
+};
+const sources = {
+  ...posterNames,
+  group: '微信群',
+  academy: '课程',
   bilibili: 'B站',
-  invite: '好友分享',
   direct: '直接访问',
 };
 const names = { soon: '预热中', claim: '领券与助力中', redeem: '兑换中', ended: '活动结束' };
@@ -195,12 +201,17 @@ async function report(initial = false) {
     );
     table(
       'sources',
-      ['来源', '活动链接', '访客', '网页注册点击', '下载点击', '可归因新增', '领券'],
+      ['来源', '宣传海报', '活动链接', '访客', '网页注册点击', '下载点击', '可归因新增', '领券'],
       Object.entries(sources).map(([key, v]) => {
         const b = breakdown.find((s) => s.channel === key) || {};
         const link = 'https://gift.readyoufife.com/' + (key === 'direct' ? '' : '?from=' + key);
+        const poster = el('a', '下载海报');
+        poster.href = '/poster-' + key + '.jpg';
+        poster.download = '听你五个-圣诞礼物-' + v + '.jpg';
+        poster.setAttribute('aria-label', '下载' + v + '海报');
         return [
           v,
+          Object.hasOwn(posterNames, key) ? poster : '—',
           button('复制链接', async (e) => {
             const btn = e.currentTarget;
             try {

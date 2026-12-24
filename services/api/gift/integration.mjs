@@ -121,6 +121,16 @@ if (process.argv[2] === 'preview') {
         return res.json();
       };
     };
+    const posters = ['internal', 'official', 'moment', 'xhs', 'douyin', 'other', 'invite'];
+    for (const key of posters) {
+      const image = await app.inject({ method: 'GET', url: '/poster-' + key + '.jpg' });
+      assert.equal(image.statusCode, 200);
+      assert.equal(image.headers['content-type'], 'image/jpeg');
+      assert.deepEqual(image.rawPayload, readFileSync(resolve(dir, 'poster-' + key + '.jpg')));
+      const visit = client();
+      await visit('status', { source: key });
+      await visit('status', { source: 'group' });
+    }
     const a = client(),
       b = client(),
       manager = client();
@@ -181,6 +191,12 @@ if (process.argv[2] === 'preview') {
     assert.equal(result.totals.invited, 2);
     assert.equal(result.totals.coupons, 2);
     assert.equal(result.breakdown.find((r) => r.channel === 'moment').web, 1);
+    for (const key of posters) {
+      const row = result.breakdown.find((r) => r.channel === key);
+      assert.equal(row.views, key === 'moment' ? 2 : 1, key);
+      await manager('admin/report', { ...report, channel: key });
+    }
+    assert.ok(!result.breakdown.some((r) => r.channel === 'group'));
     const change = {
       code: pass.code,
       action: 'redeem',
