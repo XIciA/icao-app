@@ -181,7 +181,7 @@
   const AudioPlayer = window.AudioContext || window.webkitAudioContext;
   let player, recording, track, quiet = false, requested = false, musicRequest = 0;
   try {
-    quiet = localStorage.getItem('gift-muted') === 'yes';
+    quiet = window.localStorage.getItem('gift-muted') === 'yes';
   } catch {
     // Storage may be disabled inside an in-app browser.
   }
@@ -240,7 +240,7 @@
   musicButton.onclick = () => {
     quiet = requested && (musicButton.getAttribute('aria-busy') === 'true' || player?.state === 'running');
     try {
-      localStorage.setItem('gift-muted', quiet ? 'yes' : 'no');
+      window.localStorage.setItem('gift-muted', quiet ? 'yes' : 'no');
     } catch {
       // Retain the choice in this page.
     }
@@ -962,7 +962,7 @@
         event.preventDefault();
         hint.textContent = '请长按上方图片，选择「保存图片」。';
       } else {
-        hint.textContent = matchMedia('(pointer: fine)').matches
+        hint.textContent = window.matchMedia('(pointer: fine)').matches
           ? '如未下载，可右键点击上方图片另存。'
           : '如未自动保存，请长按上方图片保存。';
         if (!('download' in link)) event.preventDefault();
@@ -994,7 +994,7 @@
         <button type="button" class="btn-secondary" id="btn-copy-invite">复制文案和链接</button>
         <a class="btn-primary btn-link-base" aria-disabled="true" id="btn-dl-poster">保存海报</a>
       </div>
-      <p class="sheet-note" id="image-hint" role="status">海报不含个人券码，${matchMedia('(pointer: fine)').matches ? '可放心转发' : '可长按保存'}。</p>
+      <p class="sheet-note" id="image-hint" role="status">海报不含个人券码，${window.matchMedia('(pointer: fine)').matches ? '可放心转发' : '可长按保存'}。</p>
       <textarea readonly hidden id="copy-fallback" aria-label="活动文案和链接"></textarea>
       ${maxed ? '' : '<button type="button" class="btn-ghost-dark" id="btn-invite-to-verify">填写好友手机号 →</button>'}`,
     );
@@ -1078,7 +1078,7 @@
     g.rotate(-0.11);
     g.scale(2.55, 2.55);
     g.fillStyle = '#a47839';
-    g.fill(new Path2D('M3 11h7L3 2l3-1 12 10h9q6 3 0 5h-9L6 26l-3-1 7-9H3l-5 4h-2l2-7-2-6h2z'));
+    g.fill(new window.Path2D('M3 11h7L3 2l3-1 12 10h9q6 3 0 5h-9L6 26l-3-1 7-9H3l-5 4h-2l2-7-2-6h2z'));
     g.restore();
     g.save();
     g.setLineDash([11, 10]);
