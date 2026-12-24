@@ -58,13 +58,13 @@
       throw Object.assign(
         Error(
           {
-            slow: '操作较频繁，请稍后重试。刚注册请等 60 秒再获取验证码。',
+            slow: '操作频繁，请稍后再试。',
             invalid_phone_otp: '验证码有误或已过期，请重新确认。',
-            ineligible: '该号码暂不能助力。请使用未助力过的好友注册手机号。',
-            closed: '当前不在办理时间内，请刷新页面。',
+            ineligible: '这次助力未成功。请填写另一位好友的注册手机号。',
+            closed: '当前操作已结束，请刷新查看。',
             login: '请重新验证领券手机号。',
             no_coupon: '该账号没有领取记录，请核对手机号。',
-          }[data.error] || '暂时无法完成，请稍后重试。',
+          }[data.error] || '暂时无法完成，请稍后再试。',
         ),
         { wait: data.retryIn },
       );
@@ -73,7 +73,7 @@
   }
   function update(data) {
     version++;
-    const upgraded = data.pass && (!acc || data.pass.days > acc.days);
+    const upgraded = data.pass && data.phase === 'claim' && (acc ? data.pass.days > acc.days : unpacked);
     phase = data.phase;
     store.phase = phase === 'redeem' ? '2027' : '2026';
     acc = data.pass;
@@ -93,11 +93,11 @@
         ],
         { duration: 520 },
       );
-      for (let i = 0; i < 20; i++) {
+      const rect = $('bp-days').getBoundingClientRect();
+      for (let i = 0; i < 10; i++) {
         const star = document.createElement('span');
         star.className = 'spark';
         star.textContent = '✦';
-        const rect = $('bp-days').getBoundingClientRect();
         star.style.left = rect.left + rect.width / 2 + 'px';
         star.style.top = rect.top + rect.height / 2 + 'px';
         document.body.append(star);
@@ -143,16 +143,20 @@
         vy: 0.24 + Math.random() * 0.52,
         vx: -0.14 + Math.random() * 0.28,
         p: Math.random() * Math.PI * 2,
-        a: 0.2 + Math.random() * 0.44,
+        a: 0.19 + Math.random() * 0.32,
       });
     }
   }
 
+  let snowTime = 0;
   function tickSnow(t) {
+    requestAnimationFrame(tickSnow);
+    if (opening || $('sheet').open || t - snowTime < 32) return;
+    snowTime = t;
     sctx.clearRect(0, 0, sw, sh);
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i];
-      f.y += f.vy;
+      f.y += f.vy * 1.6;
       f.x += f.vx + Math.sin(t * 0.0008 + f.p) * 0.2;
       if (f.y > sh + 6) {
         f.y = -6;
@@ -165,7 +169,6 @@
       sctx.fillStyle = `rgba(240, 246, 255, ${f.a.toFixed(2)})`;
       sctx.fill();
     }
-    requestAnimationFrame(tickSnow);
   }
 
   initSnow();
@@ -190,7 +193,10 @@
     closeModalTimers();
     $('sheet-title').textContent = title;
     $('sheet-body').innerHTML = html;
-    if (!$('sheet').open) $('sheet').showModal();
+    const sheet = $('sheet');
+    if (!sheet.open) sheet.showModal();
+    sheet.scrollTop = 0;
+    $('sheet-title').focus({ preventScroll: true });
   }
 
   $('sheet-close').addEventListener('click', () => {
@@ -260,40 +266,24 @@
     document.body.classList.toggle('is-unpacked', unpacked);
     document.body.classList.toggle('has-pass', isClaimed);
     document.body.classList.toggle('lookup', is2027 && !isClaimed);
-    $('btn-find-top').hidden = isClaimed;
-
-    // Header
-    $('date-pill').textContent = is2027 ? '2027 兑换期' : '12.24 — 12.31';
-    if (is2027) {
-      $('hero-title').textContent = isClaimed ? '你的 2026 圣诞会员券' : '找回我的 2026 圣诞会员券';
-      $('hero-sub').textContent = '领券与升级已结束，2027 年全年凭券码兑换';
-      $('hero-promise').textContent = '2027 年全年可联系班主任兑换';
-    } else {
-      $('hero-title').textContent = '免费领 10 天 ICAO 会员券';
-      $('hero-sub').textContent = '好友助力，最高可领 30 天';
-      $('hero-promise').textContent = '2027 年全年可兑换';
-    }
-
-    $('btn-find-top').hidden = isClaimed || phase !== 'claim';
-    $('btn-unpack').textContent = '拆开礼物';
+    document.body.classList.toggle('preheat', phase === 'soon');
+    $('btn-find-top').hidden = isClaimed || phase !== 'claim' || unpacked;
     if (phase === 'ended') {
       $('hero-title').textContent = '圣诞活动已结束';
-      $('hero-promise').textContent = '感谢参与，祝你一路顺风';
-      $('hero-sub').textContent = '';
-      $('view-envelope').hidden = true;
-      $('view-pass').hidden = true;
+      $('hero-sub').textContent = '感谢参与，祝你一路顺风';
+      $('date-pill').textContent = '';
+      $('view-envelope').hidden = $('view-pass').hidden = true;
       return;
     }
-    if (phase === 'redeem') $('hero-sub').textContent = '请在 2027 年 12 月 31 日前兑换';
-
-    $('view-envelope').hidden = unpacked;
+    $('view-envelope').hidden = unpacked && !opening;
     $('view-pass').hidden = !unpacked;
-    $('view-envelope').classList.remove('is-opening');
-
     if (!unpacked) return;
-    if (!is2027) $('hero-title').textContent = isClaimed ? '我的圣诞登机牌' : '圣诞礼物已送达';
-
-    // Boarding Pass Header (never repeat days/dates)
+    $('lookup-note').hidden = !is2027 || isClaimed;
+    $('opens-at').hidden = phase !== 'soon';
+    $('register').className = phase === 'soon' ? 'btn-primary' : 'btn-secondary';
+    $('register').textContent = '新用户注册';
+    $('pending-hint-2026').firstElementChild.textContent =
+      phase === 'soon' ? '已注册用户，开领后可直接验证领券' : '网页即可注册，无需下载 App';
     $('bp-header').classList.toggle('bp-header--max', isMax);
     $('bp-pending-chip').hidden = isClaimed;
     $('bp-account-btn').hidden = !isClaimed;
@@ -307,26 +297,31 @@
     document.querySelector('.bp-body')?.toggleAttribute('hidden', is2027 && !isClaimed);
     $('bp-days').textContent = days;
     $('bp-kicker').textContent = 'ICAO 会员券';
-    $('bp-window').textContent = is2027 ? '2027 兑换期进行中' : '2027 年全年可兑换';
+    $('window-date').textContent = acc?.redeemed
+      ? new Date(acc.redeemed).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })
+      : '2027 年全年';
 
     // 10 -> 20 -> 30 Flight Route (ONLY after claiming)
-    $('route-box').hidden = !isClaimed;
+    $('route-box').hidden = !isClaimed || is2027 || codeExpanded;
     if (isClaimed) {
-      const promptMap = ['再获 1 次助力，多得 10 天', '再获 1 次助力，领满 30 天', '已领满 30 天'];
-      $('route-prompt').textContent = is2027 ? '2027 年凭券码联系班主任一次核销' : promptMap[Math.min(invites, 2)];
+      const promptMap = ['每位好友可帮你加 10 天', '再有 1 位好友助力，就能领满 30 天', '已领满 30 天'];
+      $('route-prompt').textContent = promptMap[Math.min(invites, 2)];
 
       const fillPct = (Math.min(invites, 2) / 2) * 66.8;
       $('route-fill').style.width = fillPct + '%';
 
       const track = $('route-track');
       track.querySelectorAll('.stop').forEach((el) => el.remove());
-      const subLabels = ['基础券', '邀 1 人', '邀 2 人'];
+
       DAYS_LADDER.forEach((d, idx) => {
         const el = document.createElement('div');
         const isDone = idx < invites;
         const isNow = idx === invites;
         el.className =
-          'stop' + (isDone ? ' is-done' : '') + (isNow ? ' is-now' : '') + (isNow && idx === 2 ? ' is-max' : '');
+          'stop' +
+          (isDone ? ' is-done' : '') +
+          (isNow ? ' is-now' : '') +
+          (isNow && idx === 2 ? ' is-max' : '');
         let icon = '<span style="width:6px;height:6px;border-radius:50%;background:currentColor"></span>';
         if (isDone) {
           icon =
@@ -335,7 +330,7 @@
           icon =
             '<svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)"/></svg>';
         }
-        el.innerHTML = `<div class="stop-dot">${icon}</div><b>${d} 天</b><small>${subLabels[idx]}</small>`;
+        el.innerHTML = `<div class="stop-dot">${icon}</div><b>${d} 天</b>`;
         track.append(el);
       });
     }
@@ -349,22 +344,19 @@
     $('pending-dual-2026').hidden = is2027;
     $('pending-hint-2026').hidden = is2027;
     $('btn-claim-2027').hidden = !is2027;
-    $('btn-claim').textContent = returned ? '注册好了，去领取' : '已注册 · 立即领取';
+    $('btn-claim').textContent = returned ? '验证手机号领券' : '已注册，立即领取';
 
+    $('btn-claim').hidden = phase === 'soon';
     $('btn-claim').disabled = phase === 'soon';
-    if (phase === 'soon') {
-      $('btn-claim').textContent = '12 月 24 日开领';
-      $('hero-promise').textContent = '12 月 24 日开领，2027 年全年可兑换';
-      $('return-banner').hidden = true;
-    }
+
     // Claimed collapsible code & invite history
     $('claimed-meta-block').hidden = !isClaimed;
     if (isClaimed) {
       $('code-val').textContent = acc.code;
       $('code-drawer').hidden = !codeExpanded;
-      $('btn-toggle-code').textContent = codeExpanded ? '收起专属券码 ▴' : '查看专属券码 ▾';
+      $('btn-toggle-code').textContent = codeExpanded ? '收起券码 ↑' : '查看券码 ↓';
       $('btn-toggle-code').setAttribute('aria-expanded', String(codeExpanded));
-      $('btn-history').textContent = `助力记录 (${invites}/2) ›`;
+      $('btn-history').textContent = `助力记录（${invites}/2）`;
     }
 
     // Claimed action blocks
@@ -377,35 +369,193 @@
     $('btn-save-pass').hidden = isMax && !is2027;
     $('btn-redeem').hidden = is2027;
     if (acc?.redeemed) {
-      $('phase-2027-banner').textContent =
-        '已核销 · ' +
-        new Date(acc.redeemed).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' }) +
-        '，会员开通进度请联系班主任。';
+      $('phase-2027-banner').textContent = '已兑换，会员开通进度请咨询班主任。';
       $('btn-redeem-2027').textContent = '联系班主任';
       $('route-prompt').textContent = '已核销';
       $('btn-save-pass').hidden = true;
     } else {
-      $('phase-2027-banner').textContent = '联系班主任，凭券码一次兑换。';
+      $('phase-2027-banner').textContent = '请向班主任出示券码，会员天数将一次开通。';
       $('btn-redeem-2027').textContent = '联系班主任兑换';
     }
   }
 
-  function unpackEnvelope() {
-    if (unpacked) return;
-    store.unpacked = true;
+  // The live ticket travels from inside the pocket into its final layout.
+  // Measure both layouts once. Keep all moving layers on transform and opacity.
+  let opening = false;
+  async function unpackEnvelope() {
+    if (unpacked || opening || phase === 'ended') return;
+    const envelope = $('view-envelope');
+    const mail = $('envelope-trigger');
+    const pass = $('view-pass');
+    const stage = document.querySelector('.stage-col');
+    const hero = document.querySelector('.hero-head');
+    const art = document.querySelector('.scene-mobile-wrap');
+    const active = envelope.contains(document.activeElement);
+    const first = envelope.getBoundingClientRect();
+    const box = mail.getBoundingClientRect();
+    const oldArt = art.getBoundingClientRect();
+    const oldTitle = hero.getBoundingClientRect();
+    unpacked = store.unpacked = true;
     saveStore();
-    if (REDUCED_MOTION) {
-      unpacked = true;
-      render();
+    render();
+    const focusTicket = () => {
+      if (active && !$('sheet').open) pass.focus({ preventScroll: true });
+    };
+    if (REDUCED_MOTION || !pass.animate || !box.width) {
+      focusTicket();
       return;
     }
-    const env = $('view-envelope');
-    if (env.classList.contains('is-opening')) return;
-    env.classList.add('is-opening');
-    setTimeout(() => {
-      unpacked = true;
-      render();
-    }, 1080);
+
+    opening = true;
+    const last = pass.getBoundingClientRect();
+    const col = stage.getBoundingClientRect();
+    const newArt = art.getBoundingClientRect();
+    const inPocket = (box.width * 0.88) / last.width;
+    const x = box.left + box.width / 2 - last.left - last.width / 2;
+    const y = box.top + box.height * 0.06 - last.top;
+    const layers = [];
+    const move = (element, frames, duration, delay = 0, easing = 'cubic-bezier(.22,.72,.3,1)') => {
+      const animation = element.animate(frames, { duration, delay, easing, fill: 'both' });
+      layers.push(animation);
+    };
+    const piece = (name) => mail.querySelector('.mail-' + name);
+    try {
+      document.body.classList.add('opening');
+      envelope.classList.add('departing');
+      envelope.hidden = false;
+      envelope.inert = pass.inert = true;
+      Object.assign(envelope.style, {
+        left: first.left - last.left + 'px',
+        top: first.top - last.top + 'px',
+        width: first.width + 'px',
+      });
+      Object.assign(hero.style, {
+        display: 'block',
+        position: 'absolute',
+        margin: '0',
+        width: oldTitle.width + 'px',
+        left: oldTitle.left - col.left + 'px',
+        top: oldTitle.top - col.top + 'px',
+      });
+      move(hero, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-9px)' }], 210, 55);
+      if (oldArt.height && newArt.height) {
+        move(
+          art,
+          [
+            {
+              transform:
+                'translateY(' +
+                (oldArt.top + oldArt.height / 2 - newArt.top - newArt.height / 2) +
+                'px) scale(' +
+                oldArt.height / newArt.height +
+                ')',
+            },
+            { transform: 'none' },
+          ],
+          640,
+          210,
+        );
+      }
+      move($('btn-unpack'), [{ opacity: 1 }, { opacity: 0, transform: 'translateY(8px)' }], 165);
+      move(
+        piece('stamp'),
+        [
+          { transform: 'scale(1)', opacity: 1 },
+          { transform: 'scale(.94)', opacity: 1, offset: 0.23 },
+          { transform: 'translateY(-9%) scale(1.13)', opacity: 1, offset: 0.62 },
+          { transform: 'translateY(-33%) scale(1.16)', opacity: 0 },
+        ],
+        205,
+        0,
+        'ease-in-out',
+      );
+      // Two faces meet edge-on; their paint order stays fixed in WebKit.
+      move(
+        piece('lid'),
+        [
+          { transform: 'perspective(800px) rotateX(0deg)', opacity: 1 },
+          { transform: 'perspective(800px) rotateX(90deg)', opacity: 0.99 },
+        ],
+        165,
+        115,
+        'cubic-bezier(.38,0,.76,.55)',
+      );
+      move(
+        piece('lining'),
+        [
+          { transform: 'perspective(800px) rotateX(90deg)', opacity: 1 },
+          { transform: 'perspective(800px) rotateX(176deg)', opacity: 1 },
+        ],
+        162,
+        280,
+        'cubic-bezier(.24,.56,.52,1)',
+      );
+      for (const name of ['back', 'pocket'])
+        move(
+          piece(name),
+          [
+            { transform: 'none', opacity: 1 },
+            { transform: 'translateY(65%)', opacity: 1, offset: 0.55 },
+            { transform: 'translateY(120%)', opacity: 0 },
+          ],
+          355,
+          403,
+          'cubic-bezier(.32,0,.54,1)',
+        );
+      const card = (dy, scale) => 'translate(' + x + 'px,' + dy + 'px) scale(' + scale + ')';
+      const cover = Math.max(0, last.height - (box.height * 0.89) / inPocket);
+      move(
+        pass,
+        [{ clipPath: 'inset(0 0 ' + cover + 'px 0 round 14px)' }, { clipPath: 'inset(0 0 0 0 round 14px)' }],
+        228,
+        429,
+        'cubic-bezier(.3,0,.65,1)',
+      );
+      move(
+        pass,
+        [
+          { transform: card(y, inPocket), easing: 'cubic-bezier(.32,0,.67,.83)' },
+          {
+            transform: card(y - box.height * 0.27, inPocket * 1.02),
+            offset: 0.42,
+            easing: 'cubic-bezier(.27,.46,.18,1)',
+          },
+          { transform: 'none' },
+        ],
+        635,
+        317,
+        'linear',
+      );
+      for (const item of pass.querySelectorAll('.bp-header > *'))
+        move(item, [{ opacity: 0 }, { opacity: 1 }], 150, 405);
+      for (const selector of ['.bp-body', '.bp-stub', '.bp-perf']) {
+        move(
+          pass.querySelector(selector),
+          [{ opacity: 0 }, { opacity: 1 }],
+          205,
+          selector === '.bp-body' ? 518 : 608,
+        );
+      }
+      const settle = () => layers.forEach((a) => a.finish());
+      window.addEventListener('orientationchange', settle, { once: true });
+      try {
+        await Promise.all(layers.map((a) => a.finished));
+      } finally {
+        window.removeEventListener('orientationchange', settle);
+      }
+    } catch {
+      // An interrupted animation leaves the same usable ticket.
+    } finally {
+      layers.forEach((a) => a.cancel());
+      document.body.classList.remove('opening');
+      envelope.classList.remove('departing');
+      envelope.hidden = true;
+      envelope.inert = pass.inert = false;
+      hero.removeAttribute('style');
+      envelope.removeAttribute('style');
+      opening = false;
+      focusTicket();
+    }
   }
 
   $('envelope-trigger').addEventListener('click', unpackEnvelope);
@@ -414,17 +564,17 @@
     codeExpanded = !codeExpanded;
     render();
   });
-  const signupLink = '<button type="button" class="signup" data-reg>还没注册？去注册 →</button>';
+  const signupLink = '<button type="button" class="signup" data-reg>还没注册？去注册</button>';
   function openRegGuideModal() {
     showSheet(
       '注册听你五个',
       `
     <div class="gift-gap">
-      <p class="sheet-desc">选一种方式，用手机号和验证码登录，即可注册。</p>
-      <a class="btn-primary btn-link-base" id="web" href="https://readyoufife.com/auth/login" target="_blank" rel="noopener noreferrer">网页注册 · 无需下载</a>
-      <a class="btn-secondary btn-link-base" id="download" href="${OFFICIAL_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer">下载 App 注册</a>
+      <p class="sheet-desc">首次用手机号和验证码登录，即可完成注册。</p>
+      <a class="btn-primary btn-link-base" id="web" href="https://readyoufife.com/auth/login" target="_blank" rel="noopener noreferrer">网页注册，无需下载</a>
+      <a class="btn-secondary btn-link-base" id="download" href="${OFFICIAL_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer">下载 App 后注册</a>
       <p class="sheet-desc">${phase === 'soon' ? '12 月 24 日起，' : ''}回到本页，用同一手机号领券。</p>
-      <details><summary>不确定怎么注册？</summary><p class="how">网页直接选「验证码登录」。App 打开「我的」→「登录 / 注册」，用手机号登录。微信里无法下载时，可直接选网页注册。</p></details>
+      <details><summary>查看注册步骤</summary><p class="how">网页选择「验证码登录」。<br>App 打开「我的」，点「登录 / 注册」。<br>微信中无法下载时，可直接选择网页注册。</p></details>
       ${phase === 'claim' ? '<button class="signup" id="back-claim">已经注册，去领券 →</button>' : ''}
     </div>`,
     );
@@ -433,7 +583,7 @@
         store.unpacked = true;
         store.returnedFromDownload = true;
         saveStore();
-        if (phase === 'claim') unpacked = true;
+        unpacked = true;
         $('sheet').close();
         render();
         api(id, { source }).catch(() => {});
@@ -455,7 +605,7 @@
     showSheet(
       find ? '找回会员券' : '验证手机号',
       `
-    <p class="sheet-desc">请使用${find ? '领券时' : '在网页或 App 注册听你五个时'}的手机号。</p>
+    <p class="sheet-desc">${find ? '请输入领券时使用的手机号。' : '用注册手机号领券或找回原券。'}</p>
     <form id="verify">${numberField('手机号')}
       <div class="field"><div class="field-top"><label for="pin">短信验证码</label></div>
       <div class="input-box"><input id="pin" autocomplete="one-time-code" pattern="[0-9]{6}" inputmode="numeric" maxlength="6" required placeholder="请输入 6 位验证码"><button type="button" class="code-send-btn" id="send">获取验证码</button></div></div>
@@ -492,7 +642,7 @@
         const r = await api('send', { phone });
         sent = { phone, id: r.id, until: Date.now() + r.wait * 1000 };
         warn.style.color = 'var(--ink-muted)';
-        warn.textContent = '请使用最新短信验证码。';
+        warn.textContent = '请使用最新收到的验证码。';
         pin.focus();
       } catch (e) {
         if (e.wait) {
@@ -550,10 +700,10 @@
   function openFriendVerifyModal() {
     showSheet(
       '好友助力',
-      `<p class="sheet-desc">新老用户都能助力，每人仅限一次。</p>
+      `<p class="sheet-desc">新老用户都能助力，每人一次，无需好友收码。</p>
   <form id="assist">${numberField('好友注册手机号')}
     <p class="form-err" id="warn" role="alert"></p>
-    <button class="btn-primary" id="check">核验并加 10 天</button></form>`,
+    <button class="btn-primary" id="check">确认助力，增加 10 天</button></form>`,
     );
     $('assist').onsubmit = async (e) => {
       e.preventDefault();
@@ -564,7 +714,7 @@
         const data = await api('invite', { phone: $('mobile').value });
         $('sheet').close();
         update(data);
-        toast('已升级至 ' + data.pass.days + ' 天，券码不变');
+        toast('已增加至 ' + data.pass.days + ' 天，券码不变');
       } catch (e) {
         warn.style.color = 'var(--err)';
         warn.textContent = e.message;
@@ -674,16 +824,16 @@
       : `听你五个送 10 天 ICAO 会员券，明年备考再用。新老用户都能领，网页就能注册。把注册手机号私发给我，还能帮我加 10 天。\n12 月 24 日至 31 日领取：${previewUrl}`;
 
     showSheet(
-      isMaxed ? '送好友一份圣诞礼物' : '邀请好友',
+      isMaxed ? '分享圣诞礼物' : '邀请好友',
       `
-      <p class="sheet-desc" style="margin-bottom:10px"><strong>${isMaxed ? '把圣诞活动海报或链接发给同事，Ta 也能免费领 10 天会员券' : '发给好友，再填写好友的注册手机号。新老用户都能助力。'}</strong></p>
+      <p class="sheet-desc">${isMaxed ? '把海报或链接发给好友，邀请他们免费领取会员券。' : '发给好友，再填写好友的注册手机号。'}</p>
       <div class="poster-preview-wrap"><canvas id="poster-canvas"></canvas></div>
       <div class="action-pair" style="margin-bottom:8px">
         <button type="button" class="btn-secondary" id="btn-copy-invite">${isMaxed ? '复制活动链接' : '复制邀请链接'}</button>
         <button type="button" class="btn-primary" id="btn-dl-poster">保存邀请海报</button>
       </div>
       ${canVerifyMore ? '<button type="button" class="btn-ghost-dark" id="btn-invite-to-verify" style="margin-bottom:6px">填写好友手机号</button>' : ''}
-      <p class="sheet-note">也可长按保存海报，不含个人券码。</p>
+      <p class="sheet-note">长按海报也可保存，图中不含个人券码。</p>
     `,
     );
 
@@ -765,7 +915,7 @@
     g.textAlign = 'right';
     g.fillStyle = '#fce8bc';
     g.font = '500 22px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('圣诞会员券 · 个人留存凭证', px + pw - 40, py + 56);
+    g.fillText('圣诞登机牌 · 仅限本人使用', px + pw - 40, py + 56);
 
     // Days + Redemption Window & Tutor Placeholder Contact
     g.textAlign = 'left';
@@ -792,7 +942,7 @@
 
     g.fillStyle = '#6f7c96';
     g.font = '400 20px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('核销时将核对券码与本人领券账号归属，按最终面值一次开通', px + pw - 40, py + 280);
+    g.fillText('出示券码，核对领券账号后一次开通', px + pw - 40, py + 280);
 
     // Dashed perforation + notches
     const perfY = py + 340;
@@ -817,7 +967,7 @@
     g.textAlign = 'left';
     g.fillStyle = '#5a6782';
     g.font = '500 22px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('专属券码（升级不变 · 仅供本人留存，对外分享请用邀请海报）', px + 40, perfY + 54);
+    g.fillText('个人券码 · 请勿转发', px + 40, perfY + 54);
 
     g.fillStyle = '#122042';
     g.font = '700 48px "SF Mono", Menlo, monospace';
@@ -825,7 +975,7 @@
 
     g.fillStyle = '#6f7c96';
     g.font = '400 20px -apple-system, "PingFang SC", sans-serif';
-    g.fillText('2026.12.24—31 仅领券升级，不提前消耗天数 · 升级后可重新保存', px + 40, perfY + 174);
+    g.fillText('天数以活动页为准，获得助力后可重新保存。', px + 40, perfY + 174);
 
     // Subtle decorative barcode
     let bx = px + pw - 252;
@@ -845,13 +995,13 @@
     showSheet(
       '保存个人登机牌',
       `
-      <p class="sheet-desc">请私下保存，兑换时向班主任出示。</p>
+      <p class="sheet-desc">仅供本人保存。兑换时向班主任出示即可。</p>
       <div class="poster-preview-wrap"><canvas id="personal-pass-canvas" style="width:100%;border-radius:12px"></canvas></div>
       <div class="action-pair">
         <button type="button" class="btn-secondary" id="btn-sheet-copy-code">复制券码</button>
         <button type="button" class="btn-primary" id="btn-dl-pass">下载图片</button>
       </div>
-      <p class="sheet-note">仅供本人留存，对外邀友请使用「邀请好友」海报。升级后旧图券码仍有效。</p>
+      <p class="sheet-note">天数增加后，券码保持不变。</p>
     `,
     );
 
@@ -883,7 +1033,7 @@
     const acc = getCurrentAccount();
     if (!acc) return;
     if (await copyText(acc.code)) {
-      toast('专属券码已复制，请妥善私存');
+      toast('券码已复制，请勿转发');
     } else {
       showSheet(
         '我的专属券码',
@@ -913,27 +1063,44 @@
       '助力记录',
       `
       <div class="inset-card">
-        ${rows || '<div style="color:var(--ink-muted)">暂无成功核验的好友。每获得 1 次助力，原券增加 10 天。</div>'}
+        ${rows || '<div style="color:var(--ink-muted)">暂无助力记录</div>'}
       </div>
-      <p class="sheet-desc">已成功核验 <strong>${acc.friends.length} / 2</strong> 位（仅显示脱敏手机号），当前券面 <strong>${getCurrentDays()} 天</strong>。</p>
+      <p class="sheet-desc">已获 <strong>${acc.friends.length}</strong> 次助力，当前共 <strong>${getCurrentDays()} 天</strong>。</p>
       <button type="button" class="btn-primary" data-close>返回登机牌</button>
     `,
     );
   });
 
-  $('btn-rules').onclick = () =>
+  $('btn-rules').onclick = () => {
+    const icon = (path) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+    const canRegister = !acc && ['claim', 'soon'].includes(phase);
     showSheet(
       '活动规则',
       `
-  <div class="how"><strong>领券 · 2026 年 12 月 24 至 31 日</strong>新老用户验证注册手机号，每人领一张 10 天 ICAO 会员券。${phase === 'soon' || phase === 'claim' ? signupLink : ''}</div>
-  <div class="how"><strong>助力 · 每人加 10 天，最高 30 天</strong>填入好友注册手机号即可。新老用户都能助力，全场仅一次，先核验成功者获得。不能给自己助力，不影响本人领券。</div>
-  <div class="how"><strong>兑换 · 2027 年全年</strong>凭券码联系班主任，一次开通最终天数。原手机号可查券。以上均为北京时间。</div>
-  <button class="btn-primary" data-close>我知道了</button>`,
+      <section class="rule">
+        <h3>${icon('M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3')}领券</h3>
+        <p><b>2026 年 12 月 24 日至 31 日</b>（北京时间）</p>
+        <p>新老用户验证注册手机号，每人可领一张 <b>10 天</b> ICAO 会员券。</p>
+      </section>
+      <section class="rule">
+        <h3>${icon('M4 18 20 6m-9 0h9v9M4 8V4m-2 2h4')}好友助力</h3>
+        <p>活动期间，填写好友的注册手机号。每位好友助力 <b>加 10 天</b>，最多领 <b>30 天</b>。</p>
+        <small>新老用户都能为他人助力一次，不影响自己领券。同一号码以首次核验成功为准。</small>
+      </section>
+      <section class="rule">
+        <h3>${icon('M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5')}兑换</h3>
+        <p><b>2027 年全年</b>，联系班主任，凭券码一次兑换。用原手机号可查券。</p>
+      </section>
+      <div class="rule-actions">
+        <button class="btn-primary" data-close>我知道了</button>
+        ${canRegister ? signupLink : ''}
+      </div>`,
     );
+  };
   $('btn-redeem').onclick = $('btn-redeem-2027').onclick = () => {
     showSheet(
       '联系班主任',
-      `<div class="gift-gap"><p class="sheet-desc">2027 年全年，向班主任出示券码，核对领券账号后一次开通。</p><b>班主任微信 ${CONTACT}</b><button class="btn-primary" id="copy">复制微信号</button></div>`,
+      `<div class="gift-gap"><p class="sheet-desc">2027 年内，向班主任出示券码。核对领券账号后，会员天数将一次开通。</p><div class="inset-card inset-row">班主任微信 <b>${CONTACT}</b></div><button class="btn-primary" id="copy">复制微信号</button></div>`,
     );
     $('copy').onclick = async () => {
       $('copy').textContent = (await copyText(CONTACT)) ? '已复制' : '请长按微信号复制';
