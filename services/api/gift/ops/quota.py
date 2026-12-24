@@ -15,7 +15,7 @@ auth_keys = ('GOTRUE_RATE_LIMIT_SMS_SENT',)
 
 
 def target(now):
-    return campaign if datetime(2026, 12, 25, tzinfo=zone) <= now < datetime(2027, 1, 1, tzinfo=zone) else baseline
+    return campaign if datetime(2026, 12, 24, 16, 44, tzinfo=zone) <= now < datetime(2027, 1, 1, tzinfo=zone) else baseline
 
 
 def run(*cmd):
@@ -81,7 +81,7 @@ def sync_service(name, service, path, keys, limits):
 
 if __name__ == '__main__':
     if '--self-test' in sys.argv:
-        for s, v in [('2026-12-24T15:59:59', baseline), ('2026-12-24T16:00:00', campaign),
+        for s, v in [('2026-12-24T08:43:59', baseline), ('2026-12-24T08:44:00', campaign),
                      ('2026-12-31T15:59:59', campaign), ('2026-12-31T16:00:00', baseline)]:
             assert target(datetime.fromisoformat(s+'+00:00')) == v
         for text, keys, limits in [('SMS_SEND_DAILY_LIMIT=200\nSMS_SEND_MONTHLY_LIMIT=2000\nSMS_PHONE_DAILY_LIMIT=10\n', api_keys, slice(0, 2)),
