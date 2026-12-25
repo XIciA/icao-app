@@ -25,6 +25,10 @@ docker run --name "icao-testing-gift-rehearsal-$$" --rm --network none --memory=
     -t ops_staff_accounts -t ops_staff_sessions -t ops_audit_events -t ops_audit_events_sequence_seq \
     -t ops_change_previews -t ops_entitlement_adjustments -t membership_entitlement_segments \
     -t users -t accounts -t account_identities -t user_documents -t phone_otp_intents -t sms_delivery_attempts /input.dump
+  # A table filter does not include the separate bigserial DEFAULT entry.
+  pg_restore -l /input.dump | grep -E " (DEFAULT public ops_audit_events sequence|SEQUENCE SET public ops_audit_events_sequence_seq) " > /scratch/audit.list
+  test "$(wc -l < /scratch/audit.list)" -eq 2
+  pg_restore --no-owner --no-privileges --exit-on-error -d postgres -L /scratch/audit.list /input.dump
   for i in 1 2;do psql -X -q -v ON_ERROR_STOP=1 -f /gift.sql;done
   pg_restore --no-owner --no-privileges --section=data -d postgres --exit-on-error \
     -n gift -t coupons -t history -t history_id_seq /input.dump
