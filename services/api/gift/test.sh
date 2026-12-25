@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-node_modules/.bin/tsc -p gift/tsconfig.json
+node_modules/.bin/tsc -p gift/tsconfig.test.json
 node gift/build.mjs
 export PGHOST="$(mktemp -d /tmp/gift-pg.XXXXXXXX)"
 export PGPORT=54812 PGUSER=postgres

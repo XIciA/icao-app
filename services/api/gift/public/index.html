@@ -305,6 +305,23 @@ details[open] summary {margin-bottom:4px}
  *,*:before,*:after {animation:none!important;transition:none!important}
 }
 .rule b {white-space:nowrap}
+#pass-note {padding:12px 0 0;margin:0}
+#ticket-actions:has(#advance:not([hidden])) #actions-upgrade button {background:none;border:none}
+#ticket-actions .btn-secondary {white-space:nowrap}
+#ticket-actions .action-pair button {font-size:clamp(13px,3.65vw,15px)}
+#exchange-form {display:grid;gap:14px}
+#exchange-form .inset-row {gap:8px}
+#exchange-form b {text-align:right}
+#exchange-form input[type=date] {display:block;width:100%;min-width:0;border:1px solid #bbcae4;border-radius:12px;padding:10px;background:white;color:var(--ink);font-size:16px;min-height:46px}
+.timing {display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;background:#e7ecf5;border-radius:14px}
+.timing label {position:relative;text-align:center;cursor:pointer}
+.timing input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.timing span {display:block;color:#425370;padding:10px 0;border-radius:11px;line-height:1.5;font-weight:550}
+.timing input:checked+span {background:#fff;color:var(--blue);box-shadow:0 1px 5px #10255624}
+.timing input:focus-visible+span {outline:2px solid #b28241}
+#estimate {display:block;font-size:14px;line-height:1.65;color:var(--ink-muted);text-wrap:pretty}
+#estimate b {color:var(--ink)}
+@media(max-width:359px){.pass-foot-links {gap:16px}}
 </style>
 </head>
 <body>
@@ -587,7 +604,7 @@ details[open] summary {margin-bottom:4px}
                   <path d="M3 32Q36 1 97 22" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 5" stroke-linecap="round"/>
                   <path d="M39 11h7L39 2l3-1 12 10h9q6 3 0 5h-9L42 26l-3-1 7-9h-7l-5 4h-2l2-7-2-6h2z" fill="currentColor"/>
                 </svg>
-                <span class="bp-window" id="bp-window"><small id="window-label">兑换时间</small><span id="window-date">2027 年全年</span></span>
+                <span class="bp-window" id="bp-window"><small id="window-label">兑换截止</small><span id="window-date">2027.12.31</span></span>
             </div>
 
             <div class="route-box" id="route-box" hidden>
@@ -609,13 +626,11 @@ details[open] summary {margin-bottom:4px}
               <span>用刚注册的手机号验证，即可领券。</span>
             </div>
 
-            <div class="phase-banner" id="phase-2027-banner" hidden>
-              联系班主任，凭券码一次兑换。
-            </div>
+            <p class="phase-banner" id="pass-note" role="status" hidden></p>
 
             <div id="actions-pending">
               <div id="opens-at" class="opens-at" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b>12 月 24 日 16:44</b> 开始领取</div>
-              <p class="phase-banner" id="lookup-note" hidden>领券已结束。用原手机号找回会员券，2027 年全年可兑换。</p>
+              <p class="phase-banner" id="lookup-note" hidden>领券已结束。用原手机号查券，自助兑换截至 2027 年 12 月 31 日。</p>
               <div class="pending-dual-actions" id="pending-dual-2026">
                 <button type="button" class="btn-primary" id="btn-claim">已注册，领券或查券</button>
                 <button type="button" class="btn-secondary btn-download-entry" id="register">新用户注册</button>
@@ -643,28 +658,23 @@ details[open] summary {margin-bottom:4px}
               </div>
             </div>
 
-            <div class="stack-actions" id="actions-upgrade" hidden>
-              <button type="button" class="btn-primary" id="btn-invite">邀请好友</button>
-              <button type="button" class="btn-secondary" id="btn-verify-friend">填写好友手机号</button>
-            </div>
-
-            <div class="stack-actions" id="actions-max" hidden>
-              <button type="button" class="btn-primary btn-primary--festive" id="btn-save-max">
-                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-                保存登机牌
-              </button>
-              <button type="button" class="btn-secondary" id="btn-share-max">分享活动</button>
-            </div>
-
-            <div id="actions-2027" hidden>
-              <button type="button" class="btn-primary" id="btn-redeem-2027">联系班主任兑换</button>
+            <div id="ticket-actions" class="stack-actions" hidden>
+              <button type="button" id="exchange" class="btn-primary">立即兑换会员</button>
+              <button type="button" id="advance" class="btn-secondary" hidden>立即开通</button>
+              <a class="btn-primary" id="study" href="https://readyoufife.com/" hidden>开始学习</a>
+              <div class="action-pair" id="actions-upgrade" hidden>
+                <button type="button" class="btn-secondary" id="btn-invite">邀请好友加时</button>
+                <button type="button" class="btn-secondary" id="btn-verify-friend">填写好友手机号</button>
+              </div>
+              <button type="button" class="btn-secondary" id="btn-share-max" hidden>分享活动</button>
             </div>
           </div>
         </div>
 
         <div class="pass-foot-links" id="foot-claimed" hidden>
           <button type="button" class="foot-link" id="btn-save-pass">保存登机牌</button>
-          <button type="button" class="foot-link" id="btn-redeem">如何兑换</button>
+          <button type="button" class="foot-link" id="receipt" hidden>兑换记录</button>
+          <button type="button" class="foot-link" id="help">帮助</button>
         </div>
       </section>
 
