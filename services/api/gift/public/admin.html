@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Gift · 听你五个核销台</title>
+    <title>Gift · 听你五个会员券管理</title>
     <style>
       * {
         box-sizing: border-box;
@@ -298,6 +298,19 @@
         #metrics small {font-size:13px}
         #detail {padding:18px}
       }
+    #info {font-variant-numeric:tabular-nums}
+      #info p {margin:6px 0;font-size:14px}
+      #info h2 {margin:12px 0}
+      #info code {display:block;margin-top:6px}
+      #change {border-top:1px solid #dee5f0;margin-top:16px;padding-top:16px}
+      #change label {margin-bottom:10px}
+      #change input,#change select {width:100%;min-width:0}
+      #explain {margin:4px 0 14px;color:#204784;font-size:14px;line-height:1.55;white-space:normal}
+      .issue {color:#a12c35;font-weight:600}
+      #events td:last-child {max-width:300px;white-space:normal;overflow-wrap:anywhere}
+      #audit p {overflow-wrap:anywhere;font-size:14px}
+      @media(max-width:600px){#workspace nav:first-child {display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+      #workspace nav:first-child button {padding:10px 1px;font-size:clamp(12px,3.4vw,14px)}}
     </style>
   </head>
   <body>
@@ -324,7 +337,7 @@
         <div class="flex spread">
           <nav>
             <button data-panel="coupons" aria-selected="true">会员券管理</button
-            ><button data-panel="stats">数据概览</button><button data-panel="channels">推广渠道</button>
+            ><button data-panel="stats">数据概览</button><button data-panel="channels">推广渠道</button><button data-panel="activity">操作记录</button>
           </nav>
           <nav><small id="phase"></small><button id="refresh">刷新</button></nav>
         </div>
@@ -333,16 +346,22 @@
             <form class="flex" id="search">
               <input id="q" placeholder="手机号、券码或昵称" aria-label="搜索" maxlength="64" /><select
                 id="filter"
-                aria-label="核销状态"
+                aria-label="兑换状态"
               >
                 <option value="all">全部状态</option>
-                <option value="unused">未核销</option>
-                <option value="used">已核销</option></select
+                <option value="unused">待兑换</option>
+                <option value="scheduled">已预约</option>
+                <option value="processing">开通中</option>
+                <option value="used">已到账</option>
+                <option value="failed">开通异常</option>
+                <option value="review">待纠错</option>
+                <option value="void">已作废</option>
+                <option value="expired">已过期</option></select
               ><select id="channel" aria-label="来源">
                 <option value="all">全部渠道</option></select
               ><button class="primary">查询</button>
             </form>
-            <p>核销后，另到会员后台开通。时间均为北京时间。</p>
+            <p>兑换后自动发放会员。时间均为北京时间。</p>
             <div class="scroll" id="list"></div>
             <div class="flex spread" id="pages">
               <small id="count"></small>
@@ -350,13 +369,14 @@
             </div>
           </section>
         </div>
+        <div id="activity" hidden><section><h2>最近 50 次操作</h2><p>每张会员券的完整记录可在「管理」中查看。</p><div id="events" class="scroll"></div></section></div>
         <div id="stats" hidden>
           <div class="grid" id="metrics"></div>
           <section>
             <h2>每日趋势</h2>
             <div class="scroll" id="daily"></div>
             <p>
-              访客按浏览器首次访问去重。全站新增仅统计活动期间首次用手机号注册的账号，包含非活动来源。已核销按当前有效状态统计。
+              访客按浏览器首次访问去重。全站新增仅统计活动期间首次用手机号注册的账号，包含非活动来源。已到账统计已成功发放过会员的券。
             </p>
           </section>
         </div>
@@ -378,6 +398,10 @@
       </div>
       <div id="info"></div>
       <form id="change">
+        <label>操作<select id="operation" required></select></label>
+        <label id="date-field" hidden>开通日期<input id="when" type="date" max="2027-12-31"></label>
+        <label id="days-field" hidden>调整后总天数<select id="new-days"></select></label>
+        <p id="explain" aria-live="polite"></p>
         <label
           >核对手机号后四位<input
             id="last"
@@ -391,7 +415,7 @@
       </form>
       <p id="err" role="alert"></p>
       <details>
-        <summary>核销与撤销记录</summary>
+        <summary>完整操作记录</summary>
         <div id="audit"></div>
       </details>
     </dialog>

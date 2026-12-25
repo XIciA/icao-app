@@ -60,7 +60,8 @@ function signedOut() {
   $('workspace').hidden = $('user').hidden = true;
   $('login').hidden = false;
   $('detail').close();
-  for (const id of ['email', 'list', 'info', 'audit', 'daily', 'metrics', 'sources']) $(id).replaceChildren();
+  for (const id of ['email', 'list', 'info', 'audit', 'daily', 'metrics', 'sources', 'events'])
+    $(id).replaceChildren();
   $('search').reset();
   $('change').reset();
   $('access').reset();
@@ -95,38 +96,135 @@ function button(label, fn) {
   b.onclick = fn;
   return b;
 }
+const states = {
+  unused: '待兑换',
+  scheduled: '已预约',
+  processing: '开通中',
+  used: '已到账',
+  failed: '开通异常',
+  void: '已作废',
+  expired: '已过期',
+};
+const actions = {
+  redeem: '立即开通',
+  schedule: '预约开通',
+  cancel: '取消预约',
+  adjust: '调整天数',
+  void: '作废会员券',
+  restore: '恢复会员券',
+  retry: '重试开通',
+  review: '提交纠错',
+  resolve: '标记已处理',
+  credit: '会员到账',
+  extend: '追加到账',
+  invite: '好友助力',
+  failed: '开通异常',
+  undo: '撤销',
+  request: '提交兑换',
+};
+const actorName = (actor) =>
+  ({ gift: '班主任', self: '学员自助', system: '系统', invite: '好友助力' })[actor] || actor;
+const dateCN = (value) => new Date(+new Date(value) + 28800000).toISOString().slice(0, 10);
+let lastTime = 0;
+function explain() {
+  const action = $('operation').value;
+  const row = selected;
+  const days = Number($('new-days').value);
+  $('date-field').hidden = $('when').disabled = action !== 'schedule';
+  $('when').required = action === 'schedule';
+  $('days-field').hidden = $('new-days').disabled = action !== 'adjust';
+  const start = action === 'schedule' ? Date.parse($('when').value + 'T00:00:00+08:00') : lastTime;
+  const duration = action === 'adjust' ? days : row.days;
+  const estimate = row.paused
+    ? '会员已暂停，新增时长将在恢复后计时。'
+    : Number.isFinite(start)
+      ? '预计到期 ' +
+        when(Math.max(start, Date.parse(row.expires) || 0) + (duration - row.credited) * 86400000) +
+        '。'
+      : '请选择开通日期。';
+  $('explain').textContent =
+    {
+      redeem: '将向本账号发放 ' + row.days + ' 天会员。' + estimate,
+      schedule: '将在预约日零点自动发放。' + estimate,
+      cancel: '取消预约后恢复为待兑换，保留原券。',
+      adjust: row.credited
+        ? '将立即追加 ' + (days - row.credited) + ' 天。' + estimate
+        : '仅调整券面天数，保留已有助力记录和预约。',
+      void: '将取消未执行的预约并停止兑换。已到账的会员无法作废。',
+      restore: '恢复为待兑换，原预约不会自动恢复。',
+      retry: '按原记录重试，仅发放未到账的天数。',
+      review: '登记纠错原因，保留已发放权益，避免重复开通。',
+      resolve: '确认已完成核对。此操作只关闭纠错记录，不改变会员时长。',
+    }[action] || '';
+  $('confirm').textContent = '确认' + (actions[action] || '操作');
+  $('confirm').disabled =
+    !action || (action === 'schedule' && row.due_at && dateCN(row.due_at) === $('when').value);
+}
+for (const id of ['operation', 'when', 'new-days']) $(id).onchange = explain;
+
 async function show(row, phase) {
   selected = row;
   $('err').textContent = '';
   $('change').reset();
   $('audit').replaceChildren();
   $('detail').querySelector('details').open = false;
+  const active = Date.parse(row.expires) > lastTime;
   $('info').replaceChildren(
     el('b', [(row.name || '学员') + '　' + (row.phone || '账号不可用')]),
     el('code', row.code),
-    el('h2', row.days + ' 天　' + (row.redeemed ? '已核销' : '未核销')),
-    el('p', '推广来源　' + (sources[row.channel] || '直接访问')),
+    el('h2', row.days + ' 天 · ' + states[row.state] + (row.review ? ' · 待纠错' : '')),
+    el('p', '实际会员　' + (row.paused ? '已暂停' : active ? '有效至 ' + when(row.expires) : '当前未生效')),
+    el('p', '本券到账　' + row.credited + ' 天' + (row.operator ? ' · ' + actorName(row.operator) : '')),
+    el('p', '领券时间　' + when(row.issued) + ' · ' + (sources[row.channel] || '直接访问')),
     el('p', '注册时间　' + when(row.registered)),
-    el('p', '领取时间　' + when(row.issued)),
-    el('p', row.redeemed ? '核销于 ' + when(row.redeemed) + ' · ' + row.operator : '2027 年全年可核销'),
-    el('hr', ''),
-    el('p', '此处只更新券状态。请另到会员后台开通或调整。'),
   );
-  $('change').hidden = phase !== 'redeem' || !row.phone;
-  $('reason').value = row.redeemed ? '' : '已核对本人账号与券码';
-  $('confirm').textContent = row.redeemed ? '确认撤销核销' : '确认核销 ' + row.days + ' 天';
+  const add = (text, cls) => $('info').append(el('p', text, cls));
+  if (row.redeemed) add('首次到账　' + when(row.redeemed));
+  if (row.due_at) add('计划开通　' + when(row.due_at) + ' · ' + actorName(row.requested_by));
+  if (row.problem)
+    add(
+      (row.problem === 'account' ? '请核对账号状态' : '发放暂未成功') + ' · 重试时间 ' + when(row.retry_at),
+      'issue',
+    );
+  const choices = [];
+  if (phase === 'claim' || phase === 'redeem') {
+    if (['unused', 'scheduled'].includes(row.state)) {
+      choices.push('redeem');
+      if (dateCN(lastTime) < '2027-12-31') choices.push('schedule');
+      if (row.state === 'scheduled') choices.push('cancel');
+      choices.push('adjust', 'void');
+    } else if (row.state === 'void') choices.push('restore');
+    else if (row.state === 'used' && row.credited < 30) choices.push('adjust');
+  }
+  if (row.state === 'failed') choices.push('retry');
+  if (row.credited) choices.push(row.review ? 'resolve' : 'review');
+  $('operation').replaceChildren(
+    new Option('请选择操作', ''),
+    ...choices.map((a) => new Option(a === 'schedule' && row.due_at ? '修改预约' : actions[a], a)),
+  );
+  $('when').min = dateCN(lastTime + 86400000);
+  $('when').value = row.state === 'scheduled' ? dateCN(row.due_at) : $('when').min;
+  $('new-days').replaceChildren(
+    ...[10, 20, 30].filter((n) => n !== row.days && n >= row.credited).map((n) => new Option(n + ' 天', n)),
+  );
+  $('change').hidden = !choices.length || !row.phone;
+  explain();
   $('detail').showModal();
+  $('detail').scrollTop = 0;
   try {
     const history = await api('history', { code: row.code });
     if (row === selected)
       $('audit').replaceChildren(
         ...history.map((h) =>
           el('p', [
-            when(h.at),
+            when(h.at) + ' · ' + actorName(h.actor),
             el('br', ''),
-            h.actor + ' · ' + (h.action === 'redeem' ? '核销' : '撤销') + ' ' + h.days + ' 天',
-            el('br', ''),
-            h.reason,
+            (h.action === 'redeem' ? '申请开通' : actions[h.action]) +
+              ' · ' +
+              h.days +
+              ' 天 · ' +
+              h.reason +
+              (h.action === 'schedule' ? ' · ' + dateCN(h.due_at) : ''),
           ]),
         ),
         history.length ? '' : '暂无操作记录',
@@ -147,10 +245,34 @@ async function report(initial = false) {
     });
     if (ticket !== seq) return;
     const { phase, rows, totals: t, breakdown, daily } = data;
+    lastTime = data.now;
+    table(
+      'events',
+      ['时间', '操作人', '操作', '券码', '券面', '备注'],
+      data.events.map((h) => [
+        when(h.at),
+        actorName(h.actor),
+        h.action === 'redeem' ? '申请开通' : actions[h.action],
+        el('code', h.code),
+        h.days + ' 天',
+        h.reason,
+      ]),
+    );
     $('login').hidden = true;
     $('user').hidden = $('workspace').hidden = false;
     $('email').textContent = data.email;
-    $('phase').textContent = names[phase];
+    $('phase').textContent =
+      names[phase] +
+      ' · ' +
+      new Date(data.now).toLocaleTimeString('zh-CN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'Asia/Shanghai',
+        hourCycle: 'h23',
+      }) +
+      ' 更新' +
+      (t.failed ? ' · ' + t.failed + ' 笔异常' : '') +
+      (t.reviews ? ' · ' + t.reviews + ' 笔待纠错' : '');
     const total = rows[0]?.matches || 0;
     if (!total && page > 0) {
       page = 0;
@@ -161,15 +283,19 @@ async function report(initial = false) {
     $('next').disabled = total <= (page + 1) * 30;
     table(
       'list',
-      ['学员 / 手机号', '天数', '状态', '操作', '券码', '领取时间', '核销时间', '来源'],
+      ['学员 / 手机号', '天数', '状态', '操作', '券码', '领取时间', '预约 / 到账时间', '来源'],
       rows.map((r) => [
         [el('strong', r.name || '学员'), r.phone],
         el('b', r.days + ' 天'),
-        el('span', r.redeemed ? '已核销' : '未核销', r.redeemed ? 'ok' : 'pending'),
-        button(phase === 'redeem' && !r.redeemed ? '去核销' : '详情', () => show(r, phase)),
+        el(
+          'span',
+          (r.review ? '待纠错 · ' : '') + states[r.state],
+          r.review || r.problem ? 'issue' : r.state === 'used' ? 'ok' : 'pending',
+        ),
+        button('管理', () => show(r, phase)),
         el('code', r.code),
         when(r.issued),
-        when(r.redeemed),
+        when(r.due_at || r.redeemed),
         sources[r.channel],
       ]),
     );
@@ -183,8 +309,13 @@ async function report(initial = false) {
       领券人数: t.coupons,
       助力成功: t.invited,
       '领满 30 天': t.maxed,
-      未核销: t.coupons - t.used,
-      已核销: t.used,
+      待兑换: t.unused,
+      已预约: t.scheduled,
+      开通中: t.processing,
+      已到账: t.used,
+      开通异常: t.failed,
+      待纠错: t.reviews,
+      已作废: t.voided,
     };
     $('metrics').replaceChildren(
       ...Object.entries(cards).map(([k, v]) => el('article', [el('small', k), el('b', String(v))])),
@@ -192,7 +323,7 @@ async function report(initial = false) {
     const peak = Math.max(1, ...daily.map((d) => d.visits));
     table(
       'daily',
-      ['日期', '新增访客', '下载点击', '领券', '助力', '核销'],
+      ['日期', '新增访客', '下载点击', '领券', '助力', '到账'],
       daily.map((d) => {
         const bar = el('span', '', 'stripe');
         bar.style.width = (d.visits / peak) * 100 + '%';
@@ -271,18 +402,21 @@ $('change').onsubmit = async (e) => {
   const row = selected;
   $('confirm').disabled = true;
   try {
-    await api('change', {
+    const action = $('operation').value;
+    const result = await api('change', {
       code: row.code,
+      intent: 'membership',
       revision: row.revision,
-      action: row.redeemed ? 'undo' : 'redeem',
+      action,
       reason: $('reason').value,
       last4: $('last').value,
+      ...(action === 'schedule' ? { date: $('when').value } : {}),
+      ...(action === 'adjust' ? { days: Number($('new-days').value) } : {}),
     });
     $('detail').close();
     await report();
-    $('notice').textContent = row.redeemed
-      ? '已撤销核销，请核对原会员后台。'
-      : '已核销，请在原会员后台为该学员开通 ' + row.days + ' 天。';
+    $('notice').textContent =
+      actions[action] + ' · ' + states[result.state] + ' · 本券已到账 ' + result.credited + ' 天';
   } catch (e) {
     error(e);
   } finally {
@@ -321,3 +455,7 @@ for (const btn of document.querySelectorAll('[data-panel]'))
     report();
   };
 report(true);
+setInterval(() => {
+  if (!document.hidden && !$('workspace').hidden && !$('detail').open && !$('q').matches(':focus'))
+    void report();
+}, 15000);
