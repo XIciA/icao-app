@@ -50,6 +50,8 @@
       throw Object.assign(
         Error(
           {
+            stale: '登机牌已更新，请重新确认。',
+            invalid_date: '请选择明天至 2027 年 12 月 31 日之间的日期。',
             slow: '操作频繁，请稍后再试。',
             invalid_phone_otp: '验证码有误或已过期，请重新确认。',
             ineligible: '未能助力，请换一位好友的注册手机号。',
@@ -170,7 +172,12 @@
   // Decode a single same-origin recording only after a deliberate tap. Audio is optional.
   const musicButton = $('music-toggle');
   const AudioPlayer = window.AudioContext || window.webkitAudioContext;
-  let player, recording, track, quiet = false, requested = false, musicRequest = 0;
+  let player,
+    recording,
+    track,
+    quiet = false,
+    requested = false,
+    musicRequest = 0;
   try {
     quiet = window.localStorage.getItem('gift-muted') === 'yes';
   } catch {
@@ -331,13 +338,166 @@
     c.closePath();
   }
 
+  const cnDate = (value) => new Date(+new Date(value) + 28800000).toISOString().slice(0, 10);
+  const cnStamp = (value) =>
+    new Date(+new Date(value) + 28800000).toISOString().slice(0, 16).replace('T', ' ');
+  const expiryLabel = (ticket) => {
+    if (ticket?.state === 'scheduled') return ['预约开通', cnDate(ticket.due_at)];
+    if (ticket?.state === 'used')
+      return ticket.paused
+        ? ['时长已到账', '暂停计时']
+        : ticket.expires
+          ? [Date.parse(ticket.expires) > ticket.now ? '会员到期' : '会员已到期', cnDate(ticket.expires)]
+          : ['本券状态', '已到账'];
+    if (ticket?.state === 'failed' || ticket?.state === 'processing')
+      return ['自动处理', ticket.credited ? '加时中' : '开通中'];
+    if (ticket?.state === 'void') return ['券状态', '已作废'];
+    return ['兑换截止', '2027-12-31'];
+  };
+
+  function exchange(immediate = false) {
+    const ticket = acc;
+    if (!ticket || !['scheduled', 'unused'].includes(ticket.state)) return;
+    const booked = ticket.state === 'scheduled';
+    const opened = Date.now();
+    const tomorrow = cnDate(ticket.now + 86400000);
+    const canBook = tomorrow <= '2027-12-31';
+    const later = booked && !immediate && canBook;
+    showSheet(
+      booked && !immediate ? '管理预约' : '兑换会员',
+      `
+      <div class="inset-card">
+        <div class="inset-row">开通账号<b>${ticket.phone}</b></div>
+        <div class="inset-row">ICAO 会员<b>${ticket.days} 天</b></div>
+        ${ticket.paused ? '<div class="inset-row">原有会员<b>暂停计时中</b></div>' : Date.parse(ticket.expires) > ticket.now ? '<div class="inset-row">当前到期时间<b>' + cnStamp(ticket.expires) + '</b></div>' : ''}
+      </div>
+      <form id="exchange-form">
+        <div class="timing" role="radiogroup" aria-label="开通方式" ${canBook ? '' : 'hidden'}>
+          <label><input type="radio" name="start" value="now" ${later ? '' : 'checked'}><span>立即开通</span></label>
+          <label><input type="radio" name="start" id="later" value="later" ${later ? 'checked' : ''}><span>预约开通</span></label>
+        </div>
+        <input type="date" id="start-day" aria-label="开通日期（北京时间）" min="${tomorrow}" max="2027-12-31" value="${booked ? cnDate(ticket.due_at) : tomorrow}">
+        <div id="estimate" aria-live="polite"><span id="timing-note"></span><div id="expiry-row" class="inset-row">预计到期<b id="expiry-time"></b></div></div>
+        <p id="issue" class="form-err" role="alert"></p>
+        <button id="confirm-exchange" class="btn-primary" type="submit"></button>
+        ${booked && !immediate ? '<button type="button" id="cancel-booking" class="btn-ghost-dark">取消预约</button>' : ''}
+      </form>
+      <p class="sheet-note">均为北京时间。${phase === 'claim' && ticket.days < 30 && ticket.friends.length < 2 ? '兑换后仍可助力加时。' : '会员时长仅限本人使用。'}</p>`,
+    );
+    const form = $('exchange-form'),
+      day = $('start-day'),
+      choice = $('later'),
+      confirm = $('confirm-exchange'),
+      issue = $('issue');
+    function estimate() {
+      const schedule = choice.checked;
+      day.hidden = day.disabled = !schedule;
+      day.required = schedule;
+      confirm.textContent = schedule ? (booked ? '确认修改' : '确认预约') : '确认开通';
+      confirm.disabled = Boolean(schedule && booked && day.value === cnDate(ticket.due_at));
+      issue.textContent = '';
+      const when = schedule ? Date.parse(day.value + 'T00:00:00+08:00') : ticket.now + Date.now() - opened;
+      const start = Math.max(when, Date.parse(ticket.expires) || 0);
+      $('expiry-row').hidden = ticket.paused || !Number.isFinite(start);
+      $('expiry-time').textContent = $('expiry-row').hidden ? '' : cnStamp(start + ticket.days * 86400000);
+      $('timing-note').textContent = !Number.isFinite(start)
+        ? '请选择开通日期。'
+        : (schedule ? '预约日零点自动发放。' : booked ? '确认后将提前开通，原预约自动取消。' : '') +
+          (ticket.paused
+            ? '新增时长将存入暂停中的会员，恢复后继续计时。'
+            : start > when
+              ? '已有会员时长将自动顺延。'
+              : '');
+    }
+    estimate();
+    form.oninput = estimate;
+    let busy = false;
+    async function send(action) {
+      if (busy) return;
+      busy = true;
+      const data = { ticket: ticket.code, revision: ticket.revision, action };
+      if (action === 'schedule') data.date = day.value;
+      for (const item of form.elements) item.disabled = true;
+      try {
+        const result = await api('redeem', data);
+        if (form.isConnected) $('sheet').close();
+        update(result);
+        toast(
+          {
+            used: result.pass.paused ? '时长已到账，会员仍暂停计时' : '会员已开通',
+            scheduled: '预约成功，到期自动开通',
+            unused: '已取消预约，会员券仍可用',
+            failed: '暂未到账，系统将自动重试',
+          }[result.pass.state] || '正在开通，请稍候',
+        );
+      } catch (error) {
+        await refresh();
+        if (!form.isConnected) return;
+        if (!acc || acc.code !== ticket.code || acc.revision !== ticket.revision) {
+          $('sheet').close();
+          toast('登机牌已更新，请查看最新状态');
+          return;
+        }
+        busy = false;
+        for (const item of form.elements) item.disabled = false;
+        estimate();
+        issue.textContent = error.message;
+      }
+    }
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      void send(choice.checked ? 'schedule' : 'redeem');
+    };
+    if ($('cancel-booking'))
+      $('cancel-booking').onclick = () => {
+        showSheet(
+          '取消预约？',
+          '<p class="sheet-desc">取消后保留会员券，你可以重新选择开通日期。</p><button class="btn-primary" id="keep-ticket">确认取消预约</button><button class="btn-ghost-dark" data-close>保留预约</button>',
+        );
+        $('keep-ticket').onclick = async () => {
+          const button = $('keep-ticket');
+          button.disabled = true;
+          try {
+            const result = await api('redeem', {
+              ticket: ticket.code,
+              revision: ticket.revision,
+              action: 'cancel',
+            });
+            $('sheet').close();
+            update(result);
+            toast('预约已取消，会员券仍可用');
+          } catch (e) {
+            $('sheet').close();
+            await refresh();
+            toast(e.message);
+          }
+        };
+      };
+  }
+  $('exchange').onclick = () => exchange();
+  $('advance').onclick = () => exchange(true);
+  $('receipt').onclick = () => {
+    if (!acc) return;
+    const ticket = acc;
+    showSheet(
+      '兑换记录',
+      `<div class="inset-card">
+       <div class="inset-row">会员账号<b>${ticket.phone}</b></div>
+       ${ticket.records.map((r) => '<div class="inset-row"><span>' + cnStamp(r.at) + '</span><b>' + { credit: '开通', extend: '追加', schedule: '预约', cancel: '取消预约' }[r.action] + ' · ' + r.days + ' 天</b></div>').join('')}
+       ${ticket.state === 'scheduled' ? '<div class="inset-row">开通日期<b>' + cnDate(ticket.due_at) + '</b></div>' : ''}
+       ${ticket.credited && ticket.expires && !ticket.paused ? '<div class="inset-row">会员到期<b>' + cnStamp(ticket.expires) + '</b></div>' : ''}
+       ${ticket.credited ? '<div class="inset-row">已到账<b>' + ticket.credited + ' 天</b></div>' : ''}
+      </div><p class="sheet-note">仅展示本张券的预约与到账记录，时间均为北京时间。</p><button class="btn-primary" data-close>返回登机牌</button>`,
+    );
+  };
+
   function render() {
     const acc = getCurrentAccount();
     const isClaimed = Boolean(acc);
     const is2027 = store.phase === '2027';
     const invites = acc ? acc.friends.length : 0;
     const days = acc?.days ?? 10;
-    const isMax = isClaimed && invites >= 2;
+    const isMax = isClaimed && (days >= 30 || invites >= 2);
     const returned = !isClaimed && !is2027 && store.returnedFromDownload;
 
     document.body.classList.toggle('is-unpacked', unpacked);
@@ -376,18 +536,16 @@
     document.querySelector('.bp-body')?.toggleAttribute('hidden', is2027 && !isClaimed);
     $('bp-days').textContent = days;
     $('bp-kicker').textContent = 'ICAO 会员券';
-    $('window-label').textContent = acc?.redeemed ? '已兑换' : '兑换时间';
-    $('window-date').textContent = acc?.redeemed
-      ? new Date(acc.redeemed).toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai' })
-      : '2027 年全年';
-
+    const [label, value] = expiryLabel(acc);
+    $('window-label').textContent = label;
+    $('window-date').textContent = value;
     // 10 -> 20 -> 30 Flight Route (ONLY after claiming)
-    $('route-box').hidden = !isClaimed || is2027 || codeExpanded;
+    $('route-box').hidden = !isClaimed || is2027 || codeExpanded || acc.state === 'void';
     if (isClaimed) {
       const promptMap = ['每位好友助力加 10 天', '再获 1 次助力，领满 30 天', '已领满 30 天'];
-      $('route-prompt').textContent = promptMap[Math.min(invites, 2)];
+      $('route-prompt').textContent = isMax && days < 30 ? '助力次数已用完' : promptMap[days / 10 - 1];
 
-      const fillPct = (Math.min(invites, 2) / 2) * 66.8;
+      const fillPct = ((days / 10 - 1) / 2) * 66.8;
       $('route-fill').style.width = fillPct + '%';
 
       const track = $('route-track');
@@ -395,8 +553,8 @@
 
       DAYS_LADDER.forEach((d, idx) => {
         const el = document.createElement('div');
-        const isDone = idx < invites;
-        const isNow = idx === invites;
+        const isDone = d < days;
+        const isNow = d === days;
         el.className =
           'stop' +
           (isDone ? ' is-done' : '') +
@@ -417,7 +575,6 @@
 
     // Banners
     $('return-banner').hidden = !returned;
-    $('phase-2027-banner').hidden = !(isClaimed && is2027);
 
     // Pending actions (2026 dual entry vs 2027 lookup)
     $('actions-pending').hidden = isClaimed;
@@ -439,24 +596,32 @@
       $('btn-history').textContent = `助力记录（${invites}/2）`;
     }
 
-    // Claimed action blocks
-    $('actions-upgrade').hidden = !(isClaimed && !isMax && !is2027);
-    $('actions-max').hidden = !(isClaimed && isMax && !is2027);
-    $('actions-2027').hidden = !(isClaimed && is2027);
-
-    // Contextual footer links
-    $('foot-claimed').hidden = !isClaimed;
-    $('btn-save-pass').hidden = isMax && !is2027;
-    $('btn-redeem').hidden = is2027;
-    if (acc?.redeemed) {
-      $('phase-2027-banner').textContent = '如需查询会员开通进度，请联系班主任。';
-      $('btn-redeem-2027').textContent = '联系班主任';
-      $('route-prompt').textContent = '已核销';
-      $('btn-save-pass').hidden = true;
-    } else {
-      $('phase-2027-banner').textContent = '请向班主任出示券码，会员天数将一次开通。';
-      $('btn-redeem-2027').textContent = '联系班主任兑换';
-    }
+    $('ticket-actions').hidden = $('foot-claimed').hidden = !isClaimed;
+    $('pass-note').hidden = true;
+    if (!acc) return;
+    const state = acc.state;
+    const disabled = state === 'void' || state === 'expired';
+    const booked = state === 'scheduled';
+    const used = state === 'used';
+    $('exchange').hidden = state !== 'unused' && !booked;
+    $('exchange').textContent = booked ? '修改开通日期' : '立即兑换会员';
+    $('advance').hidden = !booked;
+    $('study').hidden = !used;
+    $('actions-upgrade').hidden = disabled || isMax || is2027;
+    $('btn-share-max').hidden = !isMax || disabled || is2027;
+    $('btn-save-pass').hidden = disabled;
+    $('receipt').hidden = !acc.records.length;
+    $('btn-history').hidden = disabled;
+    const message = {
+      void: '会员券已作废。如有疑问，请点下方「帮助」。',
+      expired: '会员券已过期。',
+      scheduled: '已预约，开通日零点自动到账。',
+      failed: '暂未到账，系统会自动重试。需要协助请点「帮助」。',
+      processing: '正在发放会员时长，请稍候。',
+      used: acc.paused ? '时长已到账，会员仍暂停计时。' : '本券已到账 ' + acc.credited + ' 天',
+    }[state];
+    $('pass-note').hidden = !message;
+    $('pass-note').textContent = message || '';
   }
 
   // The live ticket travels from inside the pocket into its final layout.
@@ -884,12 +1049,12 @@
   function openInviteModal() {
     const ticket = getCurrentAccount();
     if (!ticket || phase !== 'claim') return;
-    const maxed = ticket.days === 30;
+    const maxed = ticket.days === 30 || ticket.friends.length >= 2;
     const shareCopy =
       (maxed
         ? '听你五个送你 10 天 ICAO 会员券，新老用户都能领。'
         : '一起领 10 天 ICAO 会员券。新老用户都能参加，网页就能注册。把注册手机号私发给我，就能帮我加 10 天，不用发验证码。') +
-      '\n领取截至 12 月 31 日 24 点，2027 年全年可兑换。\n' +
+      '\n领取截至 12 月 31 日 24 点，即日起可自助兑换，最晚开通日为 2027 年 12 月 31 日。\n' +
       SHARE;
     const instructions = maxed
       ? '<div class="invite-step"><b>送好友 10 天会员</b><p>好友扫码或打开链接，即可验证领券。</p></div>'
@@ -925,7 +1090,7 @@
   function renderPersonalPassCanvas(c) {
     const ticket = getCurrentAccount();
     if (!ticket) return;
-    const maxed = ticket.days === 30;
+    const maxed = ticket.days === 30 || ticket.friends.length >= 2;
     const W = 1080,
       H = 734;
     c.width = W;
@@ -973,8 +1138,8 @@
     text('ICAO 会员券', 70, 222, 39, { color: muted });
     text(String(ticket.days), 62, 365, 154, { font: '"Times New Roman", Georgia, serif' });
     text('天', 78 + g.measureText(String(ticket.days)).width, 360, 54, { weight: 600 });
-    text('兑换时间', W - 70, 235, 37, { align: 'right', color: muted });
-    text('2027 年全年', W - 70, 311, 52, { align: 'right', weight: 600 });
+    text(expiryLabel(ticket)[0], W - 70, 235, 37, { align: 'right', color: muted });
+    text(expiryLabel(ticket)[1], W - 70, 311, 52, { align: 'right', weight: 600 });
     // Echo the flight path on the live pass, without encoding any account data.
     g.save();
     g.strokeStyle = '#b18a54';
@@ -1013,8 +1178,8 @@
       font: '"SFMono-Regular", Menlo, Consolas, monospace',
       width: W - 136,
     });
-    text('兑换请联系班主任', 70, 668, 36, { color: muted });
-    text('微信  ' + CONTACT, W - 70, 668, 39, { align: 'right', weight: 600 });
+    text('自助兑换 · 查看权益', 70, 668, 36, { color: muted });
+    text('gift.readyoufife.com', W - 70, 668, 39, { align: 'right', weight: 600 });
   }
 
   function saveBoardingPassPNG() {
@@ -1022,13 +1187,13 @@
     if (!ticket) return;
     showSheet(
       '保存登机牌',
-      `<p class="sheet-desc">个人券码仅供本人兑换，请勿转发。</p>
+      `<p class="sheet-desc">个人登机牌含券码，请勿转发。</p>
        <div class="pass-image"><canvas id="personal-pass-canvas"></canvas></div>
        <div class="action-pair">
          <button type="button" class="btn-secondary" id="btn-sheet-copy-code">复制券码</button>
          <a class="btn-primary btn-link-base" aria-disabled="true" id="btn-dl-pass">保存图片</a>
        </div>
-       <p class="sheet-note" id="image-hint" role="status">${ticket.days < 30 && phase === 'claim' ? '加时后券码不变，可重新保存图片。' : '兑换时向班主任出示这张登机牌。'}</p>`,
+       <p class="sheet-note" id="image-hint" role="status">${ticket.days < 30 && phase === 'claim' ? '加时后券码不变，可重新保存图片。' : '使用原手机号回到活动页查看最新状态。'}</p>`,
     );
     const pc = $('personal-pass-canvas');
     renderPersonalPassCanvas(pc);
@@ -1045,7 +1210,6 @@
   $('btn-invite').addEventListener('click', openInviteModal);
   $('btn-share-max').addEventListener('click', openInviteModal);
   $('btn-save-pass').addEventListener('click', saveBoardingPassPNG);
-  $('btn-save-max').addEventListener('click', saveBoardingPassPNG);
 
   $('btn-copy-code').addEventListener('click', async () => {
     const acc = getCurrentAccount();
@@ -1071,7 +1235,7 @@
         (p, i) => `
       <div class="inset-row">
         <span>${p.masked}</span>
-        <strong>${DAYS_LADDER[i]} 天 → ${DAYS_LADDER[i + 1]} 天</strong>
+        <strong>第 ${i + 1} 次 · +10 天</strong>
       </div>
     `,
       )
@@ -1104,7 +1268,7 @@
       const note =
         phase === 'ended'
           ? '本次活动已结束。领券和助力于 2026 年 12 月 31 日截止，兑换于 2027 年 12 月 31 日截止。'
-          : '领券和助力已结束。用领券手机号查券，联系班主任一次兑换全部天数。兑换截止至 2027 年 12 月 31 日 24 时。';
+          : '领券和助力已结束。用领券手机号查券，可立即开通或预约日期。兑换截止至 2027 年 12 月 31 日 24 时。';
       showSheet(
         '活动规则',
         `<section class="rule"><p>${note}</p><small>以上均为北京时间。</small></section>
@@ -1130,17 +1294,17 @@
       </section>
       <section class="rule">
         <h3>${icon('M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5')}兑换</h3>
-        <p><b>2027 年全年</b>，联系班主任，凭券码一次兑换。用原手机号可查券。</p>
+        <p>领券后可立即开通，或预约至 <b>2027 年 12 月 31 日</b>。已有会员自动顺延。<br>活动期内，兑换后仍可助力加时。</p>
       </section>
       <div class="rule-actions">
         <button class="btn-primary" data-close>我知道了</button>
       </div>`,
     );
   };
-  $('btn-redeem').onclick = $('btn-redeem-2027').onclick = () => {
+  $('help').onclick = () => {
     showSheet(
-      '联系班主任',
-      `<div class="gift-gap"><p class="sheet-desc">${acc?.redeemed ? '已兑换。如需查询开通进度，请联系班主任。' : '2027 年全年可兑换。向班主任出示券码，核对账号后一次开通 ' + getCurrentDays() + ' 天会员。'}</p><div class="inset-card inset-row">班主任微信 <b>${CONTACT}</b></div><button class="btn-primary" id="copy">复制微信号</button></div>`,
+      '需要帮助？',
+      `<div class="gift-gap"><p class="sheet-desc">在登机牌上即可兑换或管理预约。如需协助，请联系班主任，无需提供短信验证码。</p><div class="inset-card inset-row">班主任微信 <b>${CONTACT}</b></div><button class="btn-primary" id="copy">复制微信号</button></div>`,
     );
     $('copy').onclick = async () => {
       $('copy').textContent = (await copyText(CONTACT)) ? '已复制' : '请长按微信号复制';
@@ -1153,6 +1317,21 @@
       const data = await api('status', { source });
       if (n !== version) return;
       if (data.phase !== phase || Boolean(acc) !== Boolean(data.pass)) $('sheet').close();
+      if (
+        acc &&
+        data.pass &&
+        phase === data.phase &&
+        acc.code === data.pass.code &&
+        acc.revision === data.pass.revision &&
+        acc.state === data.pass.state &&
+        acc.paused === data.pass.paused &&
+        acc.expires === data.pass.expires &&
+        cnDate(acc.now) === cnDate(data.pass.now) &&
+        Date.parse(acc.expires) > acc.now === Date.parse(acc.expires) > data.pass.now
+      ) {
+        acc.now = data.pass.now;
+        return;
+      }
       update(data);
     } catch {
       if (n === version && !document.body.classList.contains('loaded')) {
@@ -1172,6 +1351,6 @@
     if (!document.hidden) refresh();
   });
   setInterval(() => {
-    if (!document.hidden && phase === 'soon') refresh();
-  }, 60000);
+    if (!document.hidden && !$('sheet').open && (phase === 'soon' || acc)) refresh();
+  }, 15000);
 })();

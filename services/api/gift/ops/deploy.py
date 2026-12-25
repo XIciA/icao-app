@@ -1,4 +1,4 @@
-"""Run after backup + rehearsal. No main app container or membership operations."""
+"""Deploy only Gift. Membership is written through the rehearsed grant function."""
 import json
 import os
 from pathlib import Path
@@ -23,9 +23,10 @@ port = '4186' if prod else '4187'
 network = 'supabase_default' if prod else 'icao-testing'
 image = Path('image-id').read_text().strip()
 assert (release/'compiled/gift/server.js').is_file()
+activation = Path('services/api/gift/002-activation.sql')
 if prod:
     assert (home/'verified-backup').read_text().strip() == os.path.realpath('/opt/icao/backup/latest')
-    assert (home/'rehearsed-sql').read_bytes() == Path('services/api/gift/001-gift.sql').read_bytes()
+    assert (home/'rehearsed-activation').read_bytes() == activation.read_bytes()
 
 def run(*args, data=None):
     return subprocess.run(args, input=data, text=True, check=True, stdout=subprocess.PIPE).stdout.strip()
@@ -43,7 +44,14 @@ assert all(env[k] and '\n' not in env[k] for k in keys)
 config = home/'runtime.env'
 if not config.exists():
     assert sql("select count(*) from pg_roles where rolname='icao_gift'")=='0'
-sql(Path('services/api/gift/001-gift.sql').read_text())
+if sql("select to_regclass('gift.coupons') is null") == 't':
+    sql(Path('services/api/gift/001-gift.sql').read_text())
+sql(activation.read_text())
+assert sql("""select has_function_privilege('icao_gift','gift.fulfil(uuid)','EXECUTE')
+    and not has_function_privilege('anon','gift.fulfil(uuid)','EXECUTE')
+    and not has_function_privilege('authenticated','gift.fulfil(uuid)','EXECUTE')
+    and not has_column_privilege('icao_gift','gift.coupons','credited','UPDATE')
+    and not has_table_privilege('icao_gift','gift.credits','INSERT,UPDATE,DELETE')""")=='t'
 assert sql("""select count(*) from pg_class where relnamespace='public'::regnamespace and relkind in ('r','p') and relname not in ('phone_otp_intents','sms_delivery_attempts')
              and has_table_privilege('icao_gift',oid,'INSERT,UPDATE,DELETE')""")=='0'
 # The hosted postgres role cannot SET ROLE to the isolated runtime principal.
@@ -78,7 +86,7 @@ try:
         run('docker','network','connect','icao-testing-egress',name)
     run('docker','exec','-w','/app/services/api',name,'node','-e',"""
         const db = require('postgres')(process.env.DATABASE_URL, {max: 1, connect_timeout: 5});
-        db`select current_user as role, exists(select 1 from gift.members) as populated`
+        db`select current_user as role, exists(select 1 from gift.members) as populated, (select count(*) from gift.monitor left join gift.balance using(account)) as pass_count`
           .then(([row]) => { if (row.role !== 'icao_gift' || !row.populated) process.exitCode = 1; })
           .catch(() => { process.exitCode = 1; })
           .finally(() => db.end());

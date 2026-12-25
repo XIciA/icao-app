@@ -1,4 +1,7 @@
 import postgres from 'postgres';
+import { CommerceService } from '../dist/gift-build/src/commerce/commerce.service.js';
+import { activation } from '../dist/gift-build/gift/activation.js';
+import { drizzle } from 'drizzle-orm/postgres-js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -29,16 +32,39 @@ create table public.sms_delivery_attempts(otp_intent_id uuid,status text,submiss
 alter table public.phone_otp_intents enable row level security;
 alter table public.sms_delivery_attempts enable row level security;
 `);
-for (let i = 0; i < 2; i++) await root.unsafe(readFileSync('gift/001-gift.sql', 'utf8'));
+// Use the production ledger DDL, including its uniqueness, FK and append-only guards.
+const ddl = (name) => readFileSync('drizzle/' + name + '.sql', 'utf8');
+await root.unsafe(ddl('0015_commerce_domain').split('ALTER TABLE "ai_point_batches" ADD CONSTRAINT')[0]);
+await root.unsafe(ddl('0029_curvy_talon'));
+await root.unsafe(ddl('0042_weekly_ai_allowance').split('UPDATE "commerce_products"')[0]);
+await root.unsafe(ddl('0049_admin_global_allowances'));
+const commerce = new CommerceService({}, { db: drizzle(root) });
+
+for (const script of ['001-gift', '002-activation']) {
+  for (let i = 0; i < 2; i++) await root.unsafe(readFileSync('gift/' + script + '.sql', 'utf8'));
+}
+
 await root`alter role icao_gift login`;
-const phones = ['13800000001', '13800000002', '13800000003', '13800000004', '13800000005'];
-const ids = new Map();
+const phones = [
+  '13800000001',
+  '13800000002',
+  '13800000003',
+  '13800000004',
+  '13800000005',
+  '13800000006',
+  '13800000007',
+  '13800000008',
+  '13800000009',
+];
+const ids = new Map(),
+  accounts = new Map();
 for (const n of phones) {
   const id = randomUUID(),
     uid = randomUUID();
   await root`insert into auth.users(id,phone) values(${uid},${'86' + n})`;
   await root`insert into public.accounts(id) values(${id})`;
   await root`insert into public.account_identities(auth_user_id,account_id) values(${uid},${id})`;
+  accounts.set(n, id);
   ids.set('+86' + n, uid);
 }
 process.env.PGUSER = 'icao_gift';
@@ -70,7 +96,7 @@ otp.client = () => ({
     },
   },
 });
-let now = Date.parse('2026-12-24T08:44:00Z');
+let now = process.argv[2] === 'preview' ? Date.now() : Date.parse('2026-12-24T08:44:00Z');
 let admin = true;
 let upstreamCalls = 0;
 const giftPassword = randomUUID();
@@ -198,27 +224,183 @@ if (process.argv[2] === 'preview') {
     }
     assert.ok(!result.breakdown.some((r) => r.channel === 'group'));
     const change = {
+      intent: 'membership',
       code: pass.code,
       action: 'redeem',
       reason: '核对',
       revision: pass.revision,
       last4: pass.phone.slice(-4),
     };
-    await manager('admin/change', change, 409);
-    now = Date.parse('2026-12-31T16:00:00Z');
-    assert.equal(phaseAt(now - 1), 'claim');
-    await win('invite', { phone: phones[4] }, 409);
+    const day = 86400000;
+    const self = (pass, action = 'redeem', date) => ({
+      ticket: pass.code,
+      revision: pass.revision,
+      action,
+      ...(date ? { date } : {}),
+    });
+    const winnerId = accounts.get(phones[win === a ? 0 : 1]);
     await manager('admin/change', { ...change, last4: '9999' }, 409);
+    await manager('admin/change', { ...change, intent: undefined }, 400);
     const previousCalls = upstreamCalls;
     await local('admin/login', localLogin);
-    await local('admin/change', change);
+    const paid = await local('admin/change', change);
+    assert.equal(paid.credited, 30);
     const audit = await local('admin/history', { code: pass.code });
     assert.equal(audit[0].actor, 'gift');
     assert.equal(upstreamCalls, previousCalls);
     await manager('admin/change', change, 409);
-    assert.ok((await win('status')).pass.redeemed);
-    await manager('admin/change', { ...change, action: 'undo', revision: change.revision + 1 });
-    assert.equal((await manager('admin/history', { code: pass.code })).length, 2);
+    await manager('admin/change', { ...change, action: 'undo' }, 400);
+    const used = (await win('status')).pass;
+    assert.equal(used.state, 'used');
+    await manager('admin/change', { ...change, action: 'void', revision: used.revision }, 409);
+    await manager('admin/change', { ...change, action: 'adjust', days: 10, revision: used.revision }, 409);
+    await manager('admin/change', { ...change, action: 'review', revision: used.revision });
+    await manager('admin/change', { ...change, action: 'resolve', revision: used.revision + 1 });
+    assert.equal((await commerce.adminMembership(winnerId, 'production')).expiresAt, used.expires);
+    const actual = await commerce.currentEntitlement(winnerId);
+    assert.equal(actual.production.membership.active, true);
+    assert.equal(actual.production.membership.expiresAt, used.expires);
+    assert.equal(actual.sandbox.membership.active, false);
+    const own = client(),
+      initial = await login(own, phones[4]);
+    await client()('redeem', self(initial), 401);
+    await own('redeem', { ...self(initial), days: 30 }, 400);
+    await own('redeem', self(used), 409);
+    await own('redeem', self(initial, 'schedule', '2026-12-23'), 409);
+    await own('redeem', self(initial, 'schedule', '2028-01-01'), 409);
+    await own('redeem', self(initial, 'schedule', '2027-02-29'), 400);
+    let booked = (await own('redeem', self(initial, 'schedule', '2027-12-31'))).pass;
+    assert.equal(booked.due_at, '2027-12-30T16:00:00.000Z');
+    assert.equal(booked.state, 'scheduled');
+    booked = (await own('redeem', self(booked, 'schedule', '2027-05-01'))).pass;
+    await own('redeem', self(initial), 409);
+    const idle = (await own('redeem', self(booked, 'cancel'))).pass;
+    assert.equal(idle.state, 'unused');
+    const double = await Promise.allSettled([own('redeem', self(idle)), own('redeem', self(idle))]);
+    assert.equal(double.filter((x) => x.status === 'fulfilled').length, 1);
+    const live = (await own('status')).pass;
+    assert.equal(live.credited, 10);
+    const plus = (await own('invite', { phone: phones[5] })).pass;
+    assert.equal(plus.credited, 20);
+    assert.equal(+new Date(plus.expires) - new Date(live.expires), 10 * day);
+    const final = (await own('invite', { phone: phones[6] })).pass;
+    assert.equal(final.credited, 30);
+    assert.equal(+new Date(final.expires) - new Date(live.expires), 20 * day);
+    const account = accounts.get(phones[4]);
+    assert.equal((await commerce.adminMembership(account, 'production')).expiresAt, final.expires);
+    assert.equal((await root`select count(*)::int n from gift.credits where account=${account}`)[0].n, 3);
+    const next = client(),
+      draft = await login(next, phones[5]);
+    const edit = (action, revision, more = {}) => ({
+      ...change,
+      last4: draft.phone.slice(-4),
+      action,
+      code: draft.code,
+      revision,
+      ...more,
+    });
+    await local('admin/change', edit('void', 0));
+    await next('redeem', self((await next('status')).pass), 409);
+    await next('invite', { phone: phones[7] }, 409);
+    await local('admin/change', edit('restore', 1));
+    await local('admin/change', edit('adjust', 2, { days: 20 }));
+    await local('admin/change', edit('schedule', 3, { date: '2027-01-09' }));
+    const raised = (await next('invite', { phone: phones[7] })).pass;
+    assert.equal(raised.days, 30);
+    assert.equal(raised.state, 'scheduled');
+    assert.equal(raised.credited, 0);
+    const target = accounts.get(phones[5]);
+    await root`update gift.coupons set due_at=now()-interval '1 second' where account=${target}`;
+    const runtime = postgres(url, { max: 2 });
+    try {
+      const worker = activation(runtime, Date.now);
+      await Promise.all([worker.tick(), worker.deliver(target)]);
+      assert.equal((await next('status')).pass.credited, 30);
+      assert.equal((await root`select count(*)::int n from gift.credits where account=${target}`)[0].n, 1);
+      await assert.rejects(runtime`update public.ops_entitlement_adjustments set membership_days=0`, {
+        code: '42501',
+      });
+      await assert.rejects(runtime`update gift.coupons set credited=0`, { code: '42501' });
+      const delayed = client(),
+        card = await login(delayed, phones[6]);
+      const dest = accounts.get(phones[6]);
+      await root.unsafe(
+        "create function fail_credit() returns trigger language plpgsql as $$ begin raise exception 'offline'; end $$;create trigger fail_credit before insert on gift.credits for each row execute function fail_credit()",
+      );
+      const failed = (await delayed('redeem', self(card))).pass;
+      assert.equal(failed.state, 'failed');
+      assert.equal(failed.credited, 0);
+      assert.equal(
+        (
+          await root`select count(*)::int n from public.ops_entitlement_adjustments where account_id=${dest}`
+        )[0].n,
+        0,
+      );
+      await root.unsafe('drop trigger fail_credit on gift.credits');
+      await root`update gift.coupons set retry_at=now() where account=${dest}`;
+      await worker.tick();
+      assert.equal((await delayed('status')).pass.credited, 10);
+      await worker.tick();
+      assert.equal((await root`select count(*)::int n from gift.credits where account=${dest}`)[0].n, 1);
+      const staffId = (await root`select actor from gift.issuer`)[0].actor;
+      const membership = () => commerce.adminMembership(dest, 'production');
+      const switchState = async (action) =>
+        commerce.changeMembership({
+          accountId: dest,
+          environment: 'production',
+          action,
+          revision: (await membership()).revision,
+          reason: '暂停或恢复测试会员权益',
+          staffId,
+          requestId: randomUUID(),
+        });
+      await switchState('pause');
+      const paused = await membership();
+      const extended = (await delayed('invite', { phone: phones[8] })).pass;
+      assert.equal(extended.paused, true);
+      assert.equal(extended.records[0].days, 10);
+      assert.equal(extended.credited, 20);
+      assert.equal((await membership()).remainingMs, paused.remainingMs + 10 * day);
+      await switchState('resume');
+      const resumed = (await delayed('status')).pass;
+      assert.equal((await membership()).expiresAt, resumed.expires);
+      const beforeEdit = Date.parse(resumed.expires);
+      const topUp = {
+        ...change,
+        action: 'adjust',
+        days: 30,
+        code: resumed.code,
+        revision: resumed.revision,
+        last4: phones[6].slice(-4),
+      };
+      assert.equal((await local('admin/change', topUp)).credited, 30);
+      await local('admin/change', topUp, 409);
+      assert.equal(
+        Date.parse((await commerce.currentEntitlement(dest)).production.membership.expiresAt),
+        beforeEdit + 10 * day,
+      );
+      assert.equal(
+        (await root`select sum(amount)::int as n from gift.credits where account=${dest}`)[0].n,
+        30,
+      );
+      assert.equal(
+        (
+          await root`select count(*)::int as n from gift.issuer i join ops_staff_accounts a on i.actor=a.id join ops_staff_sessions s on i.trace=s.id where a.disabled_at is not null and s.revoked_at is not null and s.expires_at<now()`
+        )[0].n,
+        1,
+      );
+      for (const role of ['anon', 'authenticated'])
+        assert.equal(
+          (await root`select has_function_privilege(${role}, 'gift.fulfil(uuid)', 'EXECUTE') as permitted`)[0]
+            .permitted,
+          false,
+        );
+    } finally {
+      await runtime.end();
+    }
+    now = Date.parse('2026-12-31T16:00:00Z');
+    assert.equal(phaseAt(now - 1), 'claim');
+    await win('invite', { phone: phones[4] }, 409);
     await win('logout');
     assert.equal((await win('status')).pass, null);
     await win('send', { phone: win === a ? phones[0] : phones[1] }, 429);
@@ -230,7 +412,7 @@ if (process.argv[2] === 'preview') {
     assert.equal(phaseAt(now - 1), 'redeem');
     await a('send', { phone: phones[0] }, 409);
     console.log(
-      'PASS OTP intent, replay, same-account recovery, old friend race, cap, channels, admin permissions, redemption, rollback, time boundaries',
+      'PASS OTP intent, replay, same-account recovery, old friend race, cap, channels, admin permissions, booking, redemption, pause/resume, top-up, rollback, time boundaries',
     );
   } finally {
     await app.close();
