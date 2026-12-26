@@ -45,7 +45,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible {outline:2px solid #b
 .masthead {min-height:44px;gap:6px}
 .brand-pill {gap:9px;letter-spacing:.09em;color:var(--gold);font-size:14px;font-weight:550}
 .brand-pill svg {width:19px;height:19px}
-.brand-pill i {display:block;width:1px;height:11px;background:#f5d69973}
 .corner-tools {gap:4px}
 .tool-pill {position:relative;min-height:32px;padding:0 12px;border:1px solid #fffbeb40;color:#f6f7ff;border-radius:20px;background:#0f1c3838;font-size:13px}
 .tool-pill:after,.sheet-x:after {content:"";position:absolute;inset:-6px 0}
@@ -322,6 +321,143 @@ details[open] summary {margin-bottom:4px}
 #estimate {display:block;font-size:14px;line-height:1.65;color:var(--ink-muted);text-wrap:pretty}
 #estimate b {color:var(--ink)}
 @media(max-width:359px){.pass-foot-links {gap:16px}}
+/* Gift intro */
+.intro-open {position: relative;display: inline-flex;align-items: center;justify-content: center;gap: 3px;flex: none;height: 30px;min-height: 30px;padding: 0 8px 0 11px;border: 1px solid rgba(255, 245, 224, .34);border-radius: 999px;background: rgba(15, 28, 56, .42);color: #f6f7ff;font-size: 13px;font-weight: 500;line-height: 1;letter-spacing: .02em;white-space: nowrap;transition: background-color .18s ease, border-color .18s ease, color .18s ease}
+.intro-open::after {content: "";position: absolute;inset: -7px -2px}
+.brand-pill .intro-open .ic {display: block;width: 13px;height: 13px;stroke-width: 2;opacity: .88;flex: none}
+@media (hover: hover) and (pointer: fine) {
+  .intro-open:hover {background: rgba(24, 44, 86, .68);border-color: rgba(255, 232, 182, .56);color: #ffffff}
+}
+.intro-open:focus-visible {outline: 2px solid var(--gold, #ffe3a6);outline-offset: 2px}
+#intro {--intro-bg: #eef4fc;--intro-bg-top: #f4f8fe;--intro-surface: #ffffff;--intro-ink: #111d35;--intro-muted: #5b6e8c;--intro-accent: #1668f3;--intro-accent-ink: #1251c9;--intro-accent-soft: #eef5ff;--intro-line: rgba(20, 39, 74, .08);--intro-border: rgba(22, 79, 177, .08);--intro-arrow: #98a7be;--intro-radius: 20px;position: fixed;inset: 0;margin: 0;padding: 0;border: 0;width: 100%;height: 100%;max-width: none;max-height: none;overflow: hidden;overscroll-behavior: contain;color: var(--intro-ink);background: linear-gradient(180deg, var(--intro-bg-top) 0%, var(--intro-bg) 52%, #e9f1fb 100%);color-scheme: light}
+#intro:not([open]) {display: none}
+#intro[open] {display: flex;flex-direction: column;animation: intro-dialog-in .22s cubic-bezier(.22, .8, .36, 1)}
+#intro::backdrop {background: #eef4fc}
+@keyframes intro-dialog-in {from {opacity: 0;transform: translateY(10px)}
+to {opacity: 1;transform: none}
+}
+#intro button:focus-visible, #intro [tabindex]:focus-visible {outline: 2px solid var(--intro-accent);outline-offset: 2px}
+.intro-bar {flex: none;display: grid;grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);align-items: center;gap: 8px;min-height: calc(52px + env(safe-area-inset-top));padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 6px max(14px, env(safe-area-inset-left));background: rgba(244, 248, 254, .9);-webkit-backdrop-filter: blur(12px);backdrop-filter: blur(12px);border-bottom: 1px solid var(--intro-line)}
+.intro-back {grid-column: 1;justify-self: start;display: inline-flex;align-items: center;gap: 3px;min-width: 44px;min-height: 44px;padding: 0 6px 0 2px;color: var(--intro-accent);font-size: 15px;font-weight: 500;line-height: 1.2;white-space: nowrap;max-width: 100%;overflow: hidden;text-overflow: ellipsis}
+.intro-back .ic {display: block;width: 18px;height: 18px;stroke-width: 2.1;flex: none}
+.intro-bar strong {grid-column: 2;justify-self: center;display: inline-flex;align-items: center;justify-content: center;gap: 7px;font-size: 16px;font-weight: 650;line-height: 1.25;letter-spacing: .015em;color: var(--intro-ink);white-space: nowrap}
+.intro-bar strong img, .intro-bar strong svg {display: block;width: 24px;height: 24px;border-radius: 6px;flex: none}
+.intro-close {grid-column: 3;justify-self: end;position: relative;display: inline-flex;align-items: center;justify-content: center;gap: 4px;min-width: 32px;height: 32px;padding: 0 7px;border-radius: 999px;background: rgba(20, 39, 74, .07);color: #4a5e7d;font-size: 13px;font-weight: 500;line-height: 1;white-space: nowrap;transition: background-color .16s ease, color .16s ease}
+.intro-close::after {content: "";position: absolute;inset: -6px}
+.intro-close .ic {display: block;width: 17px;height: 17px;stroke-width: 2;flex: none}
+@media (hover: hover) and (pointer: fine) {
+  .intro-close:hover {background: rgba(20, 39, 74, .13);color: var(--intro-ink)}
+}
+.intro-main {flex: 1 1 auto;min-height: 0;display: flex;overflow: hidden;position: relative}
+.intro-nav, .intro-detail {flex: 1 1 auto;min-width: 0;min-height: 0;overflow-y: auto;overflow-x: hidden;-webkit-overflow-scrolling: touch;overscroll-behavior: contain}
+@media (max-width: 959px) {#intro:not([data-view="detail"]) .intro-detail, #intro[data-view="menu"] .intro-detail {display: none}
+#intro[data-view="detail"] .intro-nav {display: none}
+}
+.intro-nav {display: block;padding: 14px max(16px, env(safe-area-inset-right)) max(26px, calc(env(safe-area-inset-bottom) + 18px)) max(16px, env(safe-area-inset-left))}
+.intro-nav > * {width: 100%;max-width: 520px;margin-inline: auto}
+.intro-nav h2 {margin-top: 4px;margin-bottom: 16px;font-size: clamp(22px, 6.2vw, 27px);font-weight: 700;line-height: 1.28;letter-spacing: -.01em;color: var(--intro-ink)}
+.intro-item {position: relative;display: grid;grid-template-columns: 42px minmax(0, 1fr) auto;align-items: center;column-gap: 13px;width: 100%;min-height: 68px;padding: 14px 16px;background: var(--intro-surface);color: var(--intro-ink);text-align: left;border-left: 1px solid var(--intro-border);border-right: 1px solid var(--intro-border);transition: background-color .16s ease, box-shadow .16s ease, border-color .16s ease}
+#intro .intro-item:not(:disabled):active {opacity: 1;background: #f2f7ff}
+#intro .intro-item:focus-visible {outline: 2px solid var(--intro-accent);outline-offset: -2px;z-index: 2}
+.intro-item:first-of-type {grid-template-columns: minmax(0, 1fr) auto;align-items: start;row-gap: 14px;column-gap: 12px;padding: 18px 18px 16px;margin-bottom: 14px;border: 1px solid var(--intro-border);border-radius: var(--intro-radius);box-shadow: 0 6px 22px -12px rgba(17, 38, 84, .12)}
+.intro-item:first-of-type .intro-icon {display: none}
+.intro-item:first-of-type .intro-copy {grid-column: 1;gap: 4px}
+.intro-item:first-of-type .intro-copy b {font-size: 18px}
+.intro-item:first-of-type .intro-arrow {grid-column: 2;align-self: start;margin-top: 2px;color: var(--intro-accent)}
+.intro-cover {grid-column: 1 / -1;display: block;width: 100%;overflow: hidden;border-radius: 12px;background: #f6f9fe}
+.intro-cover img {display: block;width: 100%;height: auto}
+.intro-item:first-of-type + .intro-item:not(:first-of-type), .intro-item:nth-of-type(2) {border-top: 1px solid var(--intro-border);border-top-left-radius: var(--intro-radius);border-top-right-radius: var(--intro-radius);padding-top: 16px}
+.intro-item:not(:first-of-type):last-of-type {border-bottom: 1px solid var(--intro-border);border-bottom-left-radius: var(--intro-radius);border-bottom-right-radius: var(--intro-radius);padding-bottom: 16px;box-shadow: 0 10px 24px -16px rgba(17, 38, 84, .14)}
+.intro-item:not(:first-of-type) + .intro-item:not(:first-of-type)::before {content: "";position: absolute;top: 0;left: 71px;right: 16px;height: 1px;background: var(--intro-line);pointer-events: none}
+.intro-icon {display: grid;place-items: center;width: 42px;height: 42px;border-radius: 12px;background: var(--tint, var(--intro-accent));color: #ffffff;box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);flex: none}
+.intro-icon .ic {display: block;width: 22px;height: 22px;stroke-width: 1.9}
+.intro-copy {display: flex;flex-direction: column;gap: 3px;min-width: 0}
+.intro-copy b {font-size: 16px;font-weight: 650;line-height: 1.35;color: var(--intro-ink);letter-spacing: .005em;overflow-wrap: anywhere}
+.intro-copy small {font-size: 13px;font-weight: 400;line-height: 1.45;color: var(--intro-muted);text-wrap: pretty;overflow-wrap: anywhere}
+.intro-arrow {display: inline-flex;align-items: center;justify-content: center;font-size: 21px;font-weight: 400;line-height: 1;color: var(--intro-arrow);flex: none;transition: transform .16s ease, color .16s ease}
+@media (hover: hover) and (pointer: fine) {
+  .intro-item:hover {background: #f7faff}
+.intro-item:hover .intro-arrow {color: var(--intro-accent);transform: translateX(2px)}
+}
+.intro-item[aria-current="true"] {z-index: 1;background: var(--intro-accent-soft);box-shadow: inset 0 0 0 1.5px rgba(22, 104, 243, .42)}
+.intro-item:first-of-type[aria-current="true"] {background: #ffffff;border-color: rgba(22, 104, 243, .36);box-shadow: inset 0 0 0 1px rgba(22, 104, 243, .22), 0 8px 24px -12px rgba(22, 104, 243, .2)}
+.intro-item[aria-current="true"] .intro-copy b {color: var(--intro-accent-ink)}
+.intro-item:first-of-type[aria-current="true"] .intro-copy b {color: var(--intro-ink)}
+.intro-item[aria-current="true"] .intro-arrow {color: var(--intro-accent)}
+.intro-item[aria-current="true"]::before, .intro-item[aria-current="true"] + .intro-item::before {opacity: 0}
+.intro-detail {display: block;padding: 12px max(12px, env(safe-area-inset-right)) max(28px, calc(env(safe-area-inset-bottom) + 20px)) max(12px, env(safe-area-inset-left))}
+.intro-poster {display: block;width: 100%;max-width: 540px;height: auto;margin: 0 auto;border-radius: 18px;background: var(--intro-surface);box-shadow: 0 12px 34px -14px rgba(17, 38, 84, .16), 0 1px 3px rgba(17, 38, 84, .06)}
+.intro-next {display: flex;align-items: center;justify-content: center;gap: 6px;width: 100%;max-width: 540px;min-height: 48px;margin: 16px auto 0;padding: 12px 18px;border-radius: 14px;border: 1px solid rgba(22, 104, 243, .24);background: var(--intro-surface);color: var(--intro-accent-ink);font-size: 15px;font-weight: 600;line-height: 1.35;text-align: center;box-shadow: 0 4px 14px -8px rgba(17, 38, 84, .12);transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease}
+.intro-next .ic {display: block;width: 16px;height: 16px;flex: none}
+@media (hover: hover) and (pointer: fine) {
+  .intro-next:hover {background: var(--intro-accent-soft);border-color: rgba(22, 104, 243, .45);box-shadow: 0 6px 18px -8px rgba(22, 104, 243, .22)}
+}
+@media (min-width: 960px) {
+  .intro-bar {padding-left: max(20px, env(safe-area-inset-left));padding-right: max(20px, env(safe-area-inset-right))}
+.intro-main {display: grid;grid-template-columns: clamp(340px, 34vw, 404px) minmax(0, 1fr)}
+#intro .intro-nav, #intro .intro-detail {display: block}
+.intro-nav {border-right: 1px solid var(--intro-line);background: rgba(244, 248, 254, .65);padding: 18px 18px max(28px, calc(env(safe-area-inset-bottom) + 20px)) max(20px, env(safe-area-inset-left))}
+.intro-nav > * {max-width: none;margin-inline: 0}
+.intro-nav h2 {font-size: 22px;margin-top: 2px;margin-bottom: 14px}
+.intro-item {min-height: 62px;padding: 12px 14px;column-gap: 12px}
+.intro-item:first-of-type {padding: 16px 16px 14px;margin-bottom: 12px;row-gap: 12px}
+.intro-item:first-of-type[aria-current="true"] {background: #f5f9ff}
+.intro-item:first-of-type[aria-current="true"] .intro-copy b {color: var(--intro-accent-ink)}
+.intro-item:not(:first-of-type) + .intro-item:not(:first-of-type)::before {left: 68px;right: 14px}
+.intro-detail {background: #e9f1fb;padding: 24px max(28px, env(safe-area-inset-right)) max(36px, calc(env(safe-area-inset-bottom) + 28px)) 28px}
+.intro-poster {max-width: 540px;border-radius: 20px}
+.intro-next {max-width: 540px;margin-top: 18px}
+}
+@media (max-width: 359px) {
+  .intro-open {font-size: 12px;letter-spacing: 0;padding: 0 7px 0 9px;gap: 2px}
+.intro-open::after {inset: -7px -2px}
+.brand-pill .intro-open .ic {display: block;width: 12px;height: 12px}
+.intro-bar {gap: 4px;padding-left: max(10px, env(safe-area-inset-left));padding-right: max(10px, env(safe-area-inset-right))}
+.intro-back {font-size: 14px;gap: 2px;padding: 0 4px 0 0}
+.intro-bar strong {font-size: 15px;gap: 5px}
+.intro-bar strong img, .intro-bar strong svg {width: 20px;height: 20px}
+.intro-nav {padding: 12px max(12px, env(safe-area-inset-right)) max(22px, calc(env(safe-area-inset-bottom) + 14px)) max(12px, env(safe-area-inset-left))}
+.intro-nav h2 {font-size: 21px;margin-bottom: 12px}
+.intro-item {grid-template-columns: 38px minmax(0, 1fr) auto;column-gap: 10px;padding: 12px;min-height: 62px}
+.intro-item:first-of-type {padding: 14px 14px 12px;margin-bottom: 12px;row-gap: 10px}
+.intro-item:first-of-type .intro-copy b {font-size: 16px}
+.intro-item:not(:first-of-type) + .intro-item:not(:first-of-type)::before {left: 60px;right: 12px}
+.intro-icon {width: 38px;height: 38px;border-radius: 10px}
+.intro-icon .ic {width: 20px;height: 20px}
+.intro-copy b {font-size: 15px}
+.intro-copy small {font-size: 12px}
+.intro-detail {padding: 10px max(8px, env(safe-area-inset-right)) max(24px, calc(env(safe-area-inset-bottom) + 16px)) max(8px, env(safe-area-inset-left))}
+.intro-poster {border-radius: 14px}
+.intro-next {font-size: 14px;margin-top: 12px}
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-open, .intro-open::after, #intro, #intro *, #intro *::before, #intro *::after {animation: none !important;transition: none !important;scroll-behavior: auto !important}
+.intro-item:hover .intro-arrow {transform: none}
+}
+html.intro-active {overflow:hidden}
+.opening .intro-open {pointer-events:none}
+#intro .intro-cover {display:block;position:relative;overflow:hidden;aspect-ratio:328/238}
+#intro .intro-cover img {display:block;position:absolute;width:116.46%;max-width:none;height:auto;left:-8.23%;top:-96.73%}
+#intro .intro-status:not(:empty) {max-width:500px;margin:40px auto 12px;padding:0 24px;line-height:1.7;color:#44586d}
+#intro .intro-retry {color:#0968bd;min-height:44px;padding:0 16px;margin:0 auto;display:block}
+#intro .intro-detail:focus {outline:none}
+#intro .intro-next:focus-visible,#intro .intro-item:focus-visible {outline-offset:-3px}
+@media (min-width:960px) {
+  #intro .intro-cover {display:none}
+  #intro .intro-main {grid-template-columns:clamp(352px, 36vw, 404px) minmax(0, 1fr);width:100%;max-width:1180px;margin-inline:auto}
+  #intro .intro-nav {padding-top:26px}
+}
+@media (max-width:560px) {
+  #intro .intro-detail {padding:0 0 max(20px,env(safe-area-inset-bottom))}
+  #intro .intro-poster {border-radius:0;box-shadow:none}
+  #intro .intro-next {width:calc(100% - 32px)}
+}
+#intro .intro-copy small {text-wrap:balance}
+#intro .intro-item:first-of-type .intro-copy small {text-wrap:pretty}
+#intro .intro-cover img {max-height:none}
+#intro .intro-item .intro-copy {overflow-wrap:break-word}
+#intro .intro-detail:focus-visible {outline-offset:-2px}
+#intro .intro-detail:focus:not(:focus-visible) {outline:none}
 </style>
 </head>
 <body>
@@ -332,7 +468,7 @@ details[open] summary {margin-bottom:4px}
     <header class="masthead">
       <span class="brand-pill">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 1v22M2.5 6.5l19 11M2.5 17.5l19-11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4M21 14l-4 1 1 4M3 14l4 1-1 4M21 10l-4-1 1-4" stroke-width="1.45"/></svg>
-        听你五个<i></i>圣诞礼物
+        听你五个<button class="intro-open" type="button" aria-haspopup="dialog" aria-controls="intro" hidden>了解 App<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
       </span>
       <div class="corner-tools">
         <button type="button" id="music-toggle" class="tool-pill" aria-label="圣诞音乐" aria-pressed="false" title="播放圣诞音乐" hidden>
@@ -682,6 +818,24 @@ details[open] summary {margin-bottom:4px}
   </div>
 </main>
 
+<dialog id="intro" aria-label="听你五个 · ICAO 航空英语备考">
+  <header class="intro-bar">
+    <button type="button" class="intro-back">‹ 返回活动</button>
+    <strong>听你五个</strong>
+    <button type="button" class="intro-close" aria-label="关闭介绍，返回活动">关闭</button>
+  </header>
+  <div class="intro-main">
+    <nav class="intro-nav" aria-label="功能总览">
+      <h2>ICAO 航空英语备考</h2>
+    </nav>
+    <article class="intro-detail" tabindex="-1">
+      <div class="intro-status" role="status"></div>
+      <button type="button" class="intro-retry" hidden>重新加载</button>
+      <button type="button" class="intro-next"></button>
+    </article>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
   <div class="sheet-head">
     <h2 tabindex="-1" id="sheet-title"></h2>
@@ -694,4 +848,4 @@ details[open] summary {margin-bottom:4px}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<a class="filing" target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">蜀ICP备2026045996号-2</a><script src="/app.js"></script></body></html>
+<a class="filing" target="_blank" rel="noopener noreferrer" href="https://beian.miit.gov.cn/">蜀ICP备2026045996号-2</a><script src="/app.js"></script><script defer src="/intro.js"></script></body></html>

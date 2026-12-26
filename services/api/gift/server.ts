@@ -157,12 +157,20 @@ export function buildGift(p: Ports) {
   app.get('/snowflight.mp3', async (_r, res) =>
     res.type('audio/mpeg').header('Cache-Control', 'public, max-age=86400').send(music),
   );
+  for (const topic of ['bank', 'review', 'words', 'opi', 'tools', 'course']) {
+    const file = 'intro-' + topic + '.webp';
+    const data = readFileSync(join(p.dir, file));
+    app.get('/' + file, async (_r, res) =>
+      res.type('image/webp').header('Cache-Control', 'public, max-age=3600').send(data),
+    );
+  }
   for (const [route, file] of Object.entries({
     ...Object.fromEntries(posters.map((key) => [`/poster-${key}.jpg`, `poster-${key}.jpg`])),
     '/': 'index.html',
     '/admin': 'admin.html',
     '/admin/': 'admin.html',
     '/app.js': 'app.js',
+    '/intro.js': 'intro.js',
     '/admin.js': 'admin.js',
     '/qr.js': 'qr.js',
     '/bg-mobile.jpg': 'bg-mobile.jpg',

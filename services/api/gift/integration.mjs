@@ -122,6 +122,18 @@ if (process.argv[2] === 'preview') {
   console.log('fixture preview listening');
 } else {
   try {
+    const intro = await app.inject({ method: 'GET', url: '/intro.js' });
+    assert.equal(intro.statusCode, 200);
+    assert.match(intro.headers['content-type'], /javascript/);
+    for (const topic of ['bank', 'review', 'words', 'opi', 'tools', 'course']) {
+      const file = 'intro-' + topic + '.webp';
+      const image = await app.inject({ method: 'GET', url: '/' + file });
+      assert.equal(image.statusCode, 200);
+      assert.equal(image.headers['content-type'], 'image/webp');
+      assert.equal(image.headers['set-cookie'], undefined);
+      assert.deepEqual(image.rawPayload, readFileSync(resolve(dir, file)));
+    }
+    assert.equal((await app.inject({ method: 'GET', url: '/intro-other.webp' })).statusCode, 404);
     const music = await app.inject({ method: 'GET', url: '/snowflight.mp3' });
     assert.equal(music.statusCode, 200);
     assert.equal(music.headers['content-type'], 'audio/mpeg');

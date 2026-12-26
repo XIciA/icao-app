@@ -44,9 +44,17 @@ assert all(env[k] and '\n' not in env[k] for k in keys)
 config = home/'runtime.env'
 if not config.exists():
     assert sql("select count(*) from pg_roles where rolname='icao_gift'")=='0'
-if sql("select to_regclass('gift.coupons') is null") == 't':
-    sql(Path('services/api/gift/001-gift.sql').read_text())
-sql(activation.read_text())
+if os.environ.get('GIFT_UNCHANGED_SCHEMA') == '1':
+    # A presentation-only release must not reapply DDL on the live coupon tables.
+    if not config.is_file() or not (home/'current').is_symlink():
+        raise RuntimeError('existing Gift installation required')
+    for script in (Path('services/api/gift/001-gift.sql'), activation):
+        if (home/'current'/script).read_bytes() != script.read_bytes():
+            raise RuntimeError('Gift migration differs from the current release')
+else:
+    if sql("select to_regclass('gift.coupons') is null") == 't':
+        sql(Path('services/api/gift/001-gift.sql').read_text())
+    sql(activation.read_text())
 assert sql("""select has_function_privilege('icao_gift','gift.fulfil(uuid)','EXECUTE')
     and not has_function_privilege('anon','gift.fulfil(uuid)','EXECUTE')
     and not has_function_privilege('authenticated','gift.fulfil(uuid)','EXECUTE')
