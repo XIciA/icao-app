@@ -322,14 +322,14 @@ details[open] summary {margin-bottom:4px}
 #estimate b {color:var(--ink)}
 @media(max-width:359px){.pass-foot-links {gap:16px}}
 /* Gift intro */
-.intro-open {position: relative;display: inline-flex;align-items: center;justify-content: center;gap: 3px;flex: none;height: 30px;min-height: 30px;padding: 0 8px 0 11px;border: 1px solid rgba(255, 245, 224, .34);border-radius: 999px;background: rgba(15, 28, 56, .42);color: #f6f7ff;font-size: 13px;font-weight: 500;line-height: 1;letter-spacing: .02em;white-space: nowrap;transition: background-color .18s ease, border-color .18s ease, color .18s ease}
-.intro-open::after {content: "";position: absolute;inset: -7px -2px}
+.intro-open {position: relative;display: inline-flex;align-items: center;justify-content: center;gap: 3px;flex: none;height: 30px;min-height: 30px;padding: 0 9px 0 12px;border: 1px solid rgba(255, 251, 235, .30);border-radius: 999px;background: rgba(15, 28, 56, .28);color: #f6f7ff;font-size: 13px;font-weight: 500;line-height: 1;letter-spacing: .02em;white-space: nowrap;transition: background-color .18s ease, border-color .18s ease, color .18s ease}
+.intro-open::after {content: "";position: absolute;inset: -8px -2px}
 .brand-pill .intro-open .ic {display: block;width: 13px;height: 13px;stroke-width: 2;opacity: .88;flex: none}
 @media (hover: hover) and (pointer: fine) {
   .intro-open:hover {background: rgba(24, 44, 86, .68);border-color: rgba(255, 232, 182, .56);color: #ffffff}
 }
 .intro-open:focus-visible {outline: 2px solid var(--gold, #ffe3a6);outline-offset: 2px}
-#intro {--intro-bg: #eef4fc;--intro-bg-top: #f4f8fe;--intro-surface: #ffffff;--intro-ink: #111d35;--intro-muted: #5b6e8c;--intro-accent: #1668f3;--intro-accent-ink: #1251c9;--intro-accent-soft: #eef5ff;--intro-line: rgba(20, 39, 74, .08);--intro-border: rgba(22, 79, 177, .08);--intro-arrow: #98a7be;--intro-radius: 20px;position: fixed;inset: 0;margin: 0;padding: 0;border: 0;width: 100%;height: 100%;max-width: none;max-height: none;overflow: hidden;overscroll-behavior: contain;color: var(--intro-ink);background: linear-gradient(180deg, var(--intro-bg-top) 0%, var(--intro-bg) 52%, #e9f1fb 100%);color-scheme: light}
+#intro {--intro-bg: #eef4fc;--intro-bg-top: #f4f8fe;--intro-surface: #ffffff;--intro-ink: #111d35;--intro-muted: #5b6e8c;--intro-accent: #1668f3;--intro-accent-ink: #1251c9;--intro-accent-soft: #eef5ff;--intro-line: rgba(20, 39, 74, .08);--intro-border: rgba(22, 79, 177, .08);--intro-arrow: #98a7be;--intro-radius: 20px;position: fixed;inset: 0;margin: 0;padding: 0;border: 0;width: 100%;height: 100%;height: 100dvh;max-width: none;max-height: none;overflow: hidden;overscroll-behavior: contain;color: var(--intro-ink);background: linear-gradient(180deg, var(--intro-bg-top) 0%, var(--intro-bg) 52%, #e9f1fb 100%);color-scheme: light}
 #intro:not([open]) {display: none}
 #intro[open] {display: flex;flex-direction: column;animation: intro-dialog-in .22s cubic-bezier(.22, .8, .36, 1)}
 #intro::backdrop {background: #eef4fc}
@@ -349,13 +349,13 @@ to {opacity: 1;transform: none}
   .intro-close:hover {background: rgba(20, 39, 74, .13);color: var(--intro-ink)}
 }
 .intro-main {flex: 1 1 auto;min-height: 0;display: flex;overflow: hidden;position: relative}
-.intro-nav, .intro-detail {flex: 1 1 auto;min-width: 0;min-height: 0;overflow-y: auto;overflow-x: hidden;-webkit-overflow-scrolling: touch;overscroll-behavior: contain}
-@media (max-width: 959px) {#intro:not([data-view="detail"]) .intro-detail, #intro[data-view="menu"] .intro-detail {display: none}
+.intro-nav, .intro-detail {flex: 1 1 auto;min-width: 0;min-height: 0;overflow-y: auto;overflow-x: hidden;scroll-padding-block: 12px;-webkit-overflow-scrolling: touch;overscroll-behavior: contain}
+@media not all and (min-width: 960px) {#intro:not([data-view="detail"]) .intro-detail, #intro[data-view="menu"] .intro-detail {display: none}
 #intro[data-view="detail"] .intro-nav {display: none}
 }
 .intro-nav {display: block;padding: 14px max(16px, env(safe-area-inset-right)) max(26px, calc(env(safe-area-inset-bottom) + 18px)) max(16px, env(safe-area-inset-left))}
 .intro-nav > * {width: 100%;max-width: 520px;margin-inline: auto}
-.intro-nav h2 {margin-top: 4px;margin-bottom: 16px;font-size: clamp(22px, 6.2vw, 27px);font-weight: 700;line-height: 1.28;letter-spacing: -.01em;color: var(--intro-ink)}
+.intro-nav h2 {margin-top: 4px;margin-bottom: 16px;font-size: clamp(23px, 6.8vw, 28px);font-weight: 700;line-height: 1.28;letter-spacing: -.01em;color: var(--intro-ink)}
 .intro-item {position: relative;display: grid;grid-template-columns: 42px minmax(0, 1fr) auto;align-items: center;column-gap: 13px;width: 100%;min-height: 68px;padding: 14px 16px;background: var(--intro-surface);color: var(--intro-ink);text-align: left;border-left: 1px solid var(--intro-border);border-right: 1px solid var(--intro-border);transition: background-color .16s ease, box-shadow .16s ease, border-color .16s ease}
 #intro .intro-item:not(:disabled):active {opacity: 1;background: #f2f7ff}
 #intro .intro-item:focus-visible {outline: 2px solid var(--intro-accent);outline-offset: -2px;z-index: 2}
@@ -394,7 +394,7 @@ to {opacity: 1;transform: none}
 }
 @media (min-width: 960px) {
   .intro-bar {padding-left: max(20px, env(safe-area-inset-left));padding-right: max(20px, env(safe-area-inset-right))}
-.intro-main {display: grid;grid-template-columns: clamp(340px, 34vw, 404px) minmax(0, 1fr)}
+.intro-main {display: grid;grid-template-rows: minmax(0, 1fr)}
 #intro .intro-nav, #intro .intro-detail {display: block}
 .intro-nav {border-right: 1px solid var(--intro-line);background: rgba(244, 248, 254, .65);padding: 18px 18px max(28px, calc(env(safe-area-inset-bottom) + 20px)) max(20px, env(safe-area-inset-left))}
 .intro-nav > * {max-width: none;margin-inline: 0}
@@ -410,7 +410,6 @@ to {opacity: 1;transform: none}
 }
 @media (max-width: 359px) {
   .intro-open {font-size: 12px;letter-spacing: 0;padding: 0 7px 0 9px;gap: 2px}
-.intro-open::after {inset: -7px -2px}
 .brand-pill .intro-open .ic {display: block;width: 12px;height: 12px}
 .intro-bar {gap: 4px;padding-left: max(10px, env(safe-area-inset-left));padding-right: max(10px, env(safe-area-inset-right))}
 .intro-back {font-size: 14px;gap: 2px;padding: 0 4px 0 0}
@@ -435,6 +434,9 @@ to {opacity: 1;transform: none}
 .intro-item:hover .intro-arrow {transform: none}
 }
 html.intro-active {overflow:hidden}
+.brand-pill {white-space:nowrap}
+@media (max-width:374px) {.brand-pill > svg {display:none}}
+#intro .intro-next:not(:disabled):active {opacity:1;background:#e6f0ff}
 .opening .intro-open {pointer-events:none}
 #intro .intro-cover {display:block;position:relative;overflow:hidden;aspect-ratio:328/238}
 #intro .intro-cover img {display:block;position:absolute;width:116.46%;max-width:none;height:auto;left:-8.23%;top:-96.73%}
