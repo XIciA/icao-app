@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026 年 12 月 26 日 00:07（北京时间），[Gift 活动页](https://gift.readyoufife.com/) 和[会员券管理](https://gift.readyoufife.com/admin) 已上线自助开通与预约。[正式版 cfbd7704](https://github.com/XIciA/icao-app/pull/522) 与 [开发版 3ec535cb](https://github.com/XIciA/icao-app/pull/523) 的文件一致。[功能开发](https://github.com/XIciA/icao-app/pull/521)与独立测试环境运行版本 22eea138 一致，之后仅调整隔离演练脚本。Gift 使用原会员账本，管理入口仍独立。已有会员自动顺延，暂停时只记入时长。2026 年 12 月 31 日结束领券与好友助力，已兑换用户也能追加助力。自助开通或预约最晚至 2027 年 12 月 31 日。未重发主站、原后台或客户端。已用 2026 年 12 月 25 日 20:06 的正式快照在隔离库验证 002 迁移、重复发放拦截和事务回滚，正式站已核对公开页面、资源和匿名权限，未代用户收短信或兑换。
+
 2026 年 12 月 25 日 01:24（北京时间），[Gift 正式站](https://gift.readyoufife.com/) 已上线单信封入口、自适应登机牌航线与七版同款渠道海报。[正式提交 d3f0b2c3](https://github.com/XIciA/icao-app/pull/519) 与[开发候选 cc1ca2c8](https://github.com/XIciA/icao-app/pull/518) 文件树一致，标签为 `release/gift/20261225-d3f0b2c3`。后台「推广渠道」可按来源下载海报，用户邀请海报和复制链接均标记为 `invite`，以同一浏览器首次访问归因。公网领券状态、15 个文件、七个渠道入口和海报扫码内容已核对。短信收码与实际账号登录仍待本人验收。本次未改主站、数据库或短信配置。
 
 2026 年 12 月 24 日 20:21（北京时间），[Gift 正式站](https://gift.readyoufife.com/) 已发布登机牌和邀请页精修、拆信转场及可静音的圣诞配乐。正式提交 [88970922](https://github.com/XIciA/icao-app/pull/516) 与 [开发候选 5fd63423](https://github.com/XIciA/icao-app/pull/515) 源码一致，标签为 `release/gift/20261224-88970922`。网页资源、正式域名播放、注册和验证入口已检查，服务返回 `claim`。真实收码和微信真机保存待本人验收。可回退至 `8858b699`。未改主站、会员后台、数据库结构、短信配置或管理员权限。
