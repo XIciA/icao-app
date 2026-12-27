@@ -47,7 +47,7 @@ export function WordFavoritesScreen() {
   const loadingVocabulary = !loadResult && !loadError;
 
   const resourceAction = favorites.ready && !favorites.error && items.length && (loadError || loadingVocabulary) ? <Pressable
-    accessibilityRole="button" accessibilityLabel={loadError ? '词书资源暂时不可用，重试加载；查词收藏仍可查看' : '正在补充词书收藏内容'}
+    accessibilityRole="button" accessibilityLabel={loadError ? '重试加载词书资源' : '正在加载词书和释义'}
     disabled={!loadError} onPress={retry} style={styles.resourceAction}>
     <RefreshCw size={16} color={loadError ? colors.accent : colors.mutedForeground} />
     <AppText variant="micro" color={loadError ? colors.accent : colors.mutedForeground}>{loadError ? '词书重试' : '加载词书'}</AppText>
@@ -68,7 +68,7 @@ export function WordFavoritesScreen() {
           keyExtractor={(item) => item.key}
           ListEmptyComponent={(
             <EmptyState icon={Star} tone="amber" title="暂时没有可显示的收藏"
-              description="词书资源恢复后会自动补齐其中的收藏。" actionLabel="重试加载词书" onAction={retry} />
+              description="重新加载词书后，会自动补齐暂时无法显示的单词和释义。" actionLabel="重试加载词书" onAction={retry} />
           )}
           renderItem={({ item, index }) => (
             <WordCollectionRow word={item.word} ipa={item.ipa} meaning={item.aviationMeaning || item.meaning} favorite saving={save.saving}
@@ -84,7 +84,7 @@ export function WordFavoritesScreen() {
                 </>}
                 {item.bookNames.length ? <AppText variant="micro">词书：{item.bookNames.join('、')}</AppText> : null}
               </> : undefined}>
-              <AppText variant="micro" color={colors.mutedForeground}>来源：{item.sources.map(source => source === 'lookup' ? '题库查词' : '单词学习').join('、')}</AppText>
+              <AppText variant="micro" color={colors.mutedForeground}>收录于：{item.sources.map(source => source === 'lookup' ? '查词词典' : '学习词书').join('、')}</AppText>
             </WordCollectionRow>
           )}
           showsVerticalScrollIndicator={false}
@@ -92,7 +92,7 @@ export function WordFavoritesScreen() {
       ) : loadingVocabulary ? (
         <InlineLoadingState label="正在加载单词收藏…" />
       ) : (
-        <EmptyState icon={Star} tone="amber" title="暂无单词收藏" description="在题库查词或单词学习时，点击星标即可收藏单词。" />
+        <EmptyState icon={Star} tone="amber" title="暂无单词收藏" description="在题库、单词学习、陆空通话精听或航空英语精读中点击收藏，单词都会出现在这里。" />
       )}
       {removed ? <View style={[styles.undoWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}><View style={styles.undo}><AppText numberOfLines={1} variant="caption" style={{flex:1}}>已取消收藏 {removed.item.word}</AppText><Button variant="ghost" size="sm" onPress={() => void save.run(() => favorites.setFavorite({word:removed.item.word,wordId:removed.item.wordIds[0]},true),()=>setRemoved(undefined),removed.context)}>撤销</Button><Button variant="ghost" size="sm" onPress={()=>setRemoved(undefined)}>关闭</Button></View></View> : null}
     </Screen>

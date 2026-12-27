@@ -642,15 +642,32 @@ export const DiscoveryReaderView = forwardRef<DiscoveryReaderViewHandle, Discove
       [scrollToLine, scrollToTop],
     );
 
+    // A saved position can arrive before the text, header and viewport have
+    // reported their sizes. Retry just that pending line as layout completes.
+    const pendingFollow = useRef<number | null>(null);
+    const finishFollow = useCallback(() => {
+      const index = pendingFollow.current;
+      if (index === null || !lineLayoutsRef.current.has(index) ||
+          viewportHeightRef.current <= 0 || contentHeightRef.current <= 0 ||
+          bodyTopOffsetRef.current <= 0) return;
+      pendingFollow.current = null;
+      if (!isLineInSafeZone(index)) scrollToLine(index, false);
+    }, [isLineInSafeZone, scrollToLine]);
+
     // Auto-follow when activeLineIndex updates while playback is active
     const prevActiveIdxRef = useRef(activeLineIndex);
     useEffect(() => {
+      if (!autoFollow || userScrolledAway || !hasStartedAudio) pendingFollow.current = null;
       if (activeLineIndex === prevActiveIdxRef.current) return;
+      pendingFollow.current = null;
       prevActiveIdxRef.current = activeLineIndex;
       if (!hasStartedAudio || activeLineIndex < 0) return;
 
       if (autoFollow && !userScrolledAway) {
-        if (!isLineInSafeZone(activeLineIndex)) {
+        if (!lineLayoutsRef.current.has(activeLineIndex) || viewportHeightRef.current <= 0 ||
+            bodyTopOffsetRef.current <= 0 || contentHeightRef.current <= 0) {
+          pendingFollow.current = activeLineIndex;
+        } else if (!isLineInSafeZone(activeLineIndex)) {
           scrollToLine(activeLineIndex, true);
         }
       } else {
@@ -684,6 +701,7 @@ export const DiscoveryReaderView = forwardRef<DiscoveryReaderViewHandle, Discove
     );
 
     const handleManualDragBegin = useCallback(() => {
+      pendingFollow.current = null;
       if (isProgrammaticScrollRef.current) {
         isProgrammaticScrollRef.current = false;
         if (programmaticTimerRef.current) clearTimeout(programmaticTimerRef.current);
@@ -816,6 +834,7 @@ export const DiscoveryReaderView = forwardRef<DiscoveryReaderViewHandle, Discove
       <View
         onLayout={(event) => {
           bodyTopOffsetRef.current = event.nativeEvent.layout.y;
+          finishFollow();
         }}
         style={[
           styles.articleBlock,
@@ -855,6 +874,7 @@ export const DiscoveryReaderView = forwardRef<DiscoveryReaderViewHandle, Discove
                   onLayout={(event) => {
                     const { y, height: h } = event.nativeEvent.layout;
                     lineLayoutsRef.current.set(index, { y, height: h });
+                    finishFollow();
                   }}
                   style={[
                     styles.atcRow,
@@ -1155,6 +1175,7 @@ export const DiscoveryReaderView = forwardRef<DiscoveryReaderViewHandle, Discove
           <View
             onLayout={(event) => {
               bodyTopOffsetRef.current = event.nativeEvent.layout.y;
+              finishFollow();
             }}
             style={styles.magBody}
           >
@@ -1198,6 +1219,7 @@ export const DiscoveryReaderView = forwardRef<DiscoveryReaderViewHandle, Discove
                     for (let k = 0; k < para.lines.length; k += 1) {
                       lineLayoutsRef.current.set(para.lines[k].lineIndex, { y, height: h });
                     }
+                    finishFollow();
                   }}
                   style={styles.para}
                 >
@@ -1333,9 +1355,11 @@ export const DiscoveryReaderView = forwardRef<DiscoveryReaderViewHandle, Discove
           keyboardShouldPersistTaps="handled"
           onContentSizeChange={(_w, h) => {
             contentHeightRef.current = h;
+            finishFollow();
           }}
           onLayout={(event) => {
             viewportHeightRef.current = event.nativeEvent.layout.height;
+            finishFollow();
           }}
           onScroll={handleScroll}
           onScrollBeginDrag={handleManualDragBegin}

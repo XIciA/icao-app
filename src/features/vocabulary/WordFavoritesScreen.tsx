@@ -44,17 +44,17 @@ export function WordFavoritesScreen() {
               <WifiOff color={colors.accent} size={18} />
               <View style={styles.warningCopy}>
                 <AppText variant="button">词书资源暂时不可用</AppText>
-                <AppText variant="caption">查词收藏仍可查看；联网后重试可恢复词书收藏释义。</AppText>
+                <AppText variant="caption">部分单词和释义暂时无法显示，请联网后重试。</AppText>
               </View>
-              <Pressable accessibilityLabel="重新加载词书收藏" accessibilityRole="button" onPress={retry} style={({ pressed }) => [styles.retry, pressed ? styles.pressed : null]}>
+              <Pressable accessibilityLabel="重试加载词书资源" accessibilityRole="button" onPress={retry} style={({ pressed }) => [styles.retry, pressed ? styles.pressed : null]}>
                 <RefreshCw color={colors.accent} size={18} />
               </Pressable>
             </View>
-          ) : loadingVocabulary ? <AppText variant="micro">正在补充词书收藏内容…</AppText> : null}
+          ) : loadingVocabulary ? <AppText variant="micro">正在加载词书和释义…</AppText> : null}
           ListEmptyComponent={(
             <EmptyState
               actionLabel="重试加载词书"
-              description="词书资源恢复后会自动补齐其中的收藏。"
+              description="重新加载词书后，会自动补齐暂时无法显示的单词和释义。"
               icon={Star}
               onAction={retry}
               title="暂时没有可显示的收藏"
@@ -73,7 +73,7 @@ export function WordFavoritesScreen() {
         <InlineLoadingState label="正在加载单词收藏…" />
       ) : (
         <EmptyState
-          description="在题库查词或单词学习时，点击星标即可收藏单词。"
+          description="在题库、单词学习、陆空通话精听或航空英语精读中点击收藏，单词都会出现在这里。"
           icon={Star}
           title="暂无单词收藏"
           tone="amber"
@@ -90,8 +90,9 @@ function FavoriteWordCard({ item, onRemove }: { item: WordFavoriteItem; onRemove
         <View style={styles.titleCopy}>
           <AppText variant="sectionTitle">{item.word}</AppText>
           <View style={styles.tags}>
-            {item.sources.includes('vocabulary') ? <Tag tone="primary">单词学习</Tag> : null}
-            {item.sources.includes('lookup') ? <Tag tone="accent">题库查词</Tag> : null}
+            <AppText variant="micro">收录于</AppText>
+            {item.sources.includes('vocabulary') ? <Tag tone="primary">学习词书</Tag> : null}
+            {item.sources.includes('lookup') ? <Tag tone="accent">查词词典</Tag> : null}
           </View>
         </View>
         <Pressable accessibilityLabel={`取消收藏${item.word}`} accessibilityRole="button" hitSlop={8} onPress={() => { void onRemove(); }} style={({ pressed }) => [styles.favoriteButton, pressed ? styles.pressed : null]}>
