@@ -6,10 +6,8 @@ import { CenteredState } from '@/components/states/CenteredState';
 import { useSentenceBrowseMode } from '../lib/use-sentence-browse-mode';
 import { SENTENCE_SCENARIOS, sentenceScenario, sentenceScenarioCounts } from '../lib/sentence-scenarios';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { GUIDE_FLOWS } from '@/features/usage-guide/guide-flows';
 import { studyDatasetIcons as bankIcons } from '@/features/profile/StudyBankIcon';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
-import { useGuide } from '@/features/usage-guide/GuideBindings';
 import { useFocusEffect } from 'expo-router';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { SentenceExportScreen } from '../export/SentenceExportScreen';
@@ -106,9 +104,6 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
     if (initial) { setInitializing(false); void openPractice(initial); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
-  const guide = useGuide();
-  const offer = guide?.offer;
-  useEffect(() => { if (!sharedSource && dataset.id === 'sentences900') offer?.('export', (GUIDE_FLOWS.export ?? []).map(step => step.id)); }, [dataset.id, offer, sharedSource]);
   const [exporting,setExporting] = useState(false);
   const [progress, setProgress] = useState<CatalogProgressMap>({});
   const sceneProgress = useMemo(() => {
@@ -228,7 +223,7 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
   }
 
   function exportPdf() {
-    guide?.event('export-open'); setExporting(true);
+    setExporting(true);
   }
   function openTool(tool: BankTool) {
     openBankTool(dataset.id, tool, router.push, exportPdf);
@@ -248,12 +243,12 @@ export function QuestionBankCatalog({ dataset, onRetry, sharedSource, initialCat
       returnLabel={initial ? '返回' : '返回场景目录'} />
   </Suspense>;
   if (sceneBusy || initializing) return <GlobalLoadingScreen />;
-  if (exporting) return <SentenceExportScreen dataset={dataset} initialBrowseMode={sceneMode ? 'scene' : 'level'} onBack={() => { if (guide?.current === 'export') guide.pause(); setExporting(false); }} />;
+  if (exporting) return <SentenceExportScreen dataset={dataset} initialBrowseMode={sceneMode ? 'scene' : 'level'} onBack={() => { setExporting(false); }} />;
   const headerAction = sharedSource ? null : inTopics
     ? <CatalogAction label={opi ? 'AI 口语对练' : '随身听'} onPress={() => openTool(opi ? 'voice-study' : 'radio')}>
         {opi ? <Sparkles size={20} /> : <Headphones size={20} />}
       </CatalogAction>
-    : <MenuTrigger bankId={dataset.id} active={browseMenuVisible} onExport={exportPdf} onOpen={() => setBrowseMenuVisible(true)} />;
+    : <MenuTrigger bankId={dataset.id} active={browseMenuVisible} onOpen={() => setBrowseMenuVisible(true)} />;
 
   const listKey = [dataset.id, inTopics?.id, normalized, sceneMode].join('/');
   return <Screen contentStyle={styles.screen}>

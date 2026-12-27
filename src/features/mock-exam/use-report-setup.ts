@@ -26,7 +26,7 @@ export function useReportSetup(config: MockExamConfig) {
     setConsent(false);
     if (!active) return;
     const controller = new AbortController();
-    void Promise.all([buildMockExamSession(next), getLearningReviewPricing(controller.signal), hasAiConsent()])
+    void Promise.all([buildMockExamSession(next, undefined, controller.signal), getLearningReviewPricing(controller.signal), hasAiConsent()])
       .then(([paper, pricing, accepted]) => {
         if (controller.signal.aborted) return;
         const all = quoteMockReport(paper, selectMockReportModules(next, true), pricing);
@@ -37,7 +37,9 @@ export function useReportSetup(config: MockExamConfig) {
         setPrepared({ scope, paper, pricing });
         setConsent(!accepted);
       }).catch(() => {
-        if (!controller.signal.aborted) setError('暂时无法计算点数，请重试或关闭报告后继续。');
+        if (controller.signal.aborted) return;
+        controller.abort();
+        setError('暂时无法计算点数，请重试或关闭报告后继续。');
       });
     return () => controller.abort();
   }, [scope, active, retry]);

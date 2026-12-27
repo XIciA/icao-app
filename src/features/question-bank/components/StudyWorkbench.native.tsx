@@ -24,7 +24,6 @@ import { BookOpenCheck, MessageSquareText, NotebookPen } from '@/components/ui/i
 import { ActivityIndicator, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { GestureDetector, type GestureType } from 'react-native-gesture-handler';
 
-import { GuideAnchor, useGuide, useGuideAvailability, useGuideTarget } from '@/features/usage-guide/GuideBindings';
 import { AppText } from '@/components/ui';
 import {
   acceptAiConsent, hasAiConsent, getLearningReviewPricing, learningReviewCost, reviewLearningAnswer, lookupAiOperation,
@@ -131,7 +130,6 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const router = useRouter();
   const auth = useAuth();
   const ownerId = auth.account?.accountId;
-  const guide = useGuide();
   const pathname = usePathname();
   const {
     readOnly = false,
@@ -588,8 +586,6 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   }
 
   const aiBusy = busy;
-  useGuideTarget('study-review', showConsent ? 'study-ai-consent' : 'sentence-review', showConsent ? '阅读数据处理说明，自行选择是否使用本次 AI 评分。' : undefined);
-  useGuideAvailability('study', guide?.step !== 'study-review' ? undefined : busy ? '正在评分，可稍候，也可暂不评分继续教学。' : error ? 'AI 暂未完成，可重试或暂不评分继续教学。已有内容会保留。' : undefined, busy ? 'waiting' : 'unavailable');
   const showRetry = activeTab === 'mine' ? Boolean(autoSaveError) : activeTab === 'notes' ? Boolean(saveError) : false;
   const showReviewAction = activeTab === 'mine' && reviewKind !== 'none';
   const reviewDisabled = readOnly || (!answerText.trim() && !useRecording) || editing || busy || Boolean(cached);
@@ -601,7 +597,6 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
     <Fragment>
       <GestureDetector gesture={swipeGesture}>
       <View>
-        {editing && activeTab === 'notes' ? <GuideAnchor id="sentence-note" /> : null}
         <View style={styles.header} testID="study-workbench-header">
           <View style={styles.headerTitle}>
             {activeTab === 'mine' ? <MessageSquareText color={colors.primary} size={16} testID="study-workbench-title-icon-mine" /> : activeTab === 'reference' ? <BookOpenCheck color={colors.primary} size={16} testID="study-workbench-title-icon-reference" /> : <NotebookPen color={colors.primary} size={16} testID="study-workbench-title-icon-notes" />}
@@ -618,7 +613,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
               style={({ pressed }) => [styles.editAction, pressed && !editDisabled ? styles.pressed : null, editDisabled ? styles.headerActionDisabled : null]}
               testID="study-workbench-primary-action"
             >
-              {!editing ? <GuideAnchor id="sentence-note" /> : null}<AppText color={colors.primary} style={styles.actionLabel}>{editing ? '完成' : '编辑'}</AppText>
+              <AppText color={colors.primary} style={styles.actionLabel}>{editing ? '完成' : '编辑'}</AppText>
             </Pressable>
             {showReviewAction ? <Pressable
               accessibilityLabel={reviewLabel}
@@ -631,7 +626,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
               style={({ pressed }) => [styles.reviewAction, pressed && !reviewDisabled ? styles.pressed : null, reviewDisabled ? styles.headerActionDisabled : null]}
               testID="study-workbench-review-action"
             >
-              <GuideAnchor id="sentence-review" /><AppText color="#FFFFFF" style={styles.actionLabel}>{cached ? '已评分' : reviewLabel}{reviewCost}</AppText>
+              <AppText color="#FFFFFF" style={styles.actionLabel}>{cached ? '已评分' : reviewLabel}{reviewCost}</AppText>
             </Pressable> : null}
           </View> : null}
         </View>

@@ -76,3 +76,17 @@ it('uses the bundled cover for a known article while resolving new articles from
   await directory.unmount();
   await article.unmount();
 });
+
+it('keeps all summaries and signs only the requested number of covers', async () => {
+  const items = Array.from({ length: 8 }, (_, index) => ({ slug: String(index), title: String(index) }));
+  list.mockResolvedValue({ data: { items }, source: 'remote' } as never);
+  cover.mockResolvedValue('https://example.com/image.jpg');
+  const search = await renderHook(() => useResourceEditorial(0));
+  await waitFor(() => expect(search.result.current).toMatchObject({ status: 'ready', value: items }));
+  expect(cover).not.toHaveBeenCalled();
+  await search.unmount();
+  const preview = await renderHook(() => useResourceEditorial(3));
+  await waitFor(() => expect(preview.result.current.status).toBe('ready'));
+  expect(cover).toHaveBeenCalledTimes(3);
+  await preview.unmount();
+});

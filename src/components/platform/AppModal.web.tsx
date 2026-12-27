@@ -1,13 +1,11 @@
-import { useContext, useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useContext, useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { StyleSheet, View, type ModalProps } from 'react-native';
 
 import { AppModalHostContext } from './modal-host-context';
-import { GuideModalScope } from '@/features/usage-guide/GuideBindings';
 
 type AppModalProps = Omit<ModalProps, 'onDismiss' | 'onRequestClose' | 'onShow'> & {
   children?: ReactNode;
-  guideBackdropRef?: RefObject<View | null>;
   onDismiss?: () => void;
   onRequestClose?: () => void;
   onShow?: () => void;
@@ -39,7 +37,7 @@ function registerLayer(target: Document, close: () => void) {
   return register(close);
 }
 
-export function AppModal({ children, onDismiss, onRequestClose, onShow, visible = true, guideBackdropRef }: AppModalProps) {
+export function AppModal({ children, onDismiss, onRequestClose, onShow, visible = true }: AppModalProps) {
   const host = useContext(AppModalHostContext);
 
   const callbacks = useRef({ onDismiss, onRequestClose, onShow });
@@ -57,7 +55,7 @@ export function AppModal({ children, onDismiss, onRequestClose, onShow, visible 
   if (!visible || !host) return null;
   return createPortal(
     <View style={styles.layer} pointerEvents="box-none">
-      <GuideModalScope visible={visible} backdrop={guideBackdropRef}>{children}</GuideModalScope>
+      {children}
     </View>,
     host,
   );

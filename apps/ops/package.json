@@ -10,12 +10,14 @@
   },
   "dependencies": {
     "@icao/contracts": "workspace:*",
+    "fflate": "0.8.2",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
     "@types/react-dom": "^19.2.3",
+    "esbuild": "0.28.1",
     "typescript": "~5.9.2",
     "vite": "8.1.4"
   }

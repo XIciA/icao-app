@@ -199,7 +199,7 @@ export async function readAnnotationStore({ force = false }: { force?: boolean }
   }
 }
 
-export async function updateAnnotationStore(updater: (store: QuestionBankAnnotationStore) => QuestionBankAnnotationStore) {
+export async function updateAnnotationStore(updater: (store: QuestionBankAnnotationStore) => QuestionBankAnnotationStore, _noteOnly?: QuestionBankCardTarget) {
   const current = cachedStore ?? await readAnnotationStore();
   const next = normalizeAnnotationStore(updater(current));
   cachedStore = next;

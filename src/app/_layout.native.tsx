@@ -1,8 +1,6 @@
 import { EdgeBackRegion } from '@/components/navigation/EdgeBackRegion.native';
 import { accountRouteIdentity, infoRouteIdentity } from '@/components/navigation/route-identity.native';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { useGuide } from '@/features/usage-guide/GuideBindings';
-import { GuideTourProvider } from '@/features/usage-guide/GuideTourProvider';
 import { Stack, SplashScreen, usePathname, useGlobalSearchParams, type ErrorBoundaryProps, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
@@ -41,7 +39,7 @@ export default function RootLayout() {
               <AppRuntime>
                 <View style={styles.root}>
                   <StatusBar backgroundColor={colors.background} style="dark" />
-                  <GuideTourProvider><AppStack /></GuideTourProvider>
+                  <AppStack />
                 </View>
               </AppRuntime>
             </AuthProvider>
@@ -53,7 +51,6 @@ export default function RootLayout() {
 }
 
 export function AppStack() {
-  const guide = useGuide();
   const auth = useAuth();
   const pathname = usePathname();
   const searchParams = useGlobalSearchParams();
@@ -137,7 +134,6 @@ export function AppStack() {
                 ? <EdgeBackRegion enabled={!['index', '(tabs)', 'auth/[slug]'].includes(route.name)} navigation={navigation}>{children}</EdgeBackRegion>
                 : children;
             }}
-            screenListeners={{ transitionStart: () => guide?.suspend(true), transitionEnd: () => guide?.suspend(false) }}
             screenOptions={{
               animation: 'slide_from_right',
               animationDuration: 220,

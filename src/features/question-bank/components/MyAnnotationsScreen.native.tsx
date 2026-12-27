@@ -4,11 +4,10 @@ import { EmptyState as SharedEmptyState, InlineLoadingState } from '@/components
 import { LocalBackLoadingScreen } from '@/components/states/LocalBackLoadingScreen.native';
 import { studyDatasetIcons as bankIcons } from '@/features/profile/StudyBankIcon';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useFocusEffect } from 'expo-router';
 import { BookOpenText, Highlighter, NotebookPen, Search, Tag as TagIcon, type LucideIcon } from '@/components/ui/icons';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Screen } from '@/components/ui';
 import { colors, radii, spacing } from '@/theme';
 
@@ -35,21 +34,19 @@ const segments: { id: AnnotationSegment; label: string; icon: LucideIcon }[] = [
 
 export function MyAnnotationsScreen() {
   const router = useRouter();
-  const guide = useGuide();
   const annotations = useQuestionAnnotations();
-  useGuideAvailability('recap', annotations.loadErrorMessage || undefined);
   const banks = useMemo(getEmbeddedQuestionBanks, []);
   const [bankId, setBankId] = useState<BankFilter>('all');
   const [segment, setSegment] = useState<AnnotationSegment>('tags');
   const [colorFilter, setColorFilter] = useState<string[]>([]);
   const [studyPackage, setStudyPackage] = useState<QuestionBankStudyPackage>();
   const scrollY = useRef(0);
-  const list = useRef<ScrollView>(null);
+  const list = useRef<FlatList<QuestionAnnotationEntry>>(null);
   const [restoredOffset, setRestoredOffset] = useState({ x: 0, y: 0 });
   function resetScroll() {
     scrollY.current = 0;
     setRestoredOffset({ x: 0, y: 0 });
-    list.current?.scrollTo({ y: 0, animated: false });
+    list.current?.scrollToOffset({ offset: 0, animated: false });
   }
   const switcherItems = useMemo(() => [
     { icon: BookOpenText, label: '全部题库', summary: '汇总五套题库的标注与笔记', value: 'all' as const },
@@ -130,13 +127,11 @@ export function MyAnnotationsScreen() {
       ]);
       return;
     }
-    guide?.event('recap-question');
     setRestoredOffset({ x: 0, y: scrollY.current });
     setStudyPackage(next);
   }
 
   const visibleEntries = segment === 'tags' ? visibleTagEntries : segment === 'highlights' ? visibleHighlightEntries : noteEntries;
-  useEffect(() => { if (guide?.current === 'recap' && guide.step !== 'recap-record' && annotations.hydrated && !annotations.loadErrorMessage) guide.checkpoint({ recapEmpty: visibleEntries.length === 0 }); }, [annotations.hydrated, annotations.loadErrorMessage, guide, visibleEntries.length]);
 
   if (studyPackage) return <Suspense fallback={<LocalBackLoadingScreen title="我的标注" onBack={() => setStudyPackage(undefined)} />}><CollectionStudyScreen studyPackage={studyPackage}
     sourceRoute="/annotations" returnTo="annotations" returnLabel="返回我的标注" onReturn={() => { setStudyPackage(undefined); void refreshAnnotations(); }} /></Suspense>;
@@ -147,9 +142,16 @@ export function MyAnnotationsScreen() {
       contentStyle={styles.screen}
       header={<QuestionBankSwitcherHeader items={switcherItems} onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/profile')} onSelect={chooseBank} value={bankId} />}
     >
-      <ScrollView ref={list} contentOffset={restoredOffset} onScroll={event => { scrollY.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={styles.wrap}>
-          <View style={styles.segmented}><GuideAnchor id="recap-filter" />
+      <FlatList
+        ref={list}
+        data={annotations.hydrated && !annotations.loadErrorMessage ? visibleEntries : []}
+        initialNumToRender={10}
+        maxToRenderPerBatch={8}
+        windowSize={7}
+        keyExtractor={questionBankCardTargetKey}
+        contentOffset={restoredOffset} onScroll={event => { scrollY.current = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={32} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}
+        ListHeaderComponent={<View style={styles.wrap}>
+          <View style={styles.segmented}>
             {segments.map((item) => {
               const active = segment === item.id;
               return (
@@ -178,21 +180,27 @@ export function MyAnnotationsScreen() {
             </View>
           ) : null}
 
+        </View>}
+        ListEmptyComponent={<View style={styles.wrap}>
           {!annotations.hydrated ? <InlineLoadingState label="正在加载我的标注…" /> : annotations.loadErrorMessage ? (
             <SharedEmptyState actionLabel="重试" description={annotations.loadErrorMessage} icon={Search} onAction={() => void annotations.refresh()} title="本机标注读取失败" tone="red" />
-          ) : visibleEntries.length ? (
-            <CollectionList style={styles.list}>
-              {visibleEntries.map((entry, index) => <PersonalAnnotationRow entry={entry} segment={segment}
-                tagDefinitions={tagDefinitionMap} highlightDefinitions={highlightDefinitionMap} colorFilter={selectedColors}
-                resolution={references.values?.get(cardIdentityKey(entry))} key={questionBankCardTargetKey(entry)}
-                last={index === visibleEntries.length - 1} onPress={() => openEntry(entry)} />)}
-            </CollectionList>
           ) : segment === 'notes' && recoveredNotes.length ? null : (
             <AnnotationEmptyState allBanks={bankId === 'all'} filtered={colorFilter.length > 0} onClearFilter={() => setColorFilter([])} segment={segment} />
           )}
+        </View>}
+        renderItem={({ item: entry, index }) => {
+          const last = index === visibleEntries.length - 1;
+          return <View style={[styles.wrap, styles.row, !index && styles.firstRow, last && styles.lastRow]}>
+            <PersonalAnnotationRow entry={entry} segment={segment}
+              tagDefinitions={tagDefinitionMap} highlightDefinitions={highlightDefinitionMap} colorFilter={selectedColors}
+              resolution={references.values?.get(cardIdentityKey(entry))}
+              last={last} onPress={() => openEntry(entry)} />
+          </View>;
+        }}
+        ListFooterComponent={<View style={styles.wrap}>
           {segment === 'notes' && recoveredNotes.length ? <CollectionList style={styles.list}>{recoveredNotes.map((note, index) => <CollectionRow key={note.id} last={index === recoveredNotes.length - 1}><AppText selectable>{note.note}</AppText><AppText variant="micro">{note.reason === 'retired' ? '原题已不可用' : '冲突副本'}</AppText></CollectionRow>)}</CollectionList> : null}
-        </View>
-      </ScrollView>
+        </View>}
+      />
     </Screen>
   );
 }
@@ -218,8 +226,7 @@ function PersonalAnnotationRow({ entry, segment, colorFilter, tagDefinitions, hi
     last={last} onPress={onPress} disabled={resolution?.status === 'not-found'}
     fallback={segment === 'highlights' ? first?.sentence || first?.quote : undefined}
     feedback={resolution?.status !== 'ready' ? referenceMessage(resolution) : undefined}
-    updatedLabel={segment === 'notes' ? `更新于 ${formatRelativeTime(entry.updatedAt)}` : undefined}
-    anchor={<GuideAnchor id="recap-question" />} />;
+    updatedLabel={segment === 'notes' ? `更新于 ${formatRelativeTime(entry.updatedAt)}` : undefined} />;
 }
 
 function formatRelativeTime(value: string) {
@@ -247,7 +254,10 @@ function AnnotationEmptyState({ allBanks, filtered, onClearFilter, segment }: { 
 const styles = StyleSheet.create({
   screen: { paddingHorizontal: 0 },
   scroll: { flexGrow: 1, paddingBottom: spacing[8], paddingHorizontal: 18, paddingTop: 10 },
-  wrap: { width: '100%', maxWidth: 680, alignSelf: 'center', flex: 1 },
+  wrap: { width: '100%', maxWidth: 680, alignSelf: 'center' },
+  row: { backgroundColor: colors.card, overflow: 'hidden' },
+  firstRow: { marginTop: spacing[4], borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl },
+  lastRow: { borderBottomLeftRadius: radii.xl, borderBottomRightRadius: radii.xl },
   segmented: { width: '100%', maxWidth: 380, alignSelf: 'center', backgroundColor: 'rgba(118, 118, 128, 0.12)', borderRadius: 12, flexDirection: 'row', gap: 3, marginTop: 0, padding: 3 },
   segment: { alignItems: 'center', borderRadius: 9, flex: 1, flexDirection: 'row', gap: 5, justifyContent: 'center', minHeight: 34, paddingHorizontal: spacing[2] },
   segmentActive: { backgroundColor: colors.card, shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },

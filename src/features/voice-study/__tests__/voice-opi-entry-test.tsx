@@ -19,7 +19,7 @@ jest.mock('@/features/question-bank/hooks/useQuestionBank.native', () => ({ useQ
 
 const mockSnapshot = { status: 'idle', muted: false, mode: 'opi', message: '', transcript: '', recording: false, messages: [], level: 0, phase: 'listening', errorCause: undefined as unknown };
 jest.mock('../voice-session', () => ({
-  subscribeVoiceSession: () => () => {}, voiceSnapshot: () => mockSnapshot,
+  subscribeVoiceSession: () => () => {}, voiceSnapshot: () => mockSnapshot, conversationSnapshot: () => mockSnapshot,
   prepareVoiceSessionAudio: jest.fn(async () => undefined), startVoiceSession: jest.fn(async () => undefined), stopVoiceSession: jest.fn(async () => true), toggleVoiceMute: jest.fn(),
 }));
 jest.mock('@/features/ai/ai-client.native', () => ({ hasAiConsent: jest.fn(async () => true), acceptAiConsent: jest.fn(async () => undefined) }));

@@ -11,8 +11,6 @@ import { ServiceIcon } from '@/components/visual/ServiceIcon';
 import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
 import { CatalogSearch } from '@/features/question-bank/components/CatalogRows';
 import { CatalogAction } from '@/features/question-bank/components/CatalogActions';
-import { GuideAnchor } from '@/features/usage-guide/GuideBindings';
-import { GuideScrollView } from '@/features/usage-guide/GuideScrollView';
 import { vocabularyBookDescription } from '../book-description';
 import { isWordFavorite } from '../favorites';
 import { originalExamplesFor } from '../original-examples';
@@ -46,11 +44,10 @@ export function VocabularyBooksView({ books, statsByBook, offline = false, lastT
   onDetail: (id: VocabularyBook['id']) => void; onStart: (book: VocabularyBook) => void; onTest: () => void;
 }) {
   return <Screen contentStyle={styles.zero} header={<TopBar title="单词学习" right={<OfflineBadge offline={offline} />} />}>
-    <GuideScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
       <View>
         <AppText accessibilityRole="header" style={[styles.title,styles.bookHeading]}>航空词书</AppText>
         {books.map((book, index) => <View key={book.id}>
-          {index === 0 && <GuideAnchor id="vocab-book" />}
           <VocabularyBookCard book={book} stats={statsByBook[book.id]} first={!index}
             onStudy={() => onStart(book)} onDetail={() => onDetail(book.id)} />
         </View>)}
@@ -66,7 +63,7 @@ export function VocabularyBooksView({ books, statsByBook, offline = false, lastT
           <ChevronRight color="#c7c7cc" size={16} />
         </Pressable>
       </View>
-    </GuideScrollView>
+    </ScrollView>
   </Screen>;
 }
 
@@ -158,7 +155,7 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
           <VocabularyProgress value={ratio} />
         </View>
       </View>
-      <Button style={styles.cta} leading={<Play size={14} color="#fff" fill="#fff" />} guideId="vocab-start"
+      <Button style={styles.cta} leading={<Play size={14} color="#fff" fill="#fff" />}
         disabled={!book.words.length} onPress={() => onStart(book.words)}>{stats.learned ? '继续学习' : '开始学习'}</Button>
       <View style={styles.distribution}>
         <View style={styles.between}>

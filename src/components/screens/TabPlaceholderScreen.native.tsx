@@ -5,7 +5,6 @@ import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter'
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { accountEntryLabel, publicAccountStatus } from '@/features/auth/public-account-status';
-import { GuideAnchor } from '@/features/usage-guide/GuideBindings';
 import { trackProductClick } from '@/platform/product-clicks.native';
 import { ProfileAvatar } from '@/features/account/ProfileAvatar';
 import { examGoal } from '@/features/account/profile-model';
@@ -97,7 +96,6 @@ export function QuestionBankHome({ title, subtitle, headerLeading, entries, onEn
   return <Screen bottomInset scroll contentStyle={styles.content}>
     <View style={[styles.inner, wide && { maxWidth: Math.min(width * 0.9, 1140) + 36, paddingTop: 14 }]}>
       <View style={styles.header}>
-        <GuideAnchor id="study-open" />
         {shared && headerLeading}
         <Pressable disabled={!onPreferences} accessibilityRole={onPreferences ? 'button' : 'header'}
           accessibilityLabel={onPreferences ? '备考设置：' + title + ' · ' + subtitle : title}

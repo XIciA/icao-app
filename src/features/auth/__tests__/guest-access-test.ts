@@ -1,10 +1,10 @@
 import { postLoginDestination, destinationWithQuery, isGuestPublicPath, isPublicStackScreen, publicLoginReturn, safeAppDestination } from '../guest-access';
 
 describe('guest access boundary', () => {
-  it.each(['/', '/(tabs)', '/(tabs)/profile', '/profile', '/discover', '/download', '/content/courses', '/content/vocab', '/content/radio', '/content/hotspot', '/content/hotspot/day', '/content/resources', '/content/resources/article', '/account/membership', '/content/mock-exam', '/legal/agreement', '/legal/privacy', '/question-bank/listening', '/question-bank/listening/study/main/topic'])('allows only public browsing at %s', path => {
+  it.each(['/', '/(tabs)', '/(tabs)/profile', '/profile', '/discover', '/tools', '/info/guide', '/discovery-list?id=recent', '/discovery-article?id=study', '/download', '/content/courses', '/content/vocab', '/content/radio', '/content/hotspot', '/content/hotspot/day', '/content/resources', '/content/resources/article', '/account/membership', '/content/mock-exam', '/legal/agreement', '/legal/privacy', '/question-bank/listening', '/question-bank/listening/study/main/topic'])('allows only public browsing at %s', path => {
     expect(isGuestPublicPath(path)).toBe(true);
   });
-  it.each(['/account/profile', '/learning-records', '/info/guide', '/info/feedback', '/legal/feedback', '/legal/tutorial'])('requires login at %s', path => {
+  it.each(['/account/profile', '/learning-records', '/discovery-item?id=reading', '/info/feedback', '/legal/feedback', '/legal/tutorial'])('requires login at %s', path => {
     expect(isGuestPublicPath(path)).toBe(false);
   });
   it('allows public discovery screens while account screens remain protected', () => {

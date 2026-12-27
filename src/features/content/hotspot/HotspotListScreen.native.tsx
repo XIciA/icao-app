@@ -2,7 +2,6 @@ import { CenteredState } from '@/components/states/CenteredState';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
-import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import { ReadingGrid } from '@/components/visual/ReadingGrid';
 import { Artwork } from '@/components/visual/Artwork';
 import { hotspotCenters, hotspotSources, selectHotspotSource } from '@icao/contracts/app-content';
@@ -32,7 +31,6 @@ export function HotspotListScreen() {
 function HotspotListContent() {
   const wide = useWindowDimensions().width >= 768;
   const router = useRouter();
-  const guide = useGuide();
   const [selection, setSelection] = useState('all');
   const [briefs, setBriefs] = useState(loadHotspotBriefs);
   const [loading, setLoading] = useState(true);
@@ -129,17 +127,15 @@ function HotspotListContent() {
           </ScrollView>
         )}
         <ReadingGrid gap={13}>
-          {visible.map((brief, index) => {
+          {visible.map(brief => {
             const source = selectHotspotSource(brief, selected);
             const total = source.topics.reduce((sum, item) => sum + item.cardIds.length, 0);
             const scope = selected === 'all' ? hotspotCenters(brief).join(' · ') || '全部考点' : selected;
             return <Pressable key={brief.id} accessibilityRole="button" accessibilityLabel={`打开 ${brief.title}`}
               onPress={() => {
-                guide?.event('hotspot-topic');
                 router.push({ pathname: '/content/hotspot/[briefId]',
                   params: { briefId: brief.id, ...(selected !== 'all' ? { center: selected } : {}) } });
               }} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-              {index === 0 && <GuideAnchor id="hotspot-topic" />}
               <View style={styles.top}>
                 <View style={styles.copy}>
                   <AppText style={styles.kicker} color={colors.primary}>{scope} · {brief.date}</AppText>

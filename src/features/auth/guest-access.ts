@@ -1,5 +1,5 @@
 /** Discovery browsing is public; mock practice and hotspot study mount only their member gate. */
-const publicPaths = new Set(['/', '/search', '/discover', '/profile', '/download', '/content/courses', '/content/vocab', '/content/radio', '/content/hotspot', '/content/resources', '/content/mock-exam', '/account/membership', '/info/about', '/info/agreement', '/info/privacy', '/info/services']);
+const publicPaths = new Set(['/', '/search', '/tools', '/discovery-list', '/discovery-article', '/info/help', '/info/guide', '/info/tutorial', '/discover', '/profile', '/download', '/content/courses', '/content/vocab', '/content/radio', '/content/hotspot', '/content/resources', '/content/mock-exam', '/account/membership', '/info/about', '/info/agreement', '/info/privacy', '/info/services']);
 
 export function normalizedAppPath(path: string) {
   const pathname = path.split(/[?#]/u)[0].replace(/^\/\(tabs\)(?=\/|$)/u, '') || '/';
@@ -12,13 +12,13 @@ export function isGuestPublicPath(path: string) {
 }
 
 export function isPublicStackScreen(name: string, params?: object) {
-  if (['index', '(tabs)', 'auth/[slug]', 'download', 'search'].includes(name)) return true;
+  if (['index', '(tabs)', 'auth/[slug]', 'download', 'search', 'discovery-list', 'discovery-article'].includes(name)) return true;
   if (['question-bank/[bankId]/index', 'question-bank/[bankId]/study/[categoryId]/[topicId]'].includes(name)) return true;
   if (name === 'content/[slug]' && ['courses', 'vocab', 'radio', 'hotspot', 'resources', 'mock-exam'].includes(String((params as { slug?: unknown } | undefined)?.slug))) return true;
   if (['content/hotspot/[briefId]', 'content/hotspot/[briefId]/study', 'content/resources/[articleSlug]'].includes(name)) return true;
   if (name === 'account/[slug]' && (params as { slug?: unknown } | undefined)?.slug === 'membership') return true;
   if (name === 'legal/[slug]') return ['agreement', 'privacy', 'services'].includes(String((params as { slug?: unknown } | undefined)?.slug));
-  return name === 'info/[slug]' && ['about', 'agreement', 'privacy', 'services'].includes(String((params as { slug?: unknown } | undefined)?.slug));
+  return name === 'info/[slug]' && ['guide', 'tutorial', 'help', 'about', 'agreement', 'privacy', 'services'].includes(String((params as { slug?: unknown } | undefined)?.slug));
 }
 
 /** Only in-app paths can be saved as post-login destinations. */

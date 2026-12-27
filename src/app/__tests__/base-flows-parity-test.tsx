@@ -13,6 +13,8 @@ jest.mock('@/platform/audio', () => ({ audioSessionOrchestrator: { getActiveOwne
 jest.mock('@/features/native-commercial-testflight/CommerceRuntimeProvider', () => ({ useCommerceRuntime: () => ({phase:'unavailable'}) }));
 let mockInstalledVersion: string | null = '2.3.4';
 const mockBack = jest.fn();
+const mockGuideBrowser = jest.fn();
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: (...args: unknown[]) => mockGuideBrowser(...args) }));
 let mockCanGoBack = true;
 jest.mock('expo-application', () => ({ get nativeApplicationVersion() { return mockInstalledVersion; } }));
 
@@ -419,12 +421,13 @@ describe('base flow parity screens', () => {
     expect(screen.queryByText('我知道了')).toBeNull();
   });
 
-  it('routes the removed information hub to the usage guide', async () => {
-    mockParams = { slug: 'hub' };
+  it.each(['hub', 'tutorial', 'guide', 'help'])('routes historical %s links to the HTML usage guide', async (slug) => {
+    mockParams = { slug };
     const screen = await render(withSafeArea(<InfoScreen />));
     expect(screen.queryByText('信息与帮助')).toBeNull();
     expect(screen.getByText('使用指南')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '题库学习' })).toBeTruthy();
+    expect(mockGuideBrowser).toHaveBeenCalledWith('https://readyoufife.com/app-guide/index.html', expect.any(Object));
+    expect(screen.queryByRole('button', { name: '题库学习' })).toBeNull();
     expect(screen.queryByText('常见问题')).toBeNull();
     expect(screen.queryByText('帮助中心')).toBeNull();
     expect(screen.queryByText('法律条款')).toBeNull();

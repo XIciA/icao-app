@@ -1,10 +1,9 @@
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import { requestPhotoSelectionPermission } from '@/platform/photo-permission.native';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { ChevronRight, X } from '@/components/ui/icons';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, BottomSheet, Button, Screen } from '@/components/ui';
@@ -12,7 +11,6 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { colors, fonts, radii, spacing } from '@/theme';
 import { prepareProfileAvatar } from '../../../modules/icao-profile-avatar/src';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GuideScrollView } from '@/features/usage-guide/GuideScrollView';
 import { StudyPreferencesSheet } from '@/features/profile/StudyPreferencesSheet.native';
 import { MembershipStatus } from '@/features/profile/MembershipStatus.native';
 import { examGoal } from './profile-model';
@@ -26,7 +24,6 @@ export function AccountProfilePage() {
   const previousName = useRef('');
   const [editingName, setEditingName] = useState(false);
   const [nameFocused, setNameFocused] = useState(false);
-  const guide = useGuide();
   const auth = useAuth();
   const profile = useProfile();
   const [draft, setDraft] = useState(profile);
@@ -106,7 +103,7 @@ export function AccountProfilePage() {
   }
 
   async function save() {
-    if ((!dirty || !edited.current.size) && guide?.step !== 'setup-save') return;
+    if (!dirty || !edited.current.size) return;
     const displayName = draft.displayName.trim();
     if (!displayName || Array.from(displayName).length > 24) { setError('昵称需要为 1–24 个字符。'); return; }
     const action = beginAction();
@@ -120,7 +117,6 @@ export function AccountProfilePage() {
       });
       if (!actionIsCurrent(action)) return;
       setEditingName(false);
-      guide?.event('setup-save');
       if (router.canGoBack()) router.back(); else router.replace('/(tabs)/profile');
     } catch { if (actionIsCurrent(action)) setError('资料保存未完成，请重试。'); }
     finally {
@@ -136,10 +132,10 @@ export function AccountProfilePage() {
     setEditingName(false);
   }
   const disabled = saving || picking;
-  const canSave = dirty || guide?.step === 'setup-save';
+  const canSave = dirty;
   return (
     <Screen canvas="#f2f2f7" contentStyle={styles.screen} keyboard header={<TopBar title="个人资料" />}>
-      <GuideScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <Pressable accessibilityRole="button" accessibilityLabel="头像" accessibilityHint="选择新头像" disabled={disabled} onPress={() => void chooseAvatar()}>
             <ProfileAvatar size={72} uri={draft.avatarUri} name={draft.displayName} />
@@ -179,9 +175,9 @@ export function AccountProfilePage() {
           </View>
         </View>
         {error && !editingName ? <AppText accessibilityRole="alert" color={colors.destructive} variant="caption">{error}</AppText> : null}
-      </GuideScrollView>
+      </ScrollView>
       {canSave && !editingName && <View style={[styles.dock, { paddingBottom: Math.max(insets.bottom, spacing[4]) }]}>
-        <GuideAnchor id="setup-save" /><Button disabled={disabled} loading={saving} onPress={() => void save()} size="lg">保存修改</Button>
+        <Button disabled={disabled} loading={saving} onPress={() => void save()} size="lg">保存修改</Button>
       </View>}
       <StudyPreferencesSheet visible={!!goalOwner && goalOwner === accountId} profile={profile} accountId={accountId} onClose={() => setGoalOwner(undefined)} />
       <BottomSheet accessibilityLabel="修改昵称" keyboard visible={editingName} onClose={closeNameEditor}>

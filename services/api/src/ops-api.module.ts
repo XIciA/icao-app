@@ -2,6 +2,10 @@ import {AdminTeachingMediaService} from './admin/admin-teaching-media.service';
 import { AdminTeachingController } from './admin/admin-teaching.controller';
 import { TeachingRecordsService } from './learning-collaboration/teaching-records.service';
 import { AdminOperationsController } from './admin/admin-operations.controller';
+import { DiscoveryAdminController } from './admin/discovery-admin.controller';
+import { DiscoveryAdminService } from './admin/discovery-admin.service';
+import { AppContentService } from './app-content/app-content.service';
+import { VocabularyLookupCheckService } from './admin/vocabulary-lookup-check.service';
 import { VocabularyAdminController } from './admin/vocabulary-admin.controller';
 import { VocabularyAdminService } from './admin/vocabulary-admin.service';
 import { VocabularyAudioService } from './admin/vocabulary-audio.service';
@@ -47,8 +51,8 @@ export class OpsApiModule {
   static forRoot(config: OpsApiConfig = loadOpsConfig()): DynamicModule {
     return {
       module: OpsApiModule,
-      controllers: [AdminTeachingController, AdminOperationsController, VocabularyAdminController, ContentWorkflowController, AdminUsersController, AdminReportsController, AdminStabilityController, AdminAiRulesController, OpsHealthController, AdminAuthController, AdminController],
-      providers: [AdminTeachingMediaService, TeachingRecordsService, VocabularyAdminService, VocabularyAudioService, VocabularyLiveService, ContentWorkflowService, ContentPreviewStorageService,
+      controllers: [AdminTeachingController, AdminOperationsController, DiscoveryAdminController, VocabularyAdminController, ContentWorkflowController, AdminUsersController, AdminReportsController, AdminStabilityController, AdminAiRulesController, OpsHealthController, AdminAuthController, AdminController],
+      providers: [AdminTeachingMediaService, TeachingRecordsService, DiscoveryAdminService, AppContentService, VocabularyLookupCheckService, VocabularyAdminService, VocabularyAudioService, VocabularyLiveService, ContentWorkflowService, ContentPreviewStorageService,
         { provide: OPS_API_CONFIG, useValue: config },
         {
           provide: DatabaseService,

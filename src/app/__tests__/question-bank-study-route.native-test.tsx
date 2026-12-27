@@ -93,15 +93,15 @@ describe('Native study route recovery', () => {
     expect(mockReplace).toHaveBeenCalledWith('/annotations');
   });
 
-  it('opens explicit Sentence1 teaching from the raw catalog without changing the daily exam scope', async () => {
+  it('respects the current study scope even for obsolete Sentence1 tutorial links', async () => {
     const first = {...topic, cards:[{...topic.cards[0],id:'sentence900-main-001'}]};
     const raw = {...dataset,id:'sentences900',categories:[{...dataset.categories[0],topics:[first]}]} as QuestionBankDataset;
     mockParams = {bankId:'sentences900',categoryId:'category',topicId:'topic',cardId:'sentence900-main-001',guide:'study'};
     mockBankState = {status:'ready',data:{...raw,categories:[]},catalog:raw,source:'remote',retry:mockBankRetry};
     mockTopicState = {status:'ready',topic:first,retry:mockTopicRetry};
     const screen=await render(<Page/>);
-    expect(screen.getByTestId('existing-study-screen')).toBeTruthy();
-    expect(screen.queryByText('不在当前学习范围')).toBeNull();
+    expect(screen.queryByTestId('existing-study-screen')).toBeNull();
+    expect(screen.getByText('不在当前学习范围')).toBeTruthy();
   });
 
   it('returns a reorganized topic-only bookmark to the current directory without a false content error', async () => {

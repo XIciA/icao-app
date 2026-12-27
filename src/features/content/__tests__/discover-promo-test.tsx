@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 
 import { DiscoverHomeScreen } from '../DiscoverHomeScreen.native';
 
+jest.mock('@react-navigation/native', () => ({ ...jest.requireActual('@react-navigation/native'), useFocusEffect:()=>undefined }));
 const mockPush = jest.fn();
 const mockLogin = jest.fn();
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => ({ push: mockPush }) }));
@@ -20,7 +21,7 @@ jest.mock('@/platform/product-clicks.native', () => ({ trackProductClick: jest.f
 
 it('opens the public course promotion from the Discover poster without entering teaching or login', async () => {
   const screen = await render(<DiscoverHomeScreen />);
-  await fireEvent.press(screen.getByRole('button', { name: '飞猪 ICAO' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^飞猪 ICAO/ }));
   expect(mockPush).toHaveBeenCalledWith('/content/courses');
   expect(mockLogin).not.toHaveBeenCalled();
 });

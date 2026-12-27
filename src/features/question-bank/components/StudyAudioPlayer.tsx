@@ -1,7 +1,6 @@
 import { playbackSpeeds as speeds } from '@/platform/audio/playback-speeds';
 import { useStudySpeed } from './use-study-speed';
 import { requestErrorActionLabel, type ClassifiedRequestError, type RequestErrorAction } from '@/platform/request-error';
-import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { trackProductClick } from '@/platform/product-clicks.native';
 import { useAudioPlayerStatus } from 'expo-audio';
 import { AlertCircle, Check, Headphones, Pause, Play, RotateCcw } from '@/components/ui/icons';
@@ -127,8 +126,6 @@ export function StudyAudioPlayer({
   const resourceActionLabel = resourceAction ? requestErrorActionLabel(resourceAction) : '重试';
   const recoverResource = () => { if (resourceAction && resourceAction !== 'retry') onResourceAction?.(resourceAction); else retry(); };
   const audioFailed = !uri || loadTimeout.timedOut || webStartTimedOut || status.playbackState === 'error';
-  const guide = useGuide();
-  useGuideAvailability('study', guide?.step === 'study-play' && audioFailed && !resolving ? '音频暂时无法播放，可重试或暂不听音频继续教学。' : undefined);
   const audioControllable = Boolean(uri && status.isLoaded && !loadTimeout.timedOut && !webStartTimedOut && status.playbackState !== 'error');
   const displayDuration = status.duration > 0 ? status.duration : durationHint ?? 0;
   const waitingForFirstFrame = Platform.OS === 'web' && webStartState === 'starting';
@@ -630,7 +627,7 @@ export function StudyAudioPlayer({
                 onPress={() => { if (!status.playing) trackProductClick('audio_play'); void toggle(); }}
                 style={({ pressed }) => [styles.integratedPlay, !audioControllable ? styles.controlDisabled : null, pressed ? styles.pressed : null]}
               >
-                <GuideAnchor id="sentence-play" />{uri && !audioFailed && (!status.isLoaded || waitingForFirstFrame) ? (
+                {uri && !audioFailed && (!status.isLoaded || waitingForFirstFrame) ? (
                   <ActivityIndicator color={colors.primaryForeground} size="small" />
                 ) : status.playing ? (
                   <Pause color={colors.primaryForeground} fill="none" size={18} />

@@ -1,10 +1,11 @@
+import type { Href } from 'expo-router';
+import { useDiscoveryCatalog, listPath } from '@/features/discovery-next/catalog';
 import { useLocalSearchParams } from 'expo-router';
 import { RadioCover, RadioStage } from '@/features/radio-player/RadioStage';
 import { playbackModes } from '@/features/radio-player/presentation';
 import { RadioQueueSheet } from '@/features/radio-player/RadioQueueSheet';
 import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { studyBankIcons as radioBankIcons } from '@/features/profile/StudyBankIcon';
-import { GuideAnchor, useGuide, useGuideAvailability, useGuideTarget } from '@/features/usage-guide/GuideBindings';
 import {
   Captions,
   CaptionsOff,
@@ -58,8 +59,7 @@ function SubtitleIcon({ mode, color = colors.primary }: { mode: RadioSubtitleMod
 
 export function RadioPlayerScreen() {
   const radio = useRadioPlayer();
-  const guide = useGuide();
-  useGuideAvailability('radio', radio.error && guide?.step === 'radio-play' ? '音频暂时无法播放，请在页面重试，也可以跳过教学。' : !radio.loading && !radio.catalogs.length ? '当前范围没有可播放内容。请返回题库调整范围，或跳过教学。' : undefined);
+  const {catalog:directory}=useDiscoveryCatalog();
   const router = useRouter();
   const { height, width } = useAppViewportDimensions();
   const wide = width >= 740;
@@ -97,16 +97,20 @@ export function RadioPlayerScreen() {
       if (!radio.playing && !radio.error) void radio.play();
     }
   }, [bankId, queue, play, radio]);
-  const manualPlay = useRef(false);
-  useGuideTarget('radio-play', 'radio-play', radio.playing ? '正在播放，可以继续进入对应题目。' : undefined, radio.playing);
-  useEffect(() => { if (radio.playing && manualPlay.current) { manualPlay.current = false; guide?.event('radio-play'); } }, [radio.playing, guide]);
 
-  const switcherItems = useMemo<QuestionBankSwitcherItem<RadioBankId>[]>(() => radio.catalogs.map((catalog) => ({
+  const switcherItems = useMemo<QuestionBankSwitcherItem<RadioBankId | `series-${string}`>[]>(() => [
+    ...radio.catalogs.map((catalog) => ({
     icon: radioBankIcons[catalog.bankId] ?? Headphones,
     label: catalog.title,
     summary: catalog.complete === false ? '目录尚未加载完整' : catalog.tracks.length ? `${catalog.tracks.length} 题` : '选择后加载题目',
     value: catalog.bankId,
-  })), [radio.catalogs]);
+  })),
+    ...directory.sections.filter(s=>s.kind==='listen'||s.kind==='read').map(s=>({
+      icon:s.kind==='listen'?Headphones:BookOpen,label:s.title,
+      summary:s.items.length?s.items.length+(s.kind==='read'?' 篇 · 连续播放':' 条 · 连续播放'):'即将上线',
+      value:`series-${s.id}` as const,
+    })),
+  ], [radio.catalogs,directory]);
   const cycleMode = () => { radio.setMode(modes[(modes.indexOf(radio.mode) + 1) % modes.length]);  };
   const cycleSubtitle = () => { radio.setSubtitleMode(subtitleModes[(subtitleModes.indexOf(radio.subtitleMode) + 1) % subtitleModes.length]);  };
   const cycleRate = () => {
@@ -117,7 +121,6 @@ export function RadioPlayerScreen() {
     const track = radio.currentTrack;
     if (!track) return;
     radio.pause();
-    guide?.event('radio-study');
     router.push({
       pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]',
       params: {
@@ -148,11 +151,13 @@ export function RadioPlayerScreen() {
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
       <AppContentFrame style={styles.contentFrame}>
       <QuestionBankSwitcherHeader
-        guideId="radio-bank"
         items={switcherItems}
-        onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/discover')}
-        onSelect={bank => manual(() => radio.selectBank(bank))}
-        accessibilityLabel="切换随身听题库"
+        onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/tools')}
+        onSelect={bank => manual(() => {
+          if(bank.startsWith('series-')) router.push((listPath(bank.slice(7))+'&radio=1') as Href);
+          else radio.selectBank(bank as RadioBankId);
+        })}
+        accessibilityLabel="切换随身听内容"
         showDivider={false}
         value={radio.currentCatalog?.bankId ?? switcherItems[0]?.value ?? 'listening'}
       />
@@ -170,19 +175,19 @@ export function RadioPlayerScreen() {
           <View style={[styles.controlDock, compact && styles.compact]}>
             <View style={styles.secondaryControls}>
               <Pressable accessibilityRole="button" accessibilityLabel={`播放模式：${playbackModes[radio.mode]}`} onPress={cycleMode} style={styles.secondaryAction}>
-                <GuideAnchor id="radio-order" /><ModeIcon mode={radio.mode} color={tone(radio.mode !== 'order')} size={19}/>
+                <ModeIcon mode={radio.mode} color={tone(radio.mode !== 'order')} size={19}/>
                 <AppText color={tone(radio.mode !== 'order')} style={styles.toolLabel}>{modeShortCopy[radio.mode]}</AppText>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`播放倍速：${radio.rate}倍`} onPress={cycleRate} style={styles.secondaryAction}>
-                <GuideAnchor id="radio-speed" /><AppText color={tone(radio.rate !== 1)} style={styles.speed}>{radio.rate === 1 ? '1.0' : radio.rate}×</AppText>
+                <AppText color={tone(radio.rate !== 1)} style={styles.speed}>{radio.rate === 1 ? '1.0' : radio.rate}×</AppText>
                 <AppText color={tone(radio.rate !== 1)} style={styles.toolLabel}>倍速</AppText>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`播放间隔：${intervalSeconds}秒`} onPress={() => setIntervalOpen(true)} style={styles.secondaryAction}>
-                <GuideAnchor id="radio-interval" /><Clock3 color={tone(intervalSeconds > 0)} size={19}/>
+                <Clock3 color={tone(intervalSeconds > 0)} size={19}/>
                 <AppText color={tone(intervalSeconds > 0)} style={styles.toolLabel}>{radio.waitingForNext ? `${radio.intervalRemaining}s` : intervalSeconds ? `${intervalSeconds}s` : '间隔'}</AppText>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`字幕模式：${subtitleCopy[radio.subtitleMode]}`} onPress={cycleSubtitle} style={styles.secondaryAction}>
-                <GuideAnchor id="radio-subtitle" /><SubtitleIcon mode={radio.subtitleMode} color={tone(radio.subtitleMode !== 'off')}/>
+                <SubtitleIcon mode={radio.subtitleMode} color={tone(radio.subtitleMode !== 'off')}/>
                 <AppText color={tone(radio.subtitleMode !== 'off')} style={styles.toolLabel}>{subtitleShortCopy[radio.subtitleMode]}</AppText>
               </Pressable>
             </View>
@@ -196,16 +201,15 @@ export function RadioPlayerScreen() {
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityHint={radio.error} accessibilityLabel={radio.error ? '重试音频' : radio.playing ? '暂停' : '播放'}
                 disabled={!radio.currentTrack || (radio.loading && !radio.error)}
-                onPress={() => manual(() => { if (radio.error) radio.retry(); else { manualPlay.current = true; void radio.toggle(); } })}
+                onPress={() => manual(() => { if (radio.error) radio.retry(); else void radio.toggle(); })}
                 style={({ pressed }) => [styles.playButton, pressed && styles.playPressed]}>
-                <GuideAnchor id="radio-play" />
                 {(radio.loading || radio.buffering) && !radio.waitingForNext ? <ActivityIndicator color="#fff" /> : radio.error ? <RotateCcw color="#fff" size={25}/> : radio.playing ? <Pause color="#fff" size={25}/> : <Play color="#fff" size={25} style={styles.playIcon}/>}
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="下一首" disabled={!radio.currentTrack} onPress={() => manual(() => void radio.next(true))} style={styles.skip}>
                 <SkipForward color={colors.foreground} size={24}/>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="进入当前题目学习" disabled={!radio.currentTrack} onPress={() => manual(enterStudy)} style={styles.side}>
-                <GuideAnchor id="radio-study"/><BookOpen color="#3a3a3c" size={21}/>
+                <BookOpen color="#3a3a3c" size={21}/>
               </Pressable>
             </View>
           </View>
@@ -214,7 +218,7 @@ export function RadioPlayerScreen() {
       </AppContentFrame>
 
       <BottomSheet accessibilityLabel="播放间隔" onClose={() => setIntervalOpen(false)} visible={intervalOpen}>
-        <View style={styles.intervalSheet}><GuideAnchor id="radio-interval" />
+        <View style={styles.intervalSheet}>
           <AppText variant="sectionTitle">播放间隔</AppText>
           <View style={styles.intervalValueRow}><AppText color={colors.primary} style={styles.intervalValue}>{intervalSeconds}</AppText><AppText color={colors.mutedForeground} style={styles.intervalUnit}>秒</AppText></View>
           <View style={styles.intervalTimeline}>
@@ -233,7 +237,7 @@ export function RadioPlayerScreen() {
           <View style={styles.intervalPresets}>
             {RADIO_INTERVAL_PRESETS.map((preset) => <Pressable accessibilityLabel={`设置播放间隔${preset}秒`} accessibilityState={{ selected: preset === intervalSeconds }} key={preset} onPress={() => radio.setIntervalSeconds(preset)} style={[styles.intervalPreset, preset === intervalSeconds ? styles.intervalPresetActive : null]}><AppText color={preset === intervalSeconds ? colors.primary : colors.mutedForeground} variant="button">{preset}s</AppText></Pressable>)}
           </View>
-          <Button onPress={() => { setIntervalOpen(false); guide?.event('radio-interval'); }}>完成</Button>
+          <Button onPress={() => setIntervalOpen(false)}>完成</Button>
         </View>
       </BottomSheet>
 

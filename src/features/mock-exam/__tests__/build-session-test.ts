@@ -120,3 +120,14 @@ it('draws identical listening sources by stable category IDs after display label
   expect(after.sections.map(section=>section.items[0].source.categoryId)).toEqual(['listening-category-01','listening-category-04','listening-category-03','listening-category-02']);
  } finally {renamed.mockRestore();}
 });
+
+it('stops before starting topic work when the report setup is abandoned', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const dataset = jest.spyOn(questionBankRepository, 'getDataset');
+  try {
+    const calls = dataset.mock.calls.length;
+    await expect(buildNative({ examType: 'icao4-first', modules: ['listening'] }, 73, controller.signal)).rejects.toThrow('mock_exam_setup_cancelled');
+    expect(dataset.mock.calls.length).toBe(calls);
+  } finally { dataset.mockRestore(); }
+});

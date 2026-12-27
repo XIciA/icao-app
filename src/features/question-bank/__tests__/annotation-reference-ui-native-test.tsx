@@ -14,14 +14,15 @@ jest.mock('../components/QuestionBankStudyScreen.native', () => ({ QuestionBankS
 let mockReference: CardReference;
 let mockHighlights: AnnotationHighlight[] = [];
 let mockNote = '';
+let mockExtraEntries: Record<string, object> = {};
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, back: jest.fn() }), useFocusEffect: () => undefined }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaView: ({ children }: { children: React.ReactNode }) => children, useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }) }));
 jest.mock('../annotations/use-card-references.native', () => ({ useCardReferences: () => ({ values: new Map([['listening:member-card', mockReference]]), retry: mockRetry }) }));
 jest.mock('../annotations/use-question-annotations', () => ({ useQuestionAnnotations: () => ({
   hydrated: true, refresh: jest.fn(), tagDefinitions: [{ id: 'memory', label: '记忆', color: 'yellow' }], highlightDefinitions: [{ id: 'green', label: '重点', color: 'green' }, { id: 'yellow', label: '记忆', color: 'yellow' }],
-  store: { entries: { one: { bankId: 'listening', categoryId: 'old-category', topicId: 'old-topic', cardId: 'member-card', tagIds: ['memory'], highlights: mockHighlights, note: mockNote, updatedAt: '2026-10-16T00:00:00.000Z' } } },
+  store: { entries: { ...mockExtraEntries, one: { bankId: 'listening', categoryId: 'old-category', topicId: 'old-topic', cardId: 'member-card', tagIds: ['memory'], highlights: mockHighlights, note: mockNote, updatedAt: '2026-10-16T00:00:00.000Z' } } },
 }) }));
-beforeEach(() => { jest.clearAllMocks(); mockHighlights = []; mockNote = ''; });
+beforeEach(() => { jest.clearAllMocks(); mockHighlights = []; mockNote = ''; mockExtraEntries = {}; });
 it('renders downloaded member text and opens its current directory location', async () => {
   mockReference = { status: 'ready', location: { bankId: 'listening', categoryId: 'current-category', topicId: 'current-topic', cardId: 'member-card', bankTitle: '听力', categoryTitle: '分类', topicTitle: '主题', cardIndex: 0, card: { id: 'member-card', taskTitle: '原题', audioText: 'The member question.' } } };
   const screen = await render(<MyAnnotationsScreen />);
@@ -87,4 +88,15 @@ it('shows a late highlighted sentence while collapsed and the whole text after e
   await fireEvent.press(screen.getByLabelText('展开原文 长题'));
   expect(screen.getAllByText('Routine')).toHaveLength(20);
   expect(screen.getByLabelText('高亮词：diversion')).toBeTruthy();
+});
+
+it('limits initial rendering without limiting the total annotation count', async () => {
+  mockReference = { status: 'unavailable', message: '请稍后重试' };
+  mockExtraEntries = Object.fromEntries(Array.from({ length: 499 }, (_, index) => [String(index), {
+    bankId: 'listening', categoryId: 'category', topicId: 'topic', cardId: 'c' + index,
+    tagIds: ['memory'], highlights: [], note: '', updatedAt: '2026-12-01T00:00:00.000Z',
+  }]));
+  const screen = await render(<MyAnnotationsScreen />);
+  expect(screen.getByText('500')).toBeTruthy();
+  expect(screen.getAllByText(/正在确认原题/).length).toBeLessThan(25);
 });

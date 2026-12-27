@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { RequireAdminAuthGuard } from './admin-auth.guard';
 import { AdminRoleGuard, OpsRoles } from './admin-role.guard';
 import type { OpsAuthenticatedRequest } from './admin.types';
+import { VocabularyLookupCheckService } from './vocabulary-lookup-check.service';
 import { VocabularyAdminService } from './vocabulary-admin.service';
 import { VocabularyAudioService } from './vocabulary-audio.service';
 import { ContentPreviewStorageService } from './content-preview-storage.service';
@@ -18,7 +19,15 @@ function parse<T>(schema:z.ZodType<T>,value:unknown):T {const result=schema.safe
 @UseGuards(RequireAdminAuthGuard,AdminRoleGuard)
 @OpsRoles('admin')
 export class VocabularyAdminController {
-  constructor(private readonly vocabulary:VocabularyAdminService,private readonly audio:VocabularyAudioService,private readonly storage:ContentPreviewStorageService) {}
+  constructor(private readonly vocabulary:VocabularyAdminService,private readonly audio:VocabularyAudioService,private readonly storage:ContentPreviewStorageService,
+    private readonly lookup: VocabularyLookupCheckService) {}
+
+  @Post('lookup-check')
+  async lookupCheck(@Body() body: unknown, @Req() request: OpsAuthenticatedRequest) {
+    parse(z.strictObject({}), body ?? {});
+    return { requestId: request.id, data: await this.lookup.check() };
+  }
+
   @Get() async get(@Req() r:OpsAuthenticatedRequest){return {requestId:r.id,data:await this.vocabulary.read()};}
   @Post('preview') async preview(@Body() body:unknown,@Req() r:OpsAuthenticatedRequest){const v=parse(preview,body);return {requestId:r.id,data:await this.vocabulary.preview(v.baseVersion,v.edits)};}
   @Post('publish') async publish(@Body() body:unknown,@Req() r:OpsAuthenticatedRequest){const v=parse(preview.extend({checksum:z.string().regex(/^[a-f0-9]{64}$/)}),body);return {requestId:r.id,data:await this.vocabulary.publish(v.baseVersion,v.edits,v.checksum,r)};}

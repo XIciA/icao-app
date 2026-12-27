@@ -273,3 +273,83 @@ it('saves first-use preferences without requiring playback', async () => {
   expect(snapshots).toEqual(expect.arrayContaining([expect.objectContaining({rate: 1.5, mode: 'shuffle', intervalSeconds: 3, subtitleMode: 'english', playing: false, filter: expect.objectContaining({tags: true})})]));
   await view.unmount();
 });
+
+it('skips redundant browser storage writes while paused, retries on write failure, and keeps action references stable across progress ticks', async () => {
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick'] });
+  try {
+    const view = await render(tree()); await flush();
+    await act(() => mockValue.activateSession()); await flush();
+    mockCurrentStatus = { ...emptyStatus(), isLoaded: true, duration: 20 };
+    await view.rerender(tree()); await flush();
+    await act(() => mockValue.play()); await flush();
+    mockCurrentStatus = { ...mockCurrentStatus, playing: true, currentTime: 2 };
+    await view.rerender(tree()); await flush();
+
+    // Pure progress ticks must keep catalog and action callback references stable.
+    const refs = {
+      catalogs: mockValue.catalogs,
+      currentCatalog: mockValue.currentCatalog,
+      currentTrack: mockValue.currentTrack,
+      play: mockValue.play,
+      pause: mockValue.pause,
+      toggle: mockValue.toggle,
+      seek: mockValue.seek,
+      next: mockValue.next,
+      previous: mockValue.previous,
+      selectBank: mockValue.selectBank,
+      selectTrack: mockValue.selectTrack,
+      setMode: mockValue.setMode,
+      setSubtitleMode: mockValue.setSubtitleMode,
+      setRate: mockValue.setRate,
+      setIntervalSeconds: mockValue.setIntervalSeconds,
+      retry: mockValue.retry,
+      stopAndClear: mockValue.stopAndClear,
+    };
+    for (let t = 3; t <= 6; t += 1) {
+      mockCurrentStatus = { ...mockCurrentStatus, playing: true, currentTime: t };
+      await view.rerender(tree());
+    }
+    await flush();
+    expect(mockValue.position).toBe(6);
+    expect(mockValue.catalogs).toBe(refs.catalogs);
+    expect(mockValue.currentCatalog).toBe(refs.currentCatalog);
+    expect(mockValue.currentTrack).toBe(refs.currentTrack);
+    expect(mockValue.play).toBe(refs.play);
+    expect(mockValue.pause).toBe(refs.pause);
+    expect(mockValue.toggle).toBe(refs.toggle);
+    expect(mockValue.seek).toBe(refs.seek);
+    expect(mockValue.next).toBe(refs.next);
+    expect(mockValue.previous).toBe(refs.previous);
+    expect(mockValue.selectBank).toBe(refs.selectBank);
+    expect(mockValue.selectTrack).toBe(refs.selectTrack);
+    expect(mockValue.setMode).toBe(refs.setMode);
+    expect(mockValue.setSubtitleMode).toBe(refs.setSubtitleMode);
+    expect(mockValue.setRate).toBe(refs.setRate);
+    expect(mockValue.setIntervalSeconds).toBe(refs.setIntervalSeconds);
+    expect(mockValue.retry).toBe(refs.retry);
+    expect(mockValue.stopAndClear).toBe(refs.stopAndClear);
+
+    // Simulate a transient write failure when pausing, then verify automatic retry and zero idle writes afterwards.
+    mockWrite.mockRejectedValueOnce(new Error('quota_busy'));
+    const writesBeforePause = mockWrite.mock.calls.length;
+    await act(() => {
+      mockValue.pause();
+      mockCurrentStatus = { ...mockCurrentStatus, playing: false };
+    });
+    await view.rerender(tree()); await flush();
+    expect(mockWrite).toHaveBeenCalledTimes(writesBeforePause + 1);
+    expect(JSON.parse(mockStorage.get('icao.radio-player.v1')!).playing).toBe(true);
+
+    await act(() => { jest.advanceTimersByTime(2_000); }); await flush();
+    expect(mockWrite).toHaveBeenCalledTimes(writesBeforePause + 2);
+    expect(JSON.parse(mockStorage.get('icao.radio-player.v1')!)).toMatchObject({ playing: false, position: 6 });
+
+    const writesAfterRecovery = mockWrite.mock.calls.length;
+    await act(() => { jest.advanceTimersByTime(6_000); }); await flush();
+    expect(mockWrite).toHaveBeenCalledTimes(writesAfterRecovery);
+
+    await view.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});

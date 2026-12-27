@@ -1,4 +1,3 @@
-import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ArrowRight, CalendarDays, FileText, WifiOff } from '@/components/ui/icons';
@@ -12,7 +11,6 @@ import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 
 export function ResourceEditorialScreen() {
   const router = useRouter();
-  const guide = useGuide();
   const state = useResourceEditorial();
   if (state.status === 'loading') return <Screen><GlobalLoadingScreen /></Screen>;
   if (state.status === 'error') return <Screen><CenteredState kind="failure" actionLabel="重试" onAction={state.retry} /></Screen>;
@@ -20,7 +18,7 @@ export function ResourceEditorialScreen() {
   return (
     <Screen scroll contentStyle={styles.screen}>
       <TopBar title="资源分享" />
-      <View style={styles.intro}><GuideAnchor id="resource-filter" />
+      <View style={styles.intro}>
         <AppText>经过来源核验和专业编辑的航空英语备考方法与学习资源。</AppText>
       </View>
       {state.status === 'ready' ? (
@@ -35,9 +33,9 @@ export function ResourceEditorialScreen() {
             <Pressable
               accessibilityLabel={`阅读${item.title}`}
               key={item.slug}
-              onPress={() => { guide?.event('resource-open'); router.push({ pathname: '/content/resources/[articleSlug]', params: { articleSlug: item.slug } }); }}
+              onPress={() => { router.push({ pathname: '/content/resources/[articleSlug]', params: { articleSlug: item.slug } }); }}
             >
-              <GuideAnchor id="resource-open" /><Card style={styles.card}>
+              <Card style={styles.card}>
                 {item.coverUrl ? <Image accessibilityLabel={item.cover.alt} contentFit="cover" source={{ uri: item.coverUrl }} style={styles.image} /> : <View style={styles.imageFallback}><FileText color={colors.primary} size={30} /></View>}
                 <View style={styles.copy}>
                   <Tag>{item.badge}</Tag>

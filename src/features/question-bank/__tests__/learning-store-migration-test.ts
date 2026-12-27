@@ -1,7 +1,7 @@
 import relocationRows from '../data/directory-relocations.json';
 import Storage from 'expo-sqlite/kv-store';
 
-import { resetLearningStoreForTests, sqliteLearningStore } from '../platform/learning-store.native';
+import { readTopicStatesBatch, resetLearningStoreForTests, sqliteLearningStore } from '../platform/learning-store.native';
 import { getLearningRecords, upsertLearningRecord } from '../platform/learning-record-storage.native';
 import type { LearningRecord, QuestionBankTopic } from '../types';
 
@@ -20,6 +20,7 @@ jest.mock('expo-sqlite/kv-store', () => {
         return values.get(key) ?? null;
       }),
       setItem: jest.fn(async (key: string, value: string) => { values.set(key, value); }),
+      multiGet: jest.fn(async (keys: string[]) => keys.map(key => [key, values.get(key) ?? null])),
       multiSet: jest.fn(async (entries: [string, string][]) => { entries.forEach(([key, value]) => values.set(key, value)); }),
     },
   };
@@ -176,3 +177,14 @@ describe('learning store migration', () => {
   expect((await sqliteLearningStore.getCardState(nextTopic,id))?.note).toBe('updated');
   expect(await Storage.getItem(`icao.learning.v2.topic.${nextTopic}`)).toBeNull();
  });
+
+it('loads legacy keys only for topics that have not been migrated', async () => {
+  await Storage.clear();
+  await Storage.setItem(`icao.learning.v1.topic.${topic.id}`, JSON.stringify({ legacy: { recorded: true } }));
+  const first = await readTopicStatesBatch([topic]);
+  expect(first[topic.id]?.legacy?.recorded).toBe(true);
+  jest.mocked(Storage.multiGet).mockClear();
+  expect(await readTopicStatesBatch([topic])).toEqual(first);
+  expect(Storage.multiGet).toHaveBeenCalledTimes(1);
+  expect(Storage.multiGet).toHaveBeenCalledWith([`icao.learning.v2.topic.${topic.id}`, `icao.learning.v2.migrated.${topic.id}`]);
+});

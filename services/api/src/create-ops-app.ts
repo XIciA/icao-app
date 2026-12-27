@@ -23,9 +23,10 @@ export async function createOpsApp(config: OpsApiConfig = loadOpsConfig()) {
   );
   registerRequestPerformance(app.getHttpAdapter().getInstance());
   // Nest RouteConfig is Fastify's custom config, not its bodyLimit option.
-  // Only the authenticated structured-draft route accepts complete bank payloads.
+  // Limit larger JSON bodies to the authenticated management routes that need them.
   app.getHttpAdapter().getInstance().addHook('onRoute', options => {
     if (options.method === 'POST' && (options.url === '/v1/admin/content-orders' || options.url === '/v1/admin/content-orders/:id/append')) options.bodyLimit = 12_000_000;
+    if (options.method === 'POST' && ['/v1/admin/discovery/draft', '/v1/admin/discovery/preview'].includes(options.url)) options.bodyLimit = 12_000_000;
     if (options.method === 'POST' && options.url === '/v1/admin/vocabulary/audio') options.bodyLimit = 7_000_000;
     if (options.method === 'POST' && options.url === '/v1/admin/content-orders/:id/prepare') {
       options.bodyLimit = 20_000_000;

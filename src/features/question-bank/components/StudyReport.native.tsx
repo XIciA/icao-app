@@ -6,7 +6,6 @@ import { answerCardMarkers } from '../annotations/answer-card-markers.native';
 import { readAnnotationStore } from '../annotations/annotation-store.native';
 import { AnswerCardSheet } from './AnswerCardSheet.native';
 import { useLocalBack } from '@/components/navigation/useLocalBack';
-import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import { SessionRecapList, type SessionRecapViewState, type SessionRecapKind } from './SessionRecapList.native';
 import { objectiveReview, selectReview } from '../lib/session-recap';
 import { Bookmark, ChevronRight, Grid3X3, History, Languages, ListChecks } from '@/components/ui/icons';
@@ -22,9 +21,6 @@ import type { LearningRecord, QuestionBankStudyPackage, StudyInteraction, Questi
 const MockReport = lazy(() => import('@/features/mock-exam/MockReport').then(module => ({ default: module.MockReport })));
 const HistoryScreen = lazy(() => import('./QuestionBankStudyScreen.native').then(module => ({ default: module.QuestionBankStudyScreen })));
 export function StudyReport({ answerScope, localReturn, record, onReturn, interaction, onContinue, onEnd, onExitWithoutSave, busy, error: externalError }: { answerScope?: { items: QuestionBankStudyItem[]; current: number }; localReturn?: boolean; onContinue?: () => void; onEnd?: () => void; onExitWithoutSave?: () => void; busy?: boolean; error?: string; record: LearningRecord; noteCount: number; onReturn: () => void; interaction: StudyInteraction; returnLabel?: string }) {
-  const guide = useGuide();
-  const offer = guide?.offer;
-  useEffect(() => { if (record.recordType !== 'mock_exam' && !externalError) offer?.('study', ['study-recap']); }, [offer, record.id, record.recordType, externalError]);
   const [review, setReview] = useState<QuestionBankStudyPackage>();
   const [list,setList] = useState<SessionRecapKind>();
   const recapViews = useRef<Partial<Record<SessionRecapKind, SessionRecapViewState>>>({});
@@ -125,10 +121,6 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
   const duration = [Math.floor(record.durationSeconds / 60), record.durationSeconds % 60].map(value => String(value).padStart(2, '0')).join(':');
   const title = onContinue || (listening && record.mockExam?.moduleIds.length === 1) ? '听力成绩'
     : exam ? '本次模拟考试已结束' : complete ? '本次练习已完成' : '本次学习已结束';
-  const guideAction = (action: () => void) => () => {
-    if (guide?.current === 'study' && guide.step === 'study-recap') guide.event('study-recap');
-    action();
-  };
   const totalCount = Math.max(0, record.totalCount);
   const answeredCount = Math.max(0, record.answeredCount ?? record.completedCount);
   const skippedCount = Math.max(0, totalCount - answeredCount);
@@ -179,7 +171,7 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="查看本次全部回顾"
-                onPress={guideAction(() => void openList('all'))}
+                onPress={() => void openList('all')}
                 style={({ pressed }) => [styles.healthTile, pressed && styles.healthTilePressed]}
               >
                 <View style={styles.healthTileTop}>
@@ -221,15 +213,15 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
         <View style={styles.divider} />
         <View style={styles.strip}>
           <Metric label="已练习" value={practiced + ' 题'}
-            accessibilityLabel="查看本次全部回顾" onPress={guideAction(() => void openList('all'))} />
+            accessibilityLabel="查看本次全部回顾" onPress={() => void openList('all')} />
           {interaction === 'choices' && <Metric label="正确率" divided accessibilityLabel="查看错题回顾"
             value={objective.answered > 0 ? Math.round(objective.correct / objective.answered * 100) + '%' : '—'}
-            onPress={guideAction(() => void openList('wrong'))} />}
+            onPress={() => void openList('wrong')} />}
           <Metric label="查词收藏" value={words.filter(word => word.favorited).length + ' 词'} divided accessibilityLabel="查看查词收藏"
-            onPress={guideAction(() => {
+            onPress={() => {
               recapViews.current.words = { onlyFavorites: true, scrollY: 0 };
               void openList('words');
-            })} />
+            }} />
         </View>
       </>}
     </View>
@@ -246,21 +238,20 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
       <Button disabled={busy} size="lg" surface="grouped" textColor={colors.destructive} variant="secondary" onPress={onEnd}>结束考试</Button>
     </View> : <>
       <View style={reviewStyles.group}>
-        {!child && <GuideAnchor id="sentence-recap" />}
         <AppText style={reviewStyles.heading}>复盘与回顾</AppText>
         <View style={reviewStyles.surface}>
           <StudyReviewRow first title={opening ? '正在打开…' : '本次学习记录'} icon={History} color="#007AFF"
-            tail={(exam && record.studiedCount != null ? '浏览 ' : '') + practiced + ' 题'} onPress={guideAction(() => void open())} />
+            tail={(exam && record.studiedCount != null ? '浏览 ' : '') + practiced + ' 题'} onPress={() => void open()} />
           {wrong > 0 && <StudyReviewRow title="错题回顾" subtitle="集中攻克答错题目" icon={ListChecks} color="#D70015"
-            tail={wrong + ' 题'} onPress={guideAction(() => void openList('wrong'))} />}
+            tail={wrong + ' 题'} onPress={() => void openList('wrong')} />}
           {annotated > 0 && <StudyReviewRow title="标注题目" subtitle="本次高亮、标签与笔记" icon={Bookmark} color="#5856D6"
-            tail={annotated + ' 题'} onPress={guideAction(() => void openList('annotations'))} />}
+            tail={annotated + ' 题'} onPress={() => void openList('annotations')} />}
           {words.length > 0 && <StudyReviewRow title="查词" subtitle={words.slice(0, 2).map(item => item.word).join(' · ')} icon={Languages} color="#0E7C8C"
-            tail={words.length + ' 词'} onPress={guideAction(() => {
+            tail={words.length + ' 词'} onPress={() => {
               recapViews.current.words = { onlyFavorites: false, scrollY: 0 };
               void openList('words');
-            })} />}
-          <StudyReviewRow title="查看答题卡" icon={Grid3X3} color="#636366" onPress={guideAction(() => void openAnswerCard())} />
+            }} />}
+          <StudyReviewRow title="查看答题卡" icon={Grid3X3} color="#636366" onPress={() => void openAnswerCard()} />
         </View>
       </View>
     </>}

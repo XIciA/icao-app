@@ -75,6 +75,7 @@ import { AiService } from './ai/ai.service';
 import { VocabularyController } from './vocabulary/vocabulary.controller';
 import { VocabularyService } from './vocabulary/vocabulary.service';
 import { VocabularyLiveService } from './vocabulary/vocabulary-live.service';
+import { DiscoveryController } from './discovery/discovery.controller';
 import { EditorialController } from './editorial/editorial.controller';
 import { EditorialService } from './editorial/editorial.service';
 import { FeedbackAttachmentStorage } from './feedback/feedback-attachment-storage';
@@ -95,7 +96,7 @@ import { AppleStoreServerApiService } from './commerce/apple-store-server-api.se
 import { AppleServerReconciliationService } from './commerce/apple-server-reconciliation.service';
 
 @Module({
-  controllers: [VoicePracticeController, CollaborationController, VoiceStudyController, ProductClicksController, WechatPayController, WechatPayNotificationController,AccountLoginMethodsController, LegalConsentController, AppContentController, CommerceRulesController, HealthController, WechatUniversalLinkController, MeController, PhoneAuthController, WechatAuthController, RecentAuthController, AppleAuthController, SupabaseSmsHookController, AccountController, AccountPrivacyController, AccountDeletionStatusController, QuestionBankController, ContentAccessController, ResourceController, EditorialController, SyncController, AiController, VocabularyController, FeedbackController, CommerceController, AppleNotificationController],
+  controllers: [VoicePracticeController, CollaborationController, VoiceStudyController, ProductClicksController, WechatPayController, WechatPayNotificationController,AccountLoginMethodsController, LegalConsentController, AppContentController, CommerceRulesController, HealthController, WechatUniversalLinkController, MeController, PhoneAuthController, WechatAuthController, RecentAuthController, AppleAuthController, SupabaseSmsHookController, AccountController, AccountPrivacyController, AccountDeletionStatusController, QuestionBankController, ContentAccessController, ResourceController, DiscoveryController, EditorialController, SyncController, AiController, VocabularyController, FeedbackController, CommerceController, AppleNotificationController],
   providers: [VoiceBillingService, VoicePracticeService, TeachingRecordsService, AdminAuditService, CollaborationService, CollaborationMediaService, VoiceStudyService, WechatMerchantClient, WechatPayService,
     { provide: API_CONFIG, useFactory: () => loadConfig() },
     DatabaseService,

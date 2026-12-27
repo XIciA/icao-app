@@ -5,6 +5,7 @@ import { FastifyAdapter } from '@nestjs/platform-fastify';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { VocabularyLookupCheckService } from './vocabulary-lookup-check.service';
 import { VocabularyAdminController } from './vocabulary-admin.controller';
 import { VocabularyAdminService } from './vocabulary-admin.service';
 import { VocabularyAudioService } from './vocabulary-audio.service';
@@ -15,10 +16,16 @@ import type { OpsAuthenticatedRequest } from './admin.types';
 let app:NestFastifyApplication;
 const service={previewLevels:vi.fn().mockResolvedValue({changes:[]}),publishLevels:vi.fn().mockResolvedValue({publishedVersion:6}),history:vi.fn().mockResolvedValue({items:[],nextCursor:null}),historyDetail:vi.fn().mockResolvedValue({version:5})};
 beforeAll(async()=>{
-  const module=await Test.createTestingModule({controllers:[VocabularyAdminController],providers:[AdminRoleGuard,{provide:VocabularyAdminService,useValue:service},{provide:VocabularyAudioService,useValue:{}},{provide:ContentPreviewStorageService,useValue:{}}]}).overrideGuard(RequireAdminAuthGuard).useValue({canActivate(context:ExecutionContext){const request=context.switchToHttp().getRequest<OpsAuthenticatedRequest>();const role=request.headers['x-test-role'];if(!role)throw new UnauthorizedException();request.opsStaff={id:'9d8a1434-bd27-4356-a85d-03d58b121b08',role} as OpsAuthenticatedRequest['opsStaff'];return true;}}).compile();
+  const module=await Test.createTestingModule({controllers:[VocabularyAdminController],providers:[AdminRoleGuard,{provide:VocabularyLookupCheckService,useValue:{check:vi.fn().mockResolvedValue({items:[]})}},{provide:VocabularyAdminService,useValue:service},{provide:VocabularyAudioService,useValue:{}},{provide:ContentPreviewStorageService,useValue:{}}]}).overrideGuard(RequireAdminAuthGuard).useValue({canActivate(context:ExecutionContext){const request=context.switchToHttp().getRequest<OpsAuthenticatedRequest>();const role=request.headers['x-test-role'];if(!role)throw new UnauthorizedException();request.opsStaff={id:'9d8a1434-bd27-4356-a85d-03d58b121b08',role} as OpsAuthenticatedRequest['opsStaff'];return true;}}).compile();
   app=module.createNestApplication<NestFastifyApplication>(new FastifyAdapter({logger:false}));await app.init();await app.getHttpAdapter().getInstance().ready();
 });
 afterAll(async()=>app.close());
+it('restricts full lookup checks to administrators', async () => {
+  for (const [role, expected] of [['', 401], ['support', 403], ['admin', 201]] as const) {
+    const result=await app.inject({method:'POST',url:'/v1/admin/vocabulary/lookup-check',headers:{'x-test-role':role},payload:{}});
+    expect(result.statusCode).toBe(expected);
+  }
+});
 it('uses the existing admin-only gate for both batch publication and history',async()=>{
   for(const url of ['/v1/admin/vocabulary/history','/v1/admin/vocabulary/history/5']){
     expect((await app.inject({method:'GET',url})).statusCode).toBe(401);

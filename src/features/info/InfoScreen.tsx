@@ -21,10 +21,9 @@ import {
   ShieldCheck,
   X,
 } from '@/components/ui/icons';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { GlobalLoadingScreen } from '@/components/states/GlobalLoadingScreen';
 import { TopBar } from '@/components/navigation/TopBar';
 import { AppText, Button, Screen, TextField } from '@/components/ui';
 import { isEdgeOneProductionWeb, isVercelLegacyWeb } from '@/config/web-runtime';
@@ -39,7 +38,6 @@ import { LegalDocumentBody } from '@/features/app-content/LegalDocumentBody.nati
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { resolveLegalRuntimeCopy } from './legal-release-surface';
 
-const SentenceTutorialScreen = lazy(() => import('@/features/usage-guide/SentenceTutorialScreen').then(module => ({ default: module.SentenceTutorialScreen })));
 
 type InfoSlug = 'about' | 'help' | 'guide' | 'tutorial' | 'feedback' | 'agreement' | 'privacy' | 'services';
 const pages: InfoSlug[] = ['about', 'help', 'guide', 'tutorial', 'feedback', 'agreement', 'privacy', 'services'];
@@ -56,15 +54,14 @@ export function InfoScreen() {
   const { slug } = params;
   const page: InfoSlug = pages.includes(slug) ? slug : 'help';
   const resetKey = JSON.stringify([slug, params.source, params.sourceRoute, params.bankId, params.categoryId, params.topicId, params.cardId, params.bankVersion, params.bankChecksum, params.correlationId, params.feature]);
-  return <NativeScreenBoundary title={page === 'about' ? '关于听你五个' : page === 'feedback' ? '意见反馈' : page === 'tutorial' ? '新手教程' : page === 'help' || page === 'guide' ? '使用指南' : '政策与条款'} fallbackHref={page === 'about' ? '/account/settings' : '/(tabs)/profile'} resetKey={resetKey}><InfoContent /></NativeScreenBoundary>;
+  return <NativeScreenBoundary title={page === 'about' ? '关于听你五个' : page === 'feedback' ? '意见反馈' : page === 'tutorial' || page === 'help' || page === 'guide' ? '使用指南' : '政策与条款'} fallbackHref={page === 'about' ? '/account/settings' : '/(tabs)/profile'} resetKey={resetKey}><InfoContent /></NativeScreenBoundary>;
 }
 
 function InfoContent() {
   const { slug, compose, source, feature, ticket } = useLocalSearchParams<{ slug: InfoSlug; compose?: string; source?: string; feature?: string; ticket?: string }>();
   const page: InfoSlug = pages.includes(slug) ? slug : 'help';
   if (page === 'about') return <AboutPage />;
-  if (page === 'help' || page === 'guide') return <UserGuideScreen />;
-  if (page === 'tutorial') return <Suspense fallback={<GlobalLoadingScreen />}><SentenceTutorialScreen /></Suspense>;
+  if (page === 'tutorial' || page === 'help' || page === 'guide') return <UserGuideScreen />;
   if (page === 'feedback') {
     const showComposer = compose === '1' || source === 'study' || Boolean(feature) || (!isEdgeOneProductionWeb() && !ticket);
     return showComposer ? <FeedbackPage /> : <FeedbackHistory />;
