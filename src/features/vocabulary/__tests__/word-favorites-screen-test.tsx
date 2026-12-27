@@ -153,7 +153,7 @@ describe('WordFavoritesScreen', () => {
     mockUseWordFavorites.mockReturnValue({ ready: true, state: stateFor(['clearance']), setFavorite: mockSetFavorite });
     const screen = await renderScreen();
 
-    await waitFor(() => expect(screen.getByLabelText('词书资源暂时不可用，重试加载；查词收藏仍可查看')).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText('重试加载词书资源')).toBeTruthy());
     expect(screen.getByText('clearance')).toBeTruthy();
     expect(screen.getByText('n. 管制许可')).toBeTruthy();
   });

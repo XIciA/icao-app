@@ -47,6 +47,7 @@ beforeEach(()=>{
   Platform.OS='ios';
   mockAudio.isLoaded=false;
   mockAudio.currentTime=0;
+  mockAudio.paused=false;
 });
 afterEach(()=>{Platform.OS=originalOS;jest.useRealTimers();});
 
@@ -194,4 +195,36 @@ it.each(['line','seek','leave'])('ignores a delayed resume read after %s',async 
   await act(async()=>{resolve('6');});
   expect(mockAudio.seekTo).toHaveBeenCalledTimes(action==='line'?1:0);
   if(action==='line')expect(mockAudio.seekTo).toHaveBeenCalledWith(2,0,0);
+});
+
+it('moves by five seconds in articles without starting a paused track, and by sentence in ATC',async()=>{
+  mockAudio.isLoaded=true;
+  const screen=await mount(false,true,'read');
+  await act(async()=>{mockView.player!.onSeek!(1.25);});
+  await act(async()=>{mockView.player!.onNextPress!();});
+  expect(mockView.player!.progress!.read()).toBe(6.25);
+  expect(mockAudio.play).not.toHaveBeenCalled();
+  await act(async()=>{mockView.onPlayAll!();});
+  await act(async()=>{mockView.player!.onPrevPress!();});
+  expect(mockAudio.seekTo).toHaveBeenLastCalledWith(1.25,0,0);
+  await act(async()=>{mockView.player!.onPrevPress!();});
+  expect(mockAudio.seekTo).toHaveBeenLastCalledWith(0,0,0);
+  await screen.unmount();
+  await mount(true);
+  await act(async()=>{mockView.player!.onNextPress!();});
+  expect(mockAudio.seekTo).toHaveBeenLastCalledWith(2,0,0);
+});
+
+it('offers a user gesture at the saved position when web autoplay is blocked',async()=>{
+  Platform.OS='web';
+  mockAudio.paused=true;
+  mockGet.mockResolvedValueOnce('3');
+  const screen=await mount(true);
+  expect(mockView.isPlaying).toBe(false);
+  expect(mockSet).not.toHaveBeenCalled();
+  mockAudio.paused=false;
+  await fireEvent.press(screen.getByText('点击播放，继续收听'));
+  expect(mockAudio.seekTo).toHaveBeenLastCalledWith(3,0,0);
+  expect(mockView.isPlaying).toBe(true);
+  expect(screen.queryByText('点击播放，继续收听')).toBeNull();
 });

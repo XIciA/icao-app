@@ -17,6 +17,7 @@ const rates=[1,1.25,1.5,0.65,0.8];
 export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStart=true}:{item:Detail;lines:DiscoveryReaderLine[];refresh:()=>void;onFinish?:()=>void;autoStart?:boolean;resumeOnStart?:boolean}){
   const reading=item.kind==='read';
   const duration=item.duration||lines[lines.length-1]!.end;
+  const finishedAt=duration-Math.min(1.5,duration*0.1);
   const auth=useAuth();
   const account=auth.account?.accountId;
   const key=account?'icao.reader.1.'+account+'.'+item.id:undefined;
@@ -28,6 +29,7 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
   const [playing,setPlaying]=useState(false);
   const [looping,setLooping]=useState(false);
   const [error,setError]=useState(false);
+  const [needsTap,setNeedsTap]=useState(false);
   const [rate,setRate]=useState(1);
   const [lookup,setLookup]=useState<DiscoveryWordPressContext>();
   const player=useSessionManagedAudioPlayer(item.media,{updateInterval:80});
@@ -52,12 +54,12 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
   callbacks.current.onFinish=onFinish;
   const save=useCallback((force=false)=>{
     if(!key||(!force&&Date.now()-lastSave.current<5000))return;
-    const position=clock.read()>=duration-0.2?0:clock.read();
+    const position=clock.read()>=finishedAt?0:clock.read();
     if(position===lastWritten.current||!touched.current)return;
     lastWritten.current=position;
     lastSave.current=Date.now();
     void Storage.setItem(key, String(position)).catch(()=>{if(lastWritten.current===position)lastWritten.current=undefined;});
-  },[clock,key,duration]);
+  },[clock,key,finishedAt]);
   const pause=useCallback((release=true)=>{
     sequence.current++;
     pending.current=false;
@@ -91,6 +93,7 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
     waiting.current=undefined;
     pending.current=true;
     setError(false);
+    setNeedsTap(false);
     setStarted(true);
     setPlaying(true);
     scope.current=end!==undefined?{start:position,end}:undefined;
@@ -128,6 +131,12 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
       player.setPlaybackRate(speed.current);
       pending.current=false;
       player.play();
+      // A browser may decline a play request made after asynchronous navigation.
+      // A buffering element is unpaused; a blocked one stays paused.
+      if(Platform.OS==='web'&&player.paused&&generation===sequence.current){
+        pause();
+        setNeedsTap(true);
+      }
     }catch{
       if(generation===sequence.current){pause();setError(true);}
     }
@@ -203,7 +212,7 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
       const raw=key&&resumeOnStart ? await Storage.getItem(key).catch(()=>null) : null;
       if(!alive||generation!==sequence.current||touched.current)return;
       const time=Number(raw);
-      const resume=Number.isFinite(time)&&time>startAt&&time<duration-0.2 ? time : undefined;
+      const resume=Number.isFinite(time)&&time>startAt&&time<finishedAt ? time : undefined;
       setSaved(resume);
       if(autoStart&&focused.current){
         autoPlayed.current=true;
@@ -212,11 +221,19 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
     };
     void open();
     return ()=>{alive=false;};
-  },[autoStart,resumeOnStart,key,duration,play,startAt]);
+  },[autoStart,resumeOnStart,key,finishedAt,play,startAt]);
   const unitIndex=byLine[active]??0;
   const goUnit=(index:number,single=false)=>{
     const target=units[Math.min(units.length-1,Math.max(0,index))]!;
     void play(target.start,single?target.end:undefined);
+  };
+  const seek=(time:number)=>{
+    const target=Math.max(0,Math.min(time,duration));
+    scope.current=undefined;
+    if(target<=startAt)setSaved(undefined);
+    if(target>=duration)pause();
+    if(pending.current||lease.current)void play(target);
+    else {setStarted(true);touched.current=true;move(target);save(true);}
   };
   const title=reading?'航空英语精读':'陆空通话精听';
   const restart=autoStart&&saved!==undefined ? (
@@ -225,6 +242,8 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
     </Pressable>
   ) : undefined;
   return <Screen header={<TopBar title={title} right={restart} actionWidth={restart?72:undefined}/>}>
+    {needsTap&&<Pressable accessibilityRole="button" onPress={toggle} style={{padding:12}}>
+      <AppText color={colors.primary}>点击播放，继续收听</AppText></Pressable>}
     {error&&<Pressable accessibilityRole="button" onPress={refresh} style={{padding:12}}>
       <AppText color={colors.primary}>音频未能播放，轻点重新加载</AppText></Pressable>}
     <DiscoveryReaderView mode={reading?'read':'listen'} lines={lines} title={item.title} subtitle={item.subtitle}
@@ -237,14 +256,11 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
       lookupWord={lookup} onWordPress={(_,context)=>{pause();setLookup(context);}}
       player={{isPlaying:playing,currentTimeSec:clock.read(),progress:clock,durationSec:duration,playbackRate:rate,isLooping:looping,
         currentUnitIndex:unitIndex,totalUnits:units.length,onTogglePlay:toggle,
-        onPrevPress:()=>goUnit(unitIndex-1),onNextPress:()=>goUnit(unitIndex+1),
+        onPrevPress:()=>reading?seek(clock.read()-5):goUnit(unitIndex-1),
+        onNextPress:()=>reading?seek(clock.read()+5):goUnit(unitIndex+1),
         onSpeedPress:()=>{const next=rates[(rates.indexOf(rate)+1)%rates.length]!;speed.current=next;setRate(next);if(lease.current&&!pending.current)player.setPlaybackRate(next);},
         onToggleLoop:()=>setLooping(v=>!v),
-        onSeek:time=>{
-          scope.current=undefined;
-          if(pending.current||lease.current)void play(time);
-          else {setStarted(true);touched.current=true;move(time);save(true);}
-        }
+        onSeek:seek
       }}/>
     {lookup&&<WordLookup word={lookup.rawWord} sentence={lookup.sentenceText} onClose={()=>setLookup(undefined)}/>}
   </Screen>;
