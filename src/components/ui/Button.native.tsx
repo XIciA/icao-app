@@ -1,4 +1,3 @@
-import { GuideAnchor } from '@/features/usage-guide/GuideBindings';
 import type { ComponentProps, ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -12,7 +11,6 @@ type Surface = 'plain' | 'grouped';
 
 type Props = Omit<ComponentProps<typeof Pressable>, 'children'> & {
   children: ReactNode;
-  guideId?: string;
   variant?: Variant;
   size?: Size;
   surface?: Surface;
@@ -24,7 +22,6 @@ type Props = Omit<ComponentProps<typeof Pressable>, 'children'> & {
 
 export function Button({
   children,
-  guideId,
   variant = 'primary',
   size = 'md',
   surface = 'plain',
@@ -56,7 +53,6 @@ export function Button({
         typeof style === 'function' ? style(state) : style,
       ]}
     >
-      {guideId ? <GuideAnchor id={guideId} /> : null}
       {loading ? (
         <ActivityIndicator color={foreground} size="small" />
       ) : (

@@ -14,7 +14,7 @@ type LoadState<T> =
   | { status: 'error'; error: unknown; retry: () => void }
   | { status: 'ready'; value: T; source: EditorialLoadSource; warning: boolean };
 
-export function useResourceEditorial() {
+export function useResourceEditorial(coverLimit = Infinity) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState<(EditorialArticleSummary & { coverUrl?: string })[]>>({ status: 'loading' });
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
@@ -23,7 +23,7 @@ export function useResourceEditorial() {
     setState({ status: 'loading' });
     void loadResourceEditorial()
       .then(async (result) => {
-        const items = await Promise.all(result.data.items.map(async (item) => ({
+        const items = await Promise.all(result.data.items.map(async (item, index) => index >= coverLimit ? item : ({
           ...item,
           coverUrl: await resolveEditorialCover(item).catch(() => undefined),
         })));
@@ -38,7 +38,7 @@ export function useResourceEditorial() {
     return () => {
       active = false;
     };
-  }, [attempt, retry]);
+  }, [attempt, retry, coverLimit]);
   return state;
 }
 

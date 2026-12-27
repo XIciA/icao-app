@@ -175,6 +175,8 @@
     "expo-splash-screen": "~55.0.22",
     "expo-sqlite": "~55.0.17",
     "expo-status-bar": "~55.0.6",
+    "expo-video": "~55.0.21",
+    "expo-web-browser": "~55.0.20",
     "lucide-react-native": "1.24.0",
     "pdf-lib": "1.17.1",
     "react": "19.2.0",

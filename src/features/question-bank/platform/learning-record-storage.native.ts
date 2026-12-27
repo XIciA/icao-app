@@ -15,6 +15,9 @@ const detailKey = (id: string) => `${LEARNING_RECORDS_KEY}.review.${id}`;
 const deletedKey = (id: string) => `${LEARNING_RECORDS_KEY}.deleted.${id}`;
 const deletedSessionKey = (id: string) => `${LEARNING_RECORDS_KEY}.deleted-session.${id}`;
 let writeQueue = Promise.resolve();
+let recordRevision = 0;
+// Invalidate before queuing, including writes that may fail or be batched.
+export function learningRecordRevision() { return recordRevision; }
 const listeners = new Set<() => void>();
 let notificationBatchDepth = 0;
 let notificationPending = false;
@@ -38,6 +41,7 @@ export function subscribeLearningRecords(listener: () => void) {
 }
 
 function queued<T>(operation: () => Promise<T>): Promise<T> {
+  recordRevision++;
   const result = writeQueue.catch(() => undefined).then(operation).then((value) => {
     notifyRecords();
     return value;
@@ -76,10 +80,23 @@ export async function getLearningRecords(options: { includeDetails?: boolean } =
   return options.includeDetails ? Promise.all(records.map(withDetail)) : records;
 }
 
-export async function getLearningRecordPage(offset = 0, limit = 20, filter?: 'mock_exam') {
-  // Filter before paging: a recent page may only contain ordinary sessions.
-  const records = (await getLearningRecords()).filter(record =>
-    filter ? record.recordType === filter : record.recordType !== 'ai_result');
+export type RecordPageCache = {
+  ownerToken: string;
+  page?: { revision: number; filter?: 'mock_exam'; records: LearningRecord[] };
+};
+
+export async function getLearningRecordPage(offset = 0, limit = 20, filter?: 'mock_exam', cache?: RecordPageCache) {
+  // A screen owns its snapshot. Explicit refresh, workspace change and
+  // every write invalidate it. Never retain any summaries globally.
+  // Other browser tabs may write IndexedDB outside this JS queue.
+  const snapshot = Platform.OS === 'web' ? undefined : cache;
+  const revision = recordRevision;
+  let records = offset > 0 && snapshot?.page?.revision === revision && snapshot.page.filter === filter ? snapshot.page.records : undefined;
+  if (!records) {
+    records = (await getLearningRecords()).filter(record =>
+      filter ? record.recordType === filter : record.recordType !== 'ai_result');
+    if (snapshot && revision === recordRevision) snapshot.page = { revision, filter, records };
+  }
   const start = Math.max(0, offset);
   const count = Math.max(1, Math.floor(limit));
   return { records: records.slice(start, start + count), hasMore: start + count < records.length };
@@ -318,4 +335,4 @@ export function storeMockReport(report: MockReportQueue, previous: MockReportQue
   });
 }
 
-export function resetLearningRecordStorageForTests() { writeQueue = Promise.resolve(); }
+export function resetLearningRecordStorageForTests() { recordRevision++; writeQueue = Promise.resolve(); }

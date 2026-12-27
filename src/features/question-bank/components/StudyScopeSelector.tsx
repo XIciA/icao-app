@@ -1,5 +1,4 @@
 import { STUDY_SCOPE_OPTIONS } from '../lib/study-scope-options';
-import { GuideAnchor, GuideModalScope, useGuide } from '@/features/usage-guide/GuideBindings';
 import { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Check, ChevronDown } from '@/components/ui/icons';
@@ -17,7 +16,6 @@ const legacyOptions: { value: StudyScope; title: string; description: string }[]
 export function StudyScopeSelector() {
   const options = isVercelLegacyWeb(Platform.OS) ? legacyOptions : legacyOptions.filter(option => option.value !== 'crash');
   const profile = useProfile();
-  const guide = useGuide();
   const scope = normalizeStudyScope(profile.studyScope);
   // Native Modal retains its children during fade-out. Keep their measured
   // position until the next opening instead of snapping to fallback coordinates.
@@ -31,23 +29,23 @@ export function StudyScopeSelector() {
   const menuWidth = Math.min(300, width - 32);
   async function choose(next: StudyScope) {
     if (pending.current) return;
-    if (next === scope) { guide?.event('setup-scope'); setVisible(false); return; }
+    if (next === scope) { setVisible(false); return; }
     pending.current = true;
     setBusy(true); setError(false);
-    try { await updateProfile({ studyScope: next }); guide?.event('setup-scope'); setVisible(false); }
+    try { await updateProfile({ studyScope: next }); setVisible(false); }
     catch { setError(true); }
     finally { pending.current = false; setBusy(false); }
   }
   return <>
     <View style={styles.row}>
       <Pressable ref={button} accessibilityRole="button" accessibilityLabel={`切换题库范围，当前${options.find((item) => item.value === scope)?.title}`} accessibilityState={{ expanded: visible }} onPress={() => button.current?.measureInWindow((x, y, w, h) => { setError(false); setAnchor({ x: x + w, y: y + h }); setVisible(true); })} style={styles.trigger}>
-        <GuideAnchor id="setup-scope" /><AppText variant="button">{options.find((item) => item.value === scope)?.title}</AppText><ChevronDown color={colors.primary} size={16} />
+        <AppText variant="button">{options.find((item) => item.value === scope)?.title}</AppText><ChevronDown color={colors.primary} size={16} />
       </Pressable>
     </View>
     <Modal transparent animationType="fade" visible={visible} onRequestClose={() => setVisible(false)}>
-      <GuideModalScope visible={visible}><Pressable accessibilityLabel="关闭题库范围菜单" style={StyleSheet.absoluteFill} onPress={() => setVisible(false)} />
+      <Pressable accessibilityLabel="关闭题库范围菜单" style={StyleSheet.absoluteFill} onPress={() => setVisible(false)} />
       <View accessibilityLabel="题库范围选项" accessibilityViewIsModal style={[styles.menu, { width: menuWidth, maxHeight: height * 0.65, left: Math.max(16, Math.min((anchor?.x ?? width - 16) - menuWidth, width - menuWidth - 16)), top: Math.min((anchor?.y ?? 80) + 6, height * 0.3) }]}>
-        <GuideAnchor id="setup-scope" /><ScrollView>
+        <ScrollView>
           {options.map((option) => <Pressable key={option.value} accessibilityRole="button" accessibilityLabel={`选择${option.title}`} accessibilityState={{ selected: scope === option.value, disabled: busy }} disabled={busy} onPress={() => { void choose(option.value); }} style={[styles.option, scope === option.value ? styles.selected : null]}>
             <View style={styles.copy}><AppText variant="cardTitle" color={scope === option.value ? colors.primary : colors.foreground}>{option.title}</AppText><AppText variant="caption">{option.description}</AppText></View>
             {scope === option.value ? <Check color={colors.primary} size={18} style={styles.check} /> : null}
@@ -55,7 +53,7 @@ export function StudyScopeSelector() {
           {error ? <AppText accessibilityLiveRegion="polite" color={colors.destructive} style={styles.error}>切换未保存，请重试</AppText> : null}
         </ScrollView>
       </View>
-    </GuideModalScope></Modal>
+    </Modal>
   </>;
 }
 const styles = StyleSheet.create({

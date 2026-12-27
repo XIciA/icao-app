@@ -55,6 +55,7 @@ export function MockReport({ record, onOpen }: Props) {
     const request = ++generation.current;
     try {
       const next = await loadMockReport(record.id);
+      if (!mounted.current || request !== generation.current) return;
       const saved = await loadLearningRecordReview(record);
       if (!mounted.current || request !== generation.current) return;
       setReadFailed(false);

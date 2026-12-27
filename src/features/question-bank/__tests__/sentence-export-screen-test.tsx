@@ -1,4 +1,3 @@
-import { GuideBindingContext, type GuideBinding } from '@/features/usage-guide/GuideBindings';
 import { selectedSentences } from '../export/export-model';
 import { generateSentencesPdf } from '../export/pdf-generator';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
@@ -26,44 +25,38 @@ it('clears an actual preview failure when returning to options and permits anoth
  await fireEvent.press(view.getByText('保存或分享 PDF'));await waitFor(()=>expect(mockShare).toHaveBeenCalled());
 });
 
-it('advances the export tour only after a file is ready and keeps a failed attempt retryable',async()=>{
+it('keeps a failed export retryable until a file is ready',async()=>{
  jest.mocked(generateSentencesPdf).mockClear();
- const event=jest.fn(); let reject!: (error:Error)=>void;
+ let reject!: (error:Error)=>void;
  jest.mocked(generateSentencesPdf).mockImplementationOnce(()=>new Promise((_resolve,no)=>{reject=no;}));
- const view=await render(<SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}><GuideBindingContext.Provider value={{event,register:jest.fn()} as unknown as GuideBinding}><SentenceExportScreen dataset={dataset} onBack={jest.fn()}/></GuideBindingContext.Provider></SafeAreaProvider>);
+ const view=await render(<SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}><SentenceExportScreen dataset={dataset} onBack={jest.fn()}/></SafeAreaProvider>);
  await waitFor(()=>expect(view.getByRole('button',{name:'生成 PDF 文档'})).toBeEnabled());await fireEvent.press(view.getByText('生成 PDF 文档'));
- expect(view.getByText('正在导出，请稍等')).toBeTruthy();expect(view.getByRole('button', {name:'取消导出'})).toBeTruthy();expect(view.queryByText('正在处理 PDF，内容较多时请稍候…')).toBeNull();expect(view.getByText('导出 PDF 设置')).toBeTruthy();expect(view.queryByText(/将导出.*句/u)).toBeNull();expect(event).not.toHaveBeenCalledWith('export-generate');
+ expect(view.getByText('正在导出，请稍等')).toBeTruthy();expect(view.getByRole('button', {name:'取消导出'})).toBeTruthy();expect(view.queryByText('正在处理 PDF，内容较多时请稍候…')).toBeNull();expect(view.getByText('导出 PDF 设置')).toBeTruthy();expect(view.queryByText(/将导出.*句/u)).toBeNull();
  expect(view.queryByRole('button', {name:'生成 PDF 文档'})).toBeNull();expect(generateSentencesPdf).toHaveBeenCalledTimes(1);
  reject(new Error('test generation failure'));
  await waitFor(()=>expect(view.getByText('PDF 生成失败，请重试。学习笔记和进度不会受到影响。')).toBeTruthy());
- expect(event).not.toHaveBeenCalledWith('export-generate');
  await fireEvent.press(view.getByText('生成 PDF 文档'));await waitFor(()=>expect(view.getByText('PDF 已生成')).toBeTruthy());
- expect(event).toHaveBeenCalledTimes(1);expect(event).toHaveBeenCalledWith('export-generate');
+ expect(generateSentencesPdf).toHaveBeenCalledTimes(2);
 });
 
-it('preserves the generated PDF when teaching is restarted or stopped',async()=>{
- const binding={current:'export',step:'export-generate',event:jest.fn(),register:jest.fn()} as unknown as GuideBinding;
- const tree=(value:GuideBinding)=><SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}><GuideBindingContext.Provider value={value}><SentenceExportScreen dataset={dataset} onBack={jest.fn()}/></GuideBindingContext.Provider></SafeAreaProvider>;
- const view=await render(tree(binding));
+it('preserves the generated PDF when its parent rerenders',async()=>{
+ const tree=()=><SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}><SentenceExportScreen dataset={dataset} onBack={jest.fn()}/></SafeAreaProvider>;
+ const view=await render(tree());
  await waitFor(()=>expect(view.getByRole('button',{name:'生成 PDF 文档'})).toBeEnabled());await fireEvent.press(view.getByText('生成 PDF 文档'));
  await waitFor(()=>expect(view.getByText('PDF 已生成')).toBeTruthy());
- await view.rerender(tree({...binding,step:'export-scope'}));
- expect(view.getByText('PDF 已生成')).toBeTruthy();
- await view.rerender(tree({...binding,current:undefined}));
+ await view.rerender(tree());
  expect(view.getByText('PDF 已生成')).toBeTruthy();
 });
 
-it('keeps level selection inline and confirms the selected range for the guide', async () => {
- const confirm=jest.fn();
- const binding={current:'export',step:'export-levels',confirm,register:jest.fn()} as unknown as GuideBinding;
+it('keeps level selection inline and updates the export count', async () => {
  const repo=jest.requireMock('../data/repository.native').questionBankRepository;
  const categories=['3级','4级','5级'].map(name=>{
    repo.getTopic.mockResolvedValueOnce({id:name,cards:[{id:name,kind:'sentence'}]});
    return {id:name,name,topics:[{id:name,cards:[],scopeCardIds:{all:[name],selected:[],crash:[]}}]};
  });
- const view=await render(<GuideBindingContext.Provider value={binding}><SentenceExportScreen dataset={{id:'sentences900',categories} as never} onBack={jest.fn()}/></GuideBindingContext.Provider>);
+ const view=await render(<SentenceExportScreen dataset={{id:'sentences900',categories} as never} onBack={jest.fn()}/>);
  const chip=(name:string)=>view.getByRole('checkbox',{name});
- await waitFor(()=>expect(confirm).toHaveBeenCalledWith('export-levels',true));
+ await waitFor(()=>expect(view.getByLabelText('预计导出 3 句')).toBeTruthy());
  expect(view.queryByText('选择句子范围')).toBeNull();
  expect(chip('全部等级')).toBeChecked();
  await fireEvent.press(chip('3级'));
@@ -79,19 +72,17 @@ it('keeps level selection inline and confirms the selected range for the guide',
  expect(view.getByLabelText('预计导出 3 句')).toBeTruthy();
 });
 
-it('keeps an in-flight PDF job alive when teaching exits and releases it on page unmount', async () => {
+it('keeps an in-flight PDF job alive on rerender and releases it on page unmount', async () => {
   let complete!: (value: {bytes:Uint8Array;pageCount:number;sentenceCount:number}) => void;
   jest.mocked(generateSentencesPdf).mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
-  const event=jest.fn();
-  const guide={current:'export',step:'export-generate',event,register:jest.fn(),surface:()=>null} as unknown as GuideBinding;
-  const tree=(value:GuideBinding)=><SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}><GuideBindingContext.Provider value={value}><SentenceExportScreen dataset={dataset} onBack={jest.fn()}/></GuideBindingContext.Provider></SafeAreaProvider>;
-  const view=await render(tree(guide));
+  const tree=()=><SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,left:0,right:0,bottom:0}}}><SentenceExportScreen dataset={dataset} onBack={jest.fn()}/></SafeAreaProvider>;
+  const view=await render(tree());
   await waitFor(()=>expect(view.getByRole('button',{name:'生成 PDF 文档'})).toBeEnabled());
   await fireEvent.press(view.getByText('生成 PDF 文档'));
   await waitFor(()=>expect(generateSentencesPdf).toHaveBeenCalled());
   const call=jest.mocked(generateSentencesPdf).mock.calls.at(-1)!;
   const signal=call[5]?.signal;
-  await view.rerender(tree({...guide,current:undefined}));
+  await view.rerender(tree());
   expect(signal?.aborted).toBe(false);
   await act(async()=>complete({bytes:new Uint8Array(),pageCount:1,sentenceCount:1}));
   await waitFor(()=>expect(view.getByText('PDF 已生成')).toBeTruthy());
@@ -126,11 +117,10 @@ it('cancels without an error and ignores the old completion while a new export i
  expect(view.getByText('PDF 已生成')).toBeTruthy();
  expect(platform.storePdf).toHaveBeenCalledTimes(1);
 });
-it('releases a file saved after cancellation without advancing teaching',async()=>{
+it('releases a file saved after cancellation without showing success',async()=>{
  const platform=jest.requireMock('../export/pdf-platform') as {storePdf:jest.Mock;releasePdf:jest.Mock};
  const saved=pending<string>();platform.storePdf.mockClear();platform.storePdf.mockImplementationOnce(()=>saved.promise);
- const event=jest.fn();
- const view=await render(<GuideBindingContext.Provider value={{event,register:jest.fn()} as unknown as GuideBinding}><SentenceExportScreen dataset={dataset} onBack={jest.fn()}/></GuideBindingContext.Provider>);
+ const view=await render(<SentenceExportScreen dataset={dataset} onBack={jest.fn()}/>);
  await waitFor(()=>expect(view.getByRole('button',{name:'生成 PDF 文档'})).toBeEnabled());
  await fireEvent.press(view.getByText('生成 PDF 文档'));
  await waitFor(()=>expect(platform.storePdf).toHaveBeenCalled());
@@ -139,7 +129,6 @@ it('releases a file saved after cancellation without advancing teaching',async()
  expect(platform.releasePdf).toHaveBeenCalledWith('file:///cancelled.pdf');
  expect(view.queryByText('PDF 已生成')).toBeNull();
  expect(view.getByText('生成 PDF 文档')).toBeTruthy();
- expect(event).not.toHaveBeenCalled();
 });
 it('lets back cancel an active job and return without waiting for completion',async()=>{
  const job=pending<typeof pdfResult>();jest.mocked(generateSentencesPdf).mockImplementationOnce(()=>job.promise);

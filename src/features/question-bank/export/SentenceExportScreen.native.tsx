@@ -1,6 +1,4 @@
 import { useLocalBack } from '@/components/navigation/useLocalBack';
-import { GUIDE_FLOWS } from '@/features/usage-guide/guide-flows';
-import { GuideAnchor, useGuide, useGuideAvailability, useGuideConfirmation } from '@/features/usage-guide/GuideBindings';
 import { generateSentencesPdf } from './pdf-generator';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -51,11 +49,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
   const insets = useSafeAreaInsets();
   const [separateAnnotations, setSeparateAnnotations] = useState(false);
   const beforeTags = useRef<ExportOptions['filter']>('all');
-  const guide = useGuide();
-  const offer = guide?.offer;
-  useEffect(() => {
-    offer?.('export', (GUIDE_FLOWS.export ?? []).filter(step => step.id !== 'export-open').map(step => step.id));
-  }, [offer]);
   const [data, setData] = useState<{ rows: ExportSentence[]; annotations: QuestionBankAnnotationStore }>();
   const [attempt, setAttempt] = useState(0);
   const [options, setOptions] = useState<ExportOptions>({
@@ -137,19 +130,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
   const selectedIds = sceneMode ? options.scenes ?? [] : options.levels;
   const allRangeSelected = isAllExportRangeSelected(allChoiceIds, selectedIds);
   const rangeLabel = exportRangeSummaryLabel(choices, selectedIds, sceneMode ? 'scene' : 'level');
-  const hasRange = choices.some(choice => selectedIds.includes(choice.id));
-
-  useGuideConfirmation('export-levels', !!data && hasRange);
-  useGuideConfirmation('export-scope', !!data && count > 0);
-  useGuideAvailability(
-    'export',
-    error
-      ? '导出暂未成功，请在页面重试，也可以跳过教学。已有学习记录会保留。'
-      : data && !count
-        ? '当前条件没有可导出的句子，请调整范围或筛选，也可以跳过教学。'
-        : undefined,
-  );
-
   function setRange(ids: string[]) {
     setOptions(current => ({ ...current, [sceneMode ? 'scenes' : 'levels']: ids }));
   }
@@ -163,7 +143,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
   function chooseFilter(filter: ExportOptions['filter']) {
     beforeTags.current = filter;
     setOptions(current => ({ ...current, filter, tagIds: [] }));
-    guide?.event('export-scope');
   }
   function chooseTags(id?: string) {
     if (!options.tagIds.length) beforeTags.current = options.filter;
@@ -210,7 +189,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
         return true;
       });
       setOutput({ uri, pages: result.pageCount, count: result.sentenceCount, size: result.bytes.byteLength, samples });
-      guide?.event('export-generate');
     } catch {
       if (current()) setError('PDF 生成失败，请重试。学习笔记和进度不会受到影响。');
     } finally {
@@ -269,7 +247,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
         {output ? (
           <>
             <View style={styles.section}>
-              <GuideAnchor id="export-result" />
               <AppText variant="sectionTitle">PDF 已生成</AppText>
               <AppText style={[styles.caption, styles.tabular]}>
                 {output.count} 句 · {output.pages} 页 · A4 · {output.size < 1024 * 1024 ? Math.ceil(output.size / 1024) + ' KB' : (output.size / 1024 / 1024).toFixed(1) + ' MB'}
@@ -330,7 +307,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
             <AppText style={styles.heading}>导出范围</AppText>
             <View style={styles.card}>
               <View style={styles.rangeGroup}>
-                <GuideAnchor id="export-levels" />
                 <View style={styles.cardHeader}>
                   <RecordIcon icon={ListChecks} color="#007aff" />
                   <AppText style={[styles.label, styles.copy]}>{sceneMode ? '按场景选择' : '按等级选择'}</AppText>
@@ -358,7 +334,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
               </View>
               <View style={styles.groupDivider} />
               <View style={styles.group}>
-                <GuideAnchor id="export-scope" />
                 <AppText style={styles.caption}>句子筛选</AppText>
                 <Choice labels={filterLabels} selected={filterIndex} disabled={busy} choose={index => chooseFilter(filterOrder[index])} />
               </View>
@@ -407,7 +382,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
               </View>
               <View style={styles.groupDivider} />
               <View style={styles.group}>
-                <GuideAnchor id="export-translation" />
                 <AppText style={styles.caption}>排版语言</AppText>
                 <Choice
                   labels={languages}
@@ -415,7 +389,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
                   disabled={busy}
                   choose={index => {
                     setOptions(current => ({ ...current, chineseOnly: index === 1, translation: index !== 2 }));
-                    guide?.event('export-translation');
                   }}
                 />
               </View>
@@ -423,7 +396,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
 
             <AppText style={styles.heading}>附带个人标注</AppText>
             <View style={styles.list}>
-              <GuideAnchor id="export-personal" />
               <View style={styles.listRow}>
                 <AppText style={[styles.copy, styles.label]}>包含我的笔记</AppText>
                 <Switch
@@ -483,7 +455,6 @@ export function SentenceExportScreen({ dataset, onBack, initialBrowseMode = 'lev
 
         {!output && (
           <View style={styles.footer}>
-            <GuideAnchor id="export-generate" />
             {busy ? (
               <View style={styles.exportProgress}>
                 <View style={styles.exportStatus}>

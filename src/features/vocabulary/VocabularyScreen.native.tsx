@@ -6,7 +6,6 @@ import { currentVocabularyPolicy } from './live-catalog';
 import { useStudyOrder } from './use-study-order';
 import { useLocalBack } from '@/components/navigation/useLocalBack';
 import { TopBar } from '@/components/navigation/TopBar';
-import { useGuide, useGuideConfirmation, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useSaveAction } from './use-save-action.native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CenteredState } from '@/components/states/CenteredState';
@@ -27,6 +26,7 @@ import {
   VocabularyTestRunner,
 } from './components/VocabularyTestViews';
 import { statsForBook, useVocabularyProgress } from './progress-store.native';
+import { readVocabularySpeechSettings } from './speech-settings';
 import { useVocabularyCatalog } from './use-vocabulary-catalog';
 import type {
   VocabularyBookId,
@@ -87,7 +87,6 @@ function renderVocabularyFailure(
 }
 
 export function VocabularyScreen() {
-  const guide = useGuide();
   const { action, bookId, wordId } = useLocalSearchParams<{ action?: string; bookId?: string; wordId?: string }>();
   const routeKey = JSON.stringify([action, bookId, wordId]);
   const handled = useRef<string | undefined>(undefined);
@@ -104,14 +103,14 @@ export function VocabularyScreen() {
   const books = availability.books;
   const router = useAppRouter();
   const progress = useVocabularyProgress(allBooks);
-  const visibleStats = useMemo(() => Object.fromEntries(books.map(book => [book.id, statsForBook(book, progress.state)])), [books, progress.state]);
+  const visibleStats = useMemo(() => Object.fromEntries((view === 'books' || view === 'detail' ? books : []).map(book => [book.id, statsForBook(book, progress.state)])), [books, progress.state, view]);
   const allDownloaded = books.length === allBooks.length && books.every(book => book.words.length === allBooks.find(candidate => candidate.id === book.id)?.words.length);
   const { order, chooseOrder, ready:orderReady, alphabetical, rememberAlphabetical } = useStudyOrder();
+  useEffect(() => { void readVocabularySpeechSettings(); }, []);
   const save = useSaveAction();
   const sessionOrigin = useRef<ReturnView>('books');
   const [returnView, setReturnView] = useState<ReturnView>('books');
   const [activeBookId, setActiveBookId] = useState<VocabularyBookId>('preview');
-  useGuideConfirmation('vocab-book', view === 'detail');
   const [studyWords, setStudyWords] = useState<VocabularyWord[]>([]);
   const [studyIndex, setStudyIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -140,7 +139,6 @@ export function VocabularyScreen() {
     }
   },[policy,progress.state.studySession,sessionStatuses,studyIndex,studyWords,view]);
 
-  useGuideAvailability('vocab', progress.error ? '学习进度读取失败，请重试读取。' : loadError ? '词汇资源暂时不可用，请重新加载。' : undefined);
   const activeBook = useMemo(() => books.find((book) => book.id === activeBookId) ?? books[0], [activeBookId, books]);
   const startStudy = useCallback((words: VocabularyWord[], from: ReturnView, resumeWord?: string) => {
     const prepared = prepareVocabularySession(words, progress.state, order, resumeWord, Math.random, alphabetical.current);
@@ -151,17 +149,17 @@ export function VocabularyScreen() {
       if (order === 'alphabetical') rememberAlphabetical(prepared.session.startedAt);
       setStudyWords(ordered);
       setStudyIndex(prepared.index);
-      setRevealed(prepared.revealed || Boolean(guide?.current === 'vocab' && guide.step && ['vocab-meaning', 'vocab-favorite', 'vocab-next'].includes(guide.step)));
+      setRevealed(prepared.revealed);
       setSessionStatuses(prepared.statuses);
       setSessionSummary(emptySummary);
       if (from !== 'sessionList') sessionOrigin.current = from;
       setReturnView(from);
       setView('study');
     });
-  }, [progress, save, order, guide, alphabetical, rememberAlphabetical]);
+  }, [progress, save, order, alphabetical, rememberAlphabetical]);
 
   useEffect(() => {
-    if (handled.current === routeKey || !progress.ready || !orderReady || availability.loading || !loadResult || guide?.current === 'vocab') return;
+    if (handled.current === routeKey || !progress.ready || !orderReady || availability.loading || !loadResult) return;
     handled.current = routeKey;
     if (action === 'test') { setEntry('test'); setView('testIntro'); return; }
     const book = books.find(item => item.id === bookId);
@@ -175,28 +173,8 @@ export function VocabularyScreen() {
       setFocusId(book.words.find(word => word.id === wordId)?.id);
       setView('detail');
     }
-  }, [routeKey, action, bookId, wordId, books, orderReady, progress.ready, availability.loading, loadResult, guide, startStudy]);
+  }, [routeKey, action, bookId, wordId, books, orderReady, progress.ready, availability.loading, loadResult, startStudy]);
 
-  const restoredGuide = useRef(false);
-  useEffect(() => {
-    if (guide?.current !== 'vocab') { restoredGuide.current = false; return; }
-    if (!orderReady || !progress.ready || !books.length || restoredGuide.current) return;
-    restoredGuide.current = true;
-    const ids = guide.checkpointData?.vocabBooks ?? [];
-    const chosen = books.find(book => book.words.some(word => word.id === guide.checkpointData?.vocabWord))
-      ?? books.find(book => ids.includes(book.id));
-    if (!chosen) {
-      if (guide.step !== 'vocab-book') guide.rewind?.('vocab-book');
-      return;
-    }
-    setActiveBookId(chosen.id);
-    if (guide.step === 'vocab-start') setView('detail');
-    else if (guide.step && guide.step !== 'vocab-book') startStudy(chosen.words, 'detail', guide.checkpointData?.vocabWord);
-  }, [books, guide, orderReady, progress.ready, startStudy]);
-  useEffect(() => {
-    if (guide?.current !== 'vocab' || !restoredGuide.current || view === 'books') return;
-    guide.checkpoint({ vocabBooks: [activeBookId], ...(studyWords[studyIndex] ? { vocabWord: studyWords[studyIndex]!.id } : {}) });
-  }, [guide, activeBookId, view, studyIndex, studyWords]);
 
   const noDownloads = availability.offline && !availability.loading && (!loadResult || !books.length) && view !== 'study';
   const catalogBlocked = !!progress.error || noDownloads || !loadResult || !orderReady || !progress.ready || (availability.loading && view !== 'study');
@@ -208,7 +186,6 @@ export function VocabularyScreen() {
   const backView = () => {
     if (save.isPending() || save.failed) return;
     if (dismissSearch) { dismissSearch(); return; }
-    if (guide?.current === 'vocab') guide.pause();
     if (direct) {
       if (router.canGoBack()) router.back();
       else router.replace('/(tabs)/discover');
@@ -245,7 +222,7 @@ export function VocabularyScreen() {
     return <VocabularyWordListView offline={availability.offline} order={order} onOrderChange={chooseOrder} onSearchBack={registerSearch}
       book={activeBook} onBack={back} onReset={() => save.run(() => progress.resetBook(activeBook))}
       stats={visibleStats[activeBook.id]!} initialWordId={focusId}
-      onStart={words => { startStudy(words, 'detail'); guide?.event('vocab-start'); }}
+      onStart={words => startStudy(words, 'detail')}
       onToggleFavorite={word => save.run(() => progress.toggleFavorite(word))} state={progress.state} />;
   }
 
@@ -256,7 +233,6 @@ export function VocabularyScreen() {
         if(liveWords.current[liveIndex.current]?.id!==currentWord.id || Object.hasOwn(currentVocabularyPolicy()?.retiredIds??{},currentWord.id))return;
         setSessionStatuses((current) => ({ ...current, [currentWord.id]: status }));
         setRevealed(true);
-        guide?.event('vocab-rating');
       });
     };
     const next = () => {
@@ -276,7 +252,7 @@ export function VocabularyScreen() {
         setSessionSummary(summary);setView(fresh.words.length?'complete':'books');
       });
     };
-    return <VocabularyStudyView bookName={allBooks.find(book => book.id === currentWord.bookId)?.name} offline={availability.offline} savedStatus={sessionStatuses[currentWord.id]} busy={save.saving || save.failed} index={studyIndex} onChoose={recordStatus} onExit={back} onNext={next} onToggleFavorite={() => save.run(() => progress.toggleFavorite(currentWord), () => guide?.event('vocab-favorite'))} onWrong={() => recordStatus('wrong')} revealed={revealed} state={progress.state} words={studyWords} />;
+    return <VocabularyStudyView bookName={allBooks.find(book => book.id === currentWord.bookId)?.name} offline={availability.offline} savedStatus={sessionStatuses[currentWord.id]} busy={save.saving || save.failed} index={studyIndex} onChoose={recordStatus} onExit={back} onNext={next} onToggleFavorite={() => save.run(() => progress.toggleFavorite(currentWord))} onWrong={() => recordStatus('wrong')} revealed={revealed} state={progress.state} words={studyWords} />;
   }
 
   if (view === 'complete') {
@@ -310,7 +286,6 @@ export function VocabularyScreen() {
       lastTest={progress.state.lastTest}
       onDetail={id => {
         setActiveBookId(id); setFocusId(undefined); setEntry(undefined); setView('detail');
-        guide?.event('vocab-book');
       }}
       onStart={book => { setEntry(undefined); setActiveBookId(book.id); startStudy(book.words, 'books'); }}
       onTest={() => { setEntry(undefined); setView('testIntro'); }}

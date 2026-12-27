@@ -1,3 +1,4 @@
+import { digestStringAsync } from 'expo-crypto';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import { availableOfflineWords, verifyVocabularyDownload } from '../offline-content.native';
 import { useOfflineBooks } from '../use-offline-books.native';
@@ -9,7 +10,7 @@ let mockPackages: Record<string, { saved?: OfflineManifest; latest?: OfflineMani
 let mockOffline = true;
 let mockOwner = 'one';
 let mockStored: string | null = null;
-jest.mock('expo-crypto', () => ({ CryptoDigestAlgorithm: { SHA256: 'sha256' }, digestStringAsync: async (_a: string, value: string) => jest.requireActual('node:crypto').createHash('sha256').update(value).digest('hex') }));
+jest.mock('expo-crypto', () => ({ CryptoDigestAlgorithm: { SHA256: 'sha256' }, digestStringAsync: jest.fn(async (_a: string, value: string) => jest.requireActual('node:crypto').createHash('sha256').update(value).digest('hex')) }));
 jest.mock('@/platform/api-client', () => ({ getApiBaseUrl: () => 'https://words.test' }));
 jest.mock('@/platform/storage', () => ({ __esModule: true, default: { getItem: async () => mockStored } }));
 jest.mock('@/features/question-bank/platform/use-connectivity', () => ({ useConnectivity: () => mockOffline ? 'offline' : 'online' }));
@@ -43,4 +44,15 @@ it('online mode preserves all three books without requiring downloads', async ()
   mockOffline = false;
   const hook = await renderHook(() => useOfflineBooks(release.dataset.books));
   expect(hook.result.current.books).toBe(release.dataset.books);
+});
+
+it('only hashes downloaded words of the selected book', async () => {
+  const hash = jest.mocked(digestStringAsync);
+  hash.mockClear();
+  expect((await availableOfflineWords(book, [])).words).toEqual([]);
+  expect(hash).not.toHaveBeenCalled();
+  const selected = book.words[0]!;
+  const partial: OfflineManifest = { ...manifest, vocabulary: { ...manifest.vocabulary!, wordChecksums: { [selected.id]: manifest.vocabulary!.wordChecksums[selected.id]! } } };
+  expect((await availableOfflineWords(book, [partial])).words).toEqual([selected]);
+  expect(hash).toHaveBeenCalledTimes(1);
 });

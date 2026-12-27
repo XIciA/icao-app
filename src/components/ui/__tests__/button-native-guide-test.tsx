@@ -1,16 +1,14 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { Button } from '../Button.native';
-import { GuideBindingContext, type GuideBinding } from '@/features/usage-guide/GuideBindings';
 
-it('registers the actual native action as a guide target, including while loading', async () => {
-  const binding={register:jest.fn()} as unknown as GuideBinding;
-  const screen=await render(<GuideBindingContext.Provider value={binding}><Button guideId="vocab-start">开始学习</Button></GuideBindingContext.Provider>);
-  expect(screen.getByTestId('guide-anchor-vocab-start')).toBeTruthy();
-  await screen.rerender(<GuideBindingContext.Provider value={binding}><Button guideId="export-generate" loading>生成 PDF</Button></GuideBindingContext.Provider>);
-  expect(screen.getByTestId('guide-anchor-export-generate')).toBeTruthy();
-});
-it('adds no anchor outside a guide provider and does not forward guideId to the host', async () => {
-  const screen=await render(<Button guideId="vocab-start" testID="native-action">开始学习</Button>);
-  expect(screen.queryByTestId('guide-anchor-vocab-start')).toBeNull();
-  expect(screen.getByTestId('native-action').props.guideId).toBeUndefined();
+it('presents a single usable action and blocks repeated presses during loading', async () => {
+  const press = jest.fn();
+  const action = (loading: boolean) => <Button testID="native-action" loading={loading} onPress={press}>生成 PDF</Button>;
+  const screen = await render(action(false));
+  await fireEvent.press(screen.getByRole('button', { name: '生成 PDF' }));
+  expect(press).toHaveBeenCalledTimes(1);
+  await screen.rerender(action(true));
+  expect(screen.getByTestId('native-action')).toBeDisabled();
+  await fireEvent.press(screen.getByTestId('native-action'));
+  expect(press).toHaveBeenCalledTimes(1);
 });

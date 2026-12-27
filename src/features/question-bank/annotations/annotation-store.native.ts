@@ -163,17 +163,37 @@ export async function readAnnotationStore({ force = false }: { force?: boolean }
   }
 }
 
-export async function updateAnnotationStore(updater: (store: QuestionBankAnnotationStore) => QuestionBankAnnotationStore) {
+type AnnotationUpdate = (store: QuestionBankAnnotationStore) => QuestionBankAnnotationStore;
+type PendingNote = { ownerToken: string; key: string; edit: { apply: AnnotationUpdate }; result: Promise<QuestionBankAnnotationStore> };
+let pendingNote: PendingNote | undefined;
+
+export async function updateAnnotationStore(updater: AnnotationUpdate, noteOnly?: QuestionBankCardTarget) {
   const context = captureLearningWriteContext();
+  const key = noteOnly && questionBankCardTargetKey(noteOnly);
+  // Replace only consecutive full-text edits that are still waiting for
+  // the same workspace slot. A tag, another card, or a started save is a
+  // boundary. No debounce timer: flush always observes the final edit.
+  if (key && pendingNote?.key === key && pendingNote.ownerToken === context.ownerToken) {
+    pendingNote.edit.apply = updater;
+    return pendingNote.result;
+  }
+  pendingNote = undefined;
+  const edit = { apply: updater };
   const operation = mutateAnnotationsInCurrentWorkspace(context, async () => {
+    if (pendingNote?.edit === edit) pendingNote = undefined;
     const current = await readInWorkspace(context);
-    const next = normalizeAnnotationStore(updater(current));
+    const next = normalizeAnnotationStore(edit.apply(current));
     // Keep a failed local write available to the existing Retry action, scoped
     // to this owner. A reset or account restoration replaces this same cache.
     publishStore(next, context);
     unsavedStore = { ownerToken: context.ownerToken, value: next };
     return next;
   });
+  if (key) {
+    pendingNote = { ownerToken: context.ownerToken, key, edit, result: operation };
+    // A workspace reset may reject before the callback begins.
+    void operation.catch(() => { if (pendingNote?.edit === edit) pendingNote = undefined; });
+  }
   // Observe the existing workspace operation; do not introduce another queue.
   // Its result includes both the local document and the automatic-sync outbox.
   latestSave = { ownerToken: context.ownerToken, result: operation.then(store => {
@@ -251,6 +271,7 @@ export function createAnnotationDefinitionId(prefix: 'tag' | 'highlight') {
 }
 
 export function resetAnnotationStoreCacheForTests() {
+  pendingNote = undefined;
   unsavedStore = undefined;
   cachedStore = undefined;
   cachedOwner = undefined;

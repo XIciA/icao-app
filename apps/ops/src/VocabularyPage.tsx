@@ -61,13 +61,17 @@ function VocabularyEditor({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
 }
 
 
+import { WordCoverage } from './WordCoverage';
+
 export function VocabularyPage({onDirtyChange,actorId='local'}:{onDirtyChange:(dirty:boolean)=>void;actorId?:string}) {
+  const [checking,setChecking]=useState(false);
   const [mode,setMode]=useState<'editor'|'levels'|'history'>('editor');
   const [editorDirty,setEditorDirty]=useState(false),[levelsDirty,setLevelsDirty]=useState(false);
   const [levelsOpened,setLevelsOpened]=useState(false),[historyRevision,setHistoryRevision]=useState(0);
   useEffect(()=>{onDirtyChange(mode==='editor'?editorDirty:levelsDirty);},[mode,editorDirty,levelsDirty,onDirtyChange]);
   function navigate(next:typeof mode){if(next===mode)return;if(mode==='editor'&&editorDirty&&!window.confirm('放弃单词编辑中尚未发布的修改？'))return;if(next==='editor'&&levelsDirty&&!window.confirm('等级调整草稿已保留在当前浏览器，返回词库编辑？'))return;if(next==='levels')setLevelsOpened(true);setMode(next);}
-  return <><div className="vocab-mode-actions" role="group" aria-label="词库工作模式"><button className={mode==='editor'?'active':''} onClick={()=>navigate('editor')}>词库编辑</button><button className={mode==='levels'?'active':''} onClick={()=>navigate('levels')}>批量调整等级</button><button className={mode==='history'?'active':''} onClick={()=>navigate('history')}>操作历史</button></div>
+  return <><div className="vocab-mode-actions" role="group" aria-label="词库工作模式"><button className={mode==='editor'?'active':''} onClick={()=>navigate('editor')}>词库编辑</button><button className={mode==='levels'?'active':''} onClick={()=>navigate('levels')}>批量调整等级</button><button className={mode==='history'?'active':''} onClick={()=>navigate('history')}>操作历史</button><button aria-expanded={checking} className={checking?'active':''} onClick={()=>setChecking(v=>!v)}>检查全部</button></div>
+    {checking&&<WordCoverage/>}
     {mode==='editor'&&<VocabularyEditor onDirtyChange={setEditorDirty}/>}
     {mode!=='editor'&&<section className="vocabulary-admin"><div className="page-heading"><h1>{mode==='levels'?'批量调整等级':'词库操作历史'}</h1></div>
       {levelsOpened&&<div hidden={mode!=='levels'}><VocabularyLevelsPage actorId={actorId} onDirtyChange={setLevelsDirty} onPublished={()=>setHistoryRevision(value=>value+1)}/></div>}

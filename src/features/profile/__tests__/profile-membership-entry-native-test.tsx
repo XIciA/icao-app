@@ -41,18 +41,9 @@ it('does not expose Native payment in a web surface', async () => {
   expect(screen.queryByText('下载管理')).toBeNull();
 });
 
-it('never exposes the removed reset entry even if the guide supports testing',async()=>{
- const bindings=jest.requireActual('@/features/usage-guide/GuideBindings') as typeof import('@/features/usage-guide/GuideBindings');
- const resetForTesting=jest.fn(async()=>true);
- const guide={event:jest.fn(),availability:jest.fn(),register:jest.fn(),modal:jest.fn(),surface:()=>null,offer:jest.fn(),exit:jest.fn(),start:jest.fn(async()=>undefined),suspend:jest.fn(),pause:jest.fn(),checkpoint:jest.fn(),ready:true,testingResetAvailable:true,resetForTesting};
- const spy=jest.spyOn(bindings,'useGuide').mockReturnValue(guide);
- try {
-  const screen=await render(<ProfileHomeScreen/>);
-  expect(screen.queryByRole('button',{name:'一键重置为新用户'})).toBeNull();
-  expect(resetForTesting).not.toHaveBeenCalled();
-  spy.mockReturnValue({...guide,testingResetAvailable:false});await screen.rerender(<ProfileHomeScreen/>);
-  expect(screen.queryByRole('button',{name:'一键重置为新用户'})).toBeNull();
- } finally {spy.mockRestore();}
+it('does not expose the retired tutorial reset entry', async () => {
+  const screen = await render(<ProfileHomeScreen />);
+  expect(screen.queryByRole('button', {name:'一键重置为新用户'})).toBeNull();
 });
 
 it('keeps application available while the course entry requires an approved teaching role', async () => {

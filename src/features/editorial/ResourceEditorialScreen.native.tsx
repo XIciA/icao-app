@@ -1,5 +1,4 @@
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { artworkSources } from '@/components/visual/artwork-sources';
 import { ReadingGrid } from '@/components/visual/ReadingGrid';
 import { ArticleCover } from './ArticleCover';
@@ -28,9 +27,7 @@ function EditorialLoginState({ action, actionLabel, kind }: { action: 'login' | 
 
 export function ResourceEditorialScreen() {
   const router = useRouter();
-  const guide = useGuide();
   const state = useResourceEditorial();
-  useGuideAvailability('resources', state.status === 'error' ? '资源加载失败，可在页面重新加载，也可以跳过教学。' : state.status === 'empty' ? '暂时没有资源文章，可跳过教学，稍后再来。' : undefined);
   const header = <TopBar title="资源分享" />;
   if (state.status === 'loading') return <Screen header={header}><InlineLoadingState label="正在加载资源…" /></Screen>;
   if (state.status === 'error') {
@@ -62,13 +59,12 @@ export function ResourceEditorialScreen() {
             </View>
           ) : null}
           <ReadingGrid gap={15}>
-          {state.value.map((item, index) => (
+          {state.value.map(item => (
             <Pressable
               accessibilityRole="button" style={styles.card} accessibilityLabel={`阅读${item.title}`}
               key={item.slug}
-              onPress={() => { guide?.event('resource-open'); router.push({ pathname: '/content/resources/[articleSlug]', params: { articleSlug: item.slug } }); }}
+              onPress={() => { router.push({ pathname: '/content/resources/[articleSlug]', params: { articleSlug: item.slug } }); }}
             >
-              {index === 0 && <GuideAnchor id="resource-open" />}
                 {item.coverUrl || artworkSources['article-' + item.slug] ? <ArticleCover slug={item.slug} alt={item.cover.alt} url={item.coverUrl} style={styles.image} /> : <View style={styles.imageFallback}><FileText color={colors.primary} size={30} /></View>}
                 <View style={styles.badge}><AppText style={styles.badgeText}>{item.badge}</AppText></View>
                 <View style={styles.copy}>

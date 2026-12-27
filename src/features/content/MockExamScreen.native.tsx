@@ -3,7 +3,6 @@ import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { RecordIcon } from '@/components/visual/ServiceIcon';
 import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { studyMaterial, studySurface } from '@/features/question-bank/components/study-material';
-import { GuideAnchor, useGuide, useGuideConfirmation, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { classifyRequestError, formatInlineRequestError } from '@/platform/request-error';
 import { AudioLines, BookOpen, Check, Headphones, History, MessageCircle, RadioTower, type LucideIcon } from '@/components/ui/icons';
@@ -60,7 +59,6 @@ export function MockExamScreen() {
 }
 
 function MockExamContent() {
-  const guide = useGuide();
   const featureTitle = '模拟练习';
   const router = useAppRouter();
   const { bankId: bankParam } = useLocalSearchParams<{ bankId?: string | string[] }>();
@@ -84,8 +82,6 @@ function MockExamContent() {
   const allowed = MOCK_EXAM_MODULES[examType];
   const selectedIds = allowed.filter((id) => selected.has(id));
   const report = useReportSetup({ examType, modules: selectedIds });
-  useGuideConfirmation('mock-scope', selectedIds.length > 0);
-  useGuideAvailability('mock-exam', error);
   const toggleModule = (id: MockExamModuleId) => {
     if (busy) return;
     touchedType.current = true;
@@ -113,7 +109,6 @@ function MockExamContent() {
       if (generation.current === request) {
         setStudyPackage({ ...toQuestionBankStudyPackage(next), mockReportQuote: report.quote });
         report.switchReport(false);
-        guide?.event('mock-start');
       }
     }
     catch (cause) { if (generation.current === request) { setErrorCause(cause); setError(mockExamFailureMessage(cause)); } }
@@ -133,7 +128,6 @@ function MockExamContent() {
       <View style={styles.section}>
         <AppText style={styles.label}>选择考试类型</AppText>
         <View style={styles.types} accessibilityRole="radiogroup" accessibilityLabel="考试类型">
-          <GuideAnchor id="mock-type" />
           {examTypes.map(({ id, title }) => <Pressable key={id} disabled={busy} onPress={() => chooseType(id)}
             accessibilityRole="radio" accessibilityState={{ checked: examType === id, disabled: busy }}
             style={[styles.type, examType === id && styles.active]}>
@@ -147,7 +141,6 @@ function MockExamContent() {
           <AppText style={styles.meta}>{selectedIds.length} / {allowed.length}</AppText>
         </View>
         <View style={styles.list}>
-          <GuideAnchor id="mock-scope" />
           {allowed.map((id, index) => {
             const entry = modules[id];
             const checked = selected.has(id);
@@ -198,7 +191,7 @@ function MockExamContent() {
         <AppText color={colors.destructive} variant="caption" accessibilityRole="alert">{error}</AppText>
         {errorAction && <MockExamErrorAction action={errorAction} />}
       </View>}
-      <Button guideId="mock-start" disabled={!selectedIds.length || busy || report.blocked} onPress={() => void start()} size="lg" style={styles.start}>
+      <Button disabled={!selectedIds.length || busy || report.blocked} onPress={() => void start()} size="lg" style={styles.start}>
         {busy ? '正在生成试卷…' : selectedIds.length ? '开始模拟' : '请至少选择 1 个板块'}
       </Button>
     </View>

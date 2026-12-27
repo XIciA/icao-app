@@ -150,3 +150,7 @@ it('does not classify account restoration or access checks as an empty search', 
   expect(view.queryByText('未找到相关结果')).toBeNull();
   expect(mockMatchingCatalog).not.toHaveBeenCalled();
 });
+
+jest.mock('@/features/discovery-next/catalog',()=>({useDiscoveryCatalog:()=>({catalog:{sections:[]}})}));
+jest.mock('@/features/discovery-next/navigation',()=>({useOpenResource:()=>jest.fn()}));
+jest.mock('@/platform/product-clicks.native',()=>({trackProductClick:jest.fn()}));

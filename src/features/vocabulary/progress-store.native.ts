@@ -1,4 +1,4 @@
-import { currentVocabularyPolicy, migrateCurrentVocabulary, subscribeVocabularyCatalog } from './live-catalog';
+import { currentVocabularyPolicy, currentVocabularyRelease, migrateCurrentVocabulary, subscribeVocabularyCatalog } from './live-catalog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { assertLearningWriteContext, captureLearningWriteContext, mutateVocabularyInCurrentWorkspace } from '@/features/sync/learning-sync.native';
@@ -52,15 +52,18 @@ export function progressFor(wordId: string, state: VocabularyState): VocabularyW
 }
 
 export function statsForBook(book: VocabularyBook, state: VocabularyState): VocabularyBookStats {
+  // Verified releases register the primary word and its aliases under its
+  // own stable ID. Keep the general lookup for legacy or filtered books.
+  const canonical = currentVocabularyRelease()?.dataset.books.includes(book);
   const stats: VocabularyBookStats = { total: book.words.length, learned: 0, known: 0, vague: 0, forgot: 0, wrong: 0, favorite: 0 };
   for (const word of book.words) {
-    const progress = progressFor(word.id, state);
-    if (progress.status !== 'new') stats.learned += 1;
-    if (progress.status === 'known') stats.known += 1;
-    if (progress.status === 'vague') stats.vague += 1;
-    if (progress.status === 'forgot') stats.forgot += 1;
-    if (progress.status === 'wrong') stats.wrong += 1;
-    if (isWordFavorite({ word: word.word, wordId: word.id }, state)) stats.favorite += 1;
+    const progress = state.words[word.id];
+    if (progress && progress.status !== 'new') stats.learned += 1;
+    if (progress?.status === 'known') stats.known += 1;
+    if (progress?.status === 'vague') stats.vague += 1;
+    if (progress?.status === 'forgot') stats.forgot += 1;
+    if (progress?.status === 'wrong') stats.wrong += 1;
+    if (canonical ? progress?.favorite : isWordFavorite({ word: word.word, wordId: word.id }, state)) stats.favorite += 1;
   }
   return stats;
 }
@@ -163,9 +166,17 @@ export function useWordFavorites() {
 export function useVocabularyProgress(books: VocabularyBook[]) {
   const { ready, state, error, retry } = useVocabularyState();
 
+  // Current releases already use word IDs for favorites. Scan once per
+  // catalog, not after every answer. A legacy catalog still handles late sync.
+  const policy = currentVocabularyPolicy();
+  const hasLegacyKeys = useMemo(() => !policy ? books.length > 0 : books.some(book => book.words.some(word => {
+    const key = favoriteKeyForWord(word.word);
+    return key && key !== word.id;
+  })), [books, policy]);
+
   useEffect(() => {
-    if (ready && books.length) void migrateLegacyVocabularyFavorites(books).catch(() => { /* Explicit save actions report failures; migration is idempotent and retried on reload. */ });
-  }, [books, ready, state.updatedAt]);
+    if (ready && hasLegacyKeys) void migrateLegacyVocabularyFavorites(books).catch(() => { /* Explicit save actions report failures; migration is idempotent and retried on reload. */ });
+  }, [books, ready, hasLegacyKeys, state.updatedAt]);
 
   const setStatus = useCallback(async (wordId: string, status: VocabularyWordStatus) => {
     const updatedAt = new Date().toISOString();
@@ -201,9 +212,14 @@ export function useVocabularyProgress(books: VocabularyBook[]) {
 
   const saveStudySession = useCallback(async (studySession:VocabularyStudySession) => mutateVocabularyState(current=>({...current,studySession:{...studySession,answers:current.studySession?.startedAt===studySession.startedAt?{...studySession.answers,...current.studySession.answers}:studySession.answers??{}},updatedAt:studySession.updatedAt})), []);
 
-  const statsByBook = useMemo(() => Object.fromEntries(books.map((book) => [book.id, statsForBook(book, state)])), [books, state]);
+  // The study screen reads the current word only. Keep the native hook
+  // compatible with library callers without counting every book on that path.
+  const getBookStats = useMemo(() => {
+    let cached: Record<string, VocabularyBookStats> | undefined;
+    return () => cached ??= Object.fromEntries(books.map(book => [book.id, statsForBook(book, state)]));
+  }, [books, state]);
 
-  return { ready, state, error, retry, statsByBook, setStatus, toggleFavorite, resetBook, saveTestResult, saveStudySession };
+  return { ready, state, error, retry, get statsByBook() { return getBookStats(); }, setStatus, toggleFavorite, resetBook, saveTestResult, saveStudySession };
 }
 
 export function resetVocabularyMutationQueueForTests() {

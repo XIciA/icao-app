@@ -1,7 +1,6 @@
 import { RecordIcon } from '@/components/visual/ServiceIcon';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { LocalBackLoadingScreen } from '@/components/states/LocalBackLoadingScreen.native';
-import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { Clock3, ChevronRight, History, Target, Trash2 } from '@/components/ui/icons';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -10,8 +9,8 @@ import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { AppText, Button, Card, Screen, Tag } from '@/components/ui';
 import { colors, radii, spacing } from '@/theme';
-import { deleteLearningHistory } from '@/features/sync/learning-sync.native';
-import { getLearningRecordPage, loadLearningRecordReview, subscribeLearningRecords } from '../platform/learning-record-storage.native';
+import { captureLearningWriteContext, deleteLearningHistory } from '@/features/sync/learning-sync.native';
+import { type RecordPageCache, getLearningRecordPage, loadLearningRecordReview, subscribeLearningRecords } from '../platform/learning-record-storage.native';
 import { toStudyReviewPackage } from '../lib/study-review.native';
 import type { LearningRecord, QuestionBankStudyPackage } from '../types';
 import { CenteredState } from '@/components/states/CenteredState';
@@ -47,7 +46,6 @@ export function LearningRecordsScreen({ mockOnly = false }: { mockOnly?: boolean
 
 function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
   const title = mockOnly ? '模拟练习历史' : '学习记录';
-  const guide = useGuide();
   const [records, setRecords] = useState<LearningRecord[]>([]);
   const [reviewPackage, setReviewPackage] = useState<QuestionBankStudyPackage>();
   const [loading, setLoading] = useState(true);
@@ -56,15 +54,12 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
   const [deletingId, setDeletingId] = useState<string>();
   const [error, setError] = useState('');
   const [errorCause, setErrorCause] = useState<unknown>(undefined);
-  useGuideAvailability('records', error || undefined);
-  const checkpoint = guide?.checkpoint;
-  const teachingRecords = guide?.current === 'records' && guide.step === 'recap-record';
-  useEffect(() => { if (teachingRecords && !loading && !error) checkpoint?.({ recordsEmpty: records.length === 0 }); }, [checkpoint, loading, records.length, error, teachingRecords]);
   const loadingRef = useRef(false);
   const openingRef = useRef(false);
   const mounted = useRef(true);
   const refreshPending = useRef(false);
   const loadedCount = useRef(pageSize);
+  const pages = useRef<RecordPageCache | undefined>(undefined);
   const failedRecord = useRef<LearningRecord | undefined>(undefined);
   const failedDelete = useRef<LearningRecord | undefined>(undefined);
   const listRef = useRef<FlatList<LearningRecord>>(null);
@@ -76,9 +71,18 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
     loadingRef.current = true;
     setLoading(true);
     try {
-      const page = await getLearningRecordPage(offset, offset === 0 ? Math.max(pageSize, loadedCount.current) : pageSize, mockOnly ? 'mock_exam' : undefined);
-      if (!mounted.current) return;
-      setRecords((current) => offset === 0 ? page.records : [...current, ...page.records.filter((record) => !current.some((item) => item.id === record.id))]);
+      const { ownerToken } = captureLearningWriteContext();
+      if (pages.current?.ownerToken !== ownerToken) {
+        pages.current = { ownerToken };
+        offset = 0;
+      }
+      const page = await getLearningRecordPage(offset, offset === 0 ? Math.max(pageSize, loadedCount.current) : pageSize, mockOnly ? 'mock_exam' : undefined, pages.current);
+      if (!mounted.current || captureLearningWriteContext().ownerToken !== ownerToken) return;
+      setRecords((current) => {
+        if (!offset) return page.records;
+        const ids = new Set(current.map(item => item.id));
+        return [...current, ...page.records.filter(record => !ids.has(record.id))];
+      });
       loadedCount.current = Math.max(pageSize, offset + page.records.length);
       setHasMore(page.hasMore);
       if (!failedRecord.current && !failedDelete.current) { setError(''); setErrorCause(undefined); }
@@ -111,7 +115,7 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
       const saved = await loadLearningRecordReview(record);
       const next = toStudyReviewPackage(saved);
       if (!next) throw new Error('study_review_invalid');
-      if (mounted.current) { setReviewPackage(next); guide?.event('recap-record'); }
+      if (mounted.current) { setReviewPackage(next); }
     } catch (cause) { if (mounted.current) { failedRecord.current = record; setErrorCause(cause); setError(formatInlineRequestError(cause, '这次学习的记录暂时无法打开，请重试。') || '这次学习的记录暂时无法打开，请重试。'); } }
     finally { openingRef.current = false; if (mounted.current) setOpeningId(undefined); }
   }
@@ -155,7 +159,6 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
             ? <RecordsLoginState actionLabel={actionLabel} />
             : <CenteredState allowReturn={false} kind={classifiedError?.kind ?? 'failure'} actionLabel={actionLabel} onAction={action === 'none' ? undefined : () => { void loadPage(); }} />
           : <>
-            <GuideAnchor id="recap-records-empty" />
             <EmptyState icon={History} title={mockOnly ? '暂无模拟练习记录' : '暂无学习记录'}
               description={mockOnly ? '完成模拟练习后，可在这里回顾练习记录。' : '完成练习后，可在这里回顾学习记录。'} />
           </>}
@@ -183,7 +186,7 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
         )}>
           <Card style={styles.card}>
             <Pressable accessibilityRole="button" accessibilityLabel={`查看${record.bankTitle} ${record.topicTitle}`} accessibilityActions={[{ name: 'delete', label: '删除这次学习记录' }]} onAccessibilityAction={event => { if (event.nativeEvent.actionName === 'delete') confirmDelete(record); }} disabled={busy || record.sourceUnavailable} onPress={() => { void open(record); }} style={styles.content}>
-              <GuideAnchor id="recap-record" /><View style={styles.titleRow}>
+              <View style={styles.titleRow}>
                 <RecordIcon icon={History} color={colors.primary} />
                 <View style={styles.copy}><AppText variant="cardTitle">{record.source === 'hotspot' ? 'OPI 热点' : record.recordType === 'mock_exam' ? '模拟考试' : record.bankTitle}</AppText><AppText variant="caption">{record.source === 'hotspot' ? record.hotspot?.title : record.recordType === 'mock_exam' ? record.categoryTitle : record.topicTitle}</AppText></View>
                 {record.recordType === 'mock_exam' && record.reason !== 'complete' ? <Tag tone="accent">未完成</Tag> : null}

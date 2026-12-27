@@ -3,7 +3,6 @@ import { AppText } from '@/components/ui';
 import { ChevronRight } from '@/components/ui/icons';
 import { ProfileAvatar } from '@/features/account/ProfileAvatar';
 import type { UserProfile } from '@/features/account/profile-model';
-import { GuideAnchor } from '@/features/usage-guide/GuideBindings';
 import { MembershipStatus } from './MembershipStatus.native';
 
 export function ProfileIdentityCard({ profile, accountLabel, onOpenProfile, teachingRole, teacherSummary, onOpenTeaching }: {
@@ -16,7 +15,6 @@ export function ProfileIdentityCard({ profile, accountLabel, onOpenProfile, teac
 }) {
   const teacher = teachingRole === 'teacher';
   return <View style={styles.card}>
-    <GuideAnchor id="setup-profile" />
     <Pressable accessibilityRole="button" accessibilityLabel={`查看个人资料，${profile.displayName}，${accountLabel}`}
       onPress={onOpenProfile} style={({pressed}) => [StyleSheet.absoluteFill, pressed && styles.pressed]} testID="profile-card-open" />
     <View pointerEvents="none"><ProfileAvatar size={54} uri={profile.avatarUri} name={profile.displayName} teacher={teacher} /></View>

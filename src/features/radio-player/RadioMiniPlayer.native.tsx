@@ -26,7 +26,7 @@ export function RadioMiniPlayer() {
     if (!auth.restoring && !auth.session) stopAndClear();
   }, [auth.restoring, auth.session, stopAndClear]);
   // Focused study, exams and forms own their bottom actions.
-  const onTabs = ['/', '/discover', '/profile'].includes(pathname.replace(/\/$/, '') || '/');
+  const onTabs = ['/', '/tools', '/discover', '/profile'].includes(pathname.replace(/\/$/, '') || '/');
   if (!onTabs || !auth.session || !radio.sessionVisible || !track) return null;
   const { art, title } = radioPresentation(track);
   return (

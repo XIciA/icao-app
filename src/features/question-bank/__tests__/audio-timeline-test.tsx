@@ -39,6 +39,9 @@ describe('AudioTimeline', () => {
     const screen = await render(
       <AudioTimeline duration={20} onScrubCancel={onScrubCancel} onScrubEnd={onScrubEnd} position={4} testID="cancel-timeline" />,
     );
+    const original = getByGestureTestId('cancel-timeline-pan');
+    await screen.rerender(<AudioTimeline duration={20} onScrubCancel={onScrubCancel} onScrubEnd={onScrubEnd} position={7} testID="cancel-timeline" />);
+    expect(getByGestureTestId('cancel-timeline-pan')).toBe(original);
     fireEvent(screen.getByTestId('cancel-timeline'), 'layout', { nativeEvent: { layout: { height: 44, width: 200, x: 0, y: 0 } } });
 
     fireGestureHandler(getByGestureTestId('cancel-timeline-pan'), [
@@ -48,6 +51,7 @@ describe('AudioTimeline', () => {
     ]);
 
     expect(onScrubCancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('cancel-timeline').props.accessibilityValue.now).toBe(7);
     expect(onScrubEnd).not.toHaveBeenCalled();
   });
 

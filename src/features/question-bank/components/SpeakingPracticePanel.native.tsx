@@ -1,6 +1,5 @@
 import { studyMaterial } from './study-material';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useState } from 'react';
 import { Mic, Pause, Play, RotateCcw, ShieldAlert, Square, X } from '@/components/ui/icons';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -171,9 +170,7 @@ function SpeakingPracticePanelContent({
   const isRecording = controller.phase === 'recording';
   const isBusy = ['requestingPermission', 'preparing', 'finalizing'].includes(controller.phase);
   const integratedHasRecording = variant === 'integrated' && Boolean(controller.asset);
-  const guide = useGuide();
   const error = recordingErrorMessage(controller.error, Boolean(controller.asset), isWeb);
-  useGuideAvailability('study', guide?.step === 'study-record' ? error : undefined);
   const playbackError = readOnly && playback.error ? '录音暂时无法播放，请重试。' : playbackErrorMessage(playback.error, isWeb);
   const usePermissionPrimer = isWeb && (controller.permissionPrimerRequired || controller.permissionPrimerActive);
   const primingPermission = isWeb && controller.permissionPrimerActive;
@@ -314,7 +311,7 @@ function SpeakingPracticePanelContent({
       style={[styles.recordButton, variant === 'integrated' ? styles.integratedRecordButton : null, isRecording ? styles.recording : null, recordButtonDisabled ? styles.recordButtonBusy : null, readOnly ? { backgroundColor: colors.muted } : isRecording ? studyMaterial.recordingGradient : studyMaterial.primaryGradient]}
       testID={variant === 'integrated' ? 'integrated-record-button' : undefined}
     >
-      <GuideAnchor id="sentence-record" />{isRecording ? <Square color={colors.primaryForeground} fill={colors.primaryForeground} size={17} /> : <Mic color={readOnly ? colors.mutedForeground : colors.primaryForeground} size={18} />}
+      {isRecording ? <Square color={colors.primaryForeground} fill={colors.primaryForeground} size={17} /> : <Mic color={readOnly ? colors.mutedForeground : colors.primaryForeground} size={18} />}
       <AppText color={readOnly ? colors.mutedForeground : colors.primaryForeground} numberOfLines={1} style={variant === 'integrated' ? styles.integratedRecordLabel : null} variant="button">{recordLabel}</AppText>
     </Pressable>
   );

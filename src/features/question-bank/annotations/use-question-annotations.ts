@@ -65,10 +65,10 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget, readOnly
     };
   }, [refresh, readOnlyStore]);
 
-  const persist = useCallback(async (updater: (current: QuestionBankAnnotationStore) => QuestionBankAnnotationStore) => {
+  const persist = useCallback(async (updater: (current: QuestionBankAnnotationStore) => QuestionBankAnnotationStore, noteOnly?: QuestionBankCardTarget) => {
     if (readOnlyStore) return undefined;
     try {
-      const next = await updateAnnotationStore(updater);
+      const next = await updateAnnotationStore(updater, noteOnly);
       setStore(next);
       setSaveErrorMessage(undefined);
       return next;
@@ -78,12 +78,12 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget, readOnly
     }
   }, [readOnlyStore]);
 
-  const updateEntry = useCallback(async (updater: (current: QuestionAnnotationEntry) => QuestionAnnotationEntry) => {
+  const updateEntry = useCallback(async (updater: (current: QuestionAnnotationEntry) => QuestionAnnotationEntry, noteOnly = false) => {
     if (!stableTarget) return undefined;
     return persist((currentStore) => {
       const currentEntry = getAnnotationEntry(currentStore, stableTarget) ?? createEmptyAnnotationEntry(stableTarget);
       return setAnnotationEntry(currentStore, stableTarget, updater(currentEntry));
-    });
+    }, noteOnly ? stableTarget : undefined);
   }, [persist, stableTarget]);
 
   const toggleTag = useCallback((tagId: string) => updateEntry((current) => ({
@@ -91,7 +91,7 @@ export function useQuestionAnnotations(target?: QuestionBankCardTarget, readOnly
     tagIds: current.tagIds.includes(tagId) ? current.tagIds.filter((id) => id !== tagId) : [...current.tagIds, tagId],
   })), [updateEntry]);
 
-  const saveNote = useCallback((note: string) => updateEntry((current) => ({ ...current, note })), [updateEntry]);
+  const saveNote = useCallback((note: string) => updateEntry((current) => ({ ...current, note }), true), [updateEntry]);
 
   const toggleHighlight = useCallback((value: {
     blockId: AnnotationTextBlockId;

@@ -117,14 +117,13 @@ it('retains specialty and airline art when opening topic pages and returning', a
   }
 });
 
-it('pauses automatic export teaching when returning to the catalog without a route change',async()=>{
- const {GuideBindingContext}=jest.requireActual('@/features/usage-guide/GuideBindings') as typeof import('@/features/usage-guide/GuideBindings');
- const pause=jest.fn();
- const guide={current:'export',event:jest.fn(),availability:jest.fn(),register:jest.fn(),modal:jest.fn(),surface:()=>null,offer:jest.fn(),exit:jest.fn(),start:jest.fn(async()=>undefined),suspend:jest.fn(),pause,checkpoint:jest.fn()};
- const screen=await render(<GuideBindingContext.Provider value={guide}><QuestionBankCatalog dataset={{...dataset,id:'sentences900'}}/></GuideBindingContext.Provider>);
- await fireEvent.press(screen.getByLabelText('导出900句 PDF'));
- await fireEvent.press(screen.getByText('关闭测试导出'));expect(pause).toHaveBeenCalledTimes(1);
- expect(screen.getByLabelText('导出900句 PDF')).toBeTruthy();
+it('returns from export to the regular catalog menu without a route change', async () => {
+  const screen = await render(<QuestionBankCatalog dataset={{...dataset, id:'sentences900'}} />);
+  await fireEvent.press(screen.getByLabelText('900句浏览方式'));
+  await fireEvent.press(screen.getByLabelText('导出900句 PDF'));
+  await fireEvent.press(screen.getByText('关闭测试导出'));
+  expect(screen.getByLabelText('900句浏览方式')).toBeTruthy();
+  expect(screen.queryByLabelText('导出900句 PDF')).toBeNull();
 });
 
 it('switches sentence browsing from the icon menu while retaining the export action', async () => {

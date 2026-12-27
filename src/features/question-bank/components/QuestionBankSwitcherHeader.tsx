@@ -1,4 +1,3 @@
-import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import { ChevronLeft, Check, ChevronDown, ChevronRight, type LucideIcon } from '@/components/ui/icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -18,7 +17,6 @@ export type QuestionBankSwitcherItem<Value extends string> = {
 
 export function QuestionBankSwitcherHeader<Value extends string>({
   accessibilityLabel = '切换题库',
-  guideId,
   items,
   onBack,
   onSelect,
@@ -29,7 +27,6 @@ export function QuestionBankSwitcherHeader<Value extends string>({
   value,
 }: {
   accessibilityLabel?: string;
-  guideId?: string;
   items: readonly QuestionBankSwitcherItem<Value>[];
   onBack: () => void;
   onSelect: (value: Value) => void;
@@ -39,7 +36,6 @@ export function QuestionBankSwitcherHeader<Value extends string>({
   fixedTitle?: string;
   value: Value;
 }) {
-  const guide = useGuide();
   const [visible, setVisible] = useState(false);
   const selected = useMemo(() => items.find((item) => item.value === value) ?? items[0], [items, value]);
 
@@ -63,7 +59,6 @@ export function QuestionBankSwitcherHeader<Value extends string>({
           onPress={() => setVisible(true)}
           style={({ pressed }) => [styles.moduleButton, pressed ? styles.modulePressed : null]}
         >
-          {guideId ? <GuideAnchor id={guideId} /> : null}
           <AppText numberOfLines={1} style={styles.moduleTitle} variant="cardTitle">{selected.label}</AppText>
           <ChevronDown color="#8e8e93" size={14} />
         </Pressable>}
@@ -71,7 +66,7 @@ export function QuestionBankSwitcherHeader<Value extends string>({
       </View>
 
       <BottomSheet accessibilityLabel={accessibilityLabel} onClose={() => setVisible(false)} visible={visible}>
-        <View style={styles.sheetContent}>{guideId ? <GuideAnchor id={guideId} /> : null}
+        <View style={styles.sheetContent}>
           <AppText variant="sectionTitle">切换题库</AppText>
           {items.map((item) => {
             const Icon = item.icon;
@@ -84,7 +79,6 @@ export function QuestionBankSwitcherHeader<Value extends string>({
                 onPress={() => {
                   setVisible(false);
                   if (!active) onSelect(item.value);
-                  if (guideId) guide?.event(guideId);
                 }}
                 style={({ pressed }) => [styles.sheetRow, active ? styles.sheetRowActive : null, pressed ? styles.sheetRowPressed : null]}
               >

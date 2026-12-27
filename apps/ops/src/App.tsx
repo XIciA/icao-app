@@ -1,6 +1,7 @@
 import { TeachingPage } from './TeachingPage';
 import { OperationsDataPage } from './OperationsDataPage';
 import appBrandLogo from '../../../assets/images/icon-native.png';
+import { DiscoveryManager } from './DiscoveryManager';
 import { VocabularyPage } from './VocabularyPage';
 import { ContentOrdersPage } from './ContentOrdersPage';
 import { ReportsPage } from './ReportsPage';
@@ -64,7 +65,7 @@ export function App({ renderAiRules }: { renderAiRules?: (props: AiRulesPageProp
   const [connecting, setConnecting] = useState(location.port === '4173');
   useEffect(() => { if (location.port !== '4173') return; void opsApi<{staff: OpsStaffSession['staff']}>('/local/session', {}, false).then(({staff}) => { setSession({staff} as OpsStaffSession); setLocal(true); }).catch(() => {}).finally(()=>setConnecting(false)); }, []);
   useEffect(()=>{if(location.hostname!=='127.0.0.1'||location.port!=='8301')return;void fetch('/__test/admin-session',{headers:{'x-icao-workbench':'1'},cache:'no-store'}).then(r=>{if(!r.ok)throw new Error();return r.json();}).then(value=>{writeSession(value);setSession(value);setPage('teaching');}).catch(()=>{});},[]);
-  const [page, setPage] = useState<'stability' | 'vocabulary' | 'content' | 'feedback' | 'ai' | 'usage' | 'clicks' | 'entitlements' | 'operations' | 'teaching'>('feedback');
+  const [page, setPage] = useState<'stability' | 'discovery' | 'vocabulary' | 'content' | 'feedback' | 'ai' | 'usage' | 'clicks' | 'entitlements' | 'operations' | 'teaching'>('feedback');
   const [userQuery, setUserQuery] = useState('');
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string>();
@@ -95,11 +96,10 @@ export function App({ renderAiRules }: { renderAiRules?: (props: AiRulesPageProp
   if (!session) return <Login onLogin={setSession} />;
   const groups = [
     ['用户与教学', [['entitlements','用户权益'],['teaching','飞猪教学'],['feedback','用户反馈']]],
-    ['内容管理', [['vocabulary','词库管理'],['content','内容发布']]],
-    ['数据与质量', [['operations','运营数据'],['clicks','点击统计'],['stability','稳定性看板']]],
-    ['AI 管理', [['usage','AI 用量与费用'],['ai','AI 规则设置']]],
+    ['内容管理', [['discovery','发现页管理'],['content','资源发布'],['vocabulary','词库管理']]],
+    ['数据与质量', [['operations','运营数据'],['clicks','点击统计'],['stability','稳定性看板'],['usage','用量与费用']]],
   ] as const;
-  const visible = (key: typeof page) => session.staff.role==='admin' || !['teaching','operations','stability','vocabulary'].includes(key);
+  const visible = (key: typeof page) => session.staff.role==='admin' || !['teaching','operations','stability','vocabulary','discovery','ai'].includes(key);
   return <main className="ops-shell">
     <header className="ops-header">
       <div className="ops-brand"><img src={appBrandLogo} alt="" />听你五个<span>管理后台</span></div>
@@ -117,7 +117,7 @@ export function App({ renderAiRules }: { renderAiRules?: (props: AiRulesPageProp
       <div className="ops-session"><span>{teachingTestWorkspace?"独立测试数据":local ? "本地连接 · 正式数据" : session.staff.email}</span>{!local && !teachingTestWorkspace && <button className="link-button" onClick={() => void logout()}>退出</button>}</div>
     </header>
     <div className="ops-content"><ErrorNotice error={error} />
-      {page === 'teaching' && session.staff.role === 'admin' ? <TeachingPage /> : page === 'operations' && session.staff.role === 'admin' ? <OperationsDataPage onUser={id=>{setUserQuery(id);changePage('entitlements');}} /> : page === 'vocabulary' && session.staff.role === 'admin' ? <VocabularyPage actorId={session.staff.id} onDirtyChange={setDirty}/> : page === 'stability' ? <StabilityPage onUsage={() => changePage('usage')} /> : page === 'content' ? <ContentOrdersPage admin={session.staff.role==='admin'} /> : page === 'feedback' ? <FeedbackPage /> : page === 'usage' || page === 'clicks' ? <ReportsPage key={page} kind={page} /> : page === 'entitlements' ? <EntitlementsPage initialQuery={userQuery} /> : session.staff.role !== 'admin'
+      {page === 'teaching' && session.staff.role === 'admin' ? <TeachingPage /> : page === 'operations' && session.staff.role === 'admin' ? <OperationsDataPage onUser={id=>{setUserQuery(id);changePage('entitlements');}} /> : page === 'vocabulary' && session.staff.role === 'admin' ? <VocabularyPage actorId={session.staff.id} onDirtyChange={setDirty}/> : page === 'stability' ? <StabilityPage onUsage={() => changePage('usage')} /> : page === 'discovery' && session.staff.role === 'admin' ? <DiscoveryManager onDirtyChange={setDirty}/> : page === 'content' ? <ContentOrdersPage admin={session.staff.role==='admin'} /> : page === 'feedback' ? <FeedbackPage /> : page === 'usage' || page === 'clicks' ? <>{page==='usage'&&session.staff.role==='admin'&&<button onClick={()=>changePage('ai')}>调整用量规则</button>}<ReportsPage key={page} kind={page} /></> : page === 'entitlements' ? <EntitlementsPage initialQuery={userQuery} /> : session.staff.role !== 'admin'
         ? <p className="notice">当前账号没有调整 AI 额度的权限。</p>
         : renderAiRules?.({ onDirtyChange: setDirty }) ?? <AiRulesPage onDirtyChange={setDirty} />}
     </div>

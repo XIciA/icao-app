@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type PropsWithChildren, type 
 import { Animated, Easing, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GuideSheetBackdrop, useGuide } from '@/features/usage-guide/GuideBindings';
 import { AppModal } from '@/components/platform/AppModal';
 import { useLastVisibleValue } from '@/components/platform/useLastVisibleValue';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
@@ -36,15 +35,12 @@ export function BottomSheet({
   accessibilityLabel = '底部弹层',
 }: Props) {
   const insets = useSafeAreaInsets();
-  const guide = useGuide();
-  const teaching = !!guide?.current && guide.ready !== false;
   const content = useLastVisibleValue(visible, { children, footer, scrollable, keyboard, accessibilityLabel });
   const closed = useRef(onClosed); closed.current = onClosed;
   const { height } = useAppViewportDimensions();
 
   const [mounted, setMounted] = useState(visible);
   const [presented, setPresented] = useState(false);
-  const sheet = useRef<View>(null);
   const scroll = useRef<ScrollView>(null);
   const positionApplied = useRef(false);
   const scrollReady = useRef({ layout: false, content: false });
@@ -97,7 +93,6 @@ export function BottomSheet({
 
   const sheetNode = (
     <Animated.View
-      ref={sheet}
       style={[
         styles.sheet,
         {
@@ -130,12 +125,11 @@ export function BottomSheet({
         <View style={[styles.scrollContent, styles.scrollInner, styles.fixedContent]}>{content.children}</View>
       )}
       {content.footer ? <View style={styles.footer}>{content.footer}</View> : null}
-      <GuideSheetBackdrop />
     </Animated.View>
   );
 
   return (
-    <AppModal guideBackdropRef={sheet} animationType="none" onShow={onShow} onDismiss={waitForIOSDismiss ? onDismiss : undefined} onRequestClose={onClose} transparent visible={mounted}>
+    <AppModal animationType="none" onShow={onShow} onDismiss={waitForIOSDismiss ? onDismiss : undefined} onRequestClose={onClose} transparent visible={mounted}>
       <View
         accessibilityLabel={content.accessibilityLabel}
         pointerEvents={visible ? 'auto' : 'none'}
@@ -143,7 +137,7 @@ export function BottomSheet({
         importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
         style={styles.root}
       >
-        <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, { opacity: teaching ? 0 : progress }]} />
+        <Animated.View style={[StyleSheet.absoluteFill, styles.overlay, { opacity: progress }]} />
         <Pressable accessibilityLabel="关闭弹层" onPress={onClose} style={StyleSheet.absoluteFill} />
         {content.keyboard && Platform.OS === 'ios' ? (
           <KeyboardAvoidingView

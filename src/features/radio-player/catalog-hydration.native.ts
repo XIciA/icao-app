@@ -68,6 +68,14 @@ export async function hydrateRadioCatalogTopic(
 /** Build one complete authorized directory before exposing queue counts. Audio
  * files stay lazy; only the existing topic repository supplies protected text. */
 export async function hydrateRadioCatalogDatasets(datasets: QuestionBankDataset[], assertCurrent: () => void = () => undefined, onProgress?: (datasets: QuestionBankDataset[]) => void, priorityBankId?: QuestionBankDataset['id'] | (() => QuestionBankDataset['id']), { directoryOnly = false }: { directoryOnly?: boolean } = {}) {
+  const hasPendingWork = datasets.some(dataset => dataset.access?.membershipActive === true
+    && dataset.categories.some(category => category.topics.some(topic =>
+      topic.access?.level === 'member' && topic.cards.length < topic.access.declaredCardCount
+      && !(directoryOnly && Array.isArray(topic.radioEntries)))));
+  if (!hasPendingWork) {
+    assertCurrent();
+    return datasets;
+  }
   const hydrated = datasets.map(dataset => ({ ...dataset, categories: dataset.categories.map(category => ({ ...category, topics: [...category.topics] })) }));
   const work = hydrated.flatMap(dataset => dataset.access?.membershipActive === true
     ? dataset.categories.flatMap(category => category.topics.flatMap((topic, index) =>

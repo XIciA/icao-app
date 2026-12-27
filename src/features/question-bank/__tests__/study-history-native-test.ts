@@ -33,11 +33,17 @@ it('stores summaries separately and loads only the selected snapshot without nes
 it('has no retention cap and pages session summaries without surfacing AI-only records', async () => {
   for (let index = 0; index < 120; index++) await upsertLearningRecord(record(String(index)));
   await upsertLearningRecord({ ...record('ai'), recordType: 'ai_result', studyReview: undefined });
-  const first = await getLearningRecordPage();
-  const last = await getLearningRecordPage(100);
+  const cache = { ownerToken: 'active-account' };
+  jest.mocked(NativeStorage.getItem).mockClear();
+  const first = await getLearningRecordPage(0, 20, undefined, cache);
+  await getLearningRecordPage(20, 20, undefined, cache);
+  const last = await getLearningRecordPage(100, 20, undefined, cache);
+  expect(NativeStorage.getItem).toHaveBeenCalledTimes(1);
   expect(first.records).toHaveLength(20); expect(first.hasMore).toBe(true);
   expect(last.records).toHaveLength(20); expect(last.hasMore).toBe(false);
   expect((await getLearningRecords()).filter((entry) => entry.recordType !== 'ai_result')).toHaveLength(120);
+  await clearLearningRecords();
+  expect((await getLearningRecordPage(20, 20, undefined, cache)).records).toEqual([]);
 });
 it('filters mock exam history before pagination even after a page of newer study and AI sessions', async () => {
   for (const id of ['older','newer']) {

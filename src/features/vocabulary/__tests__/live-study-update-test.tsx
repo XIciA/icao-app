@@ -17,7 +17,6 @@ jest.mock('expo-crypto',()=>({CryptoDigestAlgorithm:{SHA256:'sha256'},digestStri
 jest.mock('@/platform/api-client',()=>({getApiBaseUrl:()=>mockBase,apiFetch:()=>new Promise<Response>(resolve=>{mockResolve=resolve;})}));
 jest.mock('@/platform/storage',()=>({__esModule:true,default:{getItem:async(key:string)=>mockValues.get(key)??null,setItem:async(key:string,value:string)=>{mockValues.set(key,value);}}}));
 jest.mock('@/features/sync/learning-sync.native',()=>({captureLearningWriteContext:()=>({}),assertLearningWriteContext:()=>{},mutateVocabularyInCurrentWorkspace:async(_context:unknown,update:()=>Promise<unknown>)=>{if(mockPause){mockPause=false;await new Promise<void>(resolve=>{mockResume=resolve;});}return update();}}));
-jest.mock('@/features/usage-guide/GuideBindings',()=>({useGuide:()=>undefined,useGuideConfirmation:()=>{},useGuideAvailability:()=>{},GuideAnchor:()=>null}));
 jest.mock('@/components/navigation/useLocalBack',()=>({useLocalBack:(_active:boolean,back:()=>void)=>back}));
 jest.mock('expo-router',()=>({useLocalSearchParams:()=>({}),useRouter:()=>({back:jest.fn(),canGoBack:()=>true,replace:jest.fn()})}));
 jest.mock('../speech',()=>({speakVocabulary:async()=>true,speakVocabularyWithFeedback:async()=>true,stopVocabularySpeech:async()=>{}}));

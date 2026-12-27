@@ -51,7 +51,19 @@ export function InteractiveStudyText({
   text: string;
 }) {
   const lookupHandled = useRef(false);
-  const tokens = useMemo(() => tokenizeStudyText(text), [text]);
+  // Whitespace, line breaks and dictionary normalization depend on the
+  // source text, not on playback ticks or the current highlight preview.
+  const words = useMemo(() => {
+    const tokens = tokenizeStudyText(text);
+    return tokens.flatMap((token, i) => {
+      if (token.whitespace) return [];
+      const trailingWhitespace = tokens[i + 1]?.whitespace ? tokens[i + 1].text : '';
+      const nextToken = trailingWhitespace ? tokens[i + 2] : tokens[i + 1];
+      const lineBreaks = trailingWhitespace.match(/\n/g)?.length ?? 0;
+      const lookupWord = lookupEnabled ? normalizeStaticLookupWord(token.text) : undefined;
+      return [{ token, trailingWhitespace, nextToken, lineBreaks, lookupWord }];
+    });
+  }, [text, lookupEnabled]);
   const definitionMap = useMemo(() => new Map(definitions.map((definition) => [definition.id, definition])), [definitions]);
   const highlightMap = useMemo(() => new Map(highlights.filter((item) => item.blockId === blockId).map((item) => [item.wordIndex, item])), [blockId, highlights]);
   // A new text block owns fresh layout boxes; the keyed flow remounts its words.
@@ -168,8 +180,7 @@ export function InteractiveStudyText({
   return (
     <GestureDetector gesture={dragGesture} touchAction={highlightMode ? 'none' : 'auto'}>
       <View key={`${blockId}:${text}`} collapsable={false} style={styles.textFlow}>
-        {tokens.map((token, tokenIndex) => {
-          if (token.whitespace) return null;
+        {words.map(({ token, trailingWhitespace, nextToken, lineBreaks, lookupWord }) => {
           const index = token.wordIndex!;
           const active = highlightMap.get(index);
           const previewed = index >= previewStart && index <= previewEnd;
@@ -177,11 +188,7 @@ export function InteractiveStudyText({
           const backgroundColor = previewed && dragSelection?.action === 'remove'
             ? colors.secondary
             : tone ? annotationHighlightBackgrounds[tone as AnnotationToneKey] : undefined;
-          const trailingWhitespace = tokens[tokenIndex + 1]?.whitespace ? tokens[tokenIndex + 1].text : '';
-          const lineBreaks = trailingWhitespace.match(/\n/g)?.length ?? 0;
-          const nextToken = trailingWhitespace ? tokens[tokenIndex + 2] : tokens[tokenIndex + 1];
           const connectsToNext = Boolean(tone && trailingWhitespace && !lineBreaks && nextToken?.wordIndex !== undefined && toneForWord(nextToken.wordIndex) === tone);
-          const lookupWord = normalizeStaticLookupWord(token.text);
           const lookupAllowed = lookupEnabled && !highlightMode && Boolean(lookupWord) && (isLookupAvailable?.(lookupWord!) ?? true);
           const lookupByTap = lookupAllowed && dictionaryMode && lookupInteraction === 'tap';
           const lookupByLongPress = lookupAllowed && lookupInteraction === 'long-press';

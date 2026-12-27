@@ -1,3 +1,4 @@
+import { searchMatcher } from '@/features/search/match';
 import type { QuestionBankCategory, QuestionBankDataset, QuestionBankId, QuestionBankTopic } from '../types';
 import { SENTENCE_SCENARIOS, sentenceScenarioCounts } from './sentence-scenarios';
 
@@ -107,7 +108,12 @@ export function catalogGroups(dataset: QuestionBankDataset, scopeTitle: string) 
 export function searchCatalog(datasets: readonly QuestionBankDataset[], query: string): CatalogHit[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
-  const matches = (value?: string) => !!value && value.toLowerCase().includes(needle);
+  const { matches, find } = searchMatcher(needle);
+  const requestedSentence = /^(?:第\s*|sentence\s*|语句\s*)?(\d{1,3})\s*句?$/i.exec(needle)?.[1];
+  function sentenceNumber(id: string) {
+    const hit = /^sentence900-main-(\d+)$/.exec(id);
+    return hit ? Number(hit[1]) : undefined;
+  }
   const directory: CatalogHit[] = [], questions: CatalogHit[] = [];
   for (const bank of datasets) for (const category of bank.categories) {
     const base = { bankId: bank.id, categoryId: category.id, artId: categoryArt(category) };
@@ -134,18 +140,22 @@ export function searchCatalog(datasets: readonly QuestionBankDataset[], query: s
         if (card.retired || (allowed && !allowed.has(card.id))) continue;
         const fields = card.kind === 'image' ? [card.taskTitle, card.imageAlt]
           : [card.taskTitle, card.audioText, card.audioTextZh, card.referenceText, card.referenceTextZh, ...Object.values(card.reportedPrompts ?? {}).flat()];
-        const match = fields.find(matches);
+        const number = bank.id === 'sentences900' ? sentenceNumber(card.id) : undefined;
+        const match = number && number === Number(requestedSentence) && card.kind !== 'image'
+          ? card.audioText || card.taskTitle : fields.find(matches);
         if (!match) continue;
-        const at = match.toLowerCase().indexOf(needle);
+        const at = find(match);
         const detail = match === card.taskTitle ? fields[1] || name : match;
-        questions.push({ ...target, kind: 'card', cardId: card.id, title: card.taskTitle || topic.name,
-          detail: at > 10 && match === detail ? '…' + detail.slice(at - 8) : detail });
+        questions.push({ ...target, kind: 'card', cardId: card.id, title: number ? '第 ' + number + ' 句' : card.taskTitle || topic.name,
+          detail: !number && at > 24 && match === detail ? '…' + detail.slice(at - 8) : detail });
       }
       // A member's catalog can include title-only entries for cards not loaded on this device.
       // Skip retired and hydrated records above. Route by real identity and recheck access on open.
       if (bank.access?.membershipActive || allowed) for (const entry of topic.radioEntries ?? []) {
-        if (loaded.has(entry.id) || (allowed && !allowed.has(entry.id)) || !matches(entry.title)) continue;
-        questions.push({ ...target, kind: 'card', cardId: entry.id, title: entry.title,
+        const number = bank.id === 'sentences900' ? sentenceNumber(entry.id) : undefined;
+        if (loaded.has(entry.id) || (allowed && !allowed.has(entry.id))
+          || (!matches(entry.title) && number !== Number(requestedSentence))) continue;
+        questions.push({ ...target, kind: 'card', cardId: entry.id, title: number ? '第 ' + number + ' 句' : entry.title,
           detail: bank.title + ' · ' + name + (bank.id === 'storytelling' ? '' : ' · ' + topic.name) });
       }
     }

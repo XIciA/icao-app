@@ -4,6 +4,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Platform,
+  ScrollView,
   type ScrollViewProps,
   StyleSheet,
   View,
@@ -11,7 +12,6 @@ import {
 } from 'react-native';
 import { ScreenSafeArea as SafeAreaView } from '@/components/platform/ScreenSafeArea';
 
-import { GuideScrollView } from '@/features/usage-guide/GuideScrollView';
 import { AppContentFrame } from '@/components/platform/AppContentFrame';
 import { colors } from '@/theme';
 
@@ -52,17 +52,17 @@ export function Screen({
   ) : null;
 
   const content = scroll ? (
-    <GuideScrollView
+    <ScrollView
       contentContainerStyle={[styles.content, styles.scrollContent, bottomInset ? styles.withTabBar : null, contentStyle]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       style={styles.flex}
       {...restScrollProps}
       onScroll={header ? handleScroll : userOnScroll}
-      scrollEventThrottle={header ? Math.min(userThrottle ?? 32, 32) : userThrottle}
+      scrollEventThrottle={header ? Math.min(userThrottle ?? 32, 32) : userThrottle ?? (userOnScroll ? 16 : undefined)}
     >
       {children}
-    </GuideScrollView>
+    </ScrollView>
   ) : (
     <View style={[styles.content, styles.flex, bottomInset ? styles.withTabBar : null, contentStyle]}>
       {children}

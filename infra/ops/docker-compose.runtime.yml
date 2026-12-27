@@ -14,6 +14,7 @@ services:
     read_only: true
     volumes:
       - /var/lib/icao-monitor/dashboard:/run/icao-monitor:ro
+      - /var/lib/icao-discovery:/app/discovery:rw
     tmpfs:
       - /tmp
     security_opt:

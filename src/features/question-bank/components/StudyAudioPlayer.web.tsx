@@ -1,7 +1,6 @@
 import { playbackSpeeds as speeds } from '@/platform/audio/playback-speeds';
 import { requestErrorActionLabel, type ClassifiedRequestError, type RequestErrorAction } from '@/platform/request-error';
 import { useStudySpeed } from './use-study-speed';
-import { GuideAnchor, useGuide, useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { AlertCircle, Check, Headphones, Pause, Play, RotateCcw } from '@/components/ui/icons';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -702,8 +701,6 @@ export function StudyAudioPlayer({
   }
 
   const audioFailed = !uri || playback.phase === 'error';
-  const guide = useGuide();
-  useGuideAvailability('study', guide?.step === 'study-play' && audioFailed && !resolving ? '音频暂时无法播放，可重试或暂不听音频继续教学。' : undefined);
   const audioControllable = Boolean(uri && playback.phase !== 'error');
   const waitingForFirstFrame = playback.phase === 'starting';
   const playing = playback.phase === 'playing' || playback.phase === 'buffering';
@@ -809,7 +806,6 @@ export function StudyAudioPlayer({
                   pressed ? styles.pressed : null,
                 ]}
               >
-                <GuideAnchor id="sentence-play" />
                 {waitingForFirstFrame ? (
                   <ActivityIndicator color={colors.primaryForeground} size="small" />
                 ) : playing ? (
@@ -852,7 +848,6 @@ export function StudyAudioPlayer({
                 onPress={toggle}
                 style={({ pressed }) => [styles.play, pressed ? styles.pressed : null]}
               >
-                <GuideAnchor id="sentence-play" />
                 {waitingForFirstFrame ? (
                   <ActivityIndicator color={colors.primaryForeground} size="small" />
                 ) : playing ? (

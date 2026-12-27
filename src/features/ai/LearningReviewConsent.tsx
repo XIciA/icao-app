@@ -2,7 +2,6 @@ import { AI_GENERATED_CONTENT_LABEL } from '@icao/contracts';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppModal } from '@/components/platform/AppModal';
 import { AppText, Button } from '@/components/ui';
-import { GuideAnchor } from '@/features/usage-guide/GuideBindings';
 import { colors, radii, spacing } from '@/theme';
 import { AI_REVIEW_CONSENT_DESCRIPTION } from './ai-consent-description';
 
@@ -13,7 +12,6 @@ export function LearningReviewConsent({ visible, onChoice }: {
   return <AppModal animationType="fade" onRequestClose={() => onChoice(false)} transparent visible={visible}>
     <View style={styles.overlay}>
       <View accessibilityLabel="AI 数据处理提示" style={styles.dialog}>
-        <GuideAnchor id="study-ai-consent" />
         <AppText variant="sectionTitle">AI 数据处理提示</AppText>
         <ScrollView style={styles.body} contentContainerStyle={styles.copy}>
           <AppText>{AI_REVIEW_CONSENT_DESCRIPTION}</AppText>

@@ -99,9 +99,14 @@ async function readStoredTopicStatesBatch(topics: readonly Pick<QuestionBankTopi
   const keys = topicIds.flatMap((topicId) => [
     `${TOPIC_PREFIX}${topicId}`,
     `${MIGRATION_PREFIX}${topicId}`,
-    `${LEGACY_TOPIC_PREFIX}${topicId}`,
   ]);
   const values = new Map(await Storage.multiGet(keys));
+  assertLearningWriteContext(context);
+  const legacyKeys = topicIds.filter(id => !values.get(`${MIGRATION_PREFIX}${id}`)).map(id => `${LEGACY_TOPIC_PREFIX}${id}`);
+  if (legacyKeys.length) {
+    for (const [key, value] of await Storage.multiGet(legacyKeys)) values.set(key, value);
+    assertLearningWriteContext(context);
+  }
   const writes: [string, string][] = [];
   const statesByTopic: Record<string, Record<string, CardLearningState>> = {};
 

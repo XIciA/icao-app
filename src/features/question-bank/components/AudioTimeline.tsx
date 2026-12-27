@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, type GestureType } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -48,17 +48,25 @@ export function AudioTimeline({
 }) {
   const [displayPosition, setDisplayPosition] = useState(position);
   const scrubbingRef = useRef(false);
+  const current = useRef({ position, onInteractionChange, onScrubStart, onScrubEnd, onScrubCancel });
+  const playbackProgress = useSharedValue(duration > 0 ? position / duration : 0);
   const progress = useSharedValue(duration > 0 ? position / duration : 0);
   const trackWidth = useSharedValue(0);
   const dragging = useSharedValue(0);
   const lastTextUpdate = useSharedValue(0);
 
-  useEffect(() => {
-    if (scrubbingRef.current) return;
+  // Keep the handlers stable across player ticks and restore the latest
+  // actual position (not the drag preview) if a gesture is cancelled.
+  useLayoutEffect(() => {
+    current.current = { position, onInteractionChange, onScrubStart, onScrubEnd, onScrubCancel };
+  }, [position, onInteractionChange, onScrubStart, onScrubEnd, onScrubCancel]);
+  useLayoutEffect(() => {
     const next = duration > 0 ? Math.max(0, Math.min(1, position / duration)) : 0;
+    playbackProgress.value = next;
+    if (scrubbingRef.current) return;
     progress.value = next;
     setDisplayPosition(position);
-  }, [duration, position, progress]);
+  }, [duration, position, playbackProgress, progress]);
 
   const reportPreview = useCallback((nextPosition: number) => {
     setDisplayPosition(nextPosition);
@@ -67,28 +75,28 @@ export function AudioTimeline({
   const beginScrub = useCallback((nextPosition: number) => {
     scrubbingRef.current = true;
     setDisplayPosition(nextPosition);
-    onInteractionChange?.(true);
-    onScrubStart?.();
-  }, [onInteractionChange, onScrubStart]);
+    current.current.onInteractionChange?.(true);
+    current.current.onScrubStart?.();
+  }, []);
 
   const finishScrub = useCallback((nextPosition: number) => {
     scrubbingRef.current = false;
     setDisplayPosition(nextPosition);
-    onInteractionChange?.(false);
-    void onScrubEnd(nextPosition);
-  }, [onInteractionChange, onScrubEnd]);
+    current.current.onInteractionChange?.(false);
+    void current.current.onScrubEnd(nextPosition);
+  }, []);
 
   const cancelScrub = useCallback(() => {
     scrubbingRef.current = false;
-    setDisplayPosition(position);
-    onInteractionChange?.(false);
-    onScrubCancel?.();
-  }, [onInteractionChange, onScrubCancel, position]);
+    setDisplayPosition(current.current.position);
+    current.current.onInteractionChange?.(false);
+    current.current.onScrubCancel?.();
+  }, []);
 
   const commitTap = useCallback((nextPosition: number) => {
     setDisplayPosition(nextPosition);
-    void onScrubEnd(nextPosition);
-  }, [onScrubEnd]);
+    void current.current.onScrubEnd(nextPosition);
+  }, []);
 
   const gesture = useMemo(() => {
     const enabled = !disabled && duration > 0;
@@ -129,7 +137,7 @@ export function AudioTimeline({
       .onFinalize((_event, success) => {
         if (success || dragging.value === 0) return;
         dragging.value = 0;
-        progress.value = duration > 0 ? Math.max(0, Math.min(1, position / duration)) : 0;
+        progress.value = playbackProgress.value;
         runOnJS(cancelScrub)();
       })
       .withTestId(`${testID}-pan`);
@@ -150,7 +158,7 @@ export function AudioTimeline({
       tap.blocksExternalGesture(blockedExternalGesture);
     }
     return Gesture.Race(pan, tap);
-  }, [beginScrub, blockedExternalGesture, cancelScrub, commitTap, disabled, dragging, duration, finishScrub, lastTextUpdate, position, progress, reportPreview, step, testID, trackWidth]);
+  }, [beginScrub, blockedExternalGesture, cancelScrub, commitTap, disabled, dragging, duration, finishScrub, lastTextUpdate, playbackProgress, progress, reportPreview, step, testID, trackWidth]);
 
   const fillStyle = useAnimatedStyle(() => ({
     width: Math.max(0, progress.value * trackWidth.value),

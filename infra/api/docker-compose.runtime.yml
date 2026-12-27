@@ -11,6 +11,8 @@ services:
       - 127.0.0.1:3101:3101
     env_file:
       - /opt/icao/runtime/api/.env
+    volumes:
+      - /var/lib/icao-discovery:/app/discovery:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3101/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 10s
