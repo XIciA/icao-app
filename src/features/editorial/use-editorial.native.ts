@@ -16,7 +16,7 @@ type LoadState<T> =
   | { status: 'error'; error: unknown; retry: () => void }
   | { status: 'ready'; value: T; source: EditorialLoadSource; warning: boolean };
 
-export function useResourceEditorial() {
+export function useResourceEditorial(coverLimit = Infinity) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState<(EditorialArticleSummary & { coverUrl?: string })[]>>({ status: 'loading' });
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
@@ -31,9 +31,10 @@ export function useResourceEditorial() {
           ? { status: 'empty' }
           : { status: 'ready', value: items, source: result.source, warning: Boolean(result.warning) });
         // Text is usable immediately; slow cover signing must not gate the list.
+        const count = Math.min(items.length, Math.max(0, Math.floor(coverLimit)));
         let next = 0;
-        await Promise.all(Array.from({ length: Math.min(4, items.length) }, async () => {
-          while (active && next < items.length) {
+        await Promise.all(Array.from({ length: Math.min(4, count) }, async () => {
+          while (active && next < count) {
             const index = next++;
             if (artworkSources['article-' + items[index].slug] != null) continue;
             const coverUrl = await resolveEditorialCover(items[index]).catch(() => undefined);
@@ -52,7 +53,7 @@ export function useResourceEditorial() {
     };
     // A retry invalidates the focused loader even when its inputs stay unchanged.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt, retry]));
+  }, [attempt, retry, coverLimit]));
   return state;
 }
 

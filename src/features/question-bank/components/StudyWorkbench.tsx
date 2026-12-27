@@ -1,4 +1,3 @@
-import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
 import {
   AI_GENERATED_CONTENT_LABEL,
   DEEPSEEK_MODEL_FILING_DISCLOSURE,
@@ -129,8 +128,6 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
   const [failureDiagnosticId, setFailureDiagnosticId] = useState<string>();
   const [autoSaveError, setAutoSaveError] = useState<string>();
   const [consented, setConsented] = useState(false);
-  const teaching = !!useGuide()?.current;
-  const consentSurface = useRef<View>(null);
   const [consentKind, setConsentKind] = useState<AiConsentKind>();
   const [answerInputHeight, setAnswerInputHeight] = useState(92);
   const [noteInputHeight, setNoteInputHeight] = useState(92);
@@ -527,7 +524,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
               style={({ pressed }) => [styles.editAction, pressed && !aiBusy ? styles.pressed : null, aiBusy ? styles.headerActionDisabled : null]}
               testID="study-workbench-primary-action"
             >
-              <GuideAnchor id="sentence-note" /><AppText color={aiBusy ? colors.mutedForeground : colors.primary} variant="caption">{editing ? '完成' : '编辑'}</AppText>
+              <AppText color={aiBusy ? colors.mutedForeground : colors.primary} variant="caption">{editing ? '完成' : '编辑'}</AppText>
             </Pressable>
             {showReviewAction ? <Pressable
               accessibilityLabel={reviewLabel}
@@ -539,7 +536,7 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
               style={({ pressed }) => [styles.reviewAction, pressed && !reviewDisabled ? styles.pressed : null, reviewDisabled ? styles.headerActionDisabled : null]}
               testID="study-workbench-review-action"
             >
-              <GuideAnchor id="sentence-review" /><AppText color={reviewDisabled ? colors.mutedForeground : colors.primary} variant="caption">{reviewDisplayLabel}</AppText>
+              <AppText color={reviewDisabled ? colors.mutedForeground : colors.primary} variant="caption">{reviewDisplayLabel}</AppText>
             </Pressable> : null}
           </View> : null}
         </View>
@@ -588,9 +585,9 @@ export const StudyWorkbench = forwardRef<StudyWorkbenchHandle, Props>(function S
         </View>
       </View>
       </GestureDetector>
-      <AppModal guideBackdropRef={consentSurface} animationType="fade" onRequestClose={() => completeAiConsent(false)} transparent visible={Boolean(consentKind)}>
-        <View style={[styles.consentOverlay, teaching && { backgroundColor: 'transparent' }]}>
-          <View ref={consentSurface} accessibilityLabel="AI 数据处理提示" style={styles.consentDialog}>
+      <AppModal animationType="fade" onRequestClose={() => completeAiConsent(false)} transparent visible={Boolean(consentKind)}>
+        <View style={styles.consentOverlay}>
+          <View accessibilityLabel="AI 数据处理提示" style={styles.consentDialog}>
             <AppText variant="sectionTitle">AI 数据处理提示</AppText>
             <AppText>
               {consentKind === 'audio'

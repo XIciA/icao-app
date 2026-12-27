@@ -198,8 +198,9 @@ type LocalWrites = [string, string][];
 
 async function queuedUpdate(updater: (meta: SyncMeta, outbox: SyncMutation[]) => Promise<void | LocalWrites> | void | LocalWrites) {
   const next = writeQueue.catch(() => undefined).then(async () => {
-    const meta = await readMeta();
-    const outbox = await readOutbox();
+    // Both reads belong to this single queued transaction. The updater and
+    // durable local + outbox commit still run only after both validate.
+    const [meta, outbox] = await Promise.all([readMeta(), readOutbox()]);
     const localWrites = await updater(meta, outbox);
     await Storage.multiSet([...(localWrites ?? []),
       [META_KEY, JSON.stringify(meta)], [OUTBOX_KEY, JSON.stringify(outbox)],

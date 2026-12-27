@@ -25,7 +25,7 @@ beforeEach(() => {
   element = document.createElement('div'); document.body.append(element); root = createRoot(element);
   mocks.api.mockReset();
   mocks.response.mockReset();
-  mocks.api.mockImplementation(async (path) => path.includes('FB-')
+  mocks.api.mockImplementation(async (path) => path.includes('/reports/usage?') ? { rows: [], note: '' } : path.includes('FB-')
     ? { ...item, description: '反馈全文与所有说明', contact: 'contact@example.test', attachments: [], appDisplayVersion: '1.0.1', platform: 'ios' }
     : { items: [item], nextCursor: null });
 });
@@ -73,7 +73,7 @@ describe('minimal ops feedback experience', () => {
     const imageUrl = 'blob:https://ops.example.test/feedback-image';
     const createObjectURL = vi.fn(() => imageUrl), revokeObjectURL = vi.fn();
     vi.stubGlobal('URL', { createObjectURL, revokeObjectURL });
-    mocks.api.mockImplementation(async (path) => path.includes('FB-')
+    mocks.api.mockImplementation(async (path) => path.includes('/reports/usage?') ? { rows: [], note: '' } : path.includes('FB-')
       ? { ...item, description: '反馈全文', attachments: [{ id: 'image-id' }] }
       : { items: [item], nextCursor: null });
     mocks.response.mockResolvedValue({ blob: async () => new Blob(['test-image'], { type: 'image/png' }) });
@@ -86,7 +86,7 @@ describe('minimal ops feedback experience', () => {
   });
   it('shows focused business entries including content publishing and opens full feedback without exposing contact on the list', async () => {
     await act(async () => { root.render(createElement(App)); });
-    expect(Array.from(element.querySelectorAll('nav button')).map((value) => value.textContent)).toEqual(['用户权益', '飞猪教学', '用户反馈', '词库管理', '内容发布', '运营数据', '点击统计', '稳定性看板', 'AI 用量与费用', 'AI 规则设置']);
+    expect(Array.from(element.querySelectorAll('nav button')).map((value) => value.textContent)).toEqual(['用户权益', '飞猪教学', '用户反馈', '发现页管理', '资源发布', '词库管理', '运营数据', '点击统计', '稳定性看板', '用量与费用']);
     expect(element.textContent).toContain('反馈摘要'); expect(element.textContent).not.toContain('contact@example.test');
     await click(element.querySelector('.feedback-row'));
     expect(element.textContent).toContain('反馈全文与所有说明'); expect(element.textContent).toContain('contact@example.test');
@@ -97,12 +97,13 @@ describe('minimal ops feedback experience', () => {
     mocks.session.staff.role = 'support';
     await act(async () => { root.render(createElement(App)); });
     expect(button('稳定性看板')).toBeUndefined();
+    expect(button('发现页管理')).toBeUndefined();
     expect(button('运营数据')).toBeUndefined();
     expect(button('用户反馈')).toBeTruthy();
   });
   it('protects unsaved AI inputs on tab changes and routes expired sessions to login', async () => {
     await act(async () => { root.render(createElement(App, { renderAiRules: ({ onDirtyChange }) => createElement('button', { onClick: () => onDirtyChange(true) }, '编辑额度') })); });
-    await click(button('AI 规则设置')); await click(button('编辑额度'));
+    await click(button('用量与费用')); await click(button('调整用量规则')); await click(button('编辑额度'));
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     await click(button('用户反馈')); expect(button('编辑额度')).toBeTruthy(); expect(confirm).toHaveBeenCalledOnce();
     confirm.mockReturnValue(true); await click(button('用户反馈')); expect(button('编辑额度')).toBeUndefined();

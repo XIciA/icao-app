@@ -1,0 +1,9 @@
+.va-check{margin:12px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff;overflow-wrap:anywhere}
+.va-check h2{font:650 18px/1.45 system-ui;margin:0 auto 0 0}
+.va-check p,.va-check small{margin:6px 0;color:var(--secondary);line-height:1.6}
+.va-check .va-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
+.va-check .va-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px;margin:14px 0 24px}
+.va-check .va-grid>div{background:var(--soft);padding:12px;border-radius:12px}
+.va-check details{border-bottom:1px solid var(--line);padding:14px 0}
+.va-check summary{cursor:pointer;font-size:14px}
+.va-check input,.va-check select{max-width:100%}

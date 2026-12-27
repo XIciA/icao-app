@@ -4,7 +4,6 @@ import { AiAllowanceCard } from './AiAllowanceCard.native';
 import { teachingSummary } from '@/features/learning-collaboration/teaching-summary';
 import { useTeachingDashboard } from '@/features/learning-collaboration/client';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
-import { useGuide } from '@/features/usage-guide/GuideBindings';
 import { unreadFeedback } from '@/features/feedback/feedback-history-client.native';
 import { trackProductClick } from '@/platform/product-clicks.native';
 import { useFocusEffect } from 'expo-router';
@@ -22,7 +21,6 @@ import { ProfileIdentityCard } from './ProfileIdentityCard.native';
 
 export function ProfileHomeScreen() {
   const router = useRouter();
-  const guide = useGuide();
   const auth = useAuth();
   const profile = useProfile();
   const { dashboard } = useTeachingDashboard();
@@ -68,7 +66,7 @@ export function ProfileHomeScreen() {
       <ProfileIdentityCard profile={profile} teachingRole={teachingRole} accountLabel={accountLabel}
         teacherSummary={teachingRole === 'teacher' && teaching ? `${teaching.activeCount} 位在读 · ${teaching.passed} 位已通过` : undefined}
         onOpenTeaching={() => router.push('/teaching?view=home')}
-        onOpenProfile={() => { guide?.event('setup-profile'); router.push('/account/profile'); }} />
+        onOpenProfile={() => { router.push('/account/profile'); }} />
       {offer && <Pressable accessibilityRole="button" style={({ pressed }) => [styles.offer, pressed && styles.offerPressed]} onPress={openMembership}>
         <ServiceIcon icon={Crown} color="#f6ad2d" size={28} />
         <View style={styles.grow}><AppText numberOfLines={1} variant="button" color="#5c4009">开通听你五个 VIP</AppText><AppText numberOfLines={1} variant="caption" color="#8c6a24">查看会员权益与 AI 使用额度</AppText></View>

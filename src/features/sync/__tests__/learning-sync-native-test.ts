@@ -875,3 +875,24 @@ it('shows the newest bootstrap record before older restore pages and ignores a s
   expect((await getLearningRecords())[0]).toMatchObject({id:'latest',topicTitle:'Latest answer'});
   expect((await getLearningSyncStatus()).cursor).toBe(202);
 });
+
+it('coalesces queued note text only, keeping tags, flush and retries in the same workspace', async () => {
+  await switchLearningSyncAccount('A');
+  const write = (note: string) => updateAnnotationStore(store => setAnnotationEntry(store, annotationTarget, {
+    ...(store.entries[annotationKey] ?? createEmptyAnnotationEntry(annotationTarget)), note,
+  }), annotationTarget);
+  jest.mocked(NativeStorage.multiSet).mockClear();
+  const edits = Array.from({ length: 20 }, (_, index) => write(String(index)));
+  const tag = updateAnnotationStore(store => setAnnotationEntry(store, annotationTarget, { ...store.entries[annotationKey], tagIds: ['good'] }));
+  const after = [write('final'), write('final edit')];
+  await expect(flushPendingAnnotationSaves()).resolves.toBe(true);
+  await Promise.all([...edits, tag, ...after]);
+  const documents = jest.mocked(NativeStorage.multiSet).mock.calls.filter(([entries]) => entries.some(([key]) => key === ANNOTATION_STORAGE_KEY));
+  expect(documents).toHaveLength(3);
+  expect(JSON.parse(mockValues.get(ANNOTATION_STORAGE_KEY)!).entries[annotationKey]).toMatchObject({ note: 'final edit', tagIds: ['good'] });
+  jest.mocked(NativeStorage.multiSet).mockRejectedValueOnce(new Error('disk_busy'));
+  await expect(Promise.all([write('retry'), write('retry final')])).rejects.toThrow('disk_busy');
+  await expect(flushPendingAnnotationSaves()).resolves.toBe(false);
+  await retryAnnotationStoreWrite();
+  expect(JSON.parse(mockValues.get(ANNOTATION_STORAGE_KEY)!).entries[annotationKey].note).toBe('retry final');
+});

@@ -81,4 +81,50 @@ describe('radio player account lifecycle', () => {
     expect(await readRadioPlayerSnapshot()).toBeNull();
     expect(mockValues.get(RADIO_PLAYER_STORAGE_KEY)).toContain('old-account-track');
   });
+
+  it('deduplicates identical writes, retries after failure, and resets dedup cache on session change', async () => {
+    await activateRadioPlayerSession();
+    const payload = '{"schemaVersion":3,"trackId":"t0","position":4,"playing":false}';
+
+    await saveRadioPlayerSnapshot(payload);
+    await saveRadioPlayerSnapshot(payload);
+    await saveRadioPlayerSnapshot(payload);
+    expect(Storage.setItem).toHaveBeenCalledTimes(1);
+
+    // Failed write must never mark payload as persisted so retry succeeds.
+    const nextPayload = '{"schemaVersion":3,"trackId":"t0","position":9,"playing":false}';
+    (Storage.setItem as jest.Mock).mockRejectedValueOnce(new Error('disk_busy'));
+    await expect(saveRadioPlayerSnapshot(nextPayload)).rejects.toThrow('disk_busy');
+    expect(Storage.setItem).toHaveBeenCalledTimes(2);
+
+    await saveRadioPlayerSnapshot(nextPayload);
+    expect(Storage.setItem).toHaveBeenCalledTimes(3);
+    await saveRadioPlayerSnapshot(nextPayload);
+    expect(Storage.setItem).toHaveBeenCalledTimes(3);
+
+    // Account cleanup and re-activation must clear dedup cache cleanly.
+    await clearRadioPlayerAccountData();
+    await activateRadioPlayerSession();
+    await saveRadioPlayerSnapshot(nextPayload);
+    expect(Storage.setItem).toHaveBeenCalledTimes(4);
+    expect(await readRadioPlayerSnapshot()).toBe(nextPayload);
+  });
+
+  it('coalesces concurrent identical in-flight writes into one storage operation', async () => {
+    await activateRadioPlayerSession();
+    let resolveWrite!: () => void;
+    const pending = new Promise<void>((resolve) => { resolveWrite = resolve; });
+    (Storage.setItem as jest.Mock).mockImplementationOnce(async (key: string, value: string) => {
+      await pending;
+      mockValues.set(key, value);
+    });
+    const payload = '{"schemaVersion":3,"trackId":"t1","position":2,"playing":true}';
+    const first = saveRadioPlayerSnapshot(payload);
+    const second = saveRadioPlayerSnapshot(payload);
+    expect(Storage.setItem).toHaveBeenCalledTimes(1);
+    resolveWrite();
+    await Promise.all([first, second]);
+    expect(Storage.setItem).toHaveBeenCalledTimes(1);
+    expect(await readRadioPlayerSnapshot()).toBe(payload);
+  });
 });

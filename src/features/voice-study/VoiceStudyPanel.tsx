@@ -11,10 +11,15 @@ import { classifyRequestError, requestErrorActionLabel } from '@/platform/reques
 import { useQuestionBank } from '@/features/question-bank/hooks/useQuestionBank.native';
 import { acceptAiConsent, hasAiConsent } from '@/features/ai/ai-client.native';
 import { AI_REVIEW_CONSENT_DESCRIPTION } from '@/features/ai/ai-consent-description';
-import { interruptVoiceResponse, prepareVoiceSessionAudio, startVoiceSession, stopVoiceSession, subscribeVoiceSession, toggleVoiceMute, voiceSnapshot } from './voice-session';
+import { conversationSnapshot, interruptVoiceResponse, prepareVoiceSessionAudio, startVoiceSession, stopVoiceSession, subscribeVoiceSession, toggleVoiceMute, voiceSnapshot } from './voice-session';
+
+function MicrophoneMeter() {
+  const state = useSyncExternalStore(subscribeVoiceSession, voiceSnapshot, voiceSnapshot);
+  return <View accessibilityLabel="麦克风音量" style={styles.meter}>{[0.5, 0.8, 1, 0.8, 0.5].map((scale, i) => <View key={i} style={[styles.bar, { height: 6 + (state.muted ? 0 : state.level) * 38 * scale }]} />)}</View>;
+}
 
 export function VoiceCallSurface({ mode = 'free', compact = false, consentRequestKey, scenarioLabel, onSelectScenario, onEnded, ready = true, onRestart, returnDestination, fallbackDestination }: { ready?: boolean; onRestart?: () => Promise<void>; scenarioLabel?: string; onSelectScenario?: (categoryId?: string, topicId?: string) => Promise<void>; onEnded?: () => Promise<void>; mode?: 'free' | 'opi'; compact?: boolean; consentRequestKey?: string; returnDestination?: string; fallbackDestination?: string }) {
-  const state = useSyncExternalStore(subscribeVoiceSession, voiceSnapshot, voiceSnapshot);
+  const state = useSyncExternalStore(subscribeVoiceSession, conversationSnapshot, conversationSnapshot);
   const [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [errorCause, setErrorCause] = useState<unknown>(undefined);
   const billing = useVoiceBillingQuote(confirm);
   const [captions, setCaptions] = useState(true), [scenarios, setScenarios] = useState(false), [categoryId, setCategoryId] = useState<string>();
@@ -119,7 +124,7 @@ export function VoiceCallSurface({ mode = 'free', compact = false, consentReques
       {!active && state.messages.length === 0 ? <AppText variant="caption">准备好后，点击麦克风开始对练。</AppText> : null}
     </ScrollView>
     <View style={styles.status}>
-      {active && state.phase === 'speaking' ? <Pressable accessibilityLabel="打断回答" onPress={interruptVoiceResponse} style={styles.icon}><View style={styles.stop} /></Pressable> : <View accessibilityLabel="麦克风音量" style={styles.meter}>{[0.5, 0.8, 1, 0.8, 0.5].map((scale, i) => <View key={i} style={[styles.bar, { height: 6 + (state.muted ? 0 : state.level) * 38 * scale }]} />)}</View>}
+      {active && state.phase === 'speaking' ? <Pressable accessibilityLabel="打断回答" onPress={interruptVoiceResponse} style={styles.icon}><View style={styles.stop} /></Pressable> : <MicrophoneMeter />}
       {retryScenario ? <Button size="sm" variant="ghost" disabled={busy} onPress={() => { void applyScenario(); }}>重试切换情景</Button> : null}
       <AppText variant="caption">{error || (!ready ? '正在准备题目' : busy ? '正在连接' : state.muted && active ? '麦克风已关闭' : state.message || '准备开始')}</AppText>
       {renderRequestErrorAction(error ? errorCause : state.status === 'error' ? state.errorCause : undefined, () => { setConfirm(true); })}

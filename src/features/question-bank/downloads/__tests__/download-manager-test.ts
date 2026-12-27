@@ -1,4 +1,4 @@
-import { observeDownloadRuntime, prepareDownloads, downloadSnapshot, loadDownloadManifest, startDownload, cancelDownload, checkDownloadUpdates, deleteDownload } from '../download-manager.native';
+import { reconcileDownloadedBank, observeDownloadRuntime, prepareDownloads, downloadSnapshot, loadDownloadManifest, startDownload, cancelDownload, checkDownloadUpdates, deleteDownload } from '../download-manager.native';
 import { AppState } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import type { OfflineManifest } from '@icao/contracts';
@@ -425,4 +425,16 @@ test('3596169 credential failures recover once while explicit manual pauses rema
     await waitFor(() => expect(downloadSnapshot().listening?.saved).toBeDefined());
     expect(downloadSnapshot().storytelling?.autoResume).toBe(false);
   } finally { stop(); }
+});
+
+test('concurrent catalog refreshes share one comparison but a later check revalidates', async () => {
+  mockAccount += '-reconcile';
+  mockValues.set(`icao.downloads.v1.${mockAccount}.production`, JSON.stringify({ listening: { phase: 'idle', saved: manifest() } }));
+  await prepareDownloads();
+  mockRequest.mockResolvedValue(manifest());
+  mockPrepared.mockResolvedValue(true);
+  await Promise.all([reconcileDownloadedBank('listening'), reconcileDownloadedBank('listening')]);
+  expect(mockPrepared).toHaveBeenCalledTimes(1);
+  await reconcileDownloadedBank('listening');
+  expect(mockPrepared).toHaveBeenCalledTimes(2);
 });

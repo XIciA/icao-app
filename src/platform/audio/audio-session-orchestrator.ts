@@ -2,7 +2,7 @@ import { setAudioModeAsync, setIsAudioActiveAsync } from 'expo-audio';
 
 import { emitAudioDiagnostic } from './audio-diagnostics';
 
-export type AudioOwner = 'voice' | 'radio' | 'study' | 'recording' | 'recordingPlayback' | 'wordSpeech';
+export type AudioOwner = 'voice' | 'discovery' | 'radio' | 'study' | 'recording' | 'recordingPlayback' | 'wordSpeech';
 
 export type AudioLease = Readonly<{
   owner: AudioOwner;
@@ -43,6 +43,7 @@ const profiles = {
   voice: { allowsRecording: true, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false },
   wordSpeech: { allowsRecording: false, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false },
   idle: { allowsRecording: false, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false },
+  discovery: { allowsRecording: false, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: true, shouldRouteThroughEarpiece: false },
   radio: { allowsRecording: false, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: true, shouldRouteThroughEarpiece: false },
   study: { allowsRecording: false, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false },
   recording: { allowsRecording: true, interruptionMode: 'doNotMix' as const, playsInSilentMode: true, shouldPlayInBackground: false, shouldRouteThroughEarpiece: false },
@@ -151,7 +152,7 @@ export class AudioSessionOrchestrator {
   stopContentPlayback(): Promise<void> {
     return this.enqueue(async () => {
       const lease = this.active;
-      if (!lease || !['radio', 'study'].includes(lease.owner)) return;
+      if (!lease || !['radio', 'study', 'discovery'].includes(lease.owner)) return;
       const client = this.clients.get(lease.owner);
       if (client) await this.boundedOwnerDeactivation(Promise.resolve(client.deactivate('download-delete')), lease);
       if (this.active?.token === lease.token) this.active = undefined;

@@ -155,3 +155,24 @@ it('indexes bank names, assessment abilities and only available 900 sentence sce
   expect(catalogDestination(scene)).toEqual({pathname:'/question-bank/[bankId]',params:{bankId:'sentences900',scene:'basic'}});
   expect(searchCatalog([{...scoped,categories:[]}],'场景')).toEqual([]);
 });
+
+it('matches aviation words at their start, keeps mixed-language hits and skips the infix of suitcase', () => {
+  const bank = dataset(true);
+  bank.id = 'sentences900';
+  const source = bank.categories[0]!.topics[0]!;
+  source.cards = [
+    { id: 'sentence900-main-830', taskTitle: 'Sentence830', audioText: 'A suspicious suitcase was found during the cabin inspection.' },
+    { id: 'sentence900-main-602', taskTitle: 'Sentence602', audioText: 'Unable, TCAS RA.' },
+    { id: 'sentence900-main-854', taskTitle: 'Sentence854', audioText: 'Unable to comply, TCAS RA.' },
+  ];
+  const hits = searchCatalog([bank], 'tcas');
+  expect(hits.map(hit => [hit.title, hit.detail])).toEqual([
+    ['第 602 句', 'Unable, TCAS RA.'], ['第 854 句', 'Unable to comply, TCAS RA.'],
+  ]);
+  expect(searchCatalog([bank], '第 602 句')).toEqual([hits[0]]);
+  expect(searchCatalog([bank], '602')).toEqual([hits[0]]);
+  expect(catalogDestination(hits[0]!)).toMatchObject({ params: { cardId: 'sentence900-main-602' } });
+  const calls = dataset(true);
+  calls.categories[0]!.topics[0]!.name = 'QFA701 [起落架问题，TCAS机动]';
+  expect(searchCatalog([calls], 'ＴＣＡＳ')[0]).toMatchObject({ topicId: 'callsign' });
+});

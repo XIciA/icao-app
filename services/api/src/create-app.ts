@@ -22,6 +22,10 @@ export async function createApp(config: ApiConfig = loadConfig()) {
     bufferLogs: true,
     rawBody: true,
   });
+  // Do not include short-lived discovery media signatures in Fastify request logs.
+  app.getHttpAdapter().getInstance().addHook('onRoute', route => {
+    if (route.url === '/v1/discovery/assets/:filename') route.logLevel = 'warn';
+  });
   registerDirectoryClientContext(app.getHttpAdapter().getInstance());
   registerRequestPerformance(app.getHttpAdapter().getInstance());
   app.enableCors(apiCorsOptions(config.corsOrigins));

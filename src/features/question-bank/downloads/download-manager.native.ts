@@ -389,14 +389,21 @@ async function drain() {
         const verifiedThisRun = new Set<string>();
         let lastPaint = 0;
         const textBytes = Math.max(0, manifest.sizeBytes - manifest.resources.reduce((sum, resource) => sum + resource.sizeBytes, 0));
-        const downloadedBytes = () => Math.min(manifest.sizeBytes, textBytes + [...byteProgress.values()].reduce((sum, bytes) => sum + bytes, 0));
+        let transferred = 0;
+        const recordBytes = (path: string, bytes: number) => {
+          if (!Number.isFinite(bytes)) return;
+          // A retry can restart at zero, so replace the previous contribution.
+          transferred += bytes - (byteProgress.get(path) ?? 0);
+          byteProgress.set(path, bytes);
+        };
+        const downloadedBytes = () => Math.min(manifest.sizeBytes, textBytes + transferred);
         const headersForBatch = { ...headers, 'content-type': 'application/json' };
         const pending: OfflineManifest['resources'] = [];
         for (const resource of manifest.resources) {
           await ensure();
           if (await offlineResourcePrepared(resource.publicPath, resource)) {
             if (!current()) throw new Error('下载已暂停');
-            byteProgress.set(resource.publicPath, resource.sizeBytes);
+            recordBytes(resource.publicPath, resource.sizeBytes);
             completed++;
           } else pending.push(resource);
         }
@@ -418,7 +425,7 @@ async function drain() {
               isPlaybackActive: () => Boolean(audioSessionOrchestrator.getActiveOwner()),
               onProgress: fraction => {
                 if (!workerCurrent()) return;
-                byteProgress.set(resource.publicPath, Math.floor(Math.max(0, Math.min(1, fraction)) * resource.sizeBytes));
+                recordBytes(resource.publicPath, Math.floor(Math.max(0, Math.min(1, fraction)) * resource.sizeBytes));
                 if (Date.now() - lastPaint < 100) return;
                 lastPaint = Date.now();
                 state = { ...state, [bankId]: { ...state[bankId]!, downloadedBytes: downloadedBytes() } };
@@ -430,7 +437,7 @@ async function drain() {
           if (!uri) throw new Error('资源暂不可用，请继续下载');
           await ensure();
           if (!workerCurrent()) return;
-          byteProgress.set(resource.publicPath, resource.sizeBytes);
+          recordBytes(resource.publicPath, resource.sizeBytes);
           await patch(bankId, { completed: ++completed, downloadedBytes: downloadedBytes() });
         });
         await ensure();
@@ -486,10 +493,24 @@ export function packageIncludes(item: DownloadPackage | undefined, scope: Offlin
   return Boolean(item?.saved && (item.saved.vocabulary ? item.saved.scope === scope : offlineScopeIncludes(item.saved.scope, scope)));
 }
 
+// Concurrent catalog listeners can receive the same revalidation. Share
+// only in-flight work for the exact same saved package and owner generation.
+const reconciling = new WeakMap<OfflineManifest, { epoch: number; accountGeneration: number; work: Promise<void> }>();
 export async function reconcileDownloadedBank(bankId: QuestionBankId) {
   await prepareDownloads();
-  const item = state[bankId];
-  if (item?.saved) await compare(bankId, await loadDownloadManifest(bankId, item.saved.scope));
+  const saved = state[bankId]?.saved;
+  if (!saved) return;
+  const epoch = generation;
+  const accountGeneration = questionBankContentAccountGeneration();
+  const existing = reconciling.get(saved);
+  if (existing?.epoch === epoch && existing.accountGeneration === accountGeneration) return existing.work;
+  const work = loadDownloadManifest(bankId, saved.scope).then(latest => {
+    if (generation !== epoch || accountGeneration !== questionBankContentAccountGeneration() || state[bankId]?.saved !== saved) return;
+    return compare(bankId, latest);
+  });
+  reconciling.set(saved, { epoch, accountGeneration, work });
+  try { await work; }
+  finally { if (reconciling.get(saved)?.work === work) reconciling.delete(saved); }
 }
 
 export async function remainingDownloadBytes(manifest: OfflineManifest) {

@@ -58,6 +58,14 @@ def main():
     run([*runtime, 'services/api/scripts/migration-plan.mjs', '--require-current'])
     (release / 'previous-compose.json').write_text(compose_path.read_text())
     (release / 'previous-compose.json').chmod(0o600)
+    directory = ROOT / 'discovery'
+    assert not directory.is_symlink()
+    directory.mkdir(mode=0o750, exist_ok=True)
+    mounts = compose['services']['api'].setdefault('volumes', [])
+    asset_mount = str(directory) + ':/app/discovery:ro'
+    if asset_mount not in mounts:
+        assert all(':/app/discovery' not in str(m) for m in mounts)
+        mounts.append(asset_mount)
     compose['services']['api']['image'] = image_id
     compose['services']['api']['environment']['API_RELEASE_ID'] = 'testing-' + sha[:12]
     compose_path.write_text(json.dumps(compose, indent=2))

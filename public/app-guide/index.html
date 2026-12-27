@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="听你五个 App 使用指南：浏览 ICAO 题库练习、学习回顾、航空单词学习、OPI 热点与资源分享、ICAO 备考工具箱和飞猪 ICAO 课程。">
+  <title>使用指南 · 听你五个</title>
+  <link rel="icon" href="../promo/icon-light-32x32.png" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="../promo/icon-dark-32x32.png" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../promo/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../promo/apple-icon.png">
+  <link rel="stylesheet" href="./guide.css">
+</head>
+<body>
+  <a class="skip-link" href="#guide-stage">跳到指南正文</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button type="button" id="guide-back" class="glass-circle guide-back" aria-label="返回上一页" hidden>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+        </button>
+        <div class="brand">
+          <img class="brand-icon" src="../promo/apple-icon.png" alt="" width="28" height="28">
+          <span class="brand-name">听你五个</span>
+          <span class="brand-sep" aria-hidden="true">·</span>
+          <span class="brand-sub">使用指南</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <span class="topbar-step" id="topbar-step" aria-live="polite">1 / 6</span>
+        <div class="topbar-arrows" role="group" aria-label="切换功能模块">
+          <button type="button" id="top-prev" class="glass-circle top-arrow" aria-label="上一模块">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m15 18-6-6 6-6"/>
+            </svg>
+          </button>
+          <button type="button" id="top-next" class="glass-circle top-arrow" aria-label="下一模块">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 6 6 6-6 6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="guide-shell">
+    <div class="guide-layout">
+      <aside class="guide-sidebar" aria-label="模块导航">
+        <div class="sidebar-sticky">
+          <div class="sidebar-intro">
+            <p class="sidebar-eyebrow">听你五个 · 产品指南</p>
+            <p class="sidebar-title">使用指南</p>
+            <p class="sidebar-desc">按模块浏览题库、回顾、单词、热点、工具与课程。</p>
+          </div>
+          <nav class="sidebar-nav" id="sidebar-nav" aria-label="功能模块目录"></nav>
+          <div class="sidebar-foot">
+            <div class="dot-bar" id="sidebar-dots" role="group" aria-label="模块进度"></div>
+            <p class="kbd-hint" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> 切换模块</p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="guide-stage" id="guide-stage" tabindex="-1" aria-labelledby="topic-title">
+        <header class="stage-head">
+          <div class="stage-meta">
+            <span class="chapter-pill" id="topic-step">第 1 / 6 章</span>
+            <span class="scene-count" id="topic-count">共 6 项</span>
+          </div>
+          <h1 class="stage-title" id="topic-title" aria-live="polite">ICAO 题库练习</h1>
+          <p class="stage-lead" id="topic-lead">选题、作答、看反馈，把难点记在原题里。</p>
+        </header>
+
+        <div class="stage-status-wrap" id="stage-status-wrap" hidden>
+          <p class="stage-status" id="stage-status" role="status" aria-live="polite"></p>
+          <button type="button" class="btn-retry" id="stage-retry" hidden>重新加载</button>
+        </div>
+
+        <section class="scenes" id="guide-scenes" aria-label="功能图文说明">
+          <noscript>
+            <div class="noscript-card">
+              <h2>请启用 JavaScript 查看交互式功能指南</h2>
+              <p>本指南包含六大模块：ICAO 题库练习、学习回顾、航空单词学习、OPI 热点与资源分享、ICAO 备考工具箱、飞猪 ICAO 课程。</p>
+            </div>
+          </noscript>
+        </section>
+
+        <footer class="stage-footer">
+          <div class="dot-bar dot-bar--stage" id="stage-dots" role="group" aria-label="按模块跳转"></div>
+          <div class="pager">
+            <button type="button" class="pager-btn pager-btn--prev" id="btn-prev" hidden>
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"/>
+              </svg>
+              <span class="pager-text">
+                <span class="pager-kicker">上一模块</span>
+                <span class="pager-title" id="prev-title"></span>
+              </span>
+            </button>
+            <button type="button" class="pager-btn pager-btn--next" id="btn-next">
+              <span class="pager-text">
+                <span class="pager-kicker" id="next-kicker">下一模块</span>
+                <span class="pager-title" id="next-title">学习回顾</span>
+              </span>
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6"/>
+              </svg>
+            </button>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-dock" id="mobile-dock" aria-label="切换功能模块"></nav>
+
+  <script src="./guide.js" defer></script>
+</body>
+</html>

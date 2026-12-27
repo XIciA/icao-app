@@ -778,6 +778,10 @@ awk -v release_id="$release_id" '
 chmod 600 "$candidate_runtime_env"
 install -d -m 700 "$runtime_root"
 install -m 600 "$candidate_runtime_env" "$runtime_env"
+# Only ops (node:1000) writes discovery. Product API receives a read-only bind mount.
+test ! -L /var/lib/icao-discovery
+if [ ! -d /var/lib/icao-discovery ]; then install -d -o 1000 -g 1000 -m 0750 /var/lib/icao-discovery; fi
+test "$(stat -c '%u:%g' /var/lib/icao-discovery)" = '1000:1000'
 install -m 600 "$source_dir/infra/ops/docker-compose.runtime.yml" "$runtime_compose"
 install -m 644 "$candidate_gateway" "$gateway_caddy"
 install -m 600 "$source_dir/infra/gateway/docker-compose.yml" "$gateway_compose"

@@ -1,6 +1,10 @@
+import { getApiBaseUrl } from '@/platform/api-client';
+import { installVocabularyRelease } from '../live-catalog';
+import { releaseFixture } from '../test-support/live-fixture';
+import * as favorites from '../favorites';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { createEmptyVocabularyState, readVocabularyState, writeVocabularyState } from '../persistence';
-import { resetVocabularyMutationQueueForTests, setWordFavorite, useVocabularyState } from '../progress-store.native';
+import { resetVocabularyMutationQueueForTests, setWordFavorite, statsForBook, useVocabularyProgress, useVocabularyState } from '../progress-store.native';
 jest.mock('../persistence', () => ({
   createEmptyVocabularyState: () => ({ schemaVersion: 1, words: {}, updatedAt: new Date(0).toISOString() }),
   readVocabularyState: jest.fn(), writeVocabularyState: jest.fn(), subscribeVocabularyState: () => () => undefined,
@@ -41,4 +45,30 @@ it('does not install a late read from a previous account', async () => {
   await act(async () => resolve({ ...createEmptyVocabularyState(), words: { private: { status: 'known', favorite: true, updatedAt: new Date().toISOString() } } }));
   expect(result.current.state.words).toEqual({});
   expect(result.current.error).toBe(true);
+});
+
+it('does not scan the library or schedule a legacy migration for a current word on each answer', async () => {
+  const release = releaseFixture();
+  installVocabularyRelease(getApiBaseUrl() ?? '', release);
+  const books = release.dataset.books;
+  const first = books[0]!;
+  const favorite = jest.spyOn(favorites, 'isWordFavorite');
+  try {
+    const { result } = await renderHook(() => useVocabularyProgress(books));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    await act(async () => { await result.current.setStatus(first.words[0]!.id, 'known'); });
+    expect(readVocabularyState).toHaveBeenCalledTimes(2); // initial state + one guarded mutation
+    expect(writeVocabularyState).toHaveBeenCalledTimes(1);
+    expect(favorite).not.toHaveBeenCalled();
+    const stats = result.current.statsByBook;
+    expect(stats[first.id]?.total).toBe(first.words.length);
+    expect(result.current.statsByBook).toBe(stats);
+    expect(favorite).not.toHaveBeenCalled();
+    const state = { ...createEmptyVocabularyState(), words: {
+      [first.words[0]!.id]: { status: 'known' as const, favorite: true, updatedAt: new Date().toISOString() },
+    } };
+    expect(statsForBook(first, state)).toMatchObject({ favorite: 1, known: 1, learned: 1 });
+    expect(statsForBook({ ...first }, state)).toEqual(statsForBook(first, state));
+    expect(favorite).toHaveBeenCalledTimes(first.words.length);
+  } finally { favorite.mockRestore(); }
 });

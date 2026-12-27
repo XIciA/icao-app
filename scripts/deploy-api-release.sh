@@ -376,6 +376,10 @@ content_key_install_candidate_env \
   "$release_root" "$release_id" "$content_key_upload_token" "$expected_owner" \
   "$runtime_env" "$backup_dir"
 cutover_started=1
+# Only ops (node:1000) writes discovery. Product API receives a read-only bind mount.
+test ! -L /var/lib/icao-discovery
+if [ ! -d /var/lib/icao-discovery ]; then install -d -o 1000 -g 1000 -m 0750 /var/lib/icao-discovery; fi
+test "$(stat -c '%u:%g' /var/lib/icao-discovery)" = '1000:1000'
 install -m 600 "$source_dir/infra/api/docker-compose.runtime.yml" "$runtime_compose"
 
 docker tag "$candidate_image" icao-api:phase2a

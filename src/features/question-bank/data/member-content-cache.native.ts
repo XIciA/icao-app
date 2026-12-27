@@ -358,13 +358,21 @@ export async function writeMemberTopicCache(
     const resourcePaths = topic.cards.flatMap((card) => card.kind === 'image'
       ? [card.image]
       : [card.audio].filter((path): path is string => Boolean(path)));
-    for (const path of resourcePaths) {
-      const indexKey = resourceIndexKey(accountId, environment, path);
-      const previous = await Storage.getItem(indexKey);
-      let scopes: ContentAccessScope[] = [];
-      try { const parsed = previous ? JSON.parse(previous) : []; scopes = (Array.isArray(parsed) ? parsed : [parsed]).filter(isStoredContentScope); } catch { /* Replace damaged index only. */ }
-      if (!scopes.some(item => scopeIdentity(item) === scopeIdentity(scope))) scopes.push(scope);
-      await Storage.setItem(indexKey, JSON.stringify(scopes));
+    // Keep the account lock and credential checks. Bound SQLite batches so
+    // playback and study writes can run between large index transactions.
+    const keys = [...new Set(resourcePaths.map(path => resourceIndexKey(accountId, environment, path)))];
+    const identity = scopeIdentity(scope);
+    for (let offset = 0; offset < keys.length; offset += 64) {
+      const previous = await Storage.multiGet(keys.slice(offset, offset + 64));
+      assertMemberContentContextCurrent(context);
+      const writes: [string, string][] = [];
+      for (const [indexKey, raw] of previous) {
+        let scopes: ContentAccessScope[] = [];
+        try { const parsed = raw ? JSON.parse(raw) : []; scopes = (Array.isArray(parsed) ? parsed : [parsed]).filter(isStoredContentScope); } catch { /* Replace damaged index only. */ }
+        if (scopes.some(item => scopeIdentity(item) === identity)) continue;
+        writes.push([indexKey, JSON.stringify([...scopes, scope])]);
+      }
+      if (writes.length) await Storage.multiSet(writes);
       assertMemberContentContextCurrent(context);
     }
   });
@@ -502,14 +510,14 @@ export async function clearAllQuestionBankMemberContent() {
   activeAccountGeneration += 1;
 }
 
-async function memberResourceScope(accountId: string, publicPath: string) {
+async function memberResourceScope(accountId: string, publicPath: string, includeInvalidForDiagnosis = false) {
   const value = await Storage.getItem(resourceIndexKey(accountId, getNativeCommerceEnvironment(), publicPath));
   if (!value) return undefined;
   try {
     const parsed = JSON.parse(value);
     const scopes: ContentAccessScope[] = (Array.isArray(parsed) ? parsed : [parsed]).filter(isStoredContentScope);
     for (const scope of scopes) if (await readMemberTopicCache(accountId, scope)) return scope;
-    return scopes[0];
+    return includeInvalidForDiagnosis ? scopes[0] : undefined;
   } catch {
     return undefined;
   }
@@ -525,9 +533,8 @@ export async function resolveOfflineMemberResource(publicPath: string) {
   if (!accountId) return undefined;
   const context = memberContentContext(accountId);
   const { environment } = context;
-  const scope = await memberResourceScope(accountId, publicPath);
-  assertMemberContentContextCurrent(context);
-  if (!await hasPublicDownload(accountId, environment, publicPath) && (!scope || !await readMemberTopicCache(accountId, scope))) return undefined;
+  // A scope here has already passed the full per-request topic validation.
+  if (!await hasPublicDownload(accountId, environment, publicPath) && !await memberResourceScope(accountId, publicPath)) return undefined;
   assertMemberContentContextCurrent(context);
   if (await Storage.getItem(`${resourceIndexKey(accountId, environment, publicPath)}.invalid`)) return undefined;
   const checksum = await Storage.getItem(`${resourceIndexKey(accountId, environment, publicPath)}.checksum`);
@@ -555,9 +562,7 @@ export async function hasValidOfflineMemberResourceAccess(publicPath: string) {
   const accountId = activeAccountId;
   if (!accountId) return false;
   const context = memberContentContext(accountId);
-  const scope = await memberResourceScope(accountId, publicPath);
-  assertMemberContentContextCurrent(context);
-  const valid = await hasPublicDownload(accountId, context.environment, publicPath) || Boolean(scope && await readMemberTopicCache(accountId, scope));
+  const valid = await hasPublicDownload(accountId, context.environment, publicPath) || Boolean(await memberResourceScope(accountId, publicPath));
   assertMemberContentContextCurrent(context);
   return valid;
 }
@@ -581,8 +586,7 @@ export async function cacheMemberResource(
   if (publicDownload && !isPublicPronunciation(publicPath)) throw new Error('invalid_public_download_path');
   const scope = temporary || publicDownload ? undefined : await memberResourceScope(accountId, publicPath);
   assertMemberContentContextCurrent(context);
-  if (!temporary && !publicDownload && (!scope || !await readMemberTopicCache(accountId, scope))) return undefined;
-  assertMemberContentContextCurrent(context);
+  if (!temporary && !publicDownload && !scope) return undefined;
   if (!isCurrent()) return undefined;
   const downloadKey = JSON.stringify([context, publicPath, expected.checksum, expected.sizeBytes, temporary, publicDownload]);
   const existing = resourceDownloads.get(downloadKey);
@@ -883,7 +887,7 @@ export async function offlineResourceFailureCode(path: string) {
   const environment = getNativeCommerceEnvironment();
   const index = resourceIndexKey(accountId, environment, path);
   if (await Storage.getItem(`${index}.invalid`)) return 'offline_resource_outdated';
-  const scope = await memberResourceScope(accountId, path);
+  const scope = await memberResourceScope(accountId, path, true);
   if (!scope) return 'offline_resource_missing';
   const access = await inspectOfflineMemberTopicAccess(scope);
   if (access === 'expired' || access === 'invalid') return 'offline_authorization_required';

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { subscribeCommerceEntitlementChanges } from '@/features/native-commercial-testflight/commerce-entitlement-events';
 import { subscribeNativeCommerceEnvironment } from '@/features/native-commercial-testflight/commerce-environment.native';
 import { cardIdentityKey, referenceOwner, resolveCardReferences, type CardReference } from '../data/card-references.native';
@@ -11,7 +11,7 @@ export function useCardReferences(targets: readonly QuestionBankCardTarget[]) {
   const owner = useSyncExternalStore(subscribe, referenceOwner, referenceOwner);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{ key: string; values: Map<string, CardReference> }>();
-  const identities = JSON.stringify(targets.map(t => ({ bankId: t.bankId, categoryId: t.categoryId, topicId: t.topicId, cardId: t.cardId })));
+  const identities = useMemo(() => JSON.stringify(targets.map(t => ({ bankId: t.bankId, categoryId: t.categoryId, topicId: t.topicId, cardId: t.cardId }))), [targets]);
   const key = `${owner}:${identities}:${attempt}`;
   useEffect(() => {
     let active = true;

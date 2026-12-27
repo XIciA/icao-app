@@ -265,26 +265,13 @@ it('uses only the three reorganized books and exposes order before starting with
   } finally { mockBooks.splice(0,mockBooks.length,...original); }
 });
 
-it('moves the guide from a single book directly to its integrated study button', async () => {
-  const { GuideBindingContext } = jest.requireActual('@/features/usage-guide/GuideBindings') as typeof import('@/features/usage-guide/GuideBindings');
-  const confirm = jest.fn(), event = jest.fn();
-  const binding = {
-    current: 'vocab', step: 'vocab-book', target: 'vocab-book', confirm, event,
-    availability: jest.fn(), register: jest.fn(), modal: jest.fn(), surface: () => null,
-    offer: jest.fn(), exit: jest.fn(), start: jest.fn(async () => undefined),
-    suspend: jest.fn(), pause: jest.fn(), checkpoint: jest.fn(),
-  };
-  const screen = await render(withSafeArea(<GuideBindingContext.Provider value={binding}><VocabularyScreen /></GuideBindingContext.Provider>));
+it('opens book details with its study button and returns to the book list', async () => {
+  const screen = await render(withSafeArea(<VocabularyScreen />));
   await waitFor(() => expect(screen.getByText('ICAO考前预习')).toBeTruthy());
-  expect(screen.getAllByTestId('guide-anchor-vocab-book')).toHaveLength(1);
-  expect(confirm).toHaveBeenLastCalledWith('vocab-book', false);
   await fireEvent.press(screen.getByLabelText('查看ICAO考前预习详情'));
   expect(screen.getByText('掌握分布')).toBeTruthy();
-  expect(screen.getAllByTestId('guide-anchor-vocab-start')).toHaveLength(1);
-  expect(event).toHaveBeenCalledWith('vocab-book');
-  expect(confirm).toHaveBeenLastCalledWith('vocab-book', true);
+  expect(screen.getByText(/^(开始|继续)学习$/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('返回'));
-  expect(confirm).toHaveBeenLastCalledWith('vocab-book', false);
   expect(screen.queryByLabelText('选择ICAO 4 必会')).toBeNull();
 });
 

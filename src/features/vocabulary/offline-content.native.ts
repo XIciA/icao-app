@@ -22,7 +22,9 @@ export async function prepareVocabularyDownload(manifest: OfflineManifest) {
 export async function availableOfflineWords(book: VocabularyBook, manifests: OfflineManifest[], latest: OfflineManifest[] = []) {
   const hashes = new Map(manifests.filter(manifest => manifest.vocabulary?.bookId === book.id)
     .flatMap(manifest => Object.entries(manifest.vocabulary!.wordChecksums)));
+  if (!hashes.size) return { ...book, words: [] };
   const current = latest.find(manifest => manifest.vocabulary?.bookId === book.id)?.vocabulary?.wordChecksums;
-  const matches = await Promise.all(book.words.map(async word => (current === undefined || current[word.id] === hashes.get(word.id)) && hashes.get(word.id) === await digestStringAsync(CryptoDigestAlgorithm.SHA256, canonicalVocabularyJson(word))));
-  return { ...book, words: book.words.filter((_word, index) => matches[index]) };
+  const candidates = book.words.filter(word => hashes.has(word.id) && (current === undefined || current[word.id] === hashes.get(word.id)));
+  const matches = await Promise.all(candidates.map(async word => hashes.get(word.id) === await digestStringAsync(CryptoDigestAlgorithm.SHA256, canonicalVocabularyJson(word))));
+  return { ...book, words: candidates.filter((_word, index) => matches[index]) };
 }

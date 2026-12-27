@@ -12,6 +12,8 @@ jest.mock('expo-sqlite/kv-store', () => ({
   setItem: jest.fn(async (key: string, value: string) => { mockStorageValues.set(key, value); }),
   removeItem: jest.fn(async (key: string) => { mockStorageValues.delete(key); }),
   getAllKeys: jest.fn(async () => [...mockStorageValues.keys()]),
+  multiGet: jest.fn(async (keys: string[]) => keys.map(key => [key, mockStorageValues.get(key) ?? null])),
+  multiSet: jest.fn(async (entries: [string, string][]) => { entries.forEach(([key, value]) => mockStorageValues.set(key, value)); }),
   multiRemove: jest.fn(async (keys: string[]) => { keys.forEach((key) => mockStorageValues.delete(key)); }),
 }));
 jest.mock('expo-secure-store', () => ({
@@ -99,6 +101,7 @@ import {
   inspectOfflineMemberTopicAccess,
   cacheMemberResource,
   resolveOfflineMemberResource,
+  hasValidOfflineMemberResourceAccess,
   removeOfflineResources,
   renewOfflineCredentials,
 } from '../data/member-content-cache.native';
@@ -117,10 +120,12 @@ import { loadHotspotAccess } from '@/features/content/hotspot/access-loader.nati
 import * as hotspotRepository from '@/features/content/hotspot/repository.native';
 import hotspotIndex from '../../../../content/question-banks/opi-hotspots.json';
 
+type TestScope = { bankId: string; categoryId: string; topicId: string };
 function testContentCredential(
   accountId: string,
-  scope: { bankId: string; categoryId: string; topicId: string },
+  scope: TestScope | TestScope[],
 ) {
+  const scopes = Array.isArray(scope) ? scope : [scope];
   const issuedAtSeconds = Math.floor(Date.now() / 1_000) - 5;
   const expiresAtSeconds = issuedAtSeconds + 60 * 60;
   const claims = {
@@ -132,7 +137,7 @@ function testContentCredential(
     iss: 'icao-api',
     jti: '00000000-0000-4000-8000-000000000098',
     policyVersion: 'content-access-v2' as const,
-    scopes: [scope],
+    scopes,
     sub: accountId,
   };
   return {
@@ -141,7 +146,7 @@ function testContentCredential(
     expiresAt: new Date(expiresAtSeconds * 1_000).toISOString(),
     policyVersion: 'content-access-v2' as const,
     environment: 'production' as const,
-    scopes: [scope],
+    scopes,
   };
 }
 
@@ -179,8 +184,10 @@ describe('embeddedQuestionBankRepository', () => {
         return response({ bankId, version: 12, checksum: 'ab'.repeat(32), dataset: { ...catalog, access } });
       }
       if (url.pathname === '/v1/content-access/credentials') {
-        const scope = JSON.parse(String(init?.body)).scopes[0];
-        const credential = testContentCredential(accountId, scope);
+        // The real service signs the entire batch. Concurrent requests share
+        // one credential covering every requested topic.
+        const scopes = JSON.parse(String(init?.body)).scopes;
+        const credential = testContentCredential(accountId, scopes);
         credential.issuedAt = new Date(Date.parse(credential.issuedAt) + 437).toISOString();
         credential.expiresAt = new Date(Date.parse(credential.expiresAt) + 437).toISOString();
         return response(credential, credentialStatus);
@@ -385,6 +392,30 @@ describe('embeddedQuestionBankRepository', () => {
     await expect(resolveRemoteQuestionBankAsset('/question-bank-assets/audio/listening/main/999.mp3', { forceRefresh: true }))
       .resolves.toBe('https://cloud.readyoufife.com/storage/signed/999.mp3');
     await waitFor(() => expect(mockFiles.size).toBe(1));
+  });
+
+  it('batches a large audio index, skips unchanged writes and validates every playback request', async () => {
+    const accountId = '00000000-0000-4000-8000-000000000001';
+    await activateQuestionBankContentAccount(accountId);
+    const scope = { bankId: 'listening', categoryId: 'listening-category-01', topicId: 'listening-topic-01' };
+    const cards = Array.from({ length: 597 }, (_, index) => ({
+      id: 'audio-' + index, taskTitle: 'test', audioText: 'test', audio: '/question-bank-assets/audio/listening/main/' + index + '.mp3',
+    }));
+    const topic = { id: scope.topicId, name: 'member topic', declaredCardCount: cards.length, cards };
+    jest.mocked(NativeStorage.multiGet).mockClear();
+    jest.mocked(NativeStorage.multiSet).mockClear();
+    await writeMemberTopicCache(accountId, scope, topic, testContentCredential(accountId, scope));
+    expect(NativeStorage.multiGet).toHaveBeenCalledTimes(10);
+    expect(NativeStorage.multiSet).toHaveBeenCalledTimes(10);
+    expect(jest.mocked(NativeStorage.multiSet).mock.calls.flatMap(([entries]) => entries)).toHaveLength(597);
+    await writeMemberTopicCache(accountId, scope, topic, testContentCredential(accountId, scope));
+    expect(NativeStorage.multiSet).toHaveBeenCalledTimes(10);
+    const decrypt = jest.mocked(aesDecryptAsync);
+    decrypt.mockClear();
+    expect(await hasValidOfflineMemberResourceAccess(cards[0]!.audio)).toBe(true);
+    expect(decrypt).toHaveBeenCalledTimes(1);
+    expect(await hasValidOfflineMemberResourceAccess(cards[0]!.audio)).toBe(true);
+    expect(decrypt).toHaveBeenCalledTimes(2);
   });
 
   it('uses only an unexpired account-scoped cache when the topic service is offline', async () => {

@@ -137,8 +137,10 @@ export async function loadRadioCatalogDatasets(selection?: RadioStudySelection, 
     assertOwner();
     options.onProgress?.(selection ? datasets.map(bank => scopeDataset(bank, selection.scope, selection.target)) : datasets);
   };
-  publish(scoped);
+  assertOwner();
+  options.onProgress?.(scoped);
   const hydrated = await hydrateRadioCatalogDatasets(scoped, assertOwner, publish, options.getPriorityBankId ?? options.bankId, { directoryOnly: options.directoryOnly });
+  if (hydrated === scoped) return scoped;
   return selection ? hydrated.map((bank) => scopeDataset(bank, selection.scope, selection.target)) : hydrated;
 }
 

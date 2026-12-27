@@ -32,8 +32,10 @@ let state: State = { status: 'idle', muted: false, mode: 'free', message: '', tr
 let conversation = state;
 export const conversationSnapshot = () => conversation;
 const update = (patch: Partial<State>) => {
+  const keys = Object.keys(patch) as (keyof State)[];
+  if (keys.every(key => Object.is(state[key], patch[key]))) return;
   state = { ...state, ...patch };
-  if (patch.level === undefined || Object.keys(patch).length > 1) conversation = state;
+  if (patch.level === undefined || keys.length > 1) conversation = state;
   for (const listener of listeners) listener();
 };
 export const subscribeVoiceSession = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };

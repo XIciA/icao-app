@@ -1,5 +1,7 @@
 # 任务文档
 
+- [本轮需求与交付边界](app-experience-and-discovery/requirements.md) · [进度与待办](app-experience-and-discovery/execution.md) · [补词说明](app-experience-and-discovery/word-lookup-maintenance.md)
+
 - [体系课程远程内容与课时展示](course-remote-content/implementation.md)：Web 与 TestFlight 1.3.2 / 3596175 已交付，真机待验；模拟练习录音保持暂停。
 
 本目录保存任务方案与执行材料，不具项目级长期规则效力。任务文件只有在用户当前明确采用后，才在对应范围内指导执行。

@@ -100,7 +100,8 @@ describe('immutable native publication', () => {
 
 function mediaFixture() {
   const values = new Map(), secure = new Map(), files = new Map(), downloads = new Map();
-  const kv = { getItem: async (key) => values.get(key), setItem: async (key, value) => values.set(key, value),
+  const kv = { multiSet: async (pairs) => pairs.forEach(([key, value]) => values.set(key, value)),
+    multiGet: async (keys) => keys.map((key) => [key, values.get(key) ?? null]), getItem: async (key) => values.get(key), setItem: async (key, value) => values.set(key, value),
     removeItem: async (key) => values.delete(key), getAllKeys: async () => [...values.keys()], multiRemove: async (keys) => keys.forEach((key) => values.delete(key)) };
   class Directory {
     constructor(...parts) { this.uri = parts.map((part) => part.uri ?? part).join('/'); }

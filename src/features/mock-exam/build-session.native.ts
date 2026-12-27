@@ -29,15 +29,25 @@ function category(dataset: QuestionBankDataset, name: string) { const value = da
 function topic(value: QuestionBankCategory) { const next = value.topics[0]; if (!next) throw new Error(`${value.name}没有可用题组。`); return next; }
 function section(moduleId: MockExamModuleId, id: string, title: string, dataset: QuestionBankDataset, category: QuestionBankCategory, topic: QuestionBankTopic, cards: QuestionBankCard[]): Omit<MockExamSection, 'items'> & { cards: QuestionBankCard[]; dataset: QuestionBankDataset; category: QuestionBankCategory; topic: QuestionBankTopic } { return { id, moduleId, title, dataset, category, topic, cards }; }
 
-async function buildModule(moduleId: MockExamModuleId, expert: boolean, datasets: Record<QuestionBankId, QuestionBankDataset>, next: () => number) {
+function ensureActive(signal?: AbortSignal) {
+  if (signal?.aborted) throw new Error('mock_exam_setup_cancelled');
+}
+
+async function buildModule(moduleId: MockExamModuleId, expert: boolean, datasets: Record<QuestionBankId, QuestionBankDataset>, next: () => number, signal?: AbortSignal) {
   if (moduleId === 'listening') {
     const result = [];
-    for (const [index, categoryId] of LISTENING_CATEGORY_ORDER.entries()) {
-      const data = datasets.listening;
-      const group = data.categories.find(category => category.id === categoryId);
-      if (!group) throw new Error(`听力缺少分类：${categoryId}`);
-      const groupTopic = await hydrateMockExamTopic(data, group, topic(group));
-      result.push(section(moduleId, `listening-${index + 1}`, `听力 · ${group.name}`, data, group, groupTopic, sample(groupTopic.cards, 5, next)));
+    const data = datasets.listening;
+    for (let start = 0; start < LISTENING_CATEGORY_ORDER.length; start += 2) {
+      ensureActive(signal);
+      const groups = await Promise.all(LISTENING_CATEGORY_ORDER.slice(start, start + 2).map(async categoryId => {
+        const group = data.categories.find(category => category.id === categoryId);
+        if (!group) throw new Error(`听力缺少分类：${categoryId}`);
+        return { group, groupTopic: await hydrateMockExamTopic(data, group, topic(group)) };
+      }));
+      // Always consume random numbers in the original order, not network order.
+      for (const { group, groupTopic } of groups) {
+        result.push(section(moduleId, `listening-${result.length + 1}`, `听力 · ${group.name}`, data, group, groupTopic, sample(groupTopic.cards, 5, next)));
+      }
     }
     return result;
   }
@@ -45,8 +55,10 @@ async function buildModule(moduleId: MockExamModuleId, expert: boolean, datasets
     const data = datasets.sentences900;
     const level3 = category(data, '3级');
     const level4 = category(data, '4级');
-    const level3Topic = await hydrateMockExamTopic(data, level3, topic(level3));
-    const level4Topic = await hydrateMockExamTopic(data, level4, topic(level4));
+    const [level3Topic, level4Topic] = await Promise.all([
+      hydrateMockExamTopic(data, level3, topic(level3)),
+      hydrateMockExamTopic(data, level4, topic(level4)),
+    ]);
     const first = sample(level3Topic.cards, 8, next);
     const result = [
       section(moduleId, 'sentence-1', '900 句 · 第 1 组', data, level3, level3Topic, first.slice(0, 4)),
@@ -54,6 +66,7 @@ async function buildModule(moduleId: MockExamModuleId, expert: boolean, datasets
       section(moduleId, 'sentence-3', '900 句 · 第 3 组', data, level4, level4Topic, sample(level4Topic.cards, 4, next)),
     ];
     if (expert) {
+      ensureActive(signal);
       const level5 = category(data, '5级');
       const level5Topic = await hydrateMockExamTopic(data, level5, topic(level5));
       const extra = sample(level5Topic.cards, 8, next);
@@ -88,6 +101,7 @@ async function buildModule(moduleId: MockExamModuleId, expert: boolean, datasets
     .filter((entryTopic) => mockExamTopicCardCount(data, entryTopic) >= 5)
     .map((entryTopic) => ({ category: entry, topic: entryTopic })));
   while (candidates.length) {
+    ensureActive(signal);
     const index = Math.floor(next() * candidates.length);
     const [chosen] = candidates.splice(index, 1);
     const chosenTopic = await hydrateMockExamTopic(data, chosen.category, chosen.topic);
@@ -98,7 +112,8 @@ async function buildModule(moduleId: MockExamModuleId, expert: boolean, datasets
   throw new Error('OPI 暂无包含 5 道问答的可用话题，请返回后重试。');
 }
 
-export async function buildMockExamSession(config: MockExamConfig, providedSeed?: number): Promise<MockExamSession> {
+export async function buildMockExamSession(config: MockExamConfig, providedSeed?: number, signal?: AbortSignal): Promise<MockExamSession> {
+  ensureActive(signal);
   const allowed = MOCK_EXAM_MODULES[config.examType]; const selected = MOCK_EXAM_MODULE_ORDER.filter((id) => allowed.includes(id) && config.modules.includes(id));
   if (!selected.length) throw new Error('请至少选择一个考试板块。');
   const loaded = await Promise.all(selected.map(async (id) => [id, await questionBankRepository.getDataset(id as QuestionBankId)] as const));
@@ -107,7 +122,11 @@ export async function buildMockExamSession(config: MockExamConfig, providedSeed?
   const resolved = datasets as Record<QuestionBankId, QuestionBankDataset>;
   const seed = (providedSeed ?? Math.floor(Math.random() * 0xffffffff)) >>> 0; const next = random(seed);
   const rawSections = [];
-  for (const id of selected) rawSections.push(...await buildModule(id, config.examType === 'icao5-first', resolved, next));
+  for (const id of selected) {
+    ensureActive(signal);
+    rawSections.push(...await buildModule(id, config.examType === 'icao5-first', resolved, next, signal));
+  }
+  ensureActive(signal);
   let number = 0;
   const sections: MockExamSection[] = rawSections.map((entry) => ({ id: entry.id, moduleId: entry.moduleId, title: entry.title, items: entry.cards.map((card) => { number += 1; return { id: `exam-${entry.moduleId}-${entry.id}-${number}-${card.id}`, number, moduleId: entry.moduleId, sectionId: entry.id, source: { bankId: entry.dataset.id, categoryId: entry.category.id, topicId: entry.topic.id, cardId: card.id }, dataset: entry.dataset, category: entry.category, topic: entry.topic, card }; }) }));
   return { id: `mock-exam-${seed.toString(16)}-${Date.now().toString(36)}`, seed, startedAt: new Date().toISOString(), config: { examType: config.examType, modules: selected }, mode: selected.length === allowed.length ? 'complete' : 'custom', sections, items: sections.flatMap((entry) => entry.items) };

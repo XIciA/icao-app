@@ -8,11 +8,28 @@ export function VocabularyFrequency({ word, compact = false }: { word: Vocabular
   const label = vocabularyFrequencyLabel(word.frequency);
   if (compact) {
     const badge = vocabularyFrequencyBadge(word.frequency);
-    return badge ? <View accessible accessibilityLabel={label} style={styles.badge}><AppText color={colors.primary} maxFontSizeMultiplier={1.4} variant="caption">词频 {badge}</AppText></View> : null;
+    return badge ? (
+      <View accessible accessibilityLabel={label} style={styles.badge}>
+        <AppText maxFontSizeMultiplier={1.4} style={styles.badgeText}>词频 {badge}</AppText>
+      </View>
+    ) : null;
   }
   return label ? <Tag tone="muted">{label}</Tag> : null;
 }
 
 const styles = StyleSheet.create({
-  badge: { alignSelf: 'flex-start', backgroundColor: colors.primary10, borderRadius: radii.sm, paddingHorizontal: spacing[1.5], paddingVertical: 1 },
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.primary10,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing[2],
+    paddingVertical: 3,
+  },
+  badgeText: {
+    color: '#0066d6',
+    fontSize: 12,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+    lineHeight: 16,
+  },
 });

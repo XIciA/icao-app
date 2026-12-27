@@ -1,11 +1,11 @@
 import type { Href } from 'expo-router';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { AppText, Button, Screen } from '@/components/ui';
-import { Check, ChevronRight, Compass, Funnel, Library, RefreshCw, Search, UserRound, X } from '@/components/ui/icons';
+import { Check, ChevronRight, Compass, Funnel, Library, RefreshCw, Search, UserRound, Wrench, X } from '@/components/ui/icons';
 import { Artwork } from '@/components/visual/Artwork';
 import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -17,8 +17,21 @@ import { useResourceEditorial } from '@/features/editorial/use-editorial.native'
 import { colors } from '@/theme';
 import { bookArt, type BriefLoadStatus, useDiscoveryBriefs } from './use-discovery-content';
 
-const groups = ['所有结果', '题库分类', '精选题目', '航空词汇', 'OPI 热点', '备考文章'];
-type Result = { group: number; title: string; detail: string; art?: string; href: Href };
+import { Image } from 'expo-image';
+import { useDiscoveryCatalog, type Resource } from '@/features/discovery-next/catalog';
+import { useOpenResource } from '@/features/discovery-next/navigation';
+import { trackProductClick } from '@/platform/product-clicks.native';
+import { searchMatcher } from './match';
+import type { QuestionBankId } from '@/features/question-bank/types';
+
+const bankLabels: Record<QuestionBankId, string> = {
+  radiotelephony: '陆空通话', sentences900: '900 句', listening: '听力理解', storytelling: '故事复述', opi: 'OPI 口语',
+};
+const groups = ['所有结果', ...Object.values(bankLabels), '航空词汇', 'OPI 热点', '备考文章', '陆空通话精听', '航空英语精读', '900 句场景演绎'];
+const vocabularyGroup = groups.indexOf('航空词汇');
+const hotspotGroup = groups.indexOf('OPI 热点');
+const articleGroup = groups.indexOf('备考文章');
+type Result = { group: number; title: string; detail: string; art?: string; resource?:Resource; href: Href };
 
 export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string; initialQuery?: string }) {
   const status = publicAccountStatus(useAuth());
@@ -27,7 +40,10 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
   const router = useAppRouter();
   const { bottom } = useSafeAreaInsets();
   const vocabulary = useVocabularyCatalog();
-  const articles = useResourceEditorial();
+  const articles = useResourceEditorial(0);
+  const {catalog}=useDiscoveryCatalog();
+  const openResource=useOpenResource();
+  useEffect(()=>{trackProductClick('feature_open','global-search');},[]);
   const [briefStatus, setBriefStatus] = useState<BriefLoadStatus>('loading');
   const [briefAttempt, setBriefAttempt] = useState(0);
   const briefs = useDiscoveryBriefs(setBriefStatus, briefAttempt);
@@ -37,7 +53,7 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
   const [focused, setFocused] = useState(false);
   const [menu, setMenu] = useState(false);
   const text = useDeferredValue(input.trim());
-  const Back = from === 'profile' ? UserRound : from === 'discover' ? Compass : Library;
+  const Back = from === 'profile' ? UserRound : from === 'discover' ? Compass : from === 'tools' ? Wrench : Library;
   const close = () => router.canGoBack() ? router.back() : router.replace('/(tabs)');
   const remember = () => {
     const term = input.trim();
@@ -45,38 +61,51 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
   };
   const results = useMemo(() => {
     if (!text || (status !== 'authenticated' && status !== 'guest')) return [];
-    const contains = (str: string) => str.toLowerCase().includes(text.toLowerCase());
+    const { matches: contains } = searchMatcher(text);
     const rows: Result[] = searchCatalog(status === 'guest' ? guest : member, text).map(hit => ({
-      group: hit.kind === 'card' ? 2 : 1, title: hit.title, detail: hit.detail, art: hit.artId, href: catalogDestination(hit),
+      group: groups.indexOf(bankLabels[hit.bankId]), title: hit.title, detail: hit.detail, art: hit.artId, href: catalogDestination(hit),
     }));
     for (const book of vocabulary.loadResult?.dataset.books ?? []) {
       if (!bookArt[book.id]) continue;
       for (const word of book.words) if (contains(word.word) || contains(word.meaning)) {
-        rows.push({ group: 3, title: word.word, detail: word.meaning, art: bookArt[book.id],
+        rows.push({ group: vocabularyGroup, title: word.word, detail: word.meaning, art: bookArt[book.id],
           href: { pathname: '/content/[slug]', params: { slug: 'vocab', bookId: book.id, wordId: word.id } } });
       }
     }
     for (const brief of briefs) if (contains(brief.title) || brief.topics.some(t => contains(t.topicTitle))) {
-      rows.push({ group: 4, title: brief.title, detail: brief.topics.map(t => t.topicTitle).join(' · '), art: 'discover-hotspot',
+      rows.push({ group: hotspotGroup, title: brief.title, detail: brief.topics.filter(t => contains(brief.title) || contains(t.topicTitle)).map(t => t.topicTitle).join(' · '), art: 'discover-hotspot',
         href: { pathname: '/content/hotspot/[briefId]', params: { briefId: brief.id } } });
     }
     if (articles.status === 'ready') for (const item of articles.value) {
-      if (contains(item.title) || contains(item.summary)) rows.push({ group: 5, title: item.title, detail: item.summary,
+      if (contains(item.title) || contains(item.summary)) rows.push({ group: articleGroup, title: item.title, detail: item.summary,
         art: 'article-' + item.slug, href: { pathname: '/content/resources/[articleSlug]', params: { articleSlug: item.slug } } });
     }
-    return rows;
-  }, [text, status, guest, member, vocabulary.loadResult, briefs, articles]);
+    for (const section of catalog.sections) {
+      if (section.kind==='promo') continue;
+      const group=groups.indexOf(({opi:'OPI 热点',listen:'陆空通话精听',read:'航空英语精读',video:'900 句场景演绎',article:'备考文章'})[section.kind]);
+      for(const item of section.items){
+        const detail=[item.subtitle,item.intro,item.source].filter(Boolean).join(' · ');
+        if (contains(item.title)||contains(detail)) rows.push({group, title:item.title, detail, resource:item,href:('/discovery-item?id='+item.id) as Href});
+      }
+    }
+    return rows.sort((a, b) => a.group - b.group);
+  }, [text, status, guest, member, vocabulary.loadResult, briefs, articles, catalog]);
+  const counts = useMemo(() => {
+    const totals = new Array<number>(groups.length).fill(0);
+    for (const row of results) totals[row.group] = (totals[row.group] ?? 0) + 1;
+    return totals;
+  }, [results]);
   const shown = filter ? results.filter(item => item.group === filter) : results;
   // Book and article failures do not invalidate the embedded study catalog.
   const sources = [
-    { group: 3, pending: !vocabulary.loadResult && !vocabulary.loadError,
+    { group: vocabularyGroup, pending: !vocabulary.loadResult && !vocabulary.loadError,
       failed: !!vocabulary.loadError && !vocabulary.loadResult, cached: !!vocabulary.loadResult && !!(vocabulary.loadError || vocabulary.loadResult.warning),
       retry: vocabulary.loadError ? vocabulary.retry : undefined },
-    { group: 4, pending: briefStatus === 'loading',
+    { group: hotspotGroup, pending: briefStatus === 'loading',
       failed: !briefs.length && (briefStatus === 'cached' || briefStatus === 'error'),
       cached: !!briefs.length && (briefStatus === 'cached' || briefStatus === 'error'),
       retry: briefStatus === 'cached' || briefStatus === 'error' ? () => setBriefAttempt(value => value + 1) : undefined },
-    { group: 5, pending: articles.status === 'loading', failed: articles.status === 'error',
+    { group: articleGroup, pending: articles.status === 'loading', failed: articles.status === 'error',
       cached: articles.status === 'ready' && articles.warning, retry: articles.status === 'error' ? articles.retry : undefined },
   ];
   const active = sources.filter(source => !filter || source.group === filter);
@@ -125,7 +154,8 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
         </View> : null}
       renderItem={({ item, index }) => <View>
         {shown[index - 1]?.group !== item.group && <AppText variant="sectionTitle" style={styles.group}>{groups[item.group]}</AppText>}
-        <Pressable accessibilityRole="button" onPress={() => { remember(); router.push(item.href); }} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" onPress={() => { remember(); if(item.resource) openResource(item.resource); else router.push(item.href); }} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+          {item.resource?.cover && <Image source={item.resource.cover} style={styles.image}/>}
           {item.art && <Artwork id={item.art} style={styles.image} />}
           <View style={styles.copy}><AppText numberOfLines={2} style={styles.name}>{item.title}</AppText>
             <AppText numberOfLines={2} variant="caption">{item.detail}</AppText></View>
@@ -133,12 +163,12 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
         </Pressable>
       </View>} />
     {menu && <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenu(false)} accessibilityLabel="关闭筛选菜单">
-      <View style={styles.menu}>{groups.map((label, i) =>
+      <View style={styles.menu}>{groups.map((label, i) => i && !counts[i] && i !== filter && !sources.some(s => s.group === i && (s.pending || s.failed || s.cached)) ? null :
         <Pressable key={label} style={styles.option} onPress={() => { setFilter(i); setMenu(false); }}>
           <Check size={16} color={i === filter ? colors.primary : 'transparent'} /><AppText>{label} ({
             sources.some(source => source.group === i && source.failed) ? '加载失败'
               : sources.some(source => source.group === i && source.pending) ? '加载中'
-                : i ? results.filter(r => r.group === i).length : results.length
+                : i ? (counts[i] ?? 0) : results.length
           })</AppText>
         </Pressable>)}</View>
     </Pressable>}

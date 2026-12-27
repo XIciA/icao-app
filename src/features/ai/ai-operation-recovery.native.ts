@@ -2,7 +2,7 @@ import type { AiOperationLookup, PartialAiTranscription } from '@icao/contracts/
 import { getNativeCommerceEnvironmentState } from '@/features/native-commercial-testflight/commerce-environment.native';
 import { assertLearningWriteContext, captureLearningWriteContext, enqueueLearningRecord, runLearningSync, type LearningWriteContext } from '@/features/sync/learning-sync.native';
 import { sqliteLearningStore } from '@/features/question-bank/platform/learning-store.native';
-import { getLearningRecords, loadLearningAiRecord, updatePendingLearningAiRecord } from '@/features/question-bank/platform/learning-record-storage.native';
+import { getLearningRecords, learningRecordRevision, loadLearningAiRecord, updatePendingLearningAiRecord } from '@/features/question-bank/platform/learning-record-storage.native';
 import type { LearningRecord } from '@/features/question-bank/types';
 import { lookupAiOperation } from './ai-client.native';
 
@@ -63,12 +63,18 @@ export async function abandonPendingAiOperation(recordId: string, operationId: s
 
 let running: Promise<void> | undefined;
 let runningOwner: string | undefined;
+// Cache a negative check only. A pending operation must keep retrying.
+let emptyScan: { owner: string; workspace: string; revision: number } | undefined;
 /** Startup/foreground/navigation only; reuse the existing sync before interpreting deletion markers. */
-export function recoverPendingAiOperations(): Promise<void> {
+export function recoverPendingAiOperations(reuseEmptyScan = false): Promise<void> {
   const owner = getNativeCommerceEnvironmentState();
   if (!owner.accountId || owner.status !== 'active') return Promise.resolve();
   const ownerKey = `${owner.accountId}:${owner.environment}:${owner.generation}`;
-  if (running) return runningOwner === ownerKey ? running : running.catch(() => undefined).then(recoverPendingAiOperations);
+  if (running) return runningOwner === ownerKey ? running : running.catch(() => undefined).then(() => recoverPendingAiOperations());
+  const { ownerToken } = captureLearningWriteContext();
+  const revision = learningRecordRevision();
+  if (reuseEmptyScan && emptyScan?.owner === ownerKey && emptyScan.workspace === ownerToken && emptyScan.revision === revision) return Promise.resolve();
+  emptyScan = undefined;
   const userId = owner.accountId;
   const assertOwner = () => {
     const current = getNativeCommerceEnvironmentState();
@@ -77,7 +83,12 @@ export function recoverPendingAiOperations(): Promise<void> {
   const action = async () => {
     const rows = await getLearningRecords();
     assertOwner();
-    if (!rows.some((record) => record.recordType === 'ai_result' && record.aiOperation?.status === 'pending' && record.aiOperation.environment === owner.environment)) return;
+    if (!rows.some((record) => record.recordType === 'ai_result' && record.aiOperation?.status === 'pending' && record.aiOperation.environment === owner.environment)) {
+      if (learningRecordRevision() === revision && captureLearningWriteContext().ownerToken === ownerToken) {
+        emptyScan = { owner: ownerKey, workspace: ownerToken, revision };
+      }
+      return;
+    }
     const status = await runLearningSync(userId);
     assertOwner();
     if (status.boundUserId !== userId || status.lastError) return;

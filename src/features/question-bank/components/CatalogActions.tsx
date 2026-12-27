@@ -2,8 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { AppText } from '@/components/ui';
 import { bankTools, type BankTool } from './bank-tools';
-import { Check, Download } from '@/components/ui/icons';
-import { GuideAnchor, useGuide } from '@/features/usage-guide/GuideBindings';
+import { Check } from '@/components/ui/icons';
 import type { QuestionBankId } from '../types';
 
 export function CatalogAction({ label, onPress, active, children }: {
@@ -13,17 +12,14 @@ export function CatalogAction({ label, onPress, active, children }: {
     style={({ pressed }) => [styles.circle, active && styles.active, pressed && styles.pressed]}><GlassSurface />{children}</Pressable>;
 }
 
-export function MenuTrigger({ bankId, active, onOpen, onExport }: {
-  bankId: QuestionBankId; active: boolean; onOpen: () => void; onExport: () => void;
+export function MenuTrigger({ bankId, active, onOpen }: {
+  bankId: QuestionBankId; active: boolean; onOpen: () => void;
 }) {
-  const guide = useGuide();
-  const exportStep = bankId === 'sentences900' && guide?.current === 'export';
-  return <CatalogAction label={exportStep ? '导出900句 PDF' : bankId === 'sentences900' ? '900句浏览方式' : '更多操作'}
-    onPress={exportStep ? onExport : onOpen} active={active}>
-    {bankId === 'sentences900' && <GuideAnchor id="export-open" />}
-    {exportStep ? <Download size={18} color="#1d1d1f" /> : <View style={styles.dots}>
+  return <CatalogAction label={bankId === 'sentences900' ? '900句浏览方式' : '更多操作'}
+    onPress={onOpen} active={active}>
+    <View style={styles.dots}>
       {[0, 1, 2].map(id => <View key={id} style={[styles.dot, active && styles.dotActive]} />)}
-    </View>}
+    </View>
   </CatalogAction>;
 }
 

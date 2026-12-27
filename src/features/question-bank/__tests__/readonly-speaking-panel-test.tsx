@@ -7,7 +7,6 @@ const mockPlay = jest.fn(async () => true);
 jest.mock('../recording/use-speaking-recording-controller', () => ({ SpeakingRecordingControllerHost: (props: unknown) => { mockHost(props); return null; } }));
 jest.mock('../recording/use-recording-playback', () => ({ useRecordingPlayback: () => ({ status: { playing: false, isLoaded: true, duration: 3, currentTime: 0, playbackState: 'ready' }, pause: jest.fn(), play: mockPlay, retry: jest.fn() }) }));
 jest.mock('@/components/navigation/useAppRouter', () => ({ useAppRouter: () => ({ push: jest.fn() }) }));
-jest.mock('@/features/usage-guide/GuideBindings', () => ({ GuideAnchor: () => null, useGuide: () => undefined, useGuideAvailability: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 
 it('keeps the original recording controls while disabling the microphone and allowing shared playback', async () => {

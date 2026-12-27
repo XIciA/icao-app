@@ -1,6 +1,5 @@
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fireEvent } from '@testing-library/react-native';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { Text, View } from 'react-native';
 import { AppModal } from '../AppModal';
 jest.unmock('react-native-safe-area-context');
@@ -9,7 +8,6 @@ jest.mock('react-native',()=>{
  const Modal=({children}:{children:React.ReactNode})=><actual.View>{children}</actual.View>;
  return Object.create(actual,{Modal:{value:Modal}});
 });
-jest.mock('@/features/usage-guide/GuideBindings',()=>({useGuide:()=>null,GuideModalScope:({children}:{children:React.ReactNode})=>children}));
 it('preserves the last shown native modal content and coordinates while dismissing',async()=>{
  const tree=(visible:boolean,text:string)=><SafeAreaProvider initialMetrics={{frame:{x:0,y:0,width:390,height:844},insets:{top:0,bottom:0,left:0,right:0}}}><AppModal visible={visible} animationType="fade"><View accessibilityLabel="positioned menu" style={{top:visible?180:0}}><Text>{text}</Text></View></AppModal></SafeAreaProvider>;
  const screen=await render(tree(true,'speed options'));

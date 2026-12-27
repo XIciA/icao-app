@@ -76,8 +76,10 @@ it('does not connect the provider until native capture/output is ready, then pla
   ready(); await opening;
   server({ type: 'session.created', opening_text: 'What do you enjoy most about flying?' });
   server({ type: 'response.output_audio.delta', delta: 'AAAA' });
+  const speaking = voiceSnapshot();
   server({ type: 'response.output_audio.delta', delta: 'BBBB' });
   await flush();
+  expect(voiceSnapshot()).toBe(speaking);
   expect(mockAudio.play.mock.calls).toEqual([['AAAA'], ['BBBB']]);
   expect(mockStart).toHaveBeenCalledTimes(1);
   expect(socket!.send).not.toHaveBeenCalled(); // No fake speech or redundant context update.

@@ -8,8 +8,6 @@ import { peekStudyLogin, peekStudyLoginPackage } from '@/features/question-bank/
 import { useAuth } from '@/features/auth/AuthProvider';
 import { GuestLearningBoundary } from '@/features/auth/GuestLearningBoundary.native';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
-import { STUDY_GUIDE_CARD } from '@/features/usage-guide/tutorial-model';
-import { useGuideAvailability } from '@/features/usage-guide/GuideBindings';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { createCardDirectory, directoryHasCompleteBank } from '@/features/question-bank/data/card-directory';
 import { contentReleaseOf } from '@/features/question-bank/data/content-version.native';
@@ -35,19 +33,17 @@ function NativeQuestionBankStudyRouteBody() {
     login(`/account/membership?next=${encodeURIComponent(next)}`, '登录后查看会员题库');
   };
   const scope = normalizeStudyScope(useProfile().studyScope);
-  const { bankId, categoryId, topicId, cardId, returnTo, guide, loginResume, voice } = useLocalSearchParams<{
+  const { bankId, categoryId, topicId, cardId, returnTo, loginResume, voice } = useLocalSearchParams<{
     bankId: QuestionBankId;
     categoryId: string;
     topicId: string;
     cardId?: string;
     loginResume?: string;
-    guide?: string;
     returnTo?: 'annotations' | 'radio' | 'training';
     voice?: string;
   }>();
   const packageContinuation = useRef(peekStudyLoginPackage(loginResume, auth.account?.accountId)).current;
   const resuming = useRef(Boolean(packageContinuation || peekStudyLogin(loginResume, `${bankId}/${topicId}`, auth.account?.accountId))).current;
-  const manualTeaching = guide === 'study' && bankId === 'sentences900' && cardId === STUDY_GUIDE_CARD;
   const bankState = useQuestionBank(bankId, true);
   const rawCatalog = bankState.status === 'ready' ? (bankState.catalog ?? bankState.data) : undefined;
   const location = rawCatalog && cardId ? createCardDirectory([rawCatalog]).get({ bankId, cardId }) : undefined;
@@ -77,9 +73,6 @@ function NativeQuestionBankStudyRouteBody() {
     if (returned.current) refreshOnReturn.current();
     return () => { returned.current = true; };
   }, []));
-  useGuideAvailability('study', topicState.status === 'membership-required' ? '这部分题目需要会员，可查看会员方案或返回选择免费内容。'
-    : bankState.status === 'error' || topicState.status === 'error' ? '题目暂时无法加载，请在页面重试或返回选择其他内容。'
-      : topicState.status === 'ready' && !topicState.topic.cards.length ? '当前没有可学习的题目，请返回选择其他内容或跳过教学。' : undefined);
   const returnFromRadio = returnTo === 'radio';
   const returnLabel = returnFromRadio ? '返回随身听'
     : returnTo === 'annotations' ? '返回我的标注'
@@ -104,7 +97,7 @@ function NativeQuestionBankStudyRouteBody() {
     onReturn={() => router.replace((packageContinuation.returnPath ?? '/(tabs)') as import('expo-router').Href)} />;
   if (reorganizedTopicOnly || bankState.status === 'loading' || topicState.status === 'loading') return stateScreen(<GlobalLoadingScreen />);
   const category = bankState.status === 'ready'
-    ? ((manualTeaching || resuming) ? rawCatalog : bankState.data)?.categories.find((item) => item.id === effectiveCategoryId)
+    ? (resuming ? rawCatalog : bankState.data)?.categories.find((item) => item.id === effectiveCategoryId)
     : undefined;
   const catalogTopic = category?.topics.find((item) => item.id === effectiveTopicId);
   const removedCard = bankState.status === 'ready' && bankState.source === 'remote' && rawCatalog
@@ -118,7 +111,7 @@ function NativeQuestionBankStudyRouteBody() {
   const outsideCatalogScope = cardId && catalogTopic?.scopeCardIds
     && !catalogTopic.scopeCardIds[scope].includes(cardId);
   const rawTopicExists = rawCatalog?.categories.some(category => category.topics.some(topic => topic.id === effectiveTopicId));
-  const outsideSelection = !resuming && !manualTeaching && bankState.status === 'ready' && topicState.status !== 'error' && (rawTopicExists && !catalogTopic || outsideCatalogScope
+  const outsideSelection = !resuming && bankState.status === 'ready' && topicState.status !== 'error' && (rawTopicExists && !catalogTopic || outsideCatalogScope
     || (topicState.status === 'ready' && ((cardId && topicState.scopeExcludedCardIds?.includes(cardId))
       || topicState.topic.declaredCardCount === 0)));
   if (outsideSelection) {
@@ -191,5 +184,5 @@ function NativeQuestionBankStudyRouteBody() {
     );
   }
   if (bankId === 'opi' && voice === 'opi') return <VoiceStudyHomeScreen initialCategoryId={category.id} initialTopicId={topic.id} />;
-  return <QuestionBankStudyScreen category={category} dataset={(manualTeaching || resuming) ? rawCatalog! : bankState.data} initialCardId={cardId} loginResume={loginResume} returnTo={returnTo === 'training' ? undefined : returnTo} returnHref={returnTo === 'training' ? '/emergency-phrases' : undefined} returnLabel={returnTo === 'training' ? '返回词组练习' : undefined} topic={topic} />;
+  return <QuestionBankStudyScreen category={category} dataset={resuming ? rawCatalog! : bankState.data} initialCardId={cardId} loginResume={loginResume} returnTo={returnTo === 'training' ? undefined : returnTo} returnHref={returnTo === 'training' ? '/emergency-phrases' : undefined} returnLabel={returnTo === 'training' ? '返回词组练习' : undefined} topic={topic} />;
 }

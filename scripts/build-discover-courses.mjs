@@ -1,3 +1,4 @@
+import '../apps/ops/scripts/build-activity.mjs';
 // The marketing site is a pre-rendered Next export. Adapt both the first paint
 // and its interactive renderer before Expo serves them. Never edit public/promo.
 import assert from 'node:assert/strict';
