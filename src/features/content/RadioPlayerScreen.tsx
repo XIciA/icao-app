@@ -166,6 +166,7 @@ export function RadioPlayerScreen() {
       <AppContentFrame style={styles.contentFrame}>
       {radio.catalogError ? <Pressable accessibilityRole="button" onPress={radio.retryCatalog}><AppText variant="caption" color={colors.primary}>目录更新失败，点击重试；当前音频仍可播放。</AppText></Pressable> : null}
       <QuestionBankSwitcherHeader
+        sheetTitle="选择播放内容"
         items={switcherItems}
         onBack={() => router.back()}
         onSelect={radio.selectBank}

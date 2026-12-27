@@ -73,7 +73,7 @@ export function WordFavoritesScreen() {
         <InlineLoadingState label="正在加载单词收藏…" />
       ) : (
         <EmptyState
-          description="在题库查词或单词学习时，点击星标即可收藏单词。"
+          description="在题库、单词学习、陆空通话精听或航空英语精读中点星标，收藏的单词都会出现在这里。"
           icon={Star}
           title="暂无单词收藏"
           tone="amber"
@@ -90,8 +90,8 @@ function FavoriteWordCard({ item, onRemove }: { item: WordFavoriteItem; onRemove
         <View style={styles.titleCopy}>
           <AppText variant="sectionTitle">{item.word}</AppText>
           <View style={styles.tags}>
-            {item.sources.includes('vocabulary') ? <Tag tone="primary">单词学习</Tag> : null}
-            {item.sources.includes('lookup') ? <Tag tone="accent">题库查词</Tag> : null}
+            {item.sources.includes('vocabulary') ? <Tag tone="primary">学习词书</Tag> : null}
+            {item.sources.includes('lookup') ? <Tag tone="accent">查词词典</Tag> : null}
           </View>
         </View>
         <Pressable accessibilityLabel={`取消收藏${item.word}`} accessibilityRole="button" hitSlop={8} onPress={() => { void onRemove(); }} style={({ pressed }) => [styles.favoriteButton, pressed ? styles.pressed : null]}>

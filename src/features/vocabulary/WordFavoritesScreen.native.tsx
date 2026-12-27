@@ -84,7 +84,7 @@ export function WordFavoritesScreen() {
                 </>}
                 {item.bookNames.length ? <AppText variant="micro">词书：{item.bookNames.join('、')}</AppText> : null}
               </> : undefined}>
-              <AppText variant="micro" color={colors.mutedForeground}>来源：{item.sources.map(source => source === 'lookup' ? '题库查词' : '单词学习').join('、')}</AppText>
+              <AppText variant="micro" color={colors.mutedForeground}>收录于：{item.sources.map(source => source === 'lookup' ? '查词词典' : '学习词书').join('、')}</AppText>
             </WordCollectionRow>
           )}
           showsVerticalScrollIndicator={false}
@@ -92,7 +92,7 @@ export function WordFavoritesScreen() {
       ) : loadingVocabulary ? (
         <InlineLoadingState label="正在加载单词收藏…" />
       ) : (
-        <EmptyState icon={Star} tone="amber" title="暂无单词收藏" description="在题库查词或单词学习时，点击星标即可收藏单词。" />
+        <EmptyState icon={Star} tone="amber" title="暂无单词收藏" description="在题库、单词学习、陆空通话精听或航空英语精读中点星标，收藏的单词都会出现在这里。" />
       )}
       {removed ? <View style={[styles.undoWrap, { paddingBottom: Math.max(insets.bottom, 12) }]}><View style={styles.undo}><AppText numberOfLines={1} variant="caption" style={{flex:1}}>已取消收藏 {removed.item.word}</AppText><Button variant="ghost" size="sm" onPress={() => void save.run(() => favorites.setFavorite({word:removed.item.word,wordId:removed.item.wordIds[0]},true),()=>setRemoved(undefined),removed.context)}>撤销</Button><Button variant="ghost" size="sm" onPress={()=>setRemoved(undefined)}>关闭</Button></View></View> : null}
     </Screen>

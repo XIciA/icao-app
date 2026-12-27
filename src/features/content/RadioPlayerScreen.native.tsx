@@ -151,6 +151,7 @@ export function RadioPlayerScreen() {
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
       <AppContentFrame style={styles.contentFrame}>
       <QuestionBankSwitcherHeader
+        sheetTitle="选择播放内容"
         items={switcherItems}
         onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/tools')}
         onSelect={bank => manual(() => {

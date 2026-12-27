@@ -22,6 +22,7 @@ export function Item({article=false}:{article?:boolean}) {
   const items=section?.items??[];
   const index=items.findIndex(item=>item.id===id);
   const next=index>=0?items[index+1]:undefined;
+  const inRadio=radio==='1'||radio==='next';
   const select=(value:string)=>router.setParams({id:value});
   const retry=()=>setRevision(v=>v+1);
   useEffect(()=>{
@@ -47,6 +48,6 @@ export function Item({article=false}:{article?:boolean}) {
   </Screen>;
   if(item.kind==='video') return <SceneVideo key={key} item={item} items={items} onSelect={select}
     onBack={()=>router.canGoBack()?router.back():router.replace('/(tabs)/discover')}/>;
-  return <Reader key={key} item={item} lines={item.lines!} refresh={retry} autoStart={radio==='1'}
-    onFinish={radio==='1'&&next?()=>select(next.id):undefined}/>;
+  return <Reader key={key} item={item} lines={item.lines!} refresh={retry} autoStart={inRadio} resumeOnStart={radio!=='next'}
+    onFinish={inRadio&&next?()=>router.setParams({id:next.id,radio:'next'}):undefined}/>;
 }

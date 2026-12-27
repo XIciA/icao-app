@@ -14,7 +14,7 @@ import { DiscoveryReaderView, type DiscoveryReaderLine, type DiscoveryWordPressC
 import { WordLookup } from './WordLookup';
 
 const rates=[1,1.25,1.5,0.65,0.8];
-export function Reader({item,lines,refresh,onFinish,autoStart=false}:{item:Detail;lines:DiscoveryReaderLine[];refresh:()=>void;onFinish?:()=>void;autoStart?:boolean}){
+export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStart=true}:{item:Detail;lines:DiscoveryReaderLine[];refresh:()=>void;onFinish?:()=>void;autoStart?:boolean;resumeOnStart?:boolean}){
   const reading=item.kind==='read';
   const duration=item.duration||lines[lines.length-1]!.end;
   const auth=useAuth();
@@ -58,12 +58,6 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false}:{item:Detai
     lastSave.current=Date.now();
     void Storage.setItem(key, String(position)).catch(()=>{if(lastWritten.current===position)lastWritten.current=undefined;});
   },[clock,key,duration]);
-  useEffect(()=>{
-    if(!key)return;
-    let alive=true;
-    void Storage.getItem(key).then(raw=>{const n=Number(raw);if(alive&&n>0&&n<duration)setSaved(n);}).catch(()=>undefined);
-    return ()=>{alive=false;};
-  },[key,duration]);
   const pause=useCallback((release=true)=>{
     sequence.current++;
     pending.current=false;
@@ -200,17 +194,37 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false}:{item:Detai
     return ()=>sub.remove();
   },[player]);
   useEffect(()=>{
-    if(!autoStart||autoPlayed.current)return;
-    autoPlayed.current=true;
-    void play(startAt);
-  },[autoStart,play,startAt]);
+    if(autoPlayed.current)return;
+    let alive=true;
+    const generation=sequence.current;
+    // Manual radio selection resumes this account's progress. Queue advances
+    // intentionally skip the read. Never let a slow read override a user action.
+    const open=async()=>{
+      const raw=key&&resumeOnStart ? await Storage.getItem(key).catch(()=>null) : null;
+      if(!alive||generation!==sequence.current||touched.current)return;
+      const time=Number(raw);
+      const resume=Number.isFinite(time)&&time>startAt&&time<duration-0.2 ? time : undefined;
+      setSaved(resume);
+      if(autoStart&&focused.current){
+        autoPlayed.current=true;
+        void play(resume??startAt);
+      }
+    };
+    void open();
+    return ()=>{alive=false;};
+  },[autoStart,resumeOnStart,key,duration,play,startAt]);
   const unitIndex=byLine[active]??0;
   const goUnit=(index:number,single=false)=>{
     const target=units[Math.min(units.length-1,Math.max(0,index))]!;
     void play(target.start,single?target.end:undefined);
   };
   const title=reading?'航空英语精读':'陆空通话精听';
-  return <Screen header={<TopBar title={title}/>}>
+  const restart=autoStart&&saved!==undefined ? (
+    <Pressable accessibilityRole="button" hitSlop={8} onPress={()=>{setSaved(undefined);void play(startAt);}}>
+      <AppText variant="caption" color={colors.primary}>从头播放</AppText>
+    </Pressable>
+  ) : undefined;
+  return <Screen header={<TopBar title={title} right={restart} actionWidth={restart?72:undefined}/>}>
     {error&&<Pressable accessibilityRole="button" onPress={refresh} style={{padding:12}}>
       <AppText color={colors.primary}>音频未能播放，轻点重新加载</AppText></Pressable>}
     <DiscoveryReaderView mode={reading?'read':'listen'} lines={lines} title={item.title} subtitle={item.subtitle}

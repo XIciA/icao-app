@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import type { AudioStatus } from 'expo-audio';
 import type { DiscoveryReaderViewProps } from '../ui/types';
@@ -18,7 +18,8 @@ const mockAudio = {
 };
 const mockRelease=jest.fn(async (_lease: unknown)=>{});
 const mockSet=jest.fn(async (_key:string,_value:string)=>{});
-jest.mock('@/platform/storage',()=>({ getItem: async()=>null, setItem:(key:string,value:string)=>mockSet(key,value) }));
+const mockGet=jest.fn(async (_key:string):Promise<string|null>=>null);
+jest.mock('@/platform/storage',()=>({ getItem: (key:string)=>mockGet(key), setItem:(key:string,value:string)=>mockSet(key,value) }));
 jest.mock('@/platform/audio',()=>({
   useSessionManagedAudioPlayer:()=>mockAudio,
   audioSessionOrchestrator:{
@@ -28,14 +29,14 @@ jest.mock('@/platform/audio',()=>({
 }));
 jest.mock('@react-navigation/native',()=>({ useFocusEffect:(callback:()=>()=>void)=>jest.requireActual('react').useEffect(callback,[callback]) }));
 jest.mock('@/features/auth/AuthProvider',()=>({useAuth:()=>({account:{accountId:'a'}})}));
-jest.mock('@/components/navigation/TopBar',()=>({TopBar:()=>null}));
-jest.mock('@/components/ui',()=>({Screen:({children}:{children:React.ReactNode})=>children,AppText:jest.requireActual('react-native').Text}));
+jest.mock('@/components/navigation/TopBar',()=>({TopBar:({right}:{right:React.ReactNode})=>right??null}));
+jest.mock('@/components/ui',()=>({Screen:({children,header}:{children:React.ReactNode;header:React.ReactNode})=><>{header}{children}</>,AppText:jest.requireActual('react-native').Text}));
 jest.mock('../ui',()=>({DiscoveryReaderView:(props:DiscoveryReaderViewProps)=>{mockView=props;return null;}}));
 jest.mock('../WordLookup',()=>({WordLookup:()=>null}));
 
 const lines=[{start:0,end:2,en:'first'},{start:2,end:5,en:'second'},{start:5,end:9,en:'third'}];
 const done=jest.fn();
-const mount=(autoStart=false)=>render(<Reader item={{id:'a1',kind:'listen',media:'https://example.com/audio',title:'ATC',duration:9}} lines={lines} refresh={jest.fn()} autoStart={autoStart} onFinish={done}/>);
+const mount=(autoStart=false,resumeOnStart=true,kind:'read'|'listen'='listen')=>render(<Reader item={{id:'a1',kind,media:'https://example.com/audio',title:'ATC',duration:9}} lines={lines} refresh={jest.fn()} autoStart={autoStart} resumeOnStart={resumeOnStart} onFinish={done}/>);
 const emit=(time:number,extra: Partial<AudioStatus>={})=>act(async()=>{
   mockAudio.currentTime=time;
   mockStatus({isLoaded:true,currentTime:time,playing:true,...extra});
@@ -141,4 +142,56 @@ it('pauses before opening the dictionary and never continues after loss of focus
   await emit(9,{didJustFinish:true});
   expect(done).not.toHaveBeenCalled();
   expect(mockRelease).toHaveBeenCalledTimes(1);
+});
+
+it.each(['listen','read'] as const)('resumes a manually selected %s and offers an explicit restart',async kind=>{
+  mockAudio.isLoaded=true;
+  mockGet.mockResolvedValueOnce('4.2');
+  const screen=await mount(true,true,kind);
+  expect(mockGet).toHaveBeenCalledWith('icao.reader.1.a.a1');
+  expect(mockAudio.seekTo).toHaveBeenCalledTimes(1);
+  expect(mockAudio.seekTo).toHaveBeenCalledWith(4.2,0,0);
+  await emit(0.1);
+  expect(mockSet).not.toHaveBeenCalled();
+  await emit(4.5);
+  expect(mockSet).toHaveBeenLastCalledWith('icao.reader.1.a.a1','4.5');
+  await fireEvent.press(screen.getByText('从头播放'));
+  expect(mockAudio.seekTo).toHaveBeenLastCalledWith(0,0,0);
+  expect(screen.queryByText('从头播放')).toBeNull();
+});
+
+it('keeps discovery opt-in and begins automatic queue advances at the beginning',async()=>{
+  mockAudio.isLoaded=true;
+  mockGet.mockResolvedValueOnce('4.2');
+  const screen=await mount();
+  expect(mockAudio.play).not.toHaveBeenCalled();
+  expect(mockView.savedReview?.timeSec).toBe(4.2);
+  await act(async()=>{mockView.onReviewSavedPress!();});
+  expect(mockAudio.seekTo).toHaveBeenLastCalledWith(4.2,0,0);
+  await screen.unmount();
+  await mount(true,false);
+  expect(mockGet).toHaveBeenCalledTimes(1);
+  expect(mockAudio.seekTo).toHaveBeenLastCalledWith(0,0,0);
+});
+
+it.each(['bad','-1','8.99','13'])('rejects invalid or finished progress %s',async value=>{
+  mockAudio.isLoaded=true;
+  mockGet.mockResolvedValueOnce(value);
+  const screen=await mount(true);
+  expect(mockAudio.seekTo).toHaveBeenCalledWith(0,0,0);
+  expect(screen.queryByText('从头播放')).toBeNull();
+});
+
+it.each(['line','seek','leave'])('ignores a delayed resume read after %s',async action=>{
+  mockAudio.isLoaded=true;
+  let resolve!:(v:string)=>void;
+  mockGet.mockImplementationOnce(()=>new Promise<string>(done=>{resolve=done;}));
+  const screen=await mount(true);
+  expect(mockAudio.play).not.toHaveBeenCalled();
+  if(action==='line')await act(async()=>{mockView.onPlayLine!(1);});
+  if(action==='seek')await act(async()=>{mockView.player!.onSeek!(3);});
+  if(action==='leave')await screen.unmount();
+  await act(async()=>{resolve('6');});
+  expect(mockAudio.seekTo).toHaveBeenCalledTimes(action==='line'?1:0);
+  if(action==='line')expect(mockAudio.seekTo).toHaveBeenCalledWith(2,0,0);
 });

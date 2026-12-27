@@ -106,8 +106,8 @@ describe('WordFavoritesScreen', () => {
     expect(screen.getByText('/ˌdiːviˈeɪʃən/')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('播放deviation发音'));
     expect(mockSpeak).toHaveBeenCalledWith('deviation');
-    expect(screen.getByText(/来源：.*单词学习/)).toBeTruthy();
-    expect(screen.getAllByText(/来源：.*题库查词/)).toHaveLength(2);
+    expect(screen.getByText(/收录于：.*学习词书/)).toBeTruthy();
+    expect(screen.getAllByText(/收录于：.*查词词典/)).toHaveLength(2);
     expect(mockMigrateFavorites).toHaveBeenCalledWith([book]);
 
     await fireEvent.press(screen.getByLabelText('取消收藏 deviation'));
@@ -122,6 +122,7 @@ describe('WordFavoritesScreen', () => {
 
     await waitFor(() => expect(screen.getByText('暂无单词收藏')).toBeTruthy());
     expect(screen.getByText('单词收藏')).toBeTruthy();
+    expect(screen.getByText(/陆空通话精听或航空英语精读/)).toBeTruthy();
     expect(screen.getAllByLabelText('返回')).toHaveLength(1);
     expect(screen.queryByText('返回')).toBeNull();
   });
@@ -130,6 +131,7 @@ describe('WordFavoritesScreen', () => {
     mockUseWordFavorites.mockReturnValue({ ready: false, state: stateFor([]), setFavorite: mockSetFavorite });
     const screen = await renderScreen(320);
     expect(screen.getByText('单词收藏')).toBeTruthy();
+    expect(screen.queryByText(/陆空通话精听或航空英语精读/)).toBeNull();
     expect(screen.getByLabelText('正在加载单词收藏…')).toBeTruthy();
     expect(screen.getAllByLabelText('返回')).toHaveLength(1);
     expect(screen.queryByText('暂无单词收藏')).toBeNull();
@@ -161,8 +163,8 @@ describe('WordFavoritesScreen', () => {
 
     await waitFor(() => expect(mockMigrateFavorites).toHaveBeenCalledWith([book]));
     await fireEvent.press(screen.getByLabelText('查看 deviation 释义'));
-    expect(screen.getByText(/来源：.*单词学习/)).toBeTruthy();
-    expect(screen.getAllByText(/来源：.*题库查词/)).toHaveLength(2);
+    expect(screen.getByText(/收录于：.*学习词书/)).toBeTruthy();
+    expect(screen.getAllByText(/收录于：.*查词词典/)).toHaveLength(2);
   });
 });
 
