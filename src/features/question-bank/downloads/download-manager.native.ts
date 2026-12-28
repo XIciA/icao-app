@@ -3,6 +3,7 @@ import { resourceAddresses, retryResourceTransfer } from './resource-addresses';
 import { DOWNLOAD_RESOURCE_WORKERS, runResourceWorkers } from './resource-work-queue';
 import { compactDownloadError, downloadRetryDelay } from './download-feedback';
 import { publishDownloadAvailability } from './download-events';
+import { topicKey, validDownloadManifest } from './download-manifest';
 import { audioSessionOrchestrator } from '@/platform/audio/audio-session-orchestrator';
 import { AppState } from 'react-native';
 import * as Network from 'expo-network';
@@ -16,7 +17,7 @@ import { getNativeCommerceEnvironment } from '@/features/native-commercial-testf
 import { cacheMemberResource, currentQuestionBankContentAccountId, questionBankContentAccountGeneration,
   writeMemberTopicCache, rebaseOfflineTopic, offlineCredentialNeedsRefresh, renewOfflineCredentials, invalidateOfflineResource, invalidateOfflineTopic, removeOfflineResources,
   verifyOfflineResource, offlineResourcePrepared, readMemberTopicCache } from '../data/member-content-cache.native';
-import { withContentRelease } from '../data/content-version.native';
+import { sameContentRelease, withContentRelease } from '../data/content-version.native';
 import { remoteQuestionBankRepository } from '../data/repository.native';
 import type { QuestionBankId, QuestionBankTopic } from '../types';
 
@@ -35,6 +36,7 @@ let state: State = {};
 let owner = '';
 let environment = '';
 let generation = 0;
+let ownerGeneration = -1;
 let serial = Promise.resolve();
 let lastProgressPersist = 0;
 const persistedManifests = new Set<string>();
@@ -43,6 +45,11 @@ let running = false;
 let checking: Promise<string> | undefined;
 const tasks: { bankId: DownloadPackageId; manifest: OfflineManifest; cellular: boolean; epoch: number; token: number }[] = [];
 const tokens = new Map<string, number>();
+let transfer: { bankId: DownloadPackageId; controller: AbortController } | undefined;
+function interrupt(bankId: DownloadPackageId) {
+  tokens.set(bankId, (tokens.get(bankId) ?? 0) + 1);
+  if (transfer?.bankId === bankId) transfer.controller.abort();
+}
 const deleting = new Set<string>();
 const manifestRequests = new Map<string, Promise<OfflineManifest>>();
 const key = () => `icao.downloads.v1.${owner}.${environment}`;
@@ -54,12 +61,13 @@ const changed = () => {
 };
 export const subscribeDownloads = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const EMPTY_STATE: State = {};
-export const downloadSnapshot = () => owner === (currentQuestionBankContentAccountId() ?? '') && environment === getNativeCommerceEnvironment() ? state : EMPTY_STATE;
-function save(affectedBank?: DownloadPackageId) {
+const ownerCurrent = () => owner === (currentQuestionBankContentAccountId() ?? '')
+  && environment === getNativeCommerceEnvironment() && ownerGeneration === questionBankContentAccountGeneration();
+export const downloadSnapshot = () => ownerCurrent() ? state : EMPTY_STATE;
+function save(affectedBank?: DownloadPackageId, beforeCommit?: DownloadPackage) {
   const affectedToken = affectedBank ? tokens.get(affectedBank) : undefined;
   const storageKey = key(); const snapshot = state; const epoch = generation;
-  const account = owner; const contentGeneration = questionBankContentAccountGeneration();
-  const current = () => epoch === generation && account === currentQuestionBankContentAccountId() && contentGeneration === questionBankContentAccountGeneration();
+  const current = () => epoch === generation && Boolean(owner) && ownerCurrent();
   serial = serial.catch(() => undefined).then(async () => {
     if (!current()) return;
     const records: Record<string, unknown> = {};
@@ -74,6 +82,7 @@ function save(affectedBank?: DownloadPackageId) {
         if (!persistedManifests.has(reference)) {
           if (!current()) return;
           await Storage.setItem(reference, JSON.stringify(manifest));
+          if (!current()) return;
           persistedManifests.add(reference);
         }
         record[field] = reference;
@@ -83,15 +92,19 @@ function save(affectedBank?: DownloadPackageId) {
     if (!current()) return;
     await Storage.setItem(storageKey, JSON.stringify(records));
     for (const previous of persistedManifests) {
+      if (!current()) return;
       if (previous.startsWith(`${storageKey}.manifest.`) && !referenced.has(previous)) {
-        await Storage.removeItem(previous); persistedManifests.delete(previous);
+        // The pointer has committed. A failed orphan cleanup can retry on the
+        // next save, and must not turn a valid package into a failed download.
+        try { await Storage.removeItem(previous); persistedManifests.delete(previous); }
+        catch { /* Leave the orphan registered for the next save. */ }
       }
     }
   }).catch(error => {
     if (current()) {
       if (affectedBank && tokens.get(affectedBank) === affectedToken && state[affectedBank]) {
-        tokens.set(affectedBank, (affectedToken ?? 0) + 1);
-        state = { ...state, [affectedBank]: { ...state[affectedBank]!, phase: 'error', autoResume: false, error: '保存失败' } };
+        interrupt(affectedBank);
+        state = { ...state, [affectedBank]: { ...(beforeCommit ?? state[affectedBank]!), phase: 'error', autoResume: false, error: '保存失败' } };
       }
       changed();
     }
@@ -100,24 +113,30 @@ function save(affectedBank?: DownloadPackageId) {
   changed(); return serial;
 }
 function patch(bankId: DownloadPackageId, value: Partial<DownloadPackage>) {
+  const beforeCommit = value.saved ? state[bankId] : undefined;
   state = { ...state, [bankId]: { phase: 'idle', completed: 0, total: 0, ...state[bankId], ...value } };
   if (Object.keys(value).every(field => ['completed', 'downloadedBytes', 'totalBytes'].includes(field)) && Date.now() - lastProgressPersist < 1000) {
     changed(); return Promise.resolve();
   }
   lastProgressPersist = Date.now();
-  return save(bankId);
+  // A nonessential update-check result must not stop an active transfer or
+  // replace a successfully committed package with an error on metadata failure.
+  return save(value.latest && !value.phase ? undefined : bankId, beforeCommit);
 }
 export async function prepareDownloads() {
   const account = currentQuestionBankContentAccountId() ?? '';
   const env = getNativeCommerceEnvironment();
-  if (account === owner && env === environment && hydrate) return hydrate;
+  if (ownerCurrent() && hydrate) return hydrate;
+  transfer?.controller.abort();
+  ownerGeneration = questionBankContentAccountGeneration();
   owner = account; environment = env; generation++; state = {}; persistedManifests.clear(); tasks.length = 0; changed();
   const epoch = generation; const storageKey = key();
   hydrate = (async () => {
     const raw = account ? await Storage.getItem(storageKey) : null;
     if (epoch !== generation) return;
-    try { const parsed = raw ? JSON.parse(raw) : {}; state = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as State : {}; } catch { state = {}; }
-    for (const item of Object.values(state)) {
+    let restored: State;
+    try { const parsed = raw ? JSON.parse(raw) : {}; restored = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as State : {}; } catch { restored = {}; }
+    for (const item of Object.values(restored)) {
       if (!item) continue;
       for (const field of ['saved', 'target', 'latest'] as const) {
         const reference = item[field] as unknown;
@@ -125,7 +144,7 @@ export async function prepareDownloads() {
           const rawManifest = await Storage.getItem(reference);
           if (epoch !== generation) return;
           try { item[field] = rawManifest ? JSON.parse(rawManifest) as OfflineManifest : undefined; } catch { item[field] = undefined; }
-          persistedManifests.add(reference);
+          if (item[field]) persistedManifests.add(reference);
         }
       }
       if (['queued', 'preparing', 'downloading', 'verifying'].includes(item.phase)) { item.phase = 'paused'; item.autoResume ??= true; }
@@ -136,32 +155,39 @@ export async function prepareDownloads() {
         item.autoResume = true; item.errorCode = 'legacy_credential_failure';
       }
     }
+    state = restored;
     changed();
-  })();
+  })().catch(error => {
+    if (epoch === generation) hydrate = undefined;
+    throw error;
+  });
   return hydrate;
 }
-export async function loadDownloadManifest(bankId: QuestionBankId | 'vocabulary', scope: OfflineDownloadScope) {
+export async function loadDownloadManifest(bankId: QuestionBankId | 'vocabulary', scope: OfflineDownloadScope, signal?: AbortSignal) {
   await prepareDownloads();
-  const epoch = generation; const requestKey = `${owner}/${environment}/${bankId}/${scope}`;
-  let pending = manifestRequests.get(requestKey);
+  if (signal?.aborted) throw new Error('下载已暂停');
+  const epoch = generation; const requestKey = `${epoch}/${owner}/${environment}/${bankId}/${scope}`;
+  // Only share non-cancellable lookups. Stopping a package must not abort a
+  // screen's update check, or wait for an unrelated request's 45-second timeout.
+  let pending = signal ? undefined : manifestRequests.get(requestKey);
   if (!pending) {
     pending = apiRequest<OfflineManifest>(bankId === 'vocabulary' ? `/v1/vocabulary/offline?book=${scope}` : `/v1/question-banks/${bankId}/offline?scope=${scope}`,
-      { headers: { [COMMERCE_ENVIRONMENT_HEADER]: environment } }).then(manifest => {
-      if (manifest.bankId !== bankId || manifest.scope !== scope || !Array.isArray(manifest.resources)
-        || !Array.isArray(manifest.topics) || !Number.isFinite(manifest.sizeBytes) || manifest.sizeBytes < 0) throw new Error('清单暂不可用');
+      { headers: { [COMMERCE_ENVIRONMENT_HEADER]: environment }, signal }).then(manifest => {
+      if (!validDownloadManifest(manifest, bankId, scope)) throw new Error('清单暂不可用');
       return manifest;
-    }).finally(() => manifestRequests.delete(requestKey));
-    manifestRequests.set(requestKey, pending);
+    }).finally(() => { if (!signal) manifestRequests.delete(requestKey); });
+    if (!signal) manifestRequests.set(requestKey, pending);
   }
   const manifest = await pending;
-  if (epoch !== generation || requestKey !== `${currentQuestionBankContentAccountId() ?? ''}/${getNativeCommerceEnvironment()}/${bankId}/${scope}`) throw new Error('账号已切换');
+  if (signal?.aborted) throw new Error('下载已暂停');
+  if (epoch !== generation || !ownerCurrent()) throw new Error('账号已切换');
   return manifest;
 }
-async function compare(bankId: DownloadPackageId, latest: OfflineManifest) {
+async function compare(bankId: DownloadPackageId, latest: OfflineManifest, isCurrent: () => boolean = () => true) {
   const saved = state[bankId]?.saved;
   if (!saved || latest.bankId !== saved.bankId || latest.scope !== saved.scope) return;
-  const account = owner; const epoch = generation; const accountGeneration = questionBankContentAccountGeneration();
-  const current = () => account === currentQuestionBankContentAccountId() && epoch === generation && accountGeneration === questionBankContentAccountGeneration() && state[bankId]?.saved === saved;
+  const epoch = generation;
+  const current = () => isCurrent() && epoch === generation && ownerCurrent() && state[bankId]?.saved === saved;
   const scopes = [];
   for (const topic of saved.topics) {
     if (!current()) return;
@@ -178,7 +204,7 @@ async function compare(bankId: DownloadPackageId, latest: OfflineManifest) {
   }
   if (!current()) return;
   const resources = new Map(latest.resources.map(resource => [resource.publicPath, resource.checksum]));
-  const topics = new Map(latest.topics.map(topic => [topic.topicId, topic]));
+  const topics = new Map(latest.topics.map(topic => [topicKey(topic), topic]));
   for (const resource of saved.resources) {
     if (!current()) return;
     const publishedChecksum = resources.get(resource.publicPath);
@@ -190,7 +216,7 @@ async function compare(bankId: DownloadPackageId, latest: OfflineManifest) {
   }
   for (const topic of saved.topics) {
     if (!current()) return;
-    const next = topics.get(topic.topicId);
+    const next = topics.get(topicKey(topic));
     const changed = !next || next.metadataChecksum !== topic.metadataChecksum ? topic.cardIds
       : topic.cardIds.filter(id => next.cardChecksums[id] !== topic.cardChecksums[id]);
     if (changed.length) {
@@ -202,7 +228,10 @@ async function compare(bankId: DownloadPackageId, latest: OfflineManifest) {
     if (next && latest.version !== saved.version) await rebaseOfflineTopic(next, { bankId, version: latest.version, checksum: latest.checksum });
   }
   let missing = false;
-  for (const resource of saved.resources) if (!await offlineResourcePrepared(resource.publicPath, resource)) { missing = true; break; }
+  for (const resource of saved.resources) {
+    if (!current()) return;
+    if (!await offlineResourcePrepared(resource.publicPath, resource)) { missing = true; break; }
+  }
   if (!current() || state[bankId]?.saved !== saved) return;
   await patch(bankId, { latest, outdated: missing || latest.fingerprint !== saved.fingerprint });
 }
@@ -238,18 +267,21 @@ export async function startDownload(manifest: OfflineManifest, cellular = false,
   await prepareDownloads();
   if (!owner) throw new Error('请先登录');
   const bankId = downloadPackageId(manifest);
+  if (automatic && (!state[bankId]?.autoResume || state[bankId]?.target !== manifest || state[bankId]?.phase !== 'paused')) return;
   if (deleting.has(bankId) || ['queued', 'preparing', 'downloading', 'verifying'].includes(state[bankId]?.phase ?? '')) return;
   const epoch = generation, account = owner, accountGeneration = questionBankContentAccountGeneration();
   const token = (tokens.get(bankId) ?? 0) + 1; tokens.set(bankId, token);
   await patch(bankId, { target: manifest, phase: 'queued', autoResume: true, cellular, error: undefined, errorCode: undefined,
+    ...(state[bankId]?.target?.fingerprint === manifest.fingerprint ? {} : { completed: 0, downloadedBytes: 0 }),
     retryAt: undefined, retryCount: automatic ? state[bankId]?.retryCount : 0,
     total: manifest.resources.length + manifest.topics.length, totalBytes: manifest.sizeBytes });
   if (epoch !== generation || account !== currentQuestionBankContentAccountId() || accountGeneration !== questionBankContentAccountGeneration()) throw new Error('账号已切换');
+  if (token !== tokens.get(bankId)) return;
   tasks.push({ bankId, manifest, cellular, epoch, token });
   void drain().catch(() => undefined);
 }
 export async function cancelDownload(bankId: DownloadPackageId) {
-  tokens.set(bankId, (tokens.get(bankId) ?? 0) + 1);
+  interrupt(bankId);
   await patch(bankId, { phase: 'paused', autoResume: false, error: undefined, errorCode: undefined, retryAt: undefined });
 }
 /** App-owned lifecycle. Leaving the download screen never disposes the queue. */
@@ -290,7 +322,7 @@ export function observeDownloadRuntime() {
     for (const [id, item] of Object.entries(state)) {
       if (!item || cellularOnly && item.cellular || !['queued', 'preparing', 'downloading', 'verifying'].includes(item.phase)) continue;
       const bankId = id as DownloadPackageId;
-      tokens.set(bankId, (tokens.get(bankId) ?? 0) + 1);
+      interrupt(bankId);
       void patch(bankId, { phase: 'paused', autoResume: true, error: reason }).catch(() => undefined);
     }
   };
@@ -323,25 +355,42 @@ async function drain() {
         && environment === getNativeCommerceEnvironment();
       if (!current()) continue;
       let network: Awaited<ReturnType<typeof Network.getNetworkStateAsync>>;
-      const ensure = async () => {
+      const ensure = () => {
         if (!current()) throw new Error('下载已暂停');
         if (AppState.currentState === 'background') throw new Error('下载已暂停');
         if (network.isConnected === false || network.isInternetReachable === false) throw new Error('网络中断');
         if (!task.cellular && network.type === Network.NetworkStateType.CELLULAR) throw new Error('等待 Wi-Fi');
       };
+      const controller = new AbortController();
+      transfer = { bankId, controller };
+      const { signal } = controller;
       const networkListener = Network.addNetworkStateListener(value => { network = value; });
       try {
         network = await Network.getNetworkStateAsync();
-        await ensure();
-        manifest = await loadDownloadManifest(manifest.bankId as QuestionBankId | 'vocabulary', manifest.scope);
-        await ensure();
-        if (state[bankId]?.saved) await compare(bankId, state[bankId]?.saved?.scope === manifest.scope ? manifest
-          : await loadDownloadManifest(manifest.bankId as QuestionBankId | 'vocabulary', state[bankId]!.saved!.scope));
-        await ensure();
-        await patch(bankId, { target: manifest, total: manifest.resources.length + manifest.topics.length });
-        // Include encrypted output and transfer staging; existing content remains intact on failure.
-        if (Paths.availableDiskSpace < Math.max(...manifest.resources.map(r => r.sizeBytes), 0) * 2 + await remainingDownloadBytes(manifest)) throw new Error('空间不足，请清理后继续');
-        await patch(bankId, { phase: 'preparing', totalBytes: manifest.sizeBytes });
+        ensure();
+        manifest = await loadDownloadManifest(manifest.bankId as QuestionBankId | 'vocabulary', manifest.scope, signal);
+        ensure();
+        const saved = state[bankId]?.saved;
+        await patch(bankId, { target: manifest, total: manifest.resources.length + manifest.topics.length, totalBytes: manifest.sizeBytes,
+          ...(state[bankId]?.target?.fingerprint === manifest.fingerprint ? {} : { completed: 0, downloadedBytes: 0 }) });
+        ensure();
+        // Check capacity before changing the old content. With room for the full
+        // package, skip a duplicate native lookup for every file in the manifest.
+        const largest = manifest.resources.reduce((size, file) => Math.max(size, file.sizeBytes), 0);
+        if (Paths.availableDiskSpace < manifest.sizeBytes + largest * 2) {
+          const needed = await remainingSpace(manifest, ensure);
+          ensure();
+          if (Paths.availableDiskSpace < needed.bytes + needed.largest * 2) throw new Error('空间不足，请清理后继续');
+        }
+        if (saved) {
+          const latest = saved.scope === manifest.scope ? manifest
+            : await loadDownloadManifest(manifest.bankId as QuestionBankId | 'vocabulary', saved.scope, signal);
+          ensure();
+          await compare(bankId, latest, current);
+          ensure();
+        }
+        await patch(bankId, { phase: 'preparing' });
+        ensure();
         if (manifest.vocabulary) {
           const { prepareVocabularyDownload } = require('@/features/vocabulary/offline-content.native') as typeof import('@/features/vocabulary/offline-content.native');
           await prepareVocabularyDownload(manifest);
@@ -349,39 +398,52 @@ async function drain() {
         const headers = { [COMMERCE_ENVIRONMENT_HEADER]: environment };
         let completed = 0;
         const credentialBatches = new Map<number, Promise<ContentAccessCredential[]>>();
-        await runResourceWorkers(manifest.topics, 2, current, async (descriptor, workerCurrent) => {
-          await ensure();
-          const previous = state[bankId]?.saved?.topics.find(topic => topic.topicId === descriptor.topicId);
-          if (previous?.checksum === descriptor.checksum && previous.metadataChecksum === descriptor.metadataChecksum) {
+        const previousTopics = new Map(saved?.topics.map(topic => [topicKey(topic), topic]));
+        const resuming = (state[bankId]?.completed ?? 0) > 0;
+        const currentRelease = { bankId, version: manifest.version, checksum: manifest.checksum };
+        await runResourceWorkers(manifest.topics, 2, current, async (descriptor, workerCurrent, index) => {
+          ensure();
+          const previous = previousTopics.get(topicKey(descriptor));
+          const sameTopic = previous?.checksum === descriptor.checksum && previous.metadataChecksum === descriptor.metadataChecksum;
+          if (sameTopic || resuming) {
+            // A partial download is not a saved package. Resume only with the
+            // authorized cache, matching release and exact ordered card digest.
             const local = await readMemberTopicCache(account, descriptor);
-            if (local && descriptor.cardIds.every(id => local.cards.some(card => card.id === id))
-              && await digestStringAsync(CryptoDigestAlgorithm.SHA256, JSON.stringify(local.cards.filter(card => descriptor.cardIds.includes(card.id)))) === descriptor.checksum) {
+            if (!workerCurrent()) return;
+            const currentVersion = sameContentRelease(local, currentRelease);
+            const wanted = new Set(descriptor.cardIds);
+            const cached = local?.cards.filter(card => wanted.has(card.id));
+            if ((currentVersion || sameTopic) && cached && cached.length === wanted.size
+              && await digestStringAsync(CryptoDigestAlgorithm.SHA256, JSON.stringify(cached)) === descriptor.checksum) {
               if (!workerCurrent()) return;
-              await rebaseOfflineTopic(descriptor, { bankId, version: manifest.version, checksum: manifest.checksum });
+              if (!currentVersion) await rebaseOfflineTopic(descriptor, currentRelease);
               if (!workerCurrent()) return;
               await patch(bankId, { completed: ++completed });
               return;
             }
           }
-          const release = await apiRequest<QuestionBankTopicRelease<QuestionBankTopic>>(`/v1/question-banks/${bankId}/categories/${encodeURIComponent(descriptor.categoryId)}/topics/${encodeURIComponent(descriptor.topicId)}?version=${manifest.version}&checksum=${manifest.checksum}`, { headers });
+          if (!workerCurrent()) return;
+          const release = await apiRequest<QuestionBankTopicRelease<QuestionBankTopic>>(`/v1/question-banks/${bankId}/categories/${encodeURIComponent(descriptor.categoryId)}/topics/${encodeURIComponent(descriptor.topicId)}?version=${manifest.version}&checksum=${manifest.checksum}`, { headers, signal });
+          if (!workerCurrent()) return;
           if (release.bankId !== bankId || release.categoryId !== descriptor.categoryId || release.topic.id !== descriptor.topicId || release.version !== manifest.version || release.checksum !== manifest.checksum) throw new Error('题库已变化，请检查更新');
           const ids = new Set(descriptor.cardIds);
           const cards = release.topic.cards.filter(card => ids.has(card.id));
           if (cards.length !== ids.size) throw new Error('需要有效会员权限');
           const hash = await digestStringAsync(CryptoDigestAlgorithm.SHA256, JSON.stringify(cards));
           if (hash !== descriptor.checksum) throw new Error('题库已变化，请检查更新');
-          const offset = Math.floor(manifest.topics.indexOf(descriptor) / 24) * 24;
+          if (!workerCurrent()) return;
+          const offset = Math.floor(index / 24) * 24;
           let credentialRequest = credentialBatches.get(offset);
           if (!credentialRequest) {
             const scopes = manifest.topics.slice(offset, offset + 24).map(topic => ({ bankId, categoryId: topic.categoryId, topicId: topic.topicId, version: manifest.version }));
             credentialRequest = requestContentCredentials(scopes, { isCurrent: current });
             credentialBatches.set(offset, credentialRequest);
           }
-          const credential = (await credentialRequest)[manifest.topics.indexOf(descriptor) - offset];
-          await ensure();
+          const credential = (await credentialRequest)[index - offset];
+          ensure();
           if (!workerCurrent()) return;
-          await writeMemberTopicCache(account, descriptor, withContentRelease({ ...release.topic, cards }, { bankId, version: manifest.version, checksum: manifest.checksum }), credential);
-          if (!current()) throw new Error('下载已暂停');
+          await writeMemberTopicCache(account, descriptor, withContentRelease({ ...release.topic, cards }, currentRelease), credential);
+          if (!workerCurrent()) return;
           await patch(bankId, { completed: ++completed });
         });
         // Bytes are transient during a transfer; persist only bounded completed-resource updates.
@@ -400,25 +462,28 @@ async function drain() {
         const headersForBatch = { ...headers, 'content-type': 'application/json' };
         const pending: OfflineManifest['resources'] = [];
         for (const resource of manifest.resources) {
-          await ensure();
-          if (await offlineResourcePrepared(resource.publicPath, resource)) {
-            if (!current()) throw new Error('下载已暂停');
+          ensure();
+          const prepared = await offlineResourcePrepared(resource.publicPath, resource);
+          ensure();
+          if (prepared) {
             recordBytes(resource.publicPath, resource.sizeBytes);
             completed++;
           } else pending.push(resource);
         }
         await patch(bankId, { phase: 'downloading', completed, downloadedBytes: downloadedBytes() });
         const address = resourceAddresses(pending, batch => apiRequest<ResolvedResource[]>('/v1/resources/resolve-batch', {
-          method: 'POST', headers: headersForBatch,
+          method: 'POST', headers: headersForBatch, signal,
           body: JSON.stringify({ resources: batch.map(({ publicPath, checksum }) => ({ publicPath, checksum })) }),
         }));
         await runResourceWorkers(pending, DOWNLOAD_RESOURCE_WORKERS, current, async (resource, workerCurrent) => {
-          await ensure();
+          ensure();
           if (!workerCurrent()) return;
+          let interrupted: ResolvedResource | undefined;
           const uri = await retryResourceTransfer(async () => {
-            const resolved = await address(resource.publicPath);
+            const resolved = await address(resource.publicPath, interrupted);
             if (!workerCurrent()) return;
             if (resolved.checksum !== resource.checksum || resolved.sizeBytes !== resource.sizeBytes) throw new Error('资源已变化，请检查更新');
+            interrupted = resolved;
             return cacheMemberResource(resource.publicPath, resolved.url, resource, {
               onVerified: () => { if (workerCurrent()) verifiedThisRun.add(resource.publicPath); },
               isCurrent: workerCurrent, required: true, publicDownload: Boolean(manifest.vocabulary),
@@ -435,18 +500,22 @@ async function drain() {
           }, workerCurrent);
           if (!workerCurrent()) return;
           if (!uri) throw new Error('资源暂不可用，请继续下载');
-          await ensure();
+          ensure();
           if (!workerCurrent()) return;
           recordBytes(resource.publicPath, resource.sizeBytes);
           await patch(bankId, { completed: ++completed, downloadedBytes: downloadedBytes() });
         });
-        await ensure();
+        ensure();
         await patch(bankId, { phase: 'verifying', downloadedBytes: manifest.sizeBytes });
+        ensure();
         if (manifest.vocabulary) {
           const { verifyVocabularyDownload } = require('@/features/vocabulary/offline-content.native') as typeof import('@/features/vocabulary/offline-content.native');
           await verifyVocabularyDownload(manifest);
         }
-        for (const topic of manifest.topics) if (!await readMemberTopicCache(account, topic)) throw new Error('内容校验失败，请重试');
+        for (const topic of manifest.topics) {
+          ensure();
+          if (!await readMemberTopicCache(account, topic)) throw new Error('内容校验失败，请重试');
+        }
         for (const resource of manifest.resources) {
           if (!current()) throw new Error('下载已暂停');
           if (!verifiedThisRun.has(resource.publicPath) && !await verifyOfflineResource(resource.publicPath, resource)) throw new Error('资源校验失败，请重试');
@@ -454,7 +523,16 @@ async function drain() {
         if (!current()) throw new Error('下载已暂停');
         await patch(bankId, { saved: manifest, target: undefined, phase: 'idle', autoResume: false, outdated: false, error: undefined,
           retryAt: undefined, retryCount: undefined, errorCode: undefined });
-        try { await compare(bankId, await loadDownloadManifest(manifest.bankId as QuestionBankId | 'vocabulary', manifest.scope)); } catch { /* Complete is not a claim of latest. */ }
+        // An optional freshness check must not hold up the next queued package.
+        if (current()) void loadDownloadManifest(manifest.bankId as QuestionBankId | 'vocabulary', manifest.scope)
+          .then(latest => {
+            if (!current() || state[bankId]?.saved !== manifest) return;
+            // We just verified every byte and credential in this exact release.
+            if (latest.version === manifest.version && latest.checksum === manifest.checksum &&
+                latest.fingerprint === manifest.fingerprint) return patch(bankId, { latest, outdated: false });
+            return compare(bankId, latest, current);
+          })
+          .catch(() => { /* Complete is not a claim of latest. */ });
       } catch (error) {
         if (current()) {
           const message = error instanceof Error ? error.message : '';
@@ -466,7 +544,7 @@ async function drain() {
             errorCode: (error as { code?: string })?.code ?? message,
             retryAt: delay === undefined ? undefined : Date.now() + delay, retryCount: retryCount + 1 }).catch(() => undefined);
         }
-      } finally { networkListener.remove(); }
+      } finally { transfer = undefined; networkListener.remove(); }
     }
   } finally { running = false; }
 }
@@ -513,8 +591,21 @@ export async function reconcileDownloadedBank(bankId: QuestionBankId) {
   finally { if (reconciling.get(saved)?.work === work) reconciling.delete(saved); }
 }
 
+async function remainingSpace(manifest: OfflineManifest, ensure: () => void) {
+  let bytes = manifest.sizeBytes;
+  let largest = 0;
+  for (const resource of manifest.resources) {
+    ensure();
+    if (await offlineResourcePrepared(resource.publicPath, resource)) bytes -= resource.sizeBytes;
+    else largest = Math.max(largest, resource.sizeBytes);
+  }
+  ensure();
+  return { bytes: Math.max(0, bytes), largest };
+}
 export async function remainingDownloadBytes(manifest: OfflineManifest) {
-  let bytes = manifest.topics.reduce((sum, topic) => sum + topic.sizeBytes, 0);
-  for (const resource of manifest.resources) if (!await offlineResourcePrepared(resource.publicPath, resource)) bytes += resource.sizeBytes;
-  return bytes;
+  const account = questionBankContentAccountGeneration();
+  const env = getNativeCommerceEnvironment();
+  return (await remainingSpace(manifest, () => {
+    if (account !== questionBankContentAccountGeneration() || env !== getNativeCommerceEnvironment()) throw new Error('账号已切换');
+  })).bytes;
 }

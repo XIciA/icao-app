@@ -51,6 +51,7 @@ export { default as ImagePlus } from 'lucide-react-native/icons/image-plus';
 export { default as Info } from 'lucide-react-native/icons/info';
 export { default as Languages } from 'lucide-react-native/icons/languages';
 export { default as Layers } from 'lucide-react-native/icons/layers';
+export { default as LayoutGrid } from 'lucide-react-native/icons/layout-grid';
 export { default as Library } from 'lucide-react-native/icons/library';
 export { default as LineChart } from 'lucide-react-native/icons/chart-line';
 export { default as ListChecks } from 'lucide-react-native/icons/list-checks';

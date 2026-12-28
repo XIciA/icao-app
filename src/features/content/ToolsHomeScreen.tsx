@@ -1,8 +1,9 @@
 import { useFocusEffect } from '@react-navigation/native';
 import type { Href } from 'expo-router';
-import { memo, useCallback, useMemo, useRef } from 'react';
+import { memo, useCallback, useId, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { AppText, Screen } from '@/components/ui';
@@ -24,6 +25,7 @@ import { colors } from '@/theme';
 
 export type ToolsHomeScreenProps = {
   onOpenProfile?: () => void;
+  onOpenHotspot?: () => void;
   onOpenVoiceStudy?: () => void;
   onOpenVoiceHistory?: () => void;
   onOpenMockExam?: () => void;
@@ -94,6 +96,124 @@ const ToolsHeader = memo(function ToolsHeader({
         />
       </Pressable>
     </View>
+  );
+});
+
+const HotspotScrim = memo(function HotspotScrim() {
+  const id = 'hotspotShade' + useId().replace(/[^a-z0-9]/gi, '');
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg height="100%" width="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0%" x2="100%" y1="0%" y2="14%">
+            <Stop offset="0" stopColor="#040B1A" stopOpacity={0.78} />
+            <Stop offset="0.44" stopColor="#040B1A" stopOpacity={0.44} />
+            <Stop offset="0.72" stopColor="#040B1A" stopOpacity={0.08} />
+            <Stop offset="1" stopColor="#040B1A" stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect fill={`url(#${id})`} height="100%" width="100%" />
+      </Svg>
+    </View>
+  );
+});
+
+const BookCoverScrim = memo(function BookCoverScrim() {
+  const id = 'bookShade' + useId().replace(/[^a-z0-9]/gi, '');
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <Svg height="100%" width="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0%" x2="0%" y1="0%" y2="100%">
+            <Stop offset="0" stopColor="#060E1F" stopOpacity={0.18} />
+            <Stop offset="0.24" stopColor="#060E1F" stopOpacity={0} />
+            <Stop offset="0.42" stopColor="#060E1F" stopOpacity={0} />
+            <Stop offset="0.60" stopColor="#060E1F" stopOpacity={0.40} />
+            <Stop offset="0.80" stopColor="#060E1F" stopOpacity={0.72} />
+            <Stop offset="1" stopColor="#060E1F" stopOpacity={0.88} />
+          </LinearGradient>
+        </Defs>
+        <Rect fill={`url(#${id})`} height="100%" width="100%" />
+      </Svg>
+    </View>
+  );
+});
+
+const HotspotHeroCard = memo(function HotspotHeroCard({
+  wide,
+  compactWide,
+  narrow,
+  onOpen,
+}: {
+  wide: boolean;
+  compactWide: boolean;
+  narrow: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel="OPI 热点，最新 OPI 热点速报，查看热点"
+      accessibilityRole="button"
+      onPress={onOpen}
+      style={({ pressed }) => [
+        styles.heroCard,
+        styles.heroHotspot,
+        narrow && styles.heroCardNarrow,
+        wide && styles.heroCardWide,
+        pressed && styles.pressedSoft,
+      ]}
+    >
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Artwork id="discover-hotspot" style={styles.fillImage} />
+        <HotspotScrim />
+      </View>
+
+      <View
+        style={[
+          styles.heroBody,
+          styles.heroBodyFull,
+          narrow && styles.heroBodyNarrow,
+          narrow && styles.heroBodyFullNarrow,
+          wide && styles.heroBodyWide,
+          compactWide && styles.heroBodyCompactWide,
+        ]}
+      >
+        <AppText
+          color={WHITE}
+          numberOfLines={1}
+          style={[
+            styles.heroTitle,
+            narrow && styles.heroTitleNarrow,
+            compactWide && styles.heroTitleCompactWide,
+          ]}
+        >
+          OPI 热点
+        </AppText>
+        <AppText
+          color="rgba(255,255,255,0.88)"
+          numberOfLines={1}
+          style={[styles.heroSub, narrow && styles.heroSubNarrow]}
+        >
+          最新 OPI 热点速报
+        </AppText>
+      </View>
+
+      <View
+        pointerEvents="none"
+        style={[
+          styles.heroCta,
+          styles.heroCtaHotspot,
+          narrow && styles.heroCtaNarrow,
+          wide && styles.heroCtaWide,
+          compactWide && styles.heroCtaCompactWide,
+        ]}
+      >
+        <AppText color={WHITE} style={styles.heroCtaLabel}>
+          查看热点
+        </AppText>
+        <ChevronRight color={WHITE} size={13} strokeWidth={2.2} />
+      </View>
+    </Pressable>
   );
 });
 
@@ -280,29 +400,19 @@ const ToolsBookTile = memo(function ToolsBookTile({
   onOpenDetail: (bookId: VocabularyBookId) => void;
   onContinue: (bookId: VocabularyBookId) => void;
 }) {
+  const { width } = useWindowDimensions();
+  const coverTitle = width < 350 ? book.name.replace(/^ICAO(?=考前预习)/, 'ICAO\n') : book.name;
   const artId = bookArt[book.id]!;
   const badge = badgeForBook(book.id);
   const ratio = stats.total > 0 ? Math.max(0, Math.min(1, stats.learned / stats.total)) : 0;
   const percent = `${ratio * 100}%` as `${number}%`;
-  const counterLabel = wide
-    ? ready
-      ? `已学 ${stats.learned} / ${stats.total} 词`
-      : `共 ${stats.total} 词`
-    : ready
-      ? `${stats.learned}/${stats.total} 词`
-      : `${stats.total} 词`;
+  const counterLabel = ready ? `${stats.learned}/${stats.total}` : `${stats.total}`;
 
   const handleDetail = useCallback(() => onOpenDetail(book.id), [book.id, onOpenDetail]);
   const handleContinue = useCallback(() => onContinue(book.id), [book.id, onContinue]);
 
   return (
-    <View
-      style={[
-        styles.bookCard,
-        wide && styles.bookCardWide,
-        compactWide && styles.bookCardCompactWide,
-      ]}
-    >
+    <View style={styles.bookCard}>
       <View
         style={[
           styles.bookCoverWrap,
@@ -315,18 +425,66 @@ const ToolsBookTile = memo(function ToolsBookTile({
           accessibilityLabel={book.name}
           accessibilityRole="button"
           onPress={handleDetail}
-          style={({ pressed }) => [StyleSheet.absoluteFill, pressed && styles.pressedSoft]}
+          style={({ pressed }) => [
+            styles.bookCoverPressable,
+            narrow && styles.bookCoverPressableNarrow,
+            wide && styles.bookCoverPressableWide,
+            compactWide && styles.bookCoverPressableCompactWide,
+            pressed && styles.pressedSoft,
+          ]}
         >
-          <Artwork id={artId} style={styles.fillImage} />
-          <PhotoShade tone="book" />
-          <View style={styles.spine} />
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Artwork id={artId} style={styles.fillImage} />
+            <BookCoverScrim />
+            <View style={styles.spine} />
+          </View>
+
           <AppText style={[styles.bookBadge, narrow && styles.bookBadgeNarrow]}>{badge}</AppText>
+
+          <View style={[styles.bookOverlayBottom, wide && styles.bookOverlayBottomWide]}>
+            <AppText
+              numberOfLines={2}
+              style={[
+                styles.bookName,
+                narrow && styles.bookNameNarrow,
+                wide && styles.bookNameWide,
+                compactWide && styles.bookNameCompactWide,
+              ]}
+            >
+              {coverTitle}
+            </AppText>
+
+            <View
+              style={[
+                styles.bookMetaCol,
+                narrow && styles.bookMetaColNarrow,
+                wide && styles.bookMetaColWide,
+              ]}
+            >
+              <AppText
+                numberOfLines={1}
+                style={[
+                  styles.bookMeta,
+                  narrow && styles.bookMetaNarrow,
+                  wide && styles.bookMetaWide,
+                ]}
+              >
+                {counterLabel}
+              </AppText>
+              <View
+                accessibilityLabel={`进度 ${Math.round(ratio * 100)}%`}
+                style={styles.progressTrack}
+              >
+                <View style={[styles.progressFill, { width: percent }]} />
+              </View>
+            </View>
+          </View>
         </Pressable>
 
         <Pressable
           accessibilityLabel={'直接继续学习' + book.name}
           accessibilityRole="button"
-          hitSlop={6}
+          hitSlop={narrow ? 8 : 7}
           onPress={handleContinue}
           style={({ pressed }) => [
             styles.playBook,
@@ -335,48 +493,9 @@ const ToolsBookTile = memo(function ToolsBookTile({
             pressed && styles.pressed,
           ]}
         >
-          <Play color={colors.foreground} fill={colors.foreground} size={narrow ? 11 : 12} />
+          <Play color={colors.foreground} fill={colors.foreground} size={narrow ? 10 : wide ? 13 : 11} />
         </Pressable>
       </View>
-
-      <Pressable
-        accessibilityLabel={'查看' + book.name + '详情'}
-        accessibilityRole="button"
-        onPress={handleDetail}
-        style={({ pressed }) => [
-          styles.bookInfo,
-          wide && styles.bookInfoWide,
-          pressed && styles.pressedSoft,
-        ]}
-      >
-        <AppText
-          numberOfLines={2}
-          style={[
-            styles.bookName,
-            narrow && styles.bookNameNarrow,
-            wide && styles.bookNameWide,
-            compactWide && styles.bookNameCompactWide,
-          ]}
-        >
-          {book.name}
-        </AppText>
-        <View
-          accessibilityLabel={`进度 ${Math.round(ratio * 100)}%`}
-          style={styles.progressTrack}
-        >
-          <View style={[styles.progressFill, { width: percent }]} />
-        </View>
-        <AppText
-          numberOfLines={1}
-          style={[
-            styles.bookMeta,
-            narrow && styles.bookMetaNarrow,
-            wide && styles.bookMetaWide,
-          ]}
-        >
-          {counterLabel}
-        </AppText>
-      </Pressable>
     </View>
   );
 });
@@ -483,14 +602,7 @@ const ToolsBooksSection = memo(function ToolsBooksSection({
           ]}
         >
           {PLACEHOLDER_BOOKS.map((id) => (
-            <View
-              key={id}
-              style={[
-                styles.bookCard,
-                wide && styles.bookCardWide,
-                compactWide && styles.bookCardCompactWide,
-              ]}
-            >
+            <View key={id} style={styles.bookCard}>
               <View
                 style={[
                   styles.bookCoverWrap,
@@ -500,10 +612,6 @@ const ToolsBooksSection = memo(function ToolsBooksSection({
                 ]}
               >
                 <Artwork id={'vocab-' + id} style={styles.fillImage} />
-              </View>
-              <View style={[styles.bookInfo, wide && styles.bookInfoWide]}>
-                <View style={styles.skeletonLine} />
-                <View style={styles.progressTrack} />
               </View>
             </View>
           ))}
@@ -517,6 +625,7 @@ export function ToolsHomeScreen(props: ToolsHomeScreenProps = {}) {
   useFocusEffect(useCallback(()=>{trackProductClick('feature_open','tools');},[]));
   const {
     onOpenProfile,
+    onOpenHotspot,
     onOpenVoiceStudy,
     onOpenVoiceHistory,
     onOpenMockExam,
@@ -553,6 +662,15 @@ export function ToolsHomeScreen(props: ToolsHomeScreenProps = {}) {
     }
     loginRef.current('/account/profile');
   }, [onOpenProfile]);
+
+  const handleOpenHotspot = useCallback(() => {
+    trackProductClick('feature_open', 'hotspot');
+    if (onOpenHotspot) {
+      onOpenHotspot();
+      return;
+    }
+    router.push('/content/hotspot');
+  }, [onOpenHotspot, router]);
 
   const handleOpenVoiceStudy = useCallback(() => {
     trackProductClick('feature_open', 'voice-study');
@@ -657,48 +775,105 @@ export function ToolsHomeScreen(props: ToolsHomeScreenProps = {}) {
     >
       <ToolsHeader narrow={narrow} onOpenProfile={handleOpenProfile} />
 
-      <View style={wide ? styles.heroGridWide : styles.heroGridStack}>
-        <HeroToolCard
-          ActionIcon={Play}
-          MoreIcon={History}
-          actionLabel="开始"
-          compactWide={compactWide}
-          id="voice"
-          moreLabel="历史记录"
-          narrow={narrow}
-          onMore={handleOpenVoiceHistory}
-          onOpen={handleOpenVoiceStudy}
-          onPrimaryAction={handleOpenVoiceStudy}
-          subtitle="自由练习与模考"
-          title="AI 口语对练"
-          wide={wide}
-        />
-
-        <HeroToolCard
-          ActionIcon={Play}
-          MoreIcon={History}
-          actionLabel="开始"
-          compactWide={compactWide}
-          id="mock"
-          light
-          moreLabel="模拟历史"
-          narrow={narrow}
-          onMore={handleOpenMockHistory}
-          onOpen={handleOpenMockExam}
-          onPrimaryAction={handleOpenMockExam}
-          subtitle="全真计时与四维评估"
-          title="模拟练习"
-          wide={wide}
-        />
-
-        <ToolsRadioCard
-          compactWide={compactWide}
-          narrow={narrow}
-          onOpenRadio={handleOpenRadio}
-          onOpenRadioQueue={handleOpenRadioQueue}
-          wide={wide}
-        />
-      </View>
+      {wide ? (
+        <View style={styles.heroGridWide}>
+          <View style={styles.heroGridRowWide}>
+            <HotspotHeroCard
+              compactWide={compactWide}
+              narrow={narrow}
+              onOpen={handleOpenHotspot}
+              wide={wide}
+            />
+            <HeroToolCard
+              ActionIcon={Play}
+              MoreIcon={History}
+              actionLabel="开始"
+              compactWide={compactWide}
+              id="voice"
+              moreLabel="历史记录"
+              narrow={narrow}
+              onMore={handleOpenVoiceHistory}
+              onOpen={handleOpenVoiceStudy}
+              onPrimaryAction={handleOpenVoiceStudy}
+              subtitle="自由练习与模考"
+              title="AI 口语对练"
+              wide={wide}
+            />
+          </View>
+          <View style={styles.heroGridRowWide}>
+            <HeroToolCard
+              ActionIcon={Play}
+              MoreIcon={History}
+              actionLabel="开始"
+              compactWide={compactWide}
+              id="mock"
+              light
+              moreLabel="模拟历史"
+              narrow={narrow}
+              onMore={handleOpenMockHistory}
+              onOpen={handleOpenMockExam}
+              onPrimaryAction={handleOpenMockExam}
+              subtitle="全真计时与四维评估"
+              title="模拟练习"
+              wide={wide}
+            />
+            <ToolsRadioCard
+              compactWide={compactWide}
+              narrow={narrow}
+              onOpenRadio={handleOpenRadio}
+              onOpenRadioQueue={handleOpenRadioQueue}
+              wide={wide}
+            />
+          </View>
+        </View>
+      ) : (
+        <View style={styles.heroGridStack}>
+          <HotspotHeroCard
+            compactWide={compactWide}
+            narrow={narrow}
+            onOpen={handleOpenHotspot}
+            wide={wide}
+          />
+          <HeroToolCard
+            ActionIcon={Play}
+            MoreIcon={History}
+            actionLabel="开始"
+            compactWide={compactWide}
+            id="voice"
+            moreLabel="历史记录"
+            narrow={narrow}
+            onMore={handleOpenVoiceHistory}
+            onOpen={handleOpenVoiceStudy}
+            onPrimaryAction={handleOpenVoiceStudy}
+            subtitle="自由练习与模考"
+            title="AI 口语对练"
+            wide={wide}
+          />
+          <HeroToolCard
+            ActionIcon={Play}
+            MoreIcon={History}
+            actionLabel="开始"
+            compactWide={compactWide}
+            id="mock"
+            light
+            moreLabel="模拟历史"
+            narrow={narrow}
+            onMore={handleOpenMockHistory}
+            onOpen={handleOpenMockExam}
+            onPrimaryAction={handleOpenMockExam}
+            subtitle="全真计时与四维评估"
+            title="模拟练习"
+            wide={wide}
+          />
+          <ToolsRadioCard
+            compactWide={compactWide}
+            narrow={narrow}
+            onOpenRadio={handleOpenRadio}
+            onOpenRadioQueue={handleOpenRadioQueue}
+            wide={wide}
+          />
+        </View>
+      )}
 
       <ToolsBooksSection
         compactWide={compactWide}
@@ -761,6 +936,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   heroGridWide: {
+    gap: 16,
+  },
+  heroGridRowWide: {
     flexDirection: 'row',
     gap: 16,
   },
@@ -776,7 +954,10 @@ const styles = StyleSheet.create({
   },
   heroCardWide: {
     flex: 1,
-    height: 174,
+    height: 156,
+  },
+  heroHotspot: {
+    backgroundColor: '#040B1A',
   },
   heroVoice: {
     backgroundColor: '#060E1F',
@@ -797,10 +978,16 @@ const styles = StyleSheet.create({
     paddingRight: 58,
     paddingTop: 14,
   },
+  heroBodyFull: {
+    paddingRight: 18,
+  },
   heroBodyNarrow: {
     paddingLeft: 15,
     paddingRight: 52,
     paddingTop: 12,
+  },
+  heroBodyFullNarrow: {
+    paddingRight: 15,
   },
   heroBodyWide: {
     paddingBottom: 56,
@@ -882,6 +1069,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     position: 'absolute',
   },
+  heroCtaHotspot: {
+    gap: 3,
+    paddingLeft: 12,
+    paddingRight: 9,
+  },
   heroCtaLight: {
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderColor: 'rgba(15, 23, 42, 0.10)',
@@ -951,9 +1143,9 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   booksRow: {
-    alignItems: 'flex-start',
+    alignItems: 'stretch',
     flexDirection: 'row',
-    gap: 11,
+    gap: 10,
   },
   booksRowNarrow: {
     gap: 8,
@@ -966,38 +1158,52 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  bookCardWide: {
-    alignItems: 'center',
-    backgroundColor: colors.secondary,
-    borderRadius: 20,
-    flexDirection: 'row',
-    gap: 14,
-    padding: 14,
-  },
-  bookCardCompactWide: {
-    gap: 12,
-    padding: 12,
-  },
   bookCoverWrap: {
     aspectRatio: 0.75,
-    backgroundColor: colors.secondary,
+    backgroundColor: '#0A1628',
     borderColor: 'rgba(15, 23, 42, 0.08)',
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     position: 'relative',
     width: '100%',
   },
   bookCoverWrapNarrow: {
-    borderRadius: 12,
+    aspectRatio: 0.72,
+    borderRadius: 13,
   },
   bookCoverWrapWide: {
-    borderRadius: 12,
-    flexShrink: 0,
-    width: 96,
+    aspectRatio: 1.6,
+    borderRadius: 20,
+    minHeight: 164,
   },
   bookCoverWrapCompactWide: {
-    width: 78,
+    aspectRatio: 1.48,
+    borderRadius: 16,
+    minHeight: 156,
+  },
+  bookCoverPressable: {
+    alignItems: 'stretch',
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingBottom: 9,
+    paddingHorizontal: 9,
+    paddingTop: 8,
+  },
+  bookCoverPressableNarrow: {
+    paddingBottom: 7,
+    paddingHorizontal: 7,
+    paddingTop: 6,
+  },
+  bookCoverPressableWide: {
+    paddingBottom: 14,
+    paddingHorizontal: 15,
+    paddingTop: 13,
+  },
+  bookCoverPressableCompactWide: {
+    paddingBottom: 11,
+    paddingHorizontal: 12,
+    paddingTop: 10,
   },
   spine: {
     borderLeftColor: 'rgba(0,0,0,0.16)',
@@ -1011,89 +1217,100 @@ const styles = StyleSheet.create({
     width: 2,
   },
   bookBadge: {
+    alignSelf: 'flex-start',
     backgroundColor: 'rgba(12, 18, 32, 0.48)',
     borderRadius: 999,
     color: WHITE,
     fontSize: 10.5,
     fontWeight: '600',
-    left: 8,
     lineHeight: 14,
     overflow: 'hidden',
     paddingHorizontal: 7,
     paddingVertical: 2.5,
-    position: 'absolute',
-    top: 8,
   },
   bookBadgeNarrow: {
     fontSize: 10,
-    left: 6,
+    lineHeight: 13,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    top: 6,
+  },
+  bookOverlayBottom: {
+    gap: 5,
+    minWidth: 0,
+  },
+  bookOverlayBottomWide: {
+    gap: 6,
   },
   playBook: {
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderColor: 'rgba(255, 255, 255, 0.95)',
-    borderRadius: 17,
+    borderRadius: 15,
     borderWidth: StyleSheet.hairlineWidth,
     bottom: 8,
-    height: 34,
+    height: 30,
     justifyContent: 'center',
     paddingLeft: 1.5,
     position: 'absolute',
     right: 8,
-    width: 34,
-  },
-  playBookNarrow: {
-    borderRadius: 15,
-    bottom: 6,
-    height: 30,
-    right: 6,
     width: 30,
   },
-  playBookWide: {
-    borderRadius: 16,
+  playBookNarrow: {
+    borderRadius: 13,
     bottom: 6,
-    height: 32,
+    height: 26,
+    paddingLeft: 1,
     right: 6,
-    width: 32,
+    width: 26,
   },
-  bookInfo: {
-    gap: 5,
-    marginTop: 7,
-    minWidth: 0,
-    paddingHorizontal: 1,
-  },
-  bookInfoWide: {
-    flex: 1,
-    gap: 8,
-    marginTop: 0,
-    paddingHorizontal: 2,
+  playBookWide: {
+    borderRadius: 18,
+    bottom: 12,
+    height: 36,
+    paddingLeft: 2,
+    right: 12,
+    width: 36,
   },
   bookName: {
-    color: colors.foreground,
+    color: WHITE,
     fontSize: 13.5,
-    fontWeight: '600',
-    letterSpacing: -0.18,
-    lineHeight: 18,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    lineHeight: 17,
+    textShadowColor: 'rgba(4, 10, 24, 0.36)',
+    textShadowOffset: { height: 1, width: 0 },
+    textShadowRadius: 2,
   },
   bookNameNarrow: {
-    fontSize: 12.5,
-    lineHeight: 16.5,
+    fontSize: 12,
+    lineHeight: 15,
   },
   bookNameWide: {
-    fontSize: 16,
-    lineHeight: 21,
+    fontSize: 18,
+    letterSpacing: -0.35,
+    lineHeight: 23,
   },
   bookNameCompactWide: {
-    fontSize: 14.5,
-    lineHeight: 19.5,
+    fontSize: 15.5,
+    lineHeight: 20,
+  },
+  bookMetaCol: {
+    gap: 4,
+    minWidth: 0,
+    paddingRight: 38,
+  },
+  bookMetaColNarrow: {
+    gap: 3,
+    paddingRight: 31,
+  },
+  bookMetaColWide: {
+    gap: 5,
+    paddingRight: 48,
   },
   progressTrack: {
-    backgroundColor: '#E5E5EA',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
     borderRadius: 999,
-    height: 4,
+    height: 3,
     overflow: 'hidden',
     width: '100%',
   },
@@ -1103,18 +1320,19 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   bookMeta: {
-    color: colors.mutedForeground,
-    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 11.5,
     fontVariant: ['tabular-nums'],
-    fontWeight: '500',
-    lineHeight: 15,
+    fontWeight: '600',
+    lineHeight: 14,
   },
   bookMetaNarrow: {
-    fontSize: 11,
+    fontSize: 10.5,
+    lineHeight: 13,
   },
   bookMetaWide: {
     fontSize: 13,
-    lineHeight: 17,
+    lineHeight: 16,
   },
   retryButton: {
     alignSelf: 'flex-start',
@@ -1126,11 +1344,5 @@ const styles = StyleSheet.create({
   retryText: {
     fontSize: 14,
     fontWeight: '600',
-  },
-  skeletonLine: {
-    backgroundColor: '#E5E5EA',
-    borderRadius: 6,
-    height: 14,
-    width: '72%',
   },
 });

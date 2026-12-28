@@ -38,14 +38,16 @@ describe('<ToolsTab />', () => {
     expect(mockRememberPendingPath).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith('/content/vocab');
   });
-  it('keeps the public OPI directory accessible directly in its own section', async () => {
+  it('moves public OPI to the first tool, leaving discovery and guest access intact', async () => {
     mockCanAccessApp = false;
     const screen = await render(<DiscoverTab />);
     expect(screen.queryByText('最新 OPI 热点速报')).toBeNull();
     expect(screen.queryByText('单词学习')).toBeNull();
-    for (const label of ['OPI 热点','900 句场景演绎','陆空通话精听','航空英语精读','备考经验分享']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.queryByText('OPI 热点')).toBeNull();
+    for (const label of ['900 句场景演绎','陆空通话精听','航空英语精读','备考经验分享']) expect(screen.getByText(label)).toBeTruthy();
     expect(screen.getByText('飞猪 ICAO · 系统备考课程')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('查看全部OPI 热点'));
+    const tools = await render(<ToolsTab />);
+    await fireEvent.press(tools.getByLabelText('OPI 热点，最新 OPI 热点速报，查看热点'));
     expect(mockPush).toHaveBeenCalledWith('/content/hotspot');
     expect(mockRememberPendingPath).not.toHaveBeenCalled();
   });

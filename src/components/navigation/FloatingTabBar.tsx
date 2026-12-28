@@ -1,5 +1,5 @@
 import type { MaterialTopTabBarProps } from '@react-navigation/material-top-tabs';
-import { Compass, Library, Search, UserRound, Wrench, type LucideIcon } from '@/components/ui/icons';
+import { Compass, LayoutGrid, Library, Search, UserRound, type LucideIcon } from '@/components/ui/icons';
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
@@ -10,7 +10,7 @@ import { FLOATING_TAB_BAR_HEIGHT } from './tab-bar-metrics';
 
 const metadata: Record<string, { label: string; icon: LucideIcon }> = {
   index: { label: '题库', icon: Library },
-  tools: { label: '工具', icon: Wrench },
+  tools: { label: '工具', icon: LayoutGrid },
   discover: { label: '发现', icon: Compass },
   profile: { label: '我的', icon: UserRound },
 };

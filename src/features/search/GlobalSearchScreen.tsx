@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { AppText, Button, Screen } from '@/components/ui';
-import { Check, ChevronRight, Compass, Funnel, Library, RefreshCw, Search, UserRound, Wrench, X } from '@/components/ui/icons';
+import { Check, ChevronRight, Compass, Funnel, Library, RefreshCw, Search, UserRound, LayoutGrid, X } from '@/components/ui/icons';
 import { Artwork } from '@/components/visual/Artwork';
 import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -53,7 +53,7 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
   const [focused, setFocused] = useState(false);
   const [menu, setMenu] = useState(false);
   const text = useDeferredValue(input.trim());
-  const Back = from === 'profile' ? UserRound : from === 'discover' ? Compass : from === 'tools' ? Wrench : Library;
+  const Back = from === 'profile' ? UserRound : from === 'discover' ? Compass : from === 'tools' ? LayoutGrid : Library;
   const close = () => router.canGoBack() ? router.back() : router.replace('/(tabs)');
   const remember = () => {
     const term = input.trim();

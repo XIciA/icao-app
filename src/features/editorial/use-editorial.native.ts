@@ -1,93 +1,124 @@
-import type { EditorialArticle, EditorialArticleSummary } from '@icao/contracts';
-import { useCallback, useEffect, useState } from 'react';
+import type { EditorialArticle, EditorialArticleSummary, EditorialDetailResponse, EditorialListResponse } from '@icao/contracts';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { artworkSources } from '@/components/visual/artwork-sources';
+import { useAuth } from '@/features/auth/AuthProvider';
 
-import {
-  loadEditorialArticle,
-  loadResourceEditorial,
-  resolveEditorialCover,
-  type EditorialLoadSource,
-} from './repository';
+import * as repository from './repository';
+import type { EditorialLoadSource } from './repository';
+
+// This hook is also used by the Web discovery rail. Keep the runtime imports
+// platform-resolved. The Web repository may ignore the optional cache callback.
+const { loadResourceEditorial: loadList, loadEditorialArticle: loadDetail, resolveEditorialCover,
+  subscribeEditorialAvailability = () => () => undefined, editorialWithdrawn = () => false,
+} = repository as typeof import('./repository.native');
 
 type LoadState<T> =
   | { status: 'loading' }
-  | { status: 'empty' }
+  | { status: 'empty'; verified?: boolean }
   | { status: 'error'; error: unknown; retry: () => void }
-  | { status: 'ready'; value: T; source: EditorialLoadSource; warning: boolean };
+  | { status: 'ready'; value: T; source: EditorialLoadSource; warning: boolean; verified?: boolean };
 
-export function useResourceEditorial(coverLimit = Infinity) {
+type Summary = EditorialArticleSummary & { coverUrl?: string };
+type Article = EditorialArticle & { coverUrl?: string };
+
+export function useResourceEditorial(coverLimit = Infinity, refreshKey = 0) {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<LoadState<(EditorialArticleSummary & { coverUrl?: string })[]>>({ status: 'loading' });
-  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const [state, setState] = useState<LoadState<Summary[]>>({ status: 'loading' });
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
   useFocusEffect(useCallback(() => {
     let active = true;
-    setState({ status: 'loading' });
-    void loadResourceEditorial()
-      .then(async (result) => {
-        if (!active) return;
-        const items = result.data.items;
-        setState(items.length === 0
-          ? { status: 'empty' }
-          : { status: 'ready', value: items, source: result.source, warning: Boolean(result.warning) });
-        // Text is usable immediately; slow cover signing must not gate the list.
-        const count = Math.min(items.length, Math.max(0, Math.floor(coverLimit)));
-        let next = 0;
-        await Promise.all(Array.from({ length: Math.min(4, count) }, async () => {
-          while (active && next < count) {
-            const index = next++;
-            if (artworkSources['article-' + items[index].slug] != null) continue;
-            const coverUrl = await resolveEditorialCover(items[index]).catch(() => undefined);
-            if (!active || !coverUrl) continue;
-            setState(current => current.status === 'ready'
-              ? { ...current, value: current.value.map((item, i) => i === index ? { ...item, coverUrl } : item) }
-              : current);
-          }
-        }));
-      })
-      .catch((error: unknown) => {
-        if (active) setState({ status: 'error', error, retry });
-      });
-    return () => {
-      active = false;
+    let current: EditorialListResponse | undefined;
+    let next = 0;
+    let count = 0;
+    let resolving = 0;
+    const sign = async () => {
+      resolving++;
+      try {
+        while (active && current && next < count) {
+          const release = current;
+          const index = next++;
+          const item = release.items[index];
+          if (artworkSources['article-' + item.slug] != null) continue;
+          const coverUrl = await resolveEditorialCover(item).catch(() => undefined);
+          if (!active || current !== release || !coverUrl) continue;
+          setState(previous => previous.status === 'ready' && previous.value[index]?.slug === item.slug
+            ? { ...previous, value: previous.value.map((row, i) => i === index ? { ...row, coverUrl } : row) }
+            : previous);
+        }
+      } finally { resolving--; }
     };
-    // A retry invalidates the focused loader even when its inputs stay unchanged.
+    function show(data: EditorialListResponse, source: EditorialLoadSource = 'cache', warning = false, verified = false) {
+      if (!active) return;
+      const unchanged = current && (current === data || (!!data.checksum && data.checksum === current.checksum));
+      setState(previous => {
+        if (!data.items.length) return { status: 'empty', verified };
+        if (unchanged && previous.status === 'ready') return { ...previous, source, warning, verified };
+        const covers = new Map(previous.status === 'ready' ? previous.value.map(row => [row.slug, row]) : []);
+        const value = data.items.map(row => {
+          const prior = covers.get(row.slug);
+          return prior?.coverUrl && prior.cover.checksum === row.cover.checksum ? { ...row, coverUrl: prior.coverUrl } : row;
+        });
+        return { status: 'ready', value, source, warning, verified };
+      });
+      if (unchanged) return;
+      current = data;
+      next = 0;
+      count = Math.min(data.items.length, Math.max(0, Math.floor(coverLimit)));
+      // Cached covers and their refreshed replacements share one bounded queue.
+      while (resolving < 4 && next < count) void sign();
+    }
+    setState(previous => previous.status === 'ready' || previous.status === 'empty' ? { ...previous, verified: false } : { status: 'loading' });
+    void loadList(show).then(result => show(result.data, result.source, Boolean(result.warning), !result.warning)).catch((error: unknown) => {
+      if (!active) return;
+      const status = (error as { status?: number })?.status;
+      setState(previous => previous.status === 'ready' && status !== 401 && status !== 403 && status !== 404 && status !== 410
+        ? { ...previous, warning: true, verified: false } : { status: 'error', error, retry });
+    });
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt, retry, coverLimit]));
+  }, [attempt, retry, coverLimit, refreshKey]));
   return state;
 }
 
-export function useEditorialArticle(slug: string) {
+export function useEditorialArticle(slug: string): LoadState<Article> {
+  const accountId = useAuth().account?.accountId;
+  const withdrawn = useSyncExternalStore(subscribeEditorialAvailability, () => editorialWithdrawn(slug), () => false);
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<LoadState<EditorialArticle & { coverUrl?: string }>>({ status: 'loading' });
-  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const [snapshot, setSnapshot] = useState<{ slug: string; accountId?: string; state: LoadState<Article> }>();
+  const retry = useCallback(() => setAttempt(value => value + 1), []);
   useEffect(() => {
     let active = true;
-    setState({ status: 'loading' });
-    void loadEditorialArticle(slug)
-      .then(async (result) => {
-        if (!active) return;
-        if (!result) {
-          setState({ status: 'empty' });
-          return;
-        }
-        setState({
-          status: 'ready', value: result.data.article,
-          source: result.source, warning: Boolean(result.warning),
-        });
-        if (artworkSources['article-' + result.data.article.slug] != null) return;
-        const coverUrl = await resolveEditorialCover(result.data.article).catch(() => undefined);
-        if (active && coverUrl) {
-          setState(current => current.status === 'ready'
-            ? { ...current, value: { ...current.value, coverUrl } } : current);
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) setState({ status: 'error', error, retry });
-      });
-    return () => {
-      active = false;
-    };
-  }, [attempt, retry, slug]);
-  return state;
+    let current: EditorialDetailResponse | undefined;
+    function update(state: LoadState<Article>) {
+      if (active) setSnapshot({ slug, accountId, state });
+    }
+    function show(data: EditorialDetailResponse, source: EditorialLoadSource = 'cache', warning = false, coverUrl?: string) {
+      if (!active) return;
+      if (current && (current === data || (!!data.checksum && data.checksum === current.checksum))) {
+        setSnapshot(previous => previous?.state.status === 'ready'
+          ? { ...previous, state: { ...previous.state, source, warning } } : previous);
+        return;
+      }
+      current = data;
+      const article = data.article;
+      update({ status: 'ready', value: coverUrl ? { ...article, coverUrl } : article, source, warning });
+      if (coverUrl || artworkSources['article-' + slug] != null) return;
+      void resolveEditorialCover(article).then(url => {
+        if (!active || !url || current !== data) return;
+        setSnapshot(previous => previous?.state.status === 'ready'
+          ? { ...previous, state: { ...previous.state, value: { ...article, coverUrl: url } } } : previous);
+      }).catch(() => undefined);
+    }
+    setSnapshot(previous => previous?.slug === slug && previous.accountId === accountId && previous.state.status === 'ready'
+      ? previous : undefined);
+    if (withdrawn) return;
+    void loadDetail(slug, show, accountId ?? null).then(result => {
+      if (!result) update({ status: 'empty' });
+      else show(result.data, result.source, Boolean(result.warning), result.coverUrl);
+    }).catch((error: unknown) => update({ status: 'error', error, retry }));
+    return () => { active = false; };
+  }, [attempt, retry, slug, accountId, withdrawn]);
+  if (withdrawn) return { status: 'empty' };
+  return snapshot?.slug === slug && snapshot.accountId === accountId ? snapshot.state : { status: 'loading' };
 }

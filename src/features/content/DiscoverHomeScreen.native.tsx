@@ -11,7 +11,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { useDiscoveryCatalog, type Resource } from '@/features/discovery-next/catalog';
 import { useOpenResource } from '@/features/discovery-next/navigation';
-import { OpiRail, ResourceSection } from '@/features/discovery-next/Sections';
+import { ResourceSection } from '@/features/discovery-next/Sections';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { trackProductClick } from '@/platform/product-clicks.native';
@@ -60,8 +60,7 @@ export function DiscoverHomeScreen() {
   const profile = useProfile();
   const auth = useAuth();
   const { catalog, refresh, refreshing, failed, loaded }=useDiscoveryCatalog();
-  const [attempt,setAttempt]=useState(0);
-  const reload=()=>{setAttempt(v=>v+1);void refresh();};
+  const reload=()=>{void refresh();};
   useFocusEffect(useCallback(()=>{trackProductClick('feature_open','discover');},[]));
   return <Screen bottomInset scroll contentStyle={s.page} scrollProps={{refreshControl:<RefreshControl refreshing={refreshing} onRefresh={reload}/>}}>
     <View style={[s.row, s.header]}>
@@ -72,9 +71,8 @@ export function DiscoverHomeScreen() {
     </View>
     <View style={s.flow}>
       {failed && <Pressable onPress={reload} accessibilityRole="button"><AppText variant="caption" color={colors.primary}>内容暂未更新，点此重试</AppText></Pressable>}
-      {catalog.sections.map(section=>section.kind==='promo'?<Posters key={section.id} items={section.items}/>:
-        section.kind==='opi'&&section.source==='hotspots'?<OpiRail key={section.id} section={section} attempt={attempt}/>:
-          <ResourceSection key={section.id} section={section} loading={!loaded}/>)}
+      {catalog.sections.filter(section=>section.kind!=='opi').map(section=>section.kind==='promo'?<Posters key={section.id} items={section.items}/>:
+          <ResourceSection key={section.id} section={section} loading={!loaded} failed={failed}/>)}
     </View>
   </Screen>;
 }
