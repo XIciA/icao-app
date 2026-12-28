@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/components/ui';
@@ -44,7 +44,18 @@ type DiscoveryCoverImageProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function DiscoveryCoverImage({
+function identity(source: DiscoveryImageSource) {
+  return source && typeof source === 'object' ? source.uri ?? source.cacheKey : source;
+}
+
+export function DiscoveryCoverImage(props: DiscoveryCoverImageProps) {
+  // Reset synchronously when a recycled row receives another resource. An old
+  // error callback can no longer put the new image into a failed state.
+  const key = JSON.stringify([identity(props.source), identity(props.fallbackSource)]);
+  return <CoverContent key={key} {...props} />;
+}
+
+function CoverContent({
   source,
   fallbackSource,
   focal,
@@ -59,12 +70,9 @@ export function DiscoveryCoverImage({
 }: DiscoveryCoverImageProps) {
   const [stage, setStage] = useState<'primary' | 'fallback' | 'failed'>('primary');
 
+  const [displayed, setDisplayed] = useState(false);
   const primaryResolved = resolveImageSource(source);
   const fallbackResolved = resolveImageSource(fallbackSource);
-
-  useEffect(() => {
-    setStage('primary');
-  }, [source, fallbackSource]);
 
   const activeSource =
     stage === 'primary'
@@ -78,6 +86,7 @@ export function DiscoveryCoverImage({
   const FallbackIcon = FALLBACK_ICON_MAP[fallbackIcon] ?? FileText;
 
   const handleError = () => {
+    setDisplayed(false);
     if (stage === 'primary' && primaryResolved && fallbackResolved) {
       setStage('fallback');
     } else {
@@ -89,16 +98,7 @@ export function DiscoveryCoverImage({
     <View style={[styles.frame, { borderRadius }, style]}>
       {/* Full-bleed layer inside unpadded StyleSheet.absoluteFill container (DESIGN_SYSTEM §9.7) */}
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {activeSource ? (
-          <Image
-            accessible={false}
-            contentFit="cover"
-            contentPosition={hudson ? { left: '50%', top: '12%' } : 'center'}
-            onError={handleError}
-            source={activeSource}
-            style={styles.image}
-          />
-        ) : (
+        {!displayed && (
           <View
             style={[
               styles.fallbackSurface,
@@ -125,6 +125,19 @@ export function DiscoveryCoverImage({
             )}
           </View>
         )}
+        {activeSource ? (
+          <Image
+            key={stage}
+            accessible={false}
+            cachePolicy={typeof activeSource === 'object' && activeSource.uri?.startsWith('file:') ? 'none' : 'memory-disk'}
+            contentFit="cover"
+            contentPosition={hudson ? { left: '50%', top: '12%' } : 'center'}
+            onLoad={() => setDisplayed(true)}
+            onError={handleError}
+            source={activeSource}
+            style={styles.image}
+          />
+        ) : null}
       </View>
 
       {durationPill ? (
@@ -158,6 +171,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   image: {
+    ...StyleSheet.absoluteFillObject,
     height: '100%',
     width: '100%',
   },

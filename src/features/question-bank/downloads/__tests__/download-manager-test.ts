@@ -1,11 +1,17 @@
 import { reconcileDownloadedBank, observeDownloadRuntime, prepareDownloads, downloadSnapshot, loadDownloadManifest, startDownload, cancelDownload, checkDownloadUpdates, deleteDownload } from '../download-manager.native';
+import { Paths } from 'expo-file-system';
 import { AppState } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import type { OfflineManifest } from '@icao/contracts';
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digestStringAsync: async (_algo: string, value: string) => value === '[{"id":"card"}]' ? 'b'.repeat(64) : 'c'.repeat(64),
+}));
 jest.mock('@/features/vocabulary/offline-content.native', () => ({ prepareVocabularyDownload: jest.fn(async () => undefined), verifyVocabularyDownload: jest.fn(async () => undefined) }));
 jest.mock('@/features/vocabulary/speech.native', () => ({ stopVocabularySpeech: jest.fn(async () => undefined) }));
 const mockValues = new Map<string, string>();
 let mockAccount = 'a';
+let mockAccountGeneration = 1;
 const mockRequest = jest.fn();
 const mockNetwork = jest.fn();
 const mockNetworkListeners = new Set<(value: any) => void>();
@@ -13,6 +19,8 @@ let mockStorageFail = false;
 const mockCache = jest.fn();
 const mockPrepared = jest.fn();
 const mockVerify = jest.fn();
+const mockReadTopic = jest.fn();
+const mockRebaseTopic = jest.fn();
 const mockInvalidate = jest.fn(async () => undefined);
 const mockRemove = jest.fn(async () => undefined);
 jest.mock('@/platform/storage', () => ({ __esModule: true, default: {
@@ -26,22 +34,25 @@ jest.mock('expo-network', () => ({ getNetworkStateAsync: () => mockNetwork(), Ne
 jest.mock('expo-file-system', () => ({ Paths: { availableDiskSpace: 1e12 } }));
 jest.mock('../../data/repository.native', () => ({ remoteQuestionBankRepository: { getDataset: jest.fn(async () => undefined) } }));
 jest.mock('../../data/member-content-cache.native', () => ({
-  currentQuestionBankContentAccountId: () => mockAccount, questionBankContentAccountGeneration: () => 1,
+  currentQuestionBankContentAccountId: () => mockAccount, questionBankContentAccountGeneration: () => mockAccountGeneration,
   invalidateOfflineResource: (...args: unknown[]) => (mockInvalidate as Function)(...args), invalidateOfflineTopic: jest.fn(),
   offlineCredentialNeedsRefresh: async () => false, renewOfflineCredentials: jest.fn(),
   offlineResourcePrepared: (...args: unknown[]) => mockPrepared(...args),
+  readMemberTopicCache: (...args: unknown[]) => mockReadTopic(...args),
+  rebaseOfflineTopic: (...args: unknown[]) => mockRebaseTopic(...args),
   cacheMemberResource: (...args: unknown[]) => mockCache(...args),
   verifyOfflineResource: (...args: unknown[]) => mockVerify(...args),
   removeOfflineResources: (...args: unknown[]) => (mockRemove as Function)(...args),
 }));
 const manifest = (scope: 'selected' | 'all' = 'selected'): OfflineManifest => ({ bankId: 'listening', scope, version: 1, checksum: 'a'.repeat(64), fingerprint: scope, sizeBytes: 100,
-  topics: [], resources: [{ publicPath: '/one.mp3', checksum: 'a'.repeat(64), sizeBytes: 100 }] });
+  topics: [], resources: [{ publicPath: '/question-bank-assets/one.mp3', checksum: 'a'.repeat(64), sizeBytes: 100 }] });
 let iteration = 0;
 beforeEach(async () => {
   jest.spyOn(AppState, 'addEventListener').mockImplementation(() => ({ remove() {} }));
   Object.defineProperty(AppState, 'currentState', { configurable: true, value: 'active' });
   mockStorageFail = false; mockNetworkListeners.clear(); mockAccount = `account-${++iteration}`; mockValues.clear(); mockRequest.mockReset(); mockInvalidate.mockClear(); mockRemove.mockClear();
   mockCache.mockReset().mockResolvedValue('file:sealed'); mockPrepared.mockReset().mockResolvedValue(false); mockVerify.mockReset().mockResolvedValue(true);
+  mockReadTopic.mockReset(); mockRebaseTopic.mockReset();
   mockNetwork.mockResolvedValue({ isConnected: false }); await prepareDownloads();
 });
 test('interrupted expansion preserves the saved subset and cancellation preserves recovery state', async () => {
@@ -60,7 +71,7 @@ test('known changed resource is invalidated; a failed check never invalidates an
   await prepareDownloads(); mockNetwork.mockResolvedValue({ isConnected: true });
   mockRequest.mockResolvedValue({ ...manifest(), fingerprint: 'new', resources: [{ ...manifest().resources[0], checksum: 'b'.repeat(64) }] });
   expect(await checkDownloadUpdates()).toBe('1 项有更新');
-  expect(mockInvalidate).toHaveBeenCalledWith('/one.mp3', 'a'.repeat(64));
+  expect(mockInvalidate).toHaveBeenCalledWith('/question-bank-assets/one.mp3', 'a'.repeat(64));
   mockInvalidate.mockClear(); mockRequest.mockRejectedValue(new Error('offline'));
   expect(await checkDownloadUpdates()).toBe('检查失败'); expect(mockInvalidate).not.toHaveBeenCalled();
   expect(downloadSnapshot().listening?.outdated).toBe(true);
@@ -73,13 +84,25 @@ test('late manifest is rejected after account switch, even before another page m
   mockAccount = 'different'; done(manifest());
   await expect(loading).rejects.toThrow('账号已切换');
 });
+test('re-entering the same account does not reuse an earlier session manifest', async () => {
+  let finish!: (result: OfflineManifest) => void;
+  mockRequest.mockReturnValueOnce(new Promise(resolve => { finish = resolve; })).mockResolvedValueOnce(manifest());
+  const pending = loadDownloadManifest('listening', 'selected');
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(1));
+  mockAccountGeneration++;
+  const next = loadDownloadManifest('listening', 'selected');
+  await waitFor(() => expect(mockRequest).toHaveBeenCalledTimes(2));
+  finish(manifest());
+  await expect(pending).rejects.toThrow('账号已切换');
+  await expect(next).resolves.toEqual(manifest());
+});
 test('deletion removes package data without touching any personal storage', async () => {
   mockAccount += '-saved';
   mockValues.set(`icao.downloads.v1.${mockAccount}.production`, JSON.stringify({ listening: { phase: 'idle', saved: manifest() } }));
   mockValues.set('notes', 'keep'); await prepareDownloads();
   await deleteDownload('listening');
   expect(downloadSnapshot().listening).toBeUndefined(); expect(mockValues.get('notes')).toBe('keep');
-  expect(mockRemove).toHaveBeenCalledWith(['/one.mp3'], []);
+  expect(mockRemove).toHaveBeenCalledWith(['/question-bank-assets/one.mp3'], []);
 });
 
 test('successful package verifies files, persists its manifest separately and reaches completed state', async () => {
@@ -89,7 +112,7 @@ test('successful package verifies files, persists its manifest separately and re
   mockCache.mockImplementation(async () => { mockPrepared.mockResolvedValue(true); return 'file:sealed'; });
   await startDownload(manifest());
   await waitFor(() => expect(downloadSnapshot().listening?.saved).toBeDefined());
-  expect(mockVerify).toHaveBeenCalledWith('/one.mp3', manifest().resources[0]);
+  expect(mockVerify).toHaveBeenCalledWith('/question-bank-assets/one.mp3', manifest().resources[0]);
   expect(downloadSnapshot().listening?.target).toBeUndefined();
   expect(downloadSnapshot().listening?.phase).toBe('idle');
   await waitFor(() => expect(downloadSnapshot().listening?.latest).toBeDefined());
@@ -163,6 +186,7 @@ test('an update check started by the old account never invalidates the new accou
 test('a word removed from one book does not invalidate audio still published in another downloaded book', async () => {
   mockAccount += '-shared';
   const book = (scope: 'preview' | 'icao4'): OfflineManifest => ({ ...manifest(), bankId: 'vocabulary', scope, fingerprint: scope,
+    resources: [{ ...manifest().resources[0], publicPath: `/pronunciation-assets/${'b'.repeat(64)}.mp3` }],
     vocabulary: { bookId: scope, wordChecksums: { shared: 'a'.repeat(64) } } });
   mockValues.set(`icao.downloads.v1.${mockAccount}.production`, JSON.stringify({
     'vocabulary:preview': { phase: 'idle', saved: book('preview') }, 'vocabulary:icao4': { phase: 'idle', saved: book('icao4') },
@@ -176,7 +200,7 @@ test('a word removed from one book does not invalidate audio still published in 
 });
 
 function multiManifest() {
-  return { ...manifest(), sizeBytes: 1000, resources: [100, 200, 300, 400].map((sizeBytes, index) => ({ ...manifest().resources[0], publicPath: `/file-${index}.mp3`, sizeBytes })) };
+  return { ...manifest(), sizeBytes: 1000, resources: [100, 200, 300, 400].map((sizeBytes, index) => ({ ...manifest().resources[0], publicPath: `/question-bank-assets/file-${index}.mp3`, sizeBytes })) };
 }
 function prepareMulti() {
   const value = multiManifest();
@@ -247,6 +271,7 @@ test('reused files do not transfer again and final integrity failure never marks
 
 test('concurrent workers renew an expired signature batch once before downloading remaining files', async () => {
   const value = prepareMulti();
+  value.sizeBytes *= 2;
   value.resources.push(...value.resources.map(r => ({ ...r, publicPath: r.publicPath + '.extra' })));
   const clock = jest.spyOn(Date, 'now'); const originalNow = Date.now(); let elapsed = 0;
   clock.mockImplementation(() => originalNow + elapsed);
@@ -338,16 +363,41 @@ test('newly verified files skip duplicate final hashing; reused files still veri
   expect(mockCache).toHaveBeenCalledTimes(3);
   expect(mockVerify).toHaveBeenCalledTimes(1);
   expect(mockVerify).toHaveBeenCalledWith(value.resources[0].publicPath, value.resources[0]);
+  // Ample disk: one native lookup per file. A matching post-download version
+  // needs neither another full scan nor a second credential renewal.
+  expect(mockPrepared).toHaveBeenCalledTimes(value.resources.length);
+  expect(downloadSnapshot().listening?.outdated).toBe(false);
+});
+
+test('a slow optional freshness check cannot stall the next package', async () => {
+  const value = manifest();
+  const story = { ...value, bankId: 'storytelling' };
+  let finish!: (result: OfflineManifest) => void;
+  let checks = 0;
+  mockPrepared.mockResolvedValue(true);
+  mockNetwork.mockResolvedValue({ isConnected: true });
+  mockRequest.mockImplementation(async (url: string) => {
+    if (url.includes('storytelling')) return story;
+    if (++checks === 1) return value;
+    return new Promise(resolve => { finish = resolve; });
+  });
+  await startDownload(value);
+  await startDownload(story);
+  try {
+    await waitFor(() => expect(downloadSnapshot().storytelling?.saved).toBeDefined());
+    expect(downloadSnapshot().listening?.saved).toEqual(value);
+  } finally { finish?.(value); }
+  await waitFor(() => expect(downloadSnapshot().listening?.latest).toBeDefined());
 });
 
 test('a failed package does not stop the next queued bank', async () => {
   const first = prepareMulti();
-  const next = { ...first, bankId: 'storytelling', resources: [{ ...first.resources[0], publicPath: '/story.mp3' }] } as OfflineManifest;
+  const next = { ...first, bankId: 'storytelling', resources: [{ ...first.resources[0], publicPath: '/question-bank-assets/story.mp3' }] } as OfflineManifest;
   mockRequest.mockImplementation(async (url: string, options: any) => {
     if (url.includes('resolve-batch')) return JSON.parse(options.body).resources.map((resource: any) => ({ ...resource, sizeBytes: 100, url: 'https://test/audio', expiresIn: 300 }));
     return url.includes('storytelling') ? next : first;
   });
-  mockCache.mockImplementation(async path => { if (path !== '/story.mp3') throw new Error('resource_checksum_mismatch'); return 'file:sealed'; });
+  mockCache.mockImplementation(async path => { if (path !== '/question-bank-assets/story.mp3') throw new Error('resource_checksum_mismatch'); return 'file:sealed'; });
   await startDownload(first); await startDownload(next);
   await waitFor(() => expect(downloadSnapshot().storytelling?.latest).toBeDefined());
   expect(downloadSnapshot().listening?.phase).toBe('paused');
@@ -437,4 +487,189 @@ test('concurrent catalog refreshes share one comparison but a later check revali
   expect(mockPrepared).toHaveBeenCalledTimes(1);
   await reconcileDownloadedBank('listening');
   expect(mockPrepared).toHaveBeenCalledTimes(2);
+});
+
+test('pausing while probing local files cannot restart preparation or overwrite the pause', async () => {
+  const value = prepareMulti();
+  let unblock!: (value: boolean) => void;
+  mockPrepared.mockReturnValueOnce(new Promise<boolean>(resolve => { unblock = resolve; }));
+  await startDownload(value);
+  await waitFor(() => expect(mockPrepared).toHaveBeenCalled());
+  await cancelDownload('listening');
+  unblock(false);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  expect(downloadSnapshot().listening).toMatchObject({ phase: 'paused', autoResume: false, target: value });
+  expect(mockCache).not.toHaveBeenCalled();
+});
+
+test('a stale automatic restart cannot undo a manual pause during a network change', async () => {
+  const value = prepareMulti();
+  mockNetwork.mockResolvedValue({ isConnected: false });
+  await startDownload(value);
+  await waitFor(() => expect(downloadSnapshot().listening?.autoResume && downloadSnapshot().listening?.phase).toBe('paused'));
+  const oldTarget = downloadSnapshot().listening!.target!;
+  await cancelDownload('listening');
+  mockNetwork.mockResolvedValue({ isConnected: true, type: 'WIFI' });
+  await startDownload(oldTarget, false, true);
+  expect(downloadSnapshot().listening).toMatchObject({ phase: 'paused', autoResume: false });
+  expect(mockRequest).not.toHaveBeenCalled();
+});
+
+test('disk pressure stops an update before it invalidates the saved package', async () => {
+  const disk = Paths as { availableDiskSpace: number };
+  const original = disk.availableDiskSpace;
+  mockAccount += '-disk';
+  mockValues.set('icao.downloads.v1.' + mockAccount + '.production', JSON.stringify({ listening: { phase: 'idle', saved: manifest() } }));
+  const replacement = { ...manifest(), version: 2, fingerprint: 'updated', resources: [{ ...manifest().resources[0], checksum: 'c'.repeat(64) }] };
+  mockNetwork.mockResolvedValue({ isConnected: true });
+  mockRequest.mockResolvedValue(replacement);
+  try {
+    disk.availableDiskSpace = 0;
+    await startDownload(replacement);
+    await waitFor(() => expect(downloadSnapshot().listening?.phase).toBe('paused'));
+    expect(downloadSnapshot().listening).toMatchObject({ saved: manifest(), target: replacement, error: '空间不足' });
+    expect(mockInvalidate).not.toHaveBeenCalled();
+    expect(mockCache).not.toHaveBeenCalled();
+  } finally { disk.availableDiskSpace = original; }
+});
+
+test('failure to save the final pointer leaves the previous package selected and update resumable', async () => {
+  mockAccount += '-final-save';
+  mockValues.set('icao.downloads.v1.' + mockAccount + '.production', JSON.stringify({ listening: { phase: 'idle', saved: manifest() } }));
+  mockNetwork.mockResolvedValue({ isConnected: true });
+  mockRequest.mockImplementation(async (url: string) => url.endsWith('all') ? manifest('all') : manifest());
+  mockPrepared.mockResolvedValue(true);
+  mockVerify.mockImplementationOnce(async () => { mockStorageFail = true; return true; });
+  try {
+    await startDownload(manifest('all'));
+    await waitFor(() => expect(downloadSnapshot().listening?.phase).toBe('error'));
+    expect(downloadSnapshot().listening).toMatchObject({ saved: manifest(), target: manifest('all'), error: '保存失败' });
+  } finally { mockStorageFail = false; }
+});
+
+test('invalid manifest data cannot mark a saved resource obsolete', async () => {
+  mockAccount += '-invalid';
+  mockValues.set('icao.downloads.v1.' + mockAccount + '.production', JSON.stringify({ listening: { phase: 'idle', saved: manifest() } }));
+  await prepareDownloads();
+  mockNetwork.mockResolvedValue({ isConnected: true });
+  const entry = manifest().resources[0];
+  for (const bad of [
+    { resources: [{ ...entry, checksum: '' }] },
+    { resources: [{ ...entry, publicPath: '/pronunciation-assets/' + 'c'.repeat(64) + '.mp3' }] },
+    { resources: [entry, entry], sizeBytes: 200 },
+    { resources: [{ ...entry, sizeBytes: 0 }] },
+    { resources: [{ ...entry, sizeBytes: 52_428_801 }], sizeBytes: 52_428_801 },
+    { version: -1 }, { resources: [], topics: [{ topicId: 'incomplete' }] },
+  ]) {
+    mockRequest.mockResolvedValueOnce({ ...manifest(), ...bad });
+    expect(await checkDownloadUpdates()).toBe('检查失败');
+  }
+  expect(mockInvalidate).not.toHaveBeenCalled();
+  expect(downloadSnapshot().listening?.saved).toEqual(manifest());
+});
+
+test('retry after a dropped transfer renews its expired signed address without resending completed files', async () => {
+  jest.useFakeTimers();
+  const value = prepareMulti();
+  let signatures = 0;
+  const completed = new Set<string>();
+  mockPrepared.mockImplementation(async path => completed.has(path));
+  mockRequest.mockImplementation(async (url: string, options: any) => {
+    if (!url.includes('resolve-batch')) return value;
+    const signed = ++signatures;
+    return JSON.parse(options.body).resources.map(({ publicPath }: { publicPath: string }) => ({
+      ...value.resources.find(r => r.publicPath === publicPath), url: 'https://media.test/' + signed, expiresIn: 300,
+    }));
+  });
+  mockCache.mockImplementation(async (path, url) => {
+    if (path === value.resources[0].publicPath && url.endsWith('/1')) throw new Error('download_interrupted');
+    completed.add(path); return 'file:ok';
+  });
+  try {
+    await startDownload(value);
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(downloadSnapshot().listening?.saved).toEqual(value);
+    expect(signatures).toBe(2);
+    expect(mockCache).toHaveBeenCalledTimes(5);
+  } finally { jest.useRealTimers(); }
+});
+
+test('pause aborts outstanding batch requests and lets the queued package continue', async () => {
+  const value = prepareMulti();
+  const story = { ...manifest(), bankId: 'storytelling' };
+  let pending: AbortSignal | undefined;
+  mockRequest.mockImplementation(async (url: string, options: RequestInit) => {
+    if (url.includes('storytelling')) return story;
+    if (!url.includes('resolve-batch')) return value;
+    if (pending) return [{ ...story.resources[0], url: 'https://media.test/next', expiresIn: 60 }];
+    return new Promise((_resolve, reject) => {
+      pending = options.signal!;
+      pending.addEventListener('abort', () => reject(new Error('aborted')));
+    });
+  });
+  await startDownload(value);
+  await waitFor(() => expect(pending).toBeDefined());
+  await startDownload(story);
+  await cancelDownload('listening');
+  expect(pending?.aborted).toBe(true);
+  await waitFor(() => expect(downloadSnapshot().storytelling?.latest).toBeDefined());
+  expect(downloadSnapshot().listening).toMatchObject({ phase: 'paused', autoResume: false });
+  expect(mockCache).toHaveBeenCalledTimes(1);
+});
+
+test('pausing a stalled manifest refresh frees the queue without waiting for the API timeout', async () => {
+  const value = prepareMulti();
+  const story = { ...manifest(), bankId: 'storytelling' };
+  let pending: AbortSignal | undefined;
+  let release!: () => void;
+  mockRequest.mockImplementation(async (url: string, options: RequestInit) => {
+    if (url.includes('storytelling')) return story;
+    if (url.includes('resolve-batch')) return [{ ...story.resources[0], url: 'https://media.test/next', expiresIn: 60 }];
+    return new Promise((resolve, reject) => {
+      release = () => resolve(value);
+      pending = options.signal ?? undefined;
+      pending?.addEventListener('abort', () => reject(new Error('aborted')));
+    });
+  });
+  try {
+    await startDownload(value);
+    await waitFor(() => expect(mockRequest).toHaveBeenCalled());
+    await startDownload(story);
+    await cancelDownload('listening');
+    expect(pending?.aborted).toBe(true);
+    await waitFor(() => expect(downloadSnapshot().storytelling?.latest).toBeDefined());
+    expect(downloadSnapshot().listening?.phase).toBe('paused');
+  } finally { release?.(); }
+});
+
+test.each(['valid', 'expired', 'wrong-release', 'corrupt'] as const)('resume only reuses verified cached topic data (%s)', async scenario => {
+  const digest = 'b'.repeat(64);
+  const value: OfflineManifest = { ...manifest(), resources: [], topics: [{
+    bankId: 'listening', categoryId: 'category', topicId: 'topic', cardIds: ['card'], cardChecksums: { card: digest },
+    cardResources: { card: [] }, metadataChecksum: digest, checksum: digest, sizeBytes: 100,
+  }] };
+  mockAccount += '-recover';
+  mockValues.set('icao.downloads.v1.' + mockAccount + '.production', JSON.stringify({
+    listening: { phase: 'paused', target: value, completed: 1, total: 1 },
+  }));
+  mockNetwork.mockResolvedValue({ isConnected: true });
+  mockReadTopic.mockResolvedValue(scenario === 'expired' ? undefined : {
+    id: 'topic', cards: [{ id: 'card', ...(scenario === 'corrupt' ? { extra: true } : {}) }],
+    contentRelease: { bankId: 'listening', version: scenario === 'wrong-release' ? 2 : 1, checksum: value.checksum },
+  });
+  mockRequest.mockImplementation(async (url: string) => {
+    if (url.includes('/categories/')) throw new Error('membership_required');
+    return value;
+  });
+  await startDownload(value);
+  if (scenario === 'valid') {
+    await waitFor(() => expect(downloadSnapshot().listening?.latest).toBeDefined());
+    expect(downloadSnapshot().listening?.saved).toEqual(value);
+    expect(mockRequest.mock.calls.some(([url]) => url.includes('/categories/'))).toBe(false);
+  } else {
+    await waitFor(() => expect(downloadSnapshot().listening?.phase).toBe('paused'));
+    expect(downloadSnapshot().listening?.saved).toBeUndefined();
+    expect(mockRequest.mock.calls.some(([url]) => url.includes('/categories/'))).toBe(true);
+  }
+  expect(mockRebaseTopic).not.toHaveBeenCalled();
 });

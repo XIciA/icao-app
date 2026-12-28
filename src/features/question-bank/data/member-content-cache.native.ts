@@ -164,6 +164,10 @@ function memberResourceDirectory(accountId: string, environment: ContentAccessCr
   return new Directory(memberResourceAccountDirectory(accountId), environment);
 }
 
+export function discoveryDownloadDirectory(accountId: string, environment: CommerceEnvironment) {
+  return new Directory(memberResourceDirectory(accountId, environment), 'discovery-v1');
+}
+
 async function memberResourceFile(
   accountId: string,
   environment: ContentAccessCredential['environment'],

@@ -13,8 +13,18 @@ export function compactDownloadError(error: unknown): string {
   if (/删除失败/.test(message)) return '删除失败';
   if (/变化|更新|version|release_changed/.test(message)) return '有更新';
   if (/暂停/.test(message)) return '已暂停';
-  if (/网络|联网|network|timeout|fetch failed/i.test(message)) return '网络中断';
+  if (/网络|联网|network|timeout|fetch failed/i.test(message) || isTransientDownloadError(error)) return '网络中断';
   return '下载失败';
+}
+
+/** Expo can surface a transfer interruption without a status code. An explicit
+ * HTTP refusal always wins over a misleading network message. */
+export function isTransientDownloadError(error: unknown) {
+  const value = error as { status?: number; code?: string; message?: string } | undefined;
+  const status = value?.status;
+  if (status && status >= 400) return status === 408 || status >= 500 && status < 600;
+  return /^(download_interrupted|network_failed|econnreset|etimedout|enetunreach|eai_again)$|network request failed|fetch failed|timed? ?out|network connection was lost|internet connection appears to be offline/i
+    .test(value?.message ?? '') || /^(network_failed|econnreset|etimedout|enetunreach|eai_again)$/i.test(value?.code ?? '');
 }
 
 /** Waiting is distinct from a user pause. A server cooldown survives screen
@@ -26,8 +36,7 @@ export function downloadRetryDelay(error: unknown, attempts: number): number | u
     return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 ? Math.min(900, Math.ceil(seconds)) * 1000 : 60_000;
   }
   if (attempts >= 3) return undefined;
-  if (value?.status === 408 || value?.status && value.status >= 500
-    || /network request failed|fetch failed|network_failed|timed? ?out/i.test(value?.message ?? '')) {
+  if (isTransientDownloadError(error)) {
     return Math.min(30_000, 2_000 * 2 ** attempts);
   }
   return undefined;

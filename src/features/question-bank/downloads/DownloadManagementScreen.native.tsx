@@ -14,6 +14,7 @@ import { fonts } from '@/theme/font-families';
 import { downloadPublicationDate, readDownloadReleaseMetadata, refreshDownloadReleaseMetadata } from './release-metadata';
 import { studyBankIcons } from '@/features/profile/StudyBankIcon';
 import { currentVocabularyRelease } from '@/features/vocabulary/live-catalog';
+import { DiscoveryDownloads } from './DiscoveryDownloads.native';
 import { DownloadPackageCard } from './DownloadPackageCard.native';
 import type { QuestionBankId } from '../types';
 import { cancelDownload, checkDownloadUpdates, deleteDownload, downloadSnapshot, loadDownloadManifest,
@@ -71,7 +72,7 @@ export function DownloadManagementScreen() {
       <View style={styles.summary}>
         <View style={styles.toolbar}>
           <View style={styles.summaryText}>
-            <AppText variant="caption" color={colors.mutedForeground}>已下载离线包大小</AppText>
+            <AppText variant="caption" color={colors.mutedForeground}>题库离线包大小</AppText>
             <AppText style={styles.total}>{size(savedBytes)}</AppText>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={check} disabled={checking} onPress={() => { void inspect(); }}
@@ -92,6 +93,7 @@ export function DownloadManagementScreen() {
       <View style={styles.list}>
         {banks.map(bank => <DownloadCard key={bank.id} bank={bank} state={state} open={expanded === bank.id} toggle={() => setExpanded(expanded === bank.id ? undefined : bank.id)} />)}
       </View>
+      <DiscoveryDownloads />
     </View>
   </Screen>;
 }

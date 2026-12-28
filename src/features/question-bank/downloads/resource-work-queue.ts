@@ -1,6 +1,6 @@
 /** Stop assigning work on failure, and drain siblings before the caller may retry. */
 export async function runResourceWorkers<T>(items: readonly T[], concurrency: number,
-  isCurrent: () => boolean, work: (item: T, isCurrent: () => boolean) => Promise<void>) {
+  isCurrent: () => boolean, work: (item: T, isCurrent: () => boolean, index: number) => Promise<void>) {
   if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error('invalid_resource_concurrency');
   let next = 0;
   let failed = false;
@@ -11,7 +11,7 @@ export async function runResourceWorkers<T>(items: readonly T[], concurrency: nu
       while (current()) {
         const index = next++;
         if (index >= items.length) return;
-        await work(items[index], current);
+        await work(items[index], current, index);
       }
     } catch (error) {
       if (!failed) { failed = true; failure = error; }

@@ -32,3 +32,22 @@ test('transient transfer failures retry twice; invalid content and access fail i
     }
   } finally { jest.useRealTimers(); }
 });
+
+test('simultaneous retries share one new batch and reject non-network targets', async () => {
+  let n = 0;
+  const resolve = jest.fn(async () => {
+    const generation = ++n;
+    return resources.map(resource => ({
+      ...resource, objectKey: 'key', mimeType: 'audio/mpeg', expiresIn: 300,
+      url: generation === 3 ? 'file:///private/path' : `https://media.test/${generation}`,
+    }));
+  });
+  const address = resourceAddresses(resources, resolve);
+  const [one, two] = await Promise.all([address('/0.mp3'), address('/1.mp3')]);
+  const [next, other] = await Promise.all([address('/0.mp3', one), address('/1.mp3', two)]);
+  expect(next.url).toBe('https://media.test/2');
+  expect(other.url).toBe(next.url);
+  expect((await address('/0.mp3', one)).url).toBe(next.url);
+  expect(resolve).toHaveBeenCalledTimes(2);
+  await expect(address('/0.mp3', next)).rejects.toThrow('download_resource_unavailable');
+});
