@@ -24,6 +24,12 @@ class TestNarration(unittest.TestCase):
         self.assertIn('hundred, seven one dash 6 0 3 0',narrate('SB A300-600 71-6030'))
         self.assertIn('M M O plus 0.02',narrate('M  MO  +0.02'))
 
+    def test_radio_acronyms_keep_printed_text(self):
+        raw = 'FCOM, ATIS, ACARS and VMCA.'
+        line, = sentences(raw)
+        self.assertEqual(line, raw)
+        self.assertEqual(narrate(line), 'ef com, eigh tiss, eigh cars and V M C eigh.')
+
     def test_paragraph_boundaries(self):
         en = '1. Perform the check (fig.1). Check 3.8 degrees. Is it clear?'
         self.assertEqual(sentences(en), ['1. Perform the check (fig.1).', 'Check 3.8 degrees.', 'Is it clear?'])
