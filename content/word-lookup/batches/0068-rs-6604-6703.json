@@ -226,8 +226,8 @@
     {
       "word": "row",
       "ipa": "/roʊ/",
-      "aviationMeaning": "n. 排；客舱座位、货物或设备的一排",
-      "generalMeaning": "n. 一排；行"
+      "aviationMeaning": "n. 跑道冲出警告（Runway Overrun Warning，ROW），客舱布局中也指座位排",
+      "generalMeaning": "n. 一排或一行，机载告警中指可能冲出跑道的提示"
     },
     {
       "word": "rows",
@@ -237,27 +237,27 @@
     },
     {
       "word": "rpm",
-      "ipa": "/ˌɑːr piː ˈem/",
-      "aviationMeaning": "n. 每分钟转数；发动机、螺旋桨或转子转速单位",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɑːr piː ˈɛm/",
+      "aviationMeaning": "n. 每分钟转数（Revolutions Per Minute，RPM），用于表示发动机或旋翼转速",
+      "generalMeaning": "n. 物体在一分钟内转动的圈数"
     },
     {
       "word": "rtd",
       "ipa": "/ˌɑːr tiː ˈdiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 返航报告中飞机位于其以南 10 英里的定位点 RTD",
+      "generalMeaning": "n. 用来描述方位和距离的位置代号"
     },
     {
       "word": "rtf",
-      "ipa": "/ˌɑːr tiː ˈef/",
-      "aviationMeaning": "n. 无线电电话；航空无线电语音通信相关缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɑːr tiː ˈɛf/",
+      "aviationMeaning": "n. 无线电话通信（Radiotelephony，RTF），用于陆空语音联络",
+      "generalMeaning": "n. 通过无线电传送人声进行的通信"
     },
     {
       "word": "rto",
       "ipa": "/ˌɑːr tiː ˈoʊ/",
-      "aviationMeaning": "n. 中断起飞；在起飞滑跑中停止起飞的缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 中断起飞（Rejected Takeoff，RTO）",
+      "generalMeaning": "n. 飞机开始起飞滑跑后决定终止起飞的操作"
     },
     {
       "word": "rubber",
@@ -322,8 +322,8 @@
     {
       "word": "rune",
       "ipa": "/ruːn/",
-      "aviationMeaning": "n. 符号；需结合原文",
-      "generalMeaning": "n. 古代北欧字母；神秘符号"
+      "aviationMeaning": "n. 题中位置报告里地标名 Rune Factories 的一部分",
+      "generalMeaning": "n. 古代北欧文字的字母，也可用于专名"
     },
     {
       "word": "running",
@@ -424,32 +424,32 @@
     {
       "word": "rvr",
       "ipa": "/ˌɑːr viː ˈɑːr/",
-      "aviationMeaning": "n. 跑道视程；飞行员在跑道中心线可见标志或灯光的距离",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 跑道视程（Runway Visual Range，RVR）",
+      "generalMeaning": "n. 跑道中线上的飞行员能看清跑道标志或指定跑道灯光的距离"
     },
     {
       "word": "rvrs",
       "ipa": "/ˌɑːr viː ˈɑːrz/",
-      "aviationMeaning": "n. 跑道视程（复数）；多个跑道端的视程报告",
-      "generalMeaning": "n. 缩写复数；请结合原文"
+      "aviationMeaning": "n. 多组跑道视程数据（Runway Visual Ranges，RVRs）",
+      "generalMeaning": "n. 不同测点或不同时刻报告的跑道可视距离"
     },
     {
       "word": "rvsm",
-      "ipa": "/ˌɑːr viː es ˈem/",
-      "aviationMeaning": "n. 缩小垂直间隔；高空采用较小高度层间隔的运行标准",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɑːr viː ɛs ˈɛm/",
+      "aviationMeaning": "n. 缩小垂直间隔标准（Reduced Vertical Separation Minimum，RVSM）",
+      "generalMeaning": "n. 在规定空域内对符合条件的航空器采用较小垂直间隔的标准"
     },
     {
       "word": "rw",
-      "ipa": "/ˌɑːr ˈdʌbəljuː/",
-      "aviationMeaning": "n. 跑道的常用缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˈrʌnweɪ/",
+      "aviationMeaning": "n. 跑道（Runway，RW），如 RW 14R 表示 14 号右跑道",
+      "generalMeaning": "n. 机场供航空器起飞和着陆的规定区域"
     },
     {
       "word": "rwy",
       "ipa": "/ˈrʌnweɪ/",
-      "aviationMeaning": "n. 跑道；runway 的常用缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 跑道（Runway，RWY），如 RWY COND 表示跑道状况",
+      "generalMeaning": "n. 机场供航空器起飞或着陆的规定区域"
     },
     {
       "word": "ryanair",
@@ -460,20 +460,20 @@
     {
       "word": "s",
       "ipa": "/es/",
-      "aviationMeaning": "n. 字母 S；可能为航图、程序或缩写组成部分",
-      "generalMeaning": "n. 英文字母 S"
+      "aviationMeaning": "n. 时间数值后的 s 表示秒，S 也可表示南方（South），空客速度标记 S 指缝翼收回速度",
+      "generalMeaning": "n. 英语字母 S，国际民航拼读词为 Sierra"
     },
     {
       "word": "sa",
-      "ipa": "/ˌes ˈeɪ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs ˈeɪ/",
+      "aviationMeaning": "n. Swearingen SA 227 DC 飞机型号中的字母部分",
+      "generalMeaning": "n. 用于区分产品型号的字母标记"
     },
     {
       "word": "sabem",
       "ipa": "/ˈseɪbəm/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 机组向北京管制预报通过时刻的航路点 SABEM",
+      "generalMeaning": "n. 位置报告中的五字母点名"
     },
     {
       "word": "saben",
@@ -490,8 +490,8 @@
     {
       "word": "sacked",
       "ipa": "/sækt/",
-      "aviationMeaning": "v. 已解雇；需结合原文",
-      "generalMeaning": "v. 已解雇；洗劫"
+      "aviationMeaning": "n. 题中指鸟被吸入左发动机，sacked into 应为 sucked into",
+      "generalMeaning": "n. 解雇，洗劫，sack 的过去式或过去分词"
     },
     {
       "word": "sacramento",

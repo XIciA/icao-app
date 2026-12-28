@@ -10,7 +10,7 @@ import { useStudySession } from '../hooks/useStudySession';
 import { captureListeningReview, toListeningReviewPackage } from '@/features/mock-exam/listening-review';
 import type { CardLearningState, LearningRecord, QuestionBankCategory, QuestionBankDataset, QuestionBankStudyItem, QuestionBankStudyPackage, QuestionBankTopic } from '../types';
 
-jest.mock('@/features/vocabulary/speech', () => jest.requireActual('@/features/vocabulary/speech.ts'));
+jest.mock('@/features/vocabulary/speech', () => ({ speakVocabulary: jest.fn(async () => true), stopVocabularySpeech: jest.fn(async () => {}) }));
 // These regression cases target the historical generic/Web implementation.
 jest.mock('../components/QuestionBankStudyScreen', () => jest.requireActual('../components/QuestionBankStudyScreen.tsx'));
 jest.mock('../lib/study-review', () => jest.requireActual('../lib/study-review.ts'));

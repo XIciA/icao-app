@@ -51,21 +51,21 @@
     },
     {
       "word": "gfa",
-      "ipa": "/ˌdʒiː ef ˈeɪ/",
-      "aviationMeaning": "n. 区域预报图（缩写）；航空气象资料",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː ɛf ˈeɪ/",
+      "aviationMeaning": "n. 海湾航空的三字代码 GFA，通话呼号 Gulf Air",
+      "generalMeaning": "n. 巴林海湾航空（Gulf Air）的航班标识前缀"
     },
     {
       "word": "gfu",
-      "ipa": "/ˌdʒiː ef ˈjuː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː ɛf ˈjuː/",
+      "aviationMeaning": "n. 题中被要求登机结束后再次联系的航空器呼号 GFU",
+      "generalMeaning": "n. 管制员用来指明接收指令者的代号"
     },
     {
       "word": "gh",
       "ipa": "/ˌdʒiː ˈeɪtʃ/",
-      "aviationMeaning": "n. 航空资料缩写或字母组合；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 取消标准离场程序后获准直飞的定位点 GH",
+      "generalMeaning": "n. 指明飞行方向和目标位置的字母代号"
     },
     {
       "word": "gift",
@@ -75,9 +75,9 @@
     },
     {
       "word": "gil",
-      "ipa": "/ɡɪl/",
-      "aviationMeaning": "n. 航空资料缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː aɪ ˈɛl/",
+      "aviationMeaning": "n. 指令中要求保持其 215 度径向线的甚高频全向信标台 GIL",
+      "generalMeaning": "n. 标明具体导航台的代码"
     },
     {
       "word": "gimpo",
@@ -100,8 +100,8 @@
     {
       "word": "gitum",
       "ipa": "/ˈɡɪtəm/",
-      "aviationMeaning": "n. 航空资料中的专有名称或航路点；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 管制员指定右转直飞的航路点 GITUM",
+      "generalMeaning": "n. 飞行路线上的五字母点名"
     },
     {
       "word": "give",
@@ -178,8 +178,8 @@
     {
       "word": "glinka",
       "ipa": "/ˈɡlɪŋkə/",
-      "aviationMeaning": "n. 航空资料中的专有名称或航路点；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中以俄国作曲家格林卡命名的飞机",
+      "generalMeaning": "n. 格林卡，俄语姓氏"
     },
     {
       "word": "glitch",
@@ -219,9 +219,9 @@
     },
     {
       "word": "gnss",
-      "ipa": "/ˌdʒiː en es ˈes/",
-      "aviationMeaning": "n. 全球导航卫星系统（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː ɛn ɛs ˈɛs/",
+      "aviationMeaning": "n. 全球导航卫星系统（Global Navigation Satellite System，GNSS）",
+      "generalMeaning": "n. 利用卫星信号提供定位、导航和授时服务的系统总称"
     },
     {
       "word": "go",
@@ -358,32 +358,32 @@
     {
       "word": "gp",
       "ipa": "/ˌdʒiː ˈpiː/",
-      "aviationMeaning": "n. 下滑路径或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. GP Echo 中的前两个字母，Echo 代表 E，合起来是呼号 GPE",
+      "generalMeaning": "n. 题中呼号的前半部分，进近资料中 GP 也可指下滑航径"
     },
     {
       "word": "gpe",
       "ipa": "/ˌdʒiː piː ˈiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 题中获准下降并加快通过飞行高度层 270 的航空器呼号 GPE",
+      "generalMeaning": "n. 通话中 GP Echo 所对应的三字母标识"
     },
     {
       "word": "gps",
-      "ipa": "/ˌdʒiː piː ˈes/",
-      "aviationMeaning": "n. 全球定位系统（缩写）",
-      "generalMeaning": "n. 全球定位系统"
+      "ipa": "/ˌdʒiː piː ˈɛs/",
+      "aviationMeaning": "n. 全球定位系统（Global Positioning System，GPS）",
+      "generalMeaning": "n. 利用美国导航卫星信号提供定位、导航和授时的系统"
     },
     {
       "word": "gpu",
       "ipa": "/ˌdʒiː piː ˈjuː/",
-      "aviationMeaning": "n. 地面电源装置（缩写）",
-      "generalMeaning": "n. 图形处理器；缩写"
+      "aviationMeaning": "n. 地面电源装置（Ground Power Unit，GPU）",
+      "generalMeaning": "n. 在地面为停放的飞机提供外部电力的设备"
     },
     {
       "word": "gpws",
-      "ipa": "/ˌdʒiː piː dʌbəljuː ˈes/",
-      "aviationMeaning": "n. 近地警告系统（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː piː dʌbəljuː ˈɛs/",
+      "aviationMeaning": "n. 近地警告系统（Ground Proximity Warning System，GPWS）",
+      "generalMeaning": "n. 在飞机过于接近地面等危险情况下向机组发出警告的系统"
     },
     {
       "word": "grab",
@@ -502,14 +502,14 @@
     {
       "word": "greens",
       "ipa": "/ɡriːnz/",
-      "aviationMeaning": "n. 绿色标志或状态（复数）；需结合原文",
-      "generalMeaning": "n. 绿色物；蔬菜（复数）"
+      "aviationMeaning": "n. 滑行指令中指绿色滑行道中线灯，follow the greens 表示沿绿灯引导的路线滑行",
+      "generalMeaning": "n. 绿色灯光，也可指绿叶蔬菜"
     },
     {
       "word": "greenyard",
       "ipa": "/ˈɡriːnjɑːrd/",
-      "aviationMeaning": "n. 航空资料中的专有名称或地名；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 事件叙述中飞往 Blueyard 的航班起飞机场 Greenyard",
+      "generalMeaning": "n. 题中用作出发地的专名"
     },
     {
       "word": "greet",

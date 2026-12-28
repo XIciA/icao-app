@@ -1,8 +1,10 @@
+import { prepareVoiceCatalog } from '@/features/vocabulary/voice-catalog';
 import { requestContentCredentials } from '../data/content-credential-client.native';
 import { resourceAddresses, retryResourceTransfer } from './resource-addresses';
 import { DOWNLOAD_RESOURCE_WORKERS, runResourceWorkers } from './resource-work-queue';
 import { compactDownloadError, downloadRetryDelay } from './download-feedback';
 import { publishDownloadAvailability } from './download-events';
+import { withNaturalVoice } from '@/features/vocabulary/natural-voice';
 import { topicKey, validDownloadManifest } from './download-manifest';
 import { audioSessionOrchestrator } from '@/platform/audio/audio-session-orchestrator';
 import { AppState } from 'react-native';
@@ -52,6 +54,9 @@ function interrupt(bankId: DownloadPackageId) {
 }
 const deleting = new Set<string>();
 const manifestRequests = new Map<string, Promise<OfflineManifest>>();
+// Only server-approved paths replaced locally by a different pronunciation.
+// Never serialize this evidence or infer it from a cached package fingerprint.
+const substitutedVoices = new WeakMap<OfflineManifest, ReadonlyMap<string, string>>();
 const key = () => `icao.downloads.v1.${owner}.${environment}`;
 let availability = '';
 const changed = () => {
@@ -164,7 +169,9 @@ export async function prepareDownloads() {
   return hydrate;
 }
 export async function loadDownloadManifest(bankId: QuestionBankId | 'vocabulary', scope: OfflineDownloadScope, signal?: AbortSignal) {
+  const cached = bankId === 'vocabulary' ? prepareVoiceCatalog() : undefined;
   await prepareDownloads();
+  if (cached) await cached;
   if (signal?.aborted) throw new Error('下载已暂停');
   const epoch = generation; const requestKey = `${epoch}/${owner}/${environment}/${bankId}/${scope}`;
   // Only share non-cancellable lookups. Stopping a package must not abort a
@@ -174,7 +181,17 @@ export async function loadDownloadManifest(bankId: QuestionBankId | 'vocabulary'
     pending = apiRequest<OfflineManifest>(bankId === 'vocabulary' ? `/v1/vocabulary/offline?book=${scope}` : `/v1/question-banks/${bankId}/offline?scope=${scope}`,
       { headers: { [COMMERCE_ENVIRONMENT_HEADER]: environment }, signal }).then(manifest => {
       if (!validDownloadManifest(manifest, bankId, scope)) throw new Error('清单暂不可用');
-      return manifest;
+      const current = withNaturalVoice(manifest);
+      if (current !== manifest) {
+        if (!validDownloadManifest(current, bankId, scope)) throw new Error('语音清单暂不可用');
+        const selected = new Set(current.resources.map(file => file.publicPath));
+        const replaced = new Map<string, string>();
+        for (const file of manifest.resources) {
+          if (!selected.has(file.publicPath)) replaced.set(file.publicPath, file.checksum);
+        }
+        substitutedVoices.set(current, replaced);
+      }
+      return current;
     }).finally(() => { if (!signal) manifestRequests.delete(requestKey); });
     if (!signal) manifestRequests.set(requestKey, pending);
   }
@@ -204,14 +221,22 @@ async function compare(bankId: DownloadPackageId, latest: OfflineManifest, isCur
   }
   if (!current()) return;
   const resources = new Map(latest.resources.map(resource => [resource.publicPath, resource.checksum]));
+  const voices = substitutedVoices.get(latest);
   const topics = new Map(latest.topics.map(topic => [topicKey(topic), topic]));
   for (const resource of saved.resources) {
     if (!current()) return;
-    const publishedChecksum = resources.get(resource.publicPath);
+    // A local upgrade is not a revocation. Offline speech still falls back to
+    // the original path until the new package is verified and committed.
+    const publishedChecksum = resources.get(resource.publicPath) ?? voices?.get(resource.publicPath);
     // Removing a word from one book does not retire audio still used by another
     // downloaded package. A changed checksum, however, invalidates the old bytes globally.
-    const shared = publishedChecksum === undefined && Object.entries(state).some(([otherId, item]) => otherId !== bankId
-      && (item?.latest ?? item?.target ?? item?.saved)?.resources.some(other => other.publicPath === resource.publicPath && other.checksum === resource.checksum));
+    const shared = publishedChecksum === undefined && Object.entries(state).some(([otherId, item]) => {
+      const other = item?.latest ?? item?.target ?? item?.saved;
+      if (!other || otherId === bankId) return false;
+      const matches = (file: typeof resource) => file.publicPath === resource.publicPath && file.checksum === resource.checksum;
+      return other.resources.some(matches) || (substitutedVoices.get(other)?.get(resource.publicPath) === resource.checksum
+        && item?.saved?.resources.some(matches));
+    });
     if (!shared && publishedChecksum !== resource.checksum) await invalidateOfflineResource(resource.publicPath, resource.checksum);
   }
   for (const topic of saved.topics) {
@@ -523,6 +548,9 @@ async function drain() {
         if (!current()) throw new Error('下载已暂停');
         await patch(bankId, { saved: manifest, target: undefined, phase: 'idle', autoResume: false, outdated: false, error: undefined,
           retryAt: undefined, retryCount: undefined, errorCode: undefined });
+        if (saved && current() && substitutedVoices.has(manifest)) {
+          void pruneReplacedVoices(saved, manifest, current).catch(() => { /* Cleanup cannot undo a committed package. */ });
+        }
         // An optional freshness check must not hold up the next queued package.
         if (current()) void loadDownloadManifest(manifest.bankId as QuestionBankId | 'vocabulary', manifest.scope)
           .then(latest => {
@@ -548,6 +576,31 @@ async function drain() {
     }
   } finally { running = false; }
 }
+async function pruneReplacedVoices(saved: OfflineManifest, manifest: OfflineManifest, current: () => boolean) {
+  const replaced = substitutedVoices.get(manifest);
+  if (!replaced?.size) return;
+  const candidates = saved.resources.filter(file => replaced.get(file.publicPath) === file.checksum);
+  // Keep the account cache lock short and always protect other complete or
+  // pending books, even if a new download has started since the last batch.
+  let previous: State | undefined;
+  const retained = new Set<string>();
+  for (let i = 0; i < candidates.length; i += 12) {
+    if (i) await new Promise<void>(resolve => setTimeout(resolve, 0));
+    if (!current() || AppState.currentState === 'background' || audioSessionOrchestrator.getActiveOwner()) return;
+    if (previous !== state) {
+      previous = state;
+      retained.clear();
+      for (const item of Object.values(state)) {
+        for (const book of [item?.saved, item?.target]) {
+          if (book?.vocabulary) for (const file of book.resources) retained.add(file.publicPath);
+        }
+      }
+    }
+    const paths = candidates.slice(i, i + 12).map(file => file.publicPath).filter(path => !retained.has(path));
+    if (paths.length) await removeOfflineResources(paths, []);
+  }
+}
+
 export async function deleteDownload(bankId: DownloadPackageId) {
   await prepareDownloads();
   if (deleting.has(bankId)) return;

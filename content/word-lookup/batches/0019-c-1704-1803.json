@@ -394,20 +394,20 @@
     {
       "word": "cpc",
       "ipa": "/ˌsiː piː ˈsiː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 座舱压力控制器（Cabin Pressure Controller，CPC）",
+      "generalMeaning": "n. 控制机内气压并调节客舱高度的装置"
     },
     {
       "word": "cpdlc",
-      "ipa": "/ˌsiː piː diː el ˈsiː/",
-      "aviationMeaning": "n. 管制员—飞行员数据链通信（缩写）",
-      "generalMeaning": "n. 航空通信系统缩写"
+      "ipa": "/ˌsiː piː diː ɛl ˈsiː/",
+      "aviationMeaning": "n. 管制员与飞行员数据链通信（Controller-Pilot Data Link Communications，CPDLC）",
+      "generalMeaning": "n. 管制员和飞行员通过数据链交换许可、请求及其他信息的通信方式"
     },
     {
       "word": "cpr",
       "ipa": "/ˌsiː piː ˈɑːr/",
-      "aviationMeaning": "n. 心肺复苏（缩写）",
-      "generalMeaning": "n. 心肺复苏"
+      "aviationMeaning": "n. 心肺复苏（Cardiopulmonary Resuscitation，CPR），见机上医疗救助通报",
+      "generalMeaning": "n. 发生心搏骤停时用于维持血液循环等的紧急救护措施"
     },
     {
       "word": "crack",

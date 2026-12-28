@@ -147,15 +147,15 @@
     },
     {
       "word": "psa",
-      "ipa": "/ˌpiː es ˈeɪ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː ɛs ˈeɪ/",
+      "aviationMeaning": "n. PSA Airlines，题中代表美国航空执飞支线航班的运营商",
+      "generalMeaning": "n. 美国一家支线航空公司的名称"
     },
     {
       "word": "psi",
-      "ipa": "/ˌpiː es ˈaɪ/",
-      "aviationMeaning": "n. 磅每平方英寸；压力单位",
-      "generalMeaning": "n. 磅每平方英寸；压力单位"
+      "ipa": "/ˌpiː ɛs ˈaɪ/",
+      "aviationMeaning": "n. 磅力每平方英寸（Pounds per Square Inch，PSI），用于表示轮胎、刹车或液压系统压力",
+      "generalMeaning": "n. 英制压力单位，每平方英寸面积上承受的磅力数"
     },
     {
       "word": "public",
@@ -201,9 +201,9 @@
     },
     {
       "word": "pull-ups",
-      "ipa": "/pʊl ʌps/",
-      "aviationMeaning": "n. 拉起动作（复数）；需结合原文",
-      "generalMeaning": "n. 引体向上（复数）"
+      "ipa": "/ˈpʊl ˌʌps/",
+      "aviationMeaning": "n. 飞行中数次拉起机头、使航迹向上弯曲的动作",
+      "generalMeaning": "n. 向上拉起的动作，也可指引体向上"
     },
     {
       "word": "pulled",
@@ -352,8 +352,8 @@
     {
       "word": "q",
       "ipa": "/kjuː/",
-      "aviationMeaning": "n. 字母 Q；可能为航图、程序或缩写组成部分",
-      "generalMeaning": "n. 英文字母 Q"
+      "aviationMeaning": "n. 听力题中 Q 引出所问问题（Question），滑行路线中 Q 指滑行道 Quebec",
+      "generalMeaning": "n. 英语字母 Q，国际民航拼读词为 Quebec"
     },
     {
       "word": "qantas",
@@ -363,9 +363,9 @@
     },
     {
       "word": "qar",
-      "ipa": "/kɑːr/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌkjuː eɪ ˈɑːr/",
+      "aviationMeaning": "n. 快速存取记录器（Quick Access Recorder，QAR）",
+      "generalMeaning": "n. 便于提取和分析飞行数据的机载记录设备"
     },
     {
       "word": "qatar",
@@ -375,33 +375,33 @@
     },
     {
       "word": "qfa",
-      "ipa": "/ˌkjuː ef ˈeɪ/",
-      "aviationMeaning": "n. 澳洲航空代码或相关缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌkjuː ɛf ˈeɪ/",
+      "aviationMeaning": "n. 澳洲航空的三字代码 QFA，通话呼号 Qantas",
+      "generalMeaning": "n. 澳洲航空（Qantas Airways）的航班标识前缀"
     },
     {
       "word": "qfe",
-      "ipa": "/ˌkjuː ef ˈiː/",
-      "aviationMeaning": "n. 场压；以机场标高为基准的气压设定值",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌkjuː ɛf ˈiː/",
+      "aviationMeaning": "n. 场面气压（QFE），以规定的机场或跑道基准面为参考的高度表拨正值",
+      "generalMeaning": "n. 使高度表示值代表相对该基准面高度的气压设定值"
     },
     {
       "word": "qne",
-      "ipa": "/ˌkjuː en ˈiː/",
-      "aviationMeaning": "n. 标准气压设定；用于飞行高度层的气压基准",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌkjuː ɛn ˈiː/",
+      "aviationMeaning": "n. 标准气压基准下的场面气压高度（QNE），通话中也借指标准气压设定",
+      "generalMeaning": "n. 高度表拨至标准气压 1013.25 百帕时，在场面基准处显示的高度"
     },
     {
       "word": "qnh",
-      "ipa": "/ˌkjuː en ˈeɪtʃ/",
-      "aviationMeaning": "n. 修正海平面气压；使高度表显示海拔高度的设定值",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌkjuː ɛn ˈeɪtʃ/",
+      "aviationMeaning": "n. 修正海平面气压（QNH），以标准大气关系将场面气压折算至平均海平面",
+      "generalMeaning": "n. 使飞机在机场基准处的高度表示值接近机场标高的气压设定值"
     },
     {
       "word": "qrh",
       "ipa": "/ˌkjuː ɑːr ˈeɪtʃ/",
-      "aviationMeaning": "n. 快速检查单；用于处置非正常和紧急情况的检查单",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 快速检查单（Quick Reference Handbook，QRH）",
+      "generalMeaning": "n. 供机组快速查阅所需程序、检查单和运行数据的手册"
     },
     {
       "word": "qualification",

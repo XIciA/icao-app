@@ -87,9 +87,9 @@
     },
     {
       "word": "gsn",
-      "ipa": "/ˌdʒiː es ˈen/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː ɛs ˈɛn/",
+      "aviationMeaning": "n. 题中因发射信号不稳定而被要求检查发射机的航空器呼号 GSN",
+      "generalMeaning": "n. 无线电联络时用来辨认收话方的代号"
     },
     {
       "word": "guanghan",
@@ -184,8 +184,8 @@
     {
       "word": "gupad",
       "ipa": "/ˈɡuːpæd/",
-      "aviationMeaning": "n. 航空资料中的疑似缩写或拼写；需结合原文",
-      "generalMeaning": "n. 缩写或拼写；请结合原文"
+      "aviationMeaning": "n. 位置报告中先于 TYN 的航路点 GUPAD",
+      "generalMeaning": "n. 飞机预报将要飞越的地点名"
     },
     {
       "word": "gust",
@@ -214,8 +214,8 @@
     {
       "word": "guvba",
       "ipa": "/ˈɡʌvbə/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中列出的离场程序点名选项 GUVBA，实际放行的是 BOBAK 离场",
+      "generalMeaning": "n. 题目中用于辨别程序名称的五字母标识"
     },
     {
       "word": "guy",
@@ -231,9 +231,9 @@
     },
     {
       "word": "gwl",
-      "ipa": "/ˌdʒiː dʌbəljuː ˈel/",
-      "aviationMeaning": "n. 总重量限制或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː dʌbəljuː ˈɛl/",
+      "aviationMeaning": "n. GWL 901 是题中主起落架陷住、无法滑行的航班标识",
+      "generalMeaning": "n. 题中放在航班号前表示身份的三个字母"
     },
     {
       "word": "gyro",
@@ -448,8 +448,8 @@
     {
       "word": "hanger",
       "ipa": "/ˈhæŋər/",
-      "aviationMeaning": "n. 衣架；题库中与 hangar 形近，需结合原文",
-      "generalMeaning": "n. 衣架；挂钩"
+      "aviationMeaning": "n. 题中机务和停放飞机的语境应写作 hangar，指机库",
+      "generalMeaning": "n. 衣架，吊架，与表示机库的 hangar 同音"
     },
     {
       "word": "hanging",

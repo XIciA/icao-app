@@ -30,3 +30,23 @@ it('excludes untraceable sources, unrelated fields and hidden supplemental text 
   expect(filterVocabularyWords([data], createEmptyVocabularyState(), { statuses: [], favoritesOnly: false, query: 'obsolete' })).toEqual([]);
   expect(filterVocabularyWords([data], createEmptyVocabularyState(), { statuses: [], favoritesOnly: false, query: 'FL330' })).toEqual([data]);
 });
+
+it('admits only indexed, reviewed discovery originals, never an unrelated supplemental example', () => {
+  const id = 'disc-0123456789abcdef';
+  const row = { text: 'Request climb.', translation: '申请爬升。', source: {
+    kind: 'reviewed-vocabulary' as const, label: '陆空通话精听', bankId: 'discovery-listen',
+    topicId: 'atc-abc', cardId: 'line-1', field: 'audioText' as const,
+  } };
+  const card = { ...word, id, example: row.text, exampleTranslation: row.translation, source: { ...word.source, sourceNo: id },
+    learningContent: { ...word.learningContent!, examples: [row] } };
+  expect(originalExamplesFor(card)).toEqual([row]);
+  expect(originalExamplesFor({ ...card, id: 'existing' })).toEqual([]);
+  expect(originalExamplesFor({ ...card, example: 'No matching audio.' })).toEqual([]);
+  expect(originalExamplesFor({ ...card, source: word.source })).toEqual([]);
+  for (const patch of [{ cardId: '' }, { topicId: 'airbus-abc' }, { bankId: 'other' }]) {
+    const wrong = { ...row, source: { ...row.source, ...patch } };
+    expect(originalExamplesFor({ ...card, learningContent: { ...card.learningContent, examples: [wrong] } })).toEqual([]);
+  }
+  const reading = { ...row, source: { ...row.source, bankId: 'discovery-read', topicId: 'airbus-abc' } };
+  expect(originalExamplesFor({ ...card, learningContent: { ...card.learningContent, examples: [reading] } })).toEqual([reading]);
+});

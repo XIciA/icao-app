@@ -124,8 +124,8 @@
     {
       "word": "bw",
       "ipa": "/ˌbiː ˈdʌbəljuː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 报告点辨认题里的备选代码 BW，通话实际预报的下一点是 PNO",
+      "generalMeaning": "n. 题目选项中的两字母代号"
     },
     {
       "word": "by",
@@ -154,14 +154,14 @@
     {
       "word": "caac",
       "ipa": "/ˌsiː eɪ eɪ ˈsiː/",
-      "aviationMeaning": "n. 中国民用航空局（缩写）",
-      "generalMeaning": "n. 中国民用航空局"
+      "aviationMeaning": "n. 中国民用航空局（Civil Aviation Administration of China，CAAC）",
+      "generalMeaning": "n. 中国负责民用航空行业管理的政府部门"
     },
     {
       "word": "cab",
       "ipa": "/kæb/",
-      "aviationMeaning": "n. 驾驶室；车辆驾驶室",
-      "generalMeaning": "n. 出租车；驾驶室"
+      "aviationMeaning": "n. 客舱（Cabin，CAB），在 CAB PR 和 CAB ALT 中分别指座舱压力与座舱高度",
+      "generalMeaning": "n. 驾驶室，出租车，在飞机系统信息中指客舱"
     },
     {
       "word": "cabin",

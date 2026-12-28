@@ -75,9 +75,9 @@
     },
     {
       "word": "cas",
-      "ipa": "/ˌsiː eɪ ˈes/",
-      "aviationMeaning": "n. 校正空速或告警系统缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌsiː eɪ ˈɛs/",
+      "aviationMeaning": "n. 计算空速（Computed Airspeed，CAS），在飞行性能资料中也指校准空速（Calibrated Airspeed，CAS）",
+      "generalMeaning": "n. 由空速测量数据计算或经误差修正得到的空速"
     },
     {
       "word": "cascade",
@@ -112,8 +112,8 @@
     {
       "word": "cat",
       "ipa": "/kæt/",
-      "aviationMeaning": "n. 晴空湍流（CAT）缩写；猫",
-      "generalMeaning": "n. 猫"
+      "aviationMeaning": "n. 仪表进近类别（Category，CAT），如 CAT II 表示Ⅱ类，气象中指晴空颠簸（Clear Air Turbulence，CAT）",
+      "generalMeaning": "n. 猫，在技术材料中也可指类别"
     },
     {
       "word": "catania",
@@ -231,39 +231,39 @@
     },
     {
       "word": "cavok",
-      "ipa": "/ˈkævək/",
-      "aviationMeaning": "n. 能见度、云和现在天气良好（缩写）",
-      "generalMeaning": "n. 航空气象缩写"
+      "ipa": "/ˈkævˌoʊkeɪ/",
+      "aviationMeaning": "n. 能见度及云况良好（Ceiling and Visibility OK，CAVOK），气象报告中表示能见度、云和天气均符合规定条件",
+      "generalMeaning": "n. 机场气象报告中用来概括良好天气条件的用语"
     },
     {
       "word": "cb",
       "ipa": "/ˌsiː ˈbiː/",
-      "aviationMeaning": "n. 积雨云（缩写）",
-      "generalMeaning": "n. 积雨云缩写"
+      "aviationMeaning": "n. 积雨云（Cumulonimbus，CB），绕飞通话中指可能伴随强颠簸、雷电等现象的云体",
+      "generalMeaning": "n. 垂直发展强烈的雷暴云，电气资料中的 C/B 另指断路器"
     },
     {
       "word": "cbs",
-      "ipa": "/ˌsiː biː ˈes/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌsiː ˈbiːz/",
+      "aviationMeaning": "n. 积雨云的复数写法（Cumulonimbus Clouds，CBs），常见于雷雨绕飞通话",
+      "generalMeaning": "n. 多块或多处垂直发展旺盛的雷暴云"
     },
     {
       "word": "cca",
       "ipa": "/ˌsiː siː ˈeɪ/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "aviationMeaning": "n. 中国国际航空的三字代码 CCA，通话呼号 Air China",
+      "generalMeaning": "n. 中国国际航空（Air China）的航班标识前缀"
     },
     {
       "word": "cd",
       "ipa": "/ˌsiː ˈdiː/",
-      "aviationMeaning": "n. 紧凑光盘或航线偏差缩写；需结合原文",
-      "generalMeaning": "n. 光盘；缩写"
+      "aviationMeaning": "n. 进区调速指令中规定通过时间的定位点 CD",
+      "generalMeaning": "n. 光盘（Compact Disc，CD），也用作两字母代号"
     },
     {
       "word": "cdfa",
-      "ipa": "/ˌsiː diː ef ˈeɪ/",
-      "aviationMeaning": "n. 连续下降最后进近（缩写）",
-      "generalMeaning": "n. 航空进近程序缩写"
+      "ipa": "/ˌsiː diː ɛf ˈeɪ/",
+      "aviationMeaning": "n. 连续下降最后进近（Continuous Descent Final Approach，CDFA）",
+      "generalMeaning": "n. 沿稳定下降航径完成最后进近、避免中间改平的飞行技术"
     },
     {
       "word": "cdg",
@@ -274,14 +274,14 @@
     {
       "word": "cdu",
       "ipa": "/ˌsiː diː ˈjuː/",
-      "aviationMeaning": "n. 控制显示组件（缩写）",
-      "generalMeaning": "n. 控制显示组件"
+      "aviationMeaning": "n. 控制显示组件（Control Display Unit，CDU）",
+      "generalMeaning": "n. 供机组输入信息并查看飞行管理等系统数据的操作界面"
     },
     {
       "word": "cdy",
       "ipa": "/ˌsiː diː ˈwaɪ/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "aviationMeaning": "n. 改航指令中飞往 VYK 之前经过的定位点 CDY",
+      "generalMeaning": "n. 航线中标记一处位置的代码"
     },
     {
       "word": "cease",
@@ -441,9 +441,9 @@
     },
     {
       "word": "ces",
-      "ipa": "/ˌsiː iː ˈes/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌsiː iː ˈɛs/",
+      "aviationMeaning": "n. 中国东方航空的三字代码 CES，通话呼号 China Eastern",
+      "generalMeaning": "n. 中国东方航空（China Eastern Airlines）的航班标识前缀"
     },
     {
       "word": "cessna",
@@ -454,44 +454,44 @@
     {
       "word": "cew",
       "ipa": "/ˌsiː iː ˈdʌbəljuː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "aviationMeaning": "n. 题中 cew 是 crew 的漏字写法，指因客舱失压而紧急下降的机组",
+      "generalMeaning": "n. 此处应为 crew，指机组或共同工作的人员"
     },
     {
       "word": "cfi",
-      "ipa": "/ˌsiː ef ˈaɪ/",
-      "aviationMeaning": "n. 飞行教员（缩写）",
-      "generalMeaning": "n. 飞行教员"
+      "ipa": "/ˌsiː ɛf ˈaɪ/",
+      "aviationMeaning": "n. 持证飞行教员（Certificated Flight Instructor，CFI），题中指评估学员能否单飞的教员",
+      "generalMeaning": "n. 持有相应资格、教授驾驶航空器的人员"
     },
     {
       "word": "cfit",
-      "ipa": "/ˌsiː ef aɪ ˈtiː/",
-      "aviationMeaning": "n. 可控飞行撞地（缩写）",
-      "generalMeaning": "n. 航空事故类型缩写"
+      "ipa": "/ˈsiː fɪt/",
+      "aviationMeaning": "n. 可控飞行撞地（Controlled Flight Into Terrain，CFIT）",
+      "generalMeaning": "n. 飞机仍处于可控状态却非故意撞上地面、水面或障碍物的事故"
     },
     {
       "word": "cfm",
-      "ipa": "/ˌsiː ef ˈem/",
-      "aviationMeaning": "n. 航空发动机制造商或流量单位缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌsiː ɛf ˈɛm/",
+      "aviationMeaning": "n. 题中指 CFM 国际公司生产的航空发动机，如 CFM56 系列",
+      "generalMeaning": "n. 航空发动机制造商 CFM International 的名称"
     },
     {
       "word": "cg",
       "ipa": "/ˌsiː ˈdʒiː/",
-      "aviationMeaning": "n. 重心（缩写）",
-      "generalMeaning": "n. 重心缩写"
+      "aviationMeaning": "n. 重心（Center of Gravity，CG），如 AFT CG 指重心靠后",
+      "generalMeaning": "n. 物体所受重力的合力作用点"
     },
     {
       "word": "cgo",
       "ipa": "/ˌsiː dʒiː ˈoʊ/",
-      "aviationMeaning": "n. 货物的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 下降指令中用作开始下降位置的定位点 CGO",
+      "generalMeaning": "n. 题中指示航线上某处位置的代码"
     },
     {
       "word": "ch",
       "ipa": "/ˌsiː ˈeɪtʃ/",
-      "aviationMeaning": "n. 航道、频道等缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. CH VOR 中指导航台标识，BSCU CH 指控制单元通道，LVL/CH 中指高度层改变",
+      "generalMeaning": "n. 通道（Channel，CH），也可表示改变（Change，CH）"
     },
     {
       "word": "chaffing",

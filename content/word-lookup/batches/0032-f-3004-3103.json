@@ -15,9 +15,9 @@
     },
     {
       "word": "fl",
-      "ipa": "/ˌef ˈel/",
-      "aviationMeaning": "n. 飞行高度层（Flight Level 缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf ˈɛl/",
+      "aviationMeaning": "n. 飞行高度层（Flight Level，FL），按标准气压基准表示",
+      "generalMeaning": "n. 以百英尺为单位编号的飞行高度层，例如 FL 340 对应标准气压高度 34000 英尺"
     },
     {
       "word": "flame",
@@ -94,8 +94,8 @@
     {
       "word": "flares",
       "ipa": "/flerz/",
-      "aviationMeaning": "n. 拉平动作或信号弹（复数）；需结合原文",
-      "generalMeaning": "n. 闪光；信号弹（复数）"
+      "aviationMeaning": "n. 太阳耀斑，可干扰卫星信号，也指搜救中使用的信号弹",
+      "generalMeaning": "n. 耀斑、闪光或照明及求救用的信号弹，flare 的复数"
     },
     {
       "word": "flaring",
@@ -147,9 +147,9 @@
     },
     {
       "word": "flex",
-      "ipa": "/fleks/",
-      "aviationMeaning": "v. 弯曲；n. 弯曲度；机翼弹性变形",
-      "generalMeaning": "v. 弯曲；展示"
+      "ipa": "/flɛks/",
+      "aviationMeaning": "n. 假设温度减推力起飞方式（FLEX），用于在性能条件允许时选用低于最大起飞推力的推力值",
+      "generalMeaning": "n. 弯曲，屈伸，也可指灵活调整"
     },
     {
       "word": "flexibility",
@@ -369,21 +369,21 @@
     },
     {
       "word": "fmcs",
-      "ipa": "/ˌef em siːz/",
-      "aviationMeaning": "n. 飞行管理计算机系统（复数，缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf ɛm siː ˈɛs/",
+      "aviationMeaning": "n. 飞行管理计算机系统（Flight Management Computer System，FMCS）",
+      "generalMeaning": "n. 机组输入航路、进行飞行计划计算和导航管理的机载系统"
     },
     {
       "word": "fms",
-      "ipa": "/ˌef em ˈes/",
-      "aviationMeaning": "n. 飞行管理系统（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf ɛm ˈɛs/",
+      "aviationMeaning": "n. 飞行管理系统（Flight Management System，FMS）",
+      "generalMeaning": "n. 综合处理飞行计划、导航和性能数据的机载系统"
     },
     {
       "word": "fo",
-      "ipa": "/ˌef ˈoʊ/",
-      "aviationMeaning": "n. 副驾驶（First Officer 缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf ˈoʊ/",
+      "aviationMeaning": "n. 副驾驶（First Officer，FO），如 FO ON 3 表示副驾驶侧使用第三套数据源",
+      "generalMeaning": "n. 航班机组中协助机长并可担任操纵任务的驾驶员"
     },
     {
       "word": "foam",
@@ -429,9 +429,9 @@
     },
     {
       "word": "fod",
-      "ipa": "/ˌef oʊ ˈdiː/",
-      "aviationMeaning": "n. 外来物损伤；跑道或发动机异物（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf oʊ ˈdiː/",
+      "aviationMeaning": "n. 外来物（Foreign Object Debris，FOD），也指外来物损伤（Foreign Object Damage，FOD）",
+      "generalMeaning": "n. 不应出现在相关区域的杂物，或这些杂物造成的损伤"
     },
     {
       "word": "fog",
@@ -447,9 +447,9 @@
     },
     {
       "word": "foi",
-      "ipa": "/ˌef oʊ ˈaɪ/",
-      "aviationMeaning": "n. 航空运行缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf oʊ ˈaɪ/",
+      "aviationMeaning": "n. 外来物吸入（Foreign Object Ingestion，FOI），指异物被吸入发动机",
+      "generalMeaning": "n. 设备吸入本不应进入其内部的物体"
     },
     {
       "word": "fokker",

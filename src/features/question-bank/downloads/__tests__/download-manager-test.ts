@@ -8,6 +8,10 @@ jest.mock('expo-crypto', () => ({
   digestStringAsync: async (_algo: string, value: string) => value === '[{"id":"card"}]' ? 'b'.repeat(64) : 'c'.repeat(64),
 }));
 jest.mock('@/features/vocabulary/offline-content.native', () => ({ prepareVocabularyDownload: jest.fn(async () => undefined), verifyVocabularyDownload: jest.fn(async () => undefined) }));
+jest.mock('@/features/vocabulary/voice-catalog', () => ({
+  VOICE_WIDTH: 136, prepareVoiceCatalog: () => undefined,
+  currentVoiceCatalog: () => ({ revision: 'test', index: '7'.repeat(64) + '8'.repeat(64) + '00000064' }),
+}));
 jest.mock('@/features/vocabulary/speech.native', () => ({ stopVocabularySpeech: jest.fn(async () => undefined) }));
 const mockValues = new Map<string, string>();
 let mockAccount = 'a';
@@ -29,7 +33,7 @@ jest.mock('@/platform/storage', () => ({ __esModule: true, default: {
   setItem: async (key: string, value: string) => { if (mockStorageFail) throw new Error('storage_failed'); mockValues.set(key, value); },
 } }));
 jest.mock('@/platform/api-client', () => ({ apiRequest: (...args: unknown[]) => mockRequest(...args) }));
-jest.mock('@/platform/audio/audio-session-orchestrator', () => ({ audioSessionOrchestrator: { stopContentPlayback: jest.fn(async () => undefined) } }));
+jest.mock('@/platform/audio/audio-session-orchestrator', () => ({ audioSessionOrchestrator: { stopContentPlayback: jest.fn(async () => undefined), getActiveOwner: () => undefined } }));
 jest.mock('expo-network', () => ({ getNetworkStateAsync: () => mockNetwork(), NetworkStateType: { CELLULAR: 'CELLULAR' }, addNetworkStateListener: (listener: (value: any) => void) => { mockNetworkListeners.add(listener); return { remove() { mockNetworkListeners.delete(listener); } }; } }));
 jest.mock('expo-file-system', () => ({ Paths: { availableDiskSpace: 1e12 } }));
 jest.mock('../../data/repository.native', () => ({ remoteQuestionBankRepository: { getDataset: jest.fn(async () => undefined) } }));
@@ -165,6 +169,91 @@ test('three vocabulary books use independent packages, public audio and shared d
   expect(mockRemove).toHaveBeenLastCalledWith([], []);
   await deleteDownload('vocabulary:icao4');
   expect(mockRemove).toHaveBeenLastCalledWith([book('preview').resources[0].publicPath], []);
+});
+
+describe('upgrading offline vocabulary pronunciation', () => {
+  const legacy = `/pronunciation-assets/${'7'.repeat(64)}.mp3`;
+  const voice = `/pronunciation-assets/${'8'.repeat(64)}.mp3`;
+  const book = (scope: 'preview' | 'icao4' = 'preview'): OfflineManifest => ({
+    ...manifest(), bankId: 'vocabulary', scope, fingerprint: scope,
+    vocabulary: { bookId: scope, wordChecksums: { shared: 'a'.repeat(64) } },
+    resources: [{ publicPath: legacy, checksum: 'b'.repeat(64), sizeBytes: 100 }],
+  });
+  async function restore(shared = false) {
+    mockAccount += '-voice';
+    mockValues.set(`icao.downloads.v1.${mockAccount}.production`, JSON.stringify({
+      'vocabulary:preview': { phase: 'idle', saved: book() },
+      ...(shared ? { 'vocabulary:icao4': { phase: 'idle', saved: book('icao4') } } : {}),
+    }));
+    await prepareDownloads();
+    mockNetwork.mockResolvedValue({ isConnected: true });
+    mockPrepared.mockResolvedValue(true);
+    mockRequest.mockImplementation(async (url: string) => book(url.endsWith('icao4') ? 'icao4' : 'preview'));
+  }
+  test('checking an optional voice upgrade and failing verification preserve approved legacy audio', async () => {
+    await restore();
+    expect(await checkDownloadUpdates()).toBe('1 项有更新');
+    const target = downloadSnapshot()['vocabulary:preview']!.latest!;
+    expect(target.resources[0].publicPath).toBe(voice);
+    expect(mockInvalidate).not.toHaveBeenCalled();
+    mockVerify.mockResolvedValue(false);
+    await startDownload(target);
+    await waitFor(() => expect(downloadSnapshot()['vocabulary:preview']?.phase).toBe('paused'));
+    expect(downloadSnapshot()['vocabulary:preview']?.saved).toEqual(book());
+    expect(mockInvalidate).not.toHaveBeenCalled();
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+  test('failing to save the new manifest never drops the previous voice', async () => {
+    await restore();
+    mockVerify.mockImplementationOnce(async () => { mockStorageFail = true; return true; });
+    try {
+      await startDownload(book());
+      await waitFor(() => expect(downloadSnapshot()['vocabulary:preview']?.phase).toBe('error'));
+      expect(downloadSnapshot()['vocabulary:preview']?.saved).toEqual(book());
+      expect(mockInvalidate).not.toHaveBeenCalled();
+      expect(mockRemove).not.toHaveBeenCalled();
+    } finally { mockStorageFail = false; }
+  });
+  test('replacement cleanup waits for the last saved book and successful commit', async () => {
+    await restore(true);
+    expect(await checkDownloadUpdates()).toBe('2 项有更新');
+    await startDownload(book());
+    await waitFor(() => expect(downloadSnapshot()['vocabulary:preview']?.saved?.resources[0].publicPath).toBe(voice));
+    expect(mockRemove).not.toHaveBeenCalled();
+    await startDownload(book('icao4'));
+    await waitFor(() => expect(mockRemove).toHaveBeenCalledWith([legacy], []));
+    expect(downloadSnapshot()['vocabulary:icao4']?.saved?.resources[0].publicPath).toBe(voice);
+    expect(mockInvalidate).not.toHaveBeenCalled();
+  });
+  test('removing a word in a second book keeps the original while the first book still offers it', async () => {
+    await restore(true);
+    mockRequest.mockImplementation(async (url: string) => url.endsWith('preview') ? book() : {
+      ...book('icao4'), fingerprint: 'removed', resources: [],
+      vocabulary: { bookId: 'icao4', wordChecksums: {} },
+    });
+    expect(await checkDownloadUpdates()).toBe('2 项有更新');
+    expect(mockInvalidate).not.toHaveBeenCalled();
+  });
+  test('cleanup leaves the original for another book whose interrupted download still references it', async () => {
+    await restore();
+    mockAccount += '-resuming';
+    mockValues.set(`icao.downloads.v1.${mockAccount}.production`, JSON.stringify({
+      'vocabulary:preview': { phase: 'idle', saved: book() },
+      'vocabulary:icao4': { phase: 'paused', target: book('icao4') },
+    }));
+    await startDownload(book());
+    await waitFor(() => expect(downloadSnapshot()['vocabulary:preview']?.saved?.resources[0].publicPath).toBe(voice));
+    expect(mockRemove).not.toHaveBeenCalled();
+    expect(mockInvalidate).not.toHaveBeenCalled();
+  });
+  test.each(['changed', 'removed'])('does not hide a %s publication behind a local voice substitution', async change => {
+    await restore();
+    const updated = { ...book(), fingerprint: 'updated',
+      resources: change === 'changed' ? [{ ...book().resources[0], checksum: 'c'.repeat(64) }] : [] };
+    mockRequest.mockResolvedValue(updated);
+    expect(await checkDownloadUpdates()).toBe('1 项有更新');
+    expect(mockInvalidate).toHaveBeenCalledWith(legacy, 'b'.repeat(64));
+  });
 });
 
 test('an update check started by the old account never invalidates the new account package', async () => {

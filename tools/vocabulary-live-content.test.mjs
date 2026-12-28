@@ -8,9 +8,22 @@ import {readFileSync} from 'node:fs';
 import {canonicalVocabularyJson,validateVocabularyLiveContent,validateVocabularyPolicyTransition,vocabularyTerms} from '../packages/contracts/src/vocabulary-live.ts';
 import {migrateVocabularyDocument} from '../packages/contracts/src/vocabulary-migration.ts';
 import {compileRule,matchOccurrences} from './question-bank-vocabulary.mjs';
+import {parseV9LookupSnapshot} from './build-vocabulary-live.mjs';
 const json=path=>JSON.parse(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
 const release=json('content/vocabulary/live/release.json'),source=json('content/vocabulary/live/source.json');
 const words=release.dataset.books.flatMap(book=>book.words),find=term=>words.find(word=>vocabularyTerms(word).some(value=>value.toLowerCase()===term.toLowerCase()));
+
+test('bundled v9 uses only verified lookup candidates from its original dictionary',()=>{
+ const bytes=readFileSync(new URL('../content/vocabulary/live/enrichment/lookup-v9.json',import.meta.url));
+ const snapshot=parseV9LookupSnapshot(bytes);
+ assert.equal(snapshot.sourceSha256,'090b317e0f39d79ea855253b3f72d3abeb042b48394d51df3ceb2370d1624c8e');
+ assert.equal(snapshot.entries.length,655);
+ const terms=new Set(snapshot.entries.map(entry=>entry.word.toLowerCase()));
+ assert.equal(terms.size,snapshot.entries.length);
+ for(const term of ['call-sign','build-ups','very-high-frequency'])assert.equal(terms.has(term),false);
+ const revised=bytes.toString().replace(snapshot.entries[0].aviationMeaning,'新释义');
+ assert.throws(()=>parseV9LookupSnapshot(revised),/vocabulary_v9_lookup_changed/u);
+});
 
 test('enrichment preserves the complete published catalog, editorial updates and migration history',()=>{
  const baseline=json(source.publishedBaseline.path);

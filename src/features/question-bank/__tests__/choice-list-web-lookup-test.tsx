@@ -22,7 +22,7 @@ describe('<ChoiceList /> in web lookup mode', () => {
     expect(StyleSheet.flatten(screen.getByText('deviation').props.style).textDecorationLine).toBeUndefined();
     await fireEvent.press(lookupTarget);
     await fireEvent.press(screen.getByText('Request'));
-    expect(onLookupWord).toHaveBeenCalledWith('deviation');
+    expect(onLookupWord).toHaveBeenCalledWith('deviation', expect.objectContaining({ sentence: expect.any(String), offset: expect.any(Number) }));
     expect(onLookupWord).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
   });

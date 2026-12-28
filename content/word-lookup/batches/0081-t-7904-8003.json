@@ -4,8 +4,8 @@
     {
       "word": "toda",
       "ipa": "/ˈtoʊdə/",
-      "aviationMeaning": "n. 起飞可用距离；TODA 的小写形式",
-      "generalMeaning": "n. 缩略语；需依语境解释"
+      "aviationMeaning": "n. 可用起飞距离（Takeoff Distance Available，TODA）",
+      "generalMeaning": "n. 供起飞使用的总距离，等于可用起飞滑跑距离加可用净空道长度"
     },
     {
       "word": "today",
@@ -21,9 +21,9 @@
     },
     {
       "word": "tog",
-      "ipa": "/tɑɡ/",
-      "aviationMeaning": "n. 疑似缩略语；需依原题语境解释",
-      "generalMeaning": "n. 衣物；非正式用语"
+      "ipa": "/ˌtiː oʊ ˈdʒiː/",
+      "aviationMeaning": "n. 位置报告中机组在第 35 分钟飞越的定位点 TOG",
+      "generalMeaning": "n. 机组报告通过时间的位置代号"
     },
     {
       "word": "together",
@@ -51,9 +51,9 @@
     },
     {
       "word": "tol",
-      "ipa": "/tɑl/",
-      "aviationMeaning": "n. 疑似缩略语；需依原题语境解释",
-      "generalMeaning": "n. 缩略语；需依语境解释"
+      "ipa": "/ˌtiː oʊ ˈɛl/",
+      "aviationMeaning": "n. 机组首次联系管制时正在接近的定位点 TOL",
+      "generalMeaning": "n. 标明飞机沿航线所处位置的代码"
     },
     {
       "word": "told",
@@ -64,14 +64,14 @@
     {
       "word": "tom",
       "ipa": "/tɑm/",
-      "aviationMeaning": "n. 汤姆；人员姓名",
-      "generalMeaning": "n. 汤姆；男子名"
+      "aviationMeaning": "n. 起飞监控（Takeoff Monitoring，TOM），监测起飞滑跑中飞机的加速表现",
+      "generalMeaning": "n. 起飞阶段的监测功能，Tom 也可作人名汤姆"
     },
     {
       "word": "ton",
       "ipa": "/tʌn/",
-      "aviationMeaning": "n. 吨；质量或载荷单位",
-      "generalMeaning": "n. 吨；大量"
+      "aviationMeaning": "n. 机组绕开天气后请求直飞的定位点 TON",
+      "generalMeaning": "n. 题中的位置代码，普通名词 ton 表示吨"
     },
     {
       "word": "tongzhou",
@@ -136,8 +136,8 @@
     {
       "word": "tora",
       "ipa": "/ˈtɔrə/",
-      "aviationMeaning": "n. 起飞滑跑可用距离；TORA 的小写形式",
-      "generalMeaning": "n. 缩略语；需依语境解释"
+      "aviationMeaning": "n. 可用起飞滑跑距离（Takeoff Run Available，TORA）",
+      "generalMeaning": "n. 公布可供飞机起飞时在地面滑跑的跑道长度"
     },
     {
       "word": "tornado",
@@ -232,8 +232,8 @@
     {
       "word": "tow",
       "ipa": "/toʊ/",
-      "aviationMeaning": "v. 牵引；用牵引车移动航空器；n. 牵引",
-      "generalMeaning": "v. 拖；牵引；n. 拖运"
+      "aviationMeaning": "n. 起飞重量（Takeoff Weight，TOW），在地面运行中也指使用牵引车牵引飞机",
+      "generalMeaning": "v. 拖，拉，牵引，在飞行性能资料中也指起飞时的重量"
     },
     {
       "word": "tow-bar",
@@ -304,8 +304,8 @@
     {
       "word": "tp",
       "ipa": "/ˌtiː ˈpiː/",
-      "aviationMeaning": "n. 疑似缩略语；需依原题语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "aviationMeaning": "n. 题中飞机驶向跑道途中使用的滑行道 TP",
+      "generalMeaning": "n. 地面滑行路线中的滑行道编号"
     },
     {
       "word": "trace",

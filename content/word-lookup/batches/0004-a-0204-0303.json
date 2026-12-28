@@ -69,9 +69,9 @@
     },
     {
       "word": "agl",
-      "ipa": "/ˌeɪ dʒiː ˈel/",
-      "aviationMeaning": "n. 距地高度（缩写）",
-      "generalMeaning": "n. 高度表示缩写"
+      "ipa": "/ˌeɪ dʒiː ˈɛl/",
+      "aviationMeaning": "n. 距地高度基准（Above Ground Level，AGL），如 400 ft AGL 表示高出地面 400 英尺",
+      "generalMeaning": "n. 相对于当地地面的垂直距离"
     },
     {
       "word": "ago",
@@ -118,14 +118,14 @@
     {
       "word": "ai",
       "ipa": "/ˌeɪ ˈaɪ/",
-      "aviationMeaning": "n. 人工智能；航空系统智能化能力",
-      "generalMeaning": "n. 人工智能（缩写）"
+      "aviationMeaning": "n. 人工智能（Artificial Intelligence，AI），题中用于辅助预测颠簸和支持决策",
+      "generalMeaning": "n. 让计算机完成识别、推理等通常需要人类智能的任务的技术"
     },
     {
       "word": "aib",
       "ipa": "/ˌeɪ aɪ ˈbiː/",
-      "aviationMeaning": "n. 航空事故调查机构（缩写）",
-      "generalMeaning": "n. 机构名称缩写"
+      "aviationMeaning": "n. 题中 AIB 指通报该次颠簸事件的泰国航空事故调查机构",
+      "generalMeaning": "n. 负责调查飞行事故或事故征候的机构"
     },
     {
       "word": "aid",
@@ -417,9 +417,9 @@
     },
     {
       "word": "ais",
-      "ipa": "/ˌeɪ aɪ ˈes/",
-      "aviationMeaning": "n. 航空情报服务（缩写）",
-      "generalMeaning": "n. 服务名称缩写"
+      "ipa": "/ˌeɪ aɪ ˈɛs/",
+      "aviationMeaning": "n. 航空情报服务（Aeronautical Information Service，AIS）",
+      "generalMeaning": "n. 收集、处理并向飞行人员提供空中航行所需资料的服务"
     },
     {
       "word": "aisle",
@@ -436,20 +436,20 @@
     {
       "word": "ak",
       "ipa": "/ˌeɪ ˈkeɪ/",
-      "aviationMeaning": "n. 民航文本中的字母或地点缩写",
-      "generalMeaning": "n. 字母缩写"
+      "aviationMeaning": "n. 指令中用于标明等待位置或下降起点的定位点 AK",
+      "generalMeaning": "n. 用来描述航路位置的两字母代号"
     },
     {
       "word": "ako",
-      "ipa": "/ˈɑːkoʊ/",
-      "aviationMeaning": "n. 人名、地点或呼号中的名称",
-      "generalMeaning": "n. 专有名称"
+      "ipa": "/ˌeɪ keɪ ˈoʊ/",
+      "aviationMeaning": "n. 机组联系武汉塔台时正接近的定位点 AKO",
+      "generalMeaning": "n. 用来说明当前飞行位置的地名代码"
     },
     {
       "word": "akoma",
       "ipa": "/əˈkoʊmə/",
-      "aviationMeaning": "n. 人名、地点或呼号中的名称",
-      "generalMeaning": "n. 专有名称"
+      "aviationMeaning": "n. 管制员要求机组盘旋一圈后直飞的航路点 AKOMA",
+      "generalMeaning": "n. 飞行路线中的五字母点名"
     },
     {
       "word": "alarm",

@@ -4,8 +4,8 @@
     {
       "word": "kts",
       "ipa": "/nɑːts/",
-      "aviationMeaning": "n. 节（knots 缩写）；航空速度单位",
-      "generalMeaning": "n. 节的缩写"
+      "aviationMeaning": "n. 节（knots，kts），用于报告风速、空速和地速等",
+      "generalMeaning": "n. 表示速度的单位，一节等于每小时一海里"
     },
     {
       "word": "kuala",
@@ -33,9 +33,9 @@
     },
     {
       "word": "la",
-      "ipa": "/lɑː/",
-      "aviationMeaning": "n. 洛杉矶或地名缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ˈeɪ/",
+      "aviationMeaning": "n. LA Tower 指洛杉矶塔台，LA 也用于指洛杉矶地区的离场航班",
+      "generalMeaning": "n. 洛杉矶（Los Angeles，LA）的简称，另在 à la carte 中表示按需选取"
     },
     {
       "word": "labels",
@@ -64,8 +64,8 @@
     {
       "word": "ladex",
       "ipa": "/ˈlædeks/",
-      "aviationMeaning": "n. 航空资料中的缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 管制员询问机组为何没有报告通过的航路点 LADEX",
+      "generalMeaning": "n. 用来报告通过时刻的五字母点名"
     },
     {
       "word": "ladies",
@@ -76,8 +76,8 @@
     {
       "word": "ladix",
       "ipa": "/ˈleɪdɪks/",
-      "aviationMeaning": "n. 航空资料中的缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 航路点 LADIX，也出现在 LADIX 32 离场程序名中",
+      "generalMeaning": "n. 用于指明航路位置或离场程序的名称"
     },
     {
       "word": "lady",
@@ -124,14 +124,14 @@
     {
       "word": "lamen",
       "ipa": "/ˈleɪmən/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 机组发现前方有交通冲突时所在位置附近的航路点 LAMEN",
+      "generalMeaning": "n. 用作位置参照的航路点名"
     },
     {
       "word": "lamot",
       "ipa": "/ˈlæmɑːt/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 迫降信息中描述飞机位于其以东 10 英里的定位点 LAMOT",
+      "generalMeaning": "n. 用于描述相对位置的点名"
     },
     {
       "word": "lampang",
@@ -232,8 +232,8 @@
     {
       "word": "larix",
       "ipa": "/ˈlærɪks/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 冲突解除后机组获准直飞的航路点 LARIX",
+      "generalMeaning": "n. 飞行路线中的五字母点名"
     },
     {
       "word": "larnaka",
@@ -244,8 +244,8 @@
     {
       "word": "las",
       "ipa": "/læs/",
-      "aviationMeaning": "n. 拉斯维加斯机场代码或航空资料缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 拉斯维加斯（Las Vegas）地名的第一个词",
+      "generalMeaning": "n. 西班牙语阴性复数定冠词，也常见于地名"
     },
     {
       "word": "last",
@@ -364,8 +364,8 @@
     {
       "word": "law",
       "ipa": "/lɔː/",
-      "aviationMeaning": "n. 法律；航空法规和法定要求",
-      "generalMeaning": "n. 法律；法则"
+      "aviationMeaning": "n. 飞行操纵法则，如 ALTN LAW 指备用法则，法规语境中也指法律",
+      "generalMeaning": "n. 法则，规律，法律"
     },
     {
       "word": "lay",
@@ -405,15 +405,15 @@
     },
     {
       "word": "lc",
-      "ipa": "/ˌel ˈsiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ˈsiː/",
+      "aviationMeaning": "n. 机场管制塔台的本场管制员（Local Controller，LC）",
+      "generalMeaning": "n. 负责跑道及机场附近飞行活动管制的人员"
     },
     {
       "word": "lda",
-      "ipa": "/ˌel diː ˈeɪ/",
-      "aviationMeaning": "n. 可用着陆距离（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl diː ˈeɪ/",
+      "aviationMeaning": "n. 可用着陆距离（Landing Distance Available，LDA）",
+      "generalMeaning": "n. 公布可供飞机着陆后在地面滑跑的跑道长度"
     },
     {
       "word": "lead",

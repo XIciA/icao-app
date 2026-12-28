@@ -195,9 +195,9 @@
     },
     {
       "word": "baw",
-      "ipa": "/bɔː/",
-      "aviationMeaning": "n. 题库中的专有缩写或词形；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌbiː eɪ ˈdʌbəljuː/",
+      "aviationMeaning": "n. 英国航空的三字代码 BAW，通话呼号 Speedbird",
+      "generalMeaning": "n. 英国航空（British Airways）的航班标识前缀"
     },
     {
       "word": "bay",
@@ -225,15 +225,15 @@
     },
     {
       "word": "bcf",
-      "ipa": "/ˌbiː siː ˈef/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌbiː siː ˈɛf/",
+      "aviationMeaning": "n. 溴氯二氟甲烷（Halon 1211，BCF），题中指所用灭火剂",
+      "generalMeaning": "n. 一种含卤素的灭火剂"
     },
     {
       "word": "bde",
       "ipa": "/ˌbiː diː ˈiː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "aviationMeaning": "n. 题中用于确定 124 度径向线的甚高频全向信标台 BDE",
+      "generalMeaning": "n. 导航台的三字母识别码"
     },
     {
       "word": "be",
@@ -244,8 +244,8 @@
     {
       "word": "bea",
       "ipa": "/ˌbiː iː ˈeɪ/",
-      "aviationMeaning": "n. 航空公司或机构缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 法国民航安全调查分析局（BEA），负责民航事故和严重事故征候的安全调查",
+      "generalMeaning": "n. 法国负责民航安全调查的国家机构"
     },
     {
       "word": "beach",
@@ -280,8 +280,8 @@
     {
       "word": "beatle",
       "ipa": "/ˈbiːtəl/",
-      "aviationMeaning": "n. 题库中的专有名称或疑似拼写；需结合原文",
-      "generalMeaning": "n. 甲虫；可能为专有名词"
+      "aviationMeaning": "n. 题中机组预计着陆的 Beatle 机场",
+      "generalMeaning": "n. 机场专名 Beatle，与表示甲虫的 beetle 拼写不同"
     },
     {
       "word": "beautiful",
@@ -430,8 +430,8 @@
     {
       "word": "bekol",
       "ipa": "/bəˈkoʊl/",
-      "aviationMeaning": "n. 航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 香港离场放行中涉及高度限制的航路点 BEKOL",
+      "generalMeaning": "n. 飞行路线上的定位点名"
     },
     {
       "word": "belgium",

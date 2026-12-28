@@ -3,9 +3,9 @@
   "entries": [
     {
       "word": "ft",
-      "ipa": "/ˌef ˈtiː/",
-      "aviationMeaning": "n. 英尺（feet 缩写）；高度和距离单位",
-      "generalMeaning": "n. 英尺缩写"
+      "ipa": "/fiːt/",
+      "aviationMeaning": "n. 英尺（feet，ft），用于报告飞行高度、标高和距离等",
+      "generalMeaning": "n. 英制长度单位，一英尺等于 0.3048 米"
     },
     {
       "word": "fuel",
@@ -124,8 +124,8 @@
     {
       "word": "fupad",
       "ipa": "/ˈfuːpæd/",
-      "aviationMeaning": "n. 航空资料中的疑似缩写或拼写；需结合原文",
-      "generalMeaning": "n. 缩写或拼写；请结合原文"
+      "aviationMeaning": "n. 机组说明最后已知位置时使用的参照点 FUPAD",
+      "generalMeaning": "n. 用来描述方位和距离的点名"
     },
     {
       "word": "further",
@@ -159,15 +159,15 @@
     },
     {
       "word": "gad",
-      "ipa": "/ɡæd/",
-      "aviationMeaning": "n. 航空资料缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː eɪ ˈdiː/",
+      "aviationMeaning": "n. 题中报告遭遇严重颠簸的机组使用的呼号 GAD",
+      "generalMeaning": "n. 用来辨认通话发起方的字母组合"
     },
     {
       "word": "gaf",
-      "ipa": "/ɡæf/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː eɪ ˈɛf/",
+      "aviationMeaning": "n. 管制员通报十点钟方向有其他飞机时使用的收话方呼号 GAF",
+      "generalMeaning": "n. 用于指明通话对象的代号"
     },
     {
       "word": "gain",
@@ -195,9 +195,9 @@
     },
     {
       "word": "gaj",
-      "ipa": "/ɡædʒ/",
-      "aviationMeaning": "n. 航空资料缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː eɪ ˈdʒeɪ/",
+      "aviationMeaning": "n. 题中报告左发动机吸入鸟群并返航的机组呼号 GAJ",
+      "generalMeaning": "n. 机组通话时用来表明身份的代号"
     },
     {
       "word": "galeao",
@@ -334,44 +334,44 @@
     {
       "word": "gbd",
       "ipa": "/ˌdʒiː biː ˈdiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 向地面管制报告起飞构型警告无法消除的机组呼号 GBD",
+      "generalMeaning": "n. 飞行员通话时用来表明身份的代号"
     },
     {
       "word": "gbt",
       "ipa": "/ˌdʒiː biː ˈtiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 收到在下一交叉口前等待让行指令的航空器呼号 GBT",
+      "generalMeaning": "n. 管制员用来指定收话方的字母组合"
     },
     {
       "word": "gc",
       "ipa": "/ˌdʒiː ˈsiː/",
-      "aviationMeaning": "n. 地面控制或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 管制员指定飞往并在其上空等待的定位点 GC",
+      "generalMeaning": "n. 用于标明等待位置的两字母代号"
     },
     {
       "word": "gca",
       "ipa": "/ˌdʒiː siː ˈeɪ/",
-      "aviationMeaning": "n. 地面管制进近（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 题中用于标明转向通话的一方，程序术语中指地面控制进近（Ground Controlled Approach，GCA）",
+      "generalMeaning": "n. 由地面管制人员利用雷达引导飞机进近的方式"
     },
     {
       "word": "gcd",
       "ipa": "/ˌdʒiː siː ˈdiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 题中收到跑道上尚有飞机正在脱离这一通报的航空器呼号 GCD",
+      "generalMeaning": "n. 用于指明通话对象的代号"
     },
     {
       "word": "gcf",
-      "ipa": "/ˌdʒiː siː ˈef/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː siː ˈɛf/",
+      "aviationMeaning": "n. 向莫斯科进近报告所在位置时提到的定位点 GCF",
+      "generalMeaning": "n. 题中用作位置参照的三字母代号"
     },
     {
       "word": "gdl",
-      "ipa": "/ˌdʒiː diː ˈel/",
-      "aviationMeaning": "n. 瓜达拉哈拉机场代码或航空缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒiː diː ˈɛl/",
+      "aviationMeaning": "n. 题中接收滑向 18 号跑道等待点指令的航空器呼号 GDL",
+      "generalMeaning": "n. 地面通话中指明某架飞机的字母组合"
     },
     {
       "word": "gear",

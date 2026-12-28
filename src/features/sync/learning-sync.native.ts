@@ -172,6 +172,17 @@ async function readMeta() {
   };
 }
 
+/** Local-only scope. Never attach UI provenance to a learning document. */
+export const favoriteOriginOwner = () => activeUserId;
+export const favoriteOriginEpoch = () => identityEpoch + ':' + learningResetEpoch;
+export async function favoriteOriginScope() {
+  const owner = activeUserId;
+  if (!owner) return undefined;
+  const meta = await readMeta();
+  return owner === activeUserId && owner === meta.boundUserId
+    ? { owner, generation: meta.dataGeneration } : undefined;
+}
+
 async function readOutbox() {
   const raw = await Storage.getItem(OUTBOX_KEY);
   const outbox: SyncMutation[] = raw ? JSON.parse(raw) : [];

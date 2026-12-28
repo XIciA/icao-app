@@ -124,8 +124,8 @@
     {
       "word": "hda",
       "ipa": "/ˌeɪtʃ diː ˈeɪ/",
-      "aviationMeaning": "n. 高度或进近相关缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 题中与 613 组成航班标识 HDA 613，接收取消离场程序的指令",
+      "generalMeaning": "n. 用来组成航班标识的三字母代码"
     },
     {
       "word": "he",
@@ -136,20 +136,20 @@
     {
       "word": "he'll",
       "ipa": "/hiːl/",
-      "aviationMeaning": "v. 他将；口语缩写，需结合原文",
-      "generalMeaning": "v. 他将"
+      "aviationMeaning": "v. he will 的缩写，用于预期某位男性机组成员的反应或行动",
+      "generalMeaning": "v. 他将，他会"
     },
     {
       "word": "he’ll",
       "ipa": "/hiːl/",
-      "aviationMeaning": "v. 他将；口语缩写，需结合原文",
-      "generalMeaning": "v. 他将"
+      "aviationMeaning": "v. he will 的缩写，用于预期某位男性机组成员的反应或行动",
+      "generalMeaning": "v. 他将，他会"
     },
     {
       "word": "he's",
       "ipa": "/hiːz/",
-      "aviationMeaning": "v. 他是或他已；口语缩写，需结合原文",
-      "generalMeaning": "v. 他是；他已"
+      "aviationMeaning": "v. he is 或 he has 的缩写，用于说明人员状态或已经发生的事",
+      "generalMeaning": "v. 他是，他正，或他已经"
     },
     {
       "word": "head",
@@ -507,21 +507,21 @@
     },
     {
       "word": "hf",
-      "ipa": "/ˌeɪtʃ ˈef/",
-      "aviationMeaning": "n. 高频通信（缩写）",
-      "generalMeaning": "n. 高频缩写"
+      "ipa": "/ˌeɪtʃ ˈɛf/",
+      "aviationMeaning": "n. 高频（High Frequency，HF），航空中常用于远距离无线电通信",
+      "generalMeaning": "n. 频率为 3 至 30 兆赫的无线电频段"
     },
     {
       "word": "hfe",
-      "ipa": "/ˌeɪtʃ ef ˈiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌeɪtʃ ɛf ˈiː/",
+      "aviationMeaning": "n. 取消标准离场后改为直飞的定位点 HFE",
+      "generalMeaning": "n. 航线中指定位置的三字母代码"
     },
     {
       "word": "hg",
       "ipa": "/ˌeɪtʃ ˈdʒiː/",
-      "aviationMeaning": "n. 汞柱英寸或汞（缩写）；气压单位相关",
-      "generalMeaning": "n. 汞缩写"
+      "aviationMeaning": "n. 题中用于等待的定位点 HG，气压单位 inHg 中 Hg 才表示汞",
+      "generalMeaning": "n. 题中标明等待位置的代码，化学符号 Hg 代表汞"
     },
     {
       "word": "hgb",

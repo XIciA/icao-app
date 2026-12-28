@@ -31,6 +31,7 @@ jest.mock('@/features/vocabulary/progress-store.native', () => ({ useWordFavorit
   };
 } }));
 jest.mock('@/features/sync/learning-sync.native', () => ({ captureLearningWriteContext: () => ({}), assertLearningWriteContext: () => undefined }));
+jest.mock('@/features/vocabulary/speech', () => ({ speakVocabulary: jest.fn(), stopVocabularySpeech: jest.fn() }));
 jest.mock('../components/LookupPronunciation', () => ({ LookupPronunciation: () => null }));
 
 const dataset = data.find(bank => bank.id === 'sentences900') as QuestionBankDataset;

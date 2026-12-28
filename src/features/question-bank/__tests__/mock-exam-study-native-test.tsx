@@ -8,6 +8,7 @@ import { sqliteLearningStore } from '../platform/learning-store.native';
 import data from '../data/question-bank.json';
 import type { QuestionBankDataset, QuestionBankStudyItem, QuestionBankStudyPackage } from '../types';
 import { captureStudyReview } from '../lib/study-review.native';
+jest.mock('@/features/vocabulary/speech', () => ({ speakVocabulary: jest.fn(async () => true), stopVocabularySpeech: jest.fn(async () => {}) }));
 jest.mock('@/features/learning-collaboration/TeachingRecordingControl', () => ({ TeachingRecordingControl: () => null }));
 const mockEntitlement: { snapshot: { membership: { active: boolean; expiresAt: string } } } = { snapshot: { membership: { active: false, expiresAt: '2020-01-01T00:00:00Z' } } };
 let mockNote = '';
@@ -40,8 +41,8 @@ jest.mock('../hooks/useQuestionBankAsset', () => ({ QuestionBankAssetResolverCon
 jest.mock('../hooks/useQuestionBankAudioPreload', () => ({ useQuestionBankAudioPreload: jest.fn() }));
 jest.mock('../annotations/use-question-annotations-with-save.native', () => ({ useQuestionAnnotations: () => ({ flushPendingSaves: mockAnnotationFlush, toggleTag: mockToggleTag, entry: mockNote ? { note: mockNote, highlights: [], tagIds: [] } : undefined, highlightDefinitions: jest.requireActual('../annotations/types').DEFAULT_ANNOTATION_HIGHLIGHTS, tagDefinitions: jest.requireActual('../annotations/types').DEFAULT_ANNOTATION_TAGS, store: { entries: {} } }) }));
 jest.mock('../platform/network-service', () => ({ getConnectivity: async () => 'online', subscribeConnectivity: () => () => {} }));
-jest.mock('@/features/vocabulary/progress-store', () => ({ useWordFavorites: () => ({ isFavorite: () => false, toggleFavorite: mockToggleFavorite }) }));
-jest.mock('../static-word-lookup/repository', () => ({ hasStaticWordLookup: () => true, findStaticWordLookup: (word: string) => ({ word }) }));
+jest.mock('@/features/vocabulary/progress-store', () => ({ useWordFavorites: () => ({ ready: true, isFavorite: () => false, toggleFavorite: mockToggleFavorite }) }));
+jest.mock('../static-word-lookup/repository', () => ({ hasStaticWordLookup: () => true, getStaticWordLookupEntries: () => [], findStaticWordLookup: (word: string) => ({ word, aviationMeaning: '偏航' }) }));
 function MockPlaybackEvents({ onPlaybackStart, onPlayed }: { onPlaybackStart?: () => void; onPlayed?: () => void }) {
   return <MockView>
     <MockText onPress={onPlaybackStart}>请求播放原音</MockText>
@@ -198,7 +199,7 @@ it('history uses ordinary listening choices, lookup and favorites without creati
   await fireEvent(screen.getByLabelText('长按查词：deviation'), 'longPress');
   await waitFor(() => expect(screen.getByLabelText('收藏')).toBeTruthy());
   await fireEvent.press(screen.getByLabelText('收藏'));
-  expect(mockToggleFavorite).toHaveBeenCalledWith({ word: 'deviation' });
+  expect(mockToggleFavorite).toHaveBeenCalledWith(expect.objectContaining({ word: 'deviation', source: 'bank' }));
   expect(sqliteLearningStore.addRecord).not.toHaveBeenCalled();
 });
 describe('900 句学习页原音播放进度', () => {
@@ -639,11 +640,11 @@ describe('题库工具栏与更多操作', () => {
       const screen = await render(<QuestionBankStudyScreen studyPackage={input} />);
       await fireEvent(await screen.findByLabelText('长按查词：deviation'), 'longPress');
       await screen.findByLabelText('收藏');
-      await fireEvent.press(screen.getByLabelText('关闭弹层'));
+      await fireEvent.press(screen.getByLabelText('关闭查词'));
       await fireEvent.press(screen.getByLabelText('开启查词模式'));
       await fireEvent.press(await screen.findByLabelText('查词：deviation'), { stopPropagation: jest.fn() });
       await screen.findByLabelText('收藏');
-      await fireEvent.press(screen.getByLabelText('关闭弹层'));
+      await fireEvent.press(screen.getByLabelText('关闭查词'));
       await fireEvent.press(screen.getByLabelText('关闭查词模式'));
       expect(screen.getByLabelText('长按查词：deviation')).toBeTruthy();
       expect(screen.queryByLabelText('正确答案')).toBeNull();

@@ -201,9 +201,9 @@
     },
     {
       "word": "thr",
-      "ipa": "/θr/",
-      "aviationMeaning": "n. 疑似 three、threshold 等词的截断；用于还原原文",
-      "generalMeaning": "n. 疑似词语截断"
+      "ipa": "/ˌtiː eɪtʃ ˈɑːr/",
+      "aviationMeaning": "n. 推力（Thrust，THR），如 THR IDLE 指慢车推力，A/THR 指自动推力，机场资料中 THR 也指跑道入口",
+      "generalMeaning": "n. 发动机推动飞机的力，在机场图中也可指跑道入口"
     },
     {
       "word": "threat",
@@ -459,15 +459,15 @@
     },
     {
       "word": "tla",
-      "ipa": "/ˌtiː el ˈeɪ/",
-      "aviationMeaning": "n. 三字母缩略语；需依原题语境解释",
-      "generalMeaning": "n. 三字母缩略语"
+      "ipa": "/ˌtiː ɛl ˈeɪ/",
+      "aviationMeaning": "n. 机组请求直飞的定位点 TLA，设备资料中也指推力杆角度（Thrust Lever Angle，TLA）",
+      "generalMeaning": "n. 题中请求飞往的位置代码"
     },
     {
       "word": "tmr",
-      "ipa": "/təˈmɔroʊ/",
-      "aviationMeaning": "n. tomorrow 的非正式缩写；明天",
-      "generalMeaning": "n. tomorrow 的非正式缩写"
+      "ipa": "/ˌtiː ɛm ˈɑːr/",
+      "aviationMeaning": "n. 机组首次联系北京管制时报告正在飞越的定位点 TMR",
+      "generalMeaning": "n. 航线上的位置代号，网络用语 tmr 也可表示明天"
     },
     {
       "word": "to",

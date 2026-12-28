@@ -4,7 +4,7 @@ import type { RadioCatalog, RadioTrack } from './types';
 export type RadioQueueFilter = { tags: boolean; tagIds: string[]; highlights: boolean; highlightIds: string[]; notes: boolean };
 export const emptyRadioQueueFilter: RadioQueueFilter = { tags: false, tagIds: [], highlights: false, highlightIds: [], notes: false };
 export const hasRadioQueueFilter = (filter: RadioQueueFilter) => filter.tags || filter.highlights || filter.notes;
-const identity = (target: QuestionBankCardTarget) => JSON.stringify([target.bankId, target.categoryId, target.topicId, target.cardId]);
+const identity = (target: Omit<QuestionBankCardTarget, 'bankId'> & {bankId: RadioTrack['bankId']}) => JSON.stringify([target.bankId, target.categoryId, target.topicId, target.cardId]);
 export const radioTrackIdentity = (track: RadioTrack) => identity({ ...track, cardId: track.id });
 
 /** Definition IDs, rather than color names, are shared with My Annotations. */
@@ -21,7 +21,7 @@ export function matchingRadioAnnotations(store: QuestionBankAnnotationStore, fil
 export function filterRadioCatalogs(catalogs: RadioCatalog[], matches?: ReadonlySet<string>): RadioCatalog[] {
   if (!matches) return catalogs;
   // Retain empty banks so users can switch banks or clear an empty filter.
-  return catalogs.map(catalog => ({ ...catalog, tracks: catalog.tracks.filter(track => matches.has(radioTrackIdentity(track))) }));
+  return catalogs.map(catalog => catalog.seriesKind ? catalog : ({ ...catalog, tracks: catalog.tracks.filter(track => matches.has(radioTrackIdentity(track))) }));
 }
 
 export type RadioDirectoryCategory = { id: string; title: string; tracks: RadioTrack[]; topics: { id: string; title: string; tracks: RadioTrack[] }[] };

@@ -1,3 +1,4 @@
+import { contextAt, type WordContext } from '../static-word-lookup/context';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LayoutRectangle } from 'react-native';
 import { Platform, StyleSheet, View } from 'react-native';
@@ -34,6 +35,7 @@ export function InteractiveStudyText({
   onLookup,
   onWordPress,
   text,
+  translation,
 }: {
   activeHighlightId: string;
   blockId: AnnotationTextBlockId;
@@ -46,9 +48,10 @@ export function InteractiveStudyText({
   lookupEnabled: boolean;
   onHighlight: (value: { blockId: AnnotationTextBlockId; wordIndex: number; quote: string; sentence: string; sourceText: string }) => void;
   onHighlightRange: (value: { action: 'apply' | 'remove'; blockId: AnnotationTextBlockId; endWordIndex: number; sourceText: string; startWordIndex: number }) => void;
-  onLookup: (word: string) => void;
+  onLookup: (word: string, context?: WordContext) => void;
   onWordPress?: () => void;
   text: string;
+  translation?: string;
 }) {
   const lookupHandled = useRef(false);
   // Whitespace, line breaks and dictionary normalization depend on the
@@ -201,7 +204,7 @@ export function InteractiveStudyText({
                   accessibilityLabel={lookupByTap ? `查词：${token.text}` : `${active ? '更新或取消' : '添加'}高亮：${token.text}`}
                   emphasize={!highlightMode}
                   onLayout={(event) => boxes.set(index, event.nativeEvent.layout)}
-                  onPress={lookupByTap ? () => onLookup(lookupWord!) : () => !suppressTapRef.current && onHighlight({
+                  onPress={lookupByTap ? () => onLookup(lookupWord!, contextAt(text, token.start + Math.max(0, token.text.search(/[a-z0-9]/i)), translation)) : () => !suppressTapRef.current && onHighlight({
                     blockId,
                     wordIndex: index,
                     quote: token.text,
@@ -228,7 +231,7 @@ export function InteractiveStudyText({
                 accessibilityLabel={highlightMode ? `${active ? '更新或取消' : '添加'}高亮：${token.text}` : lookupByLongPress ? `长按查词：${token.text}` : undefined}
                 onLayout={(event) => boxes.set(index, event.nativeEvent.layout)}
                 onPressIn={() => { lookupHandled.current = false; }}
-                onLongPress={highlightMode ? () => undefined : lookupByLongPress ? () => { lookupHandled.current = true; onLookup(lookupWord!); } : undefined}
+                onLongPress={highlightMode ? () => undefined : lookupByLongPress ? () => { lookupHandled.current = true; onLookup(lookupWord!, contextAt(text, token.start + Math.max(0, token.text.search(/[a-z0-9]/i)), translation)); } : undefined}
                 onPress={highlightMode ? () => !suppressTapRef.current && onHighlight({
                   blockId,
                   wordIndex: index,

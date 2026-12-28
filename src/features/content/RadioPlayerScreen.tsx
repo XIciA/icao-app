@@ -107,7 +107,7 @@ export function RadioPlayerScreen() {
   useEffect(() => { setGroup('全部'); setQuery(''); }, [radio.currentCatalog?.bankId]);
 
   const switcherItems = useMemo<QuestionBankSwitcherItem<RadioBankId>[]>(() => radio.catalogs.map((catalog) => ({
-    icon: radioBankIcons[catalog.bankId] ?? Headphones,
+    icon: (catalog.bankId in radioBankIcons ? radioBankIcons[catalog.bankId as keyof typeof radioBankIcons] : Headphones),
     label: catalog.title,
     summary: `${catalog.tracks.length} 题`,
     value: catalog.bankId,

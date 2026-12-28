@@ -32,3 +32,36 @@ test('missing provenance is rejected',()=>fixture(async({batch,check})=>{batch.s
 test('live definitions must match their authored batch',()=>fixture(async({dataset,check})=>{dataset.entries[1].generalMeaning='n. 被替换';assert.match((await check()).stderr,/supplemental_definition_mismatch/);}));
 test('adding live words never masks a missing bundled definition',()=>fixture(async({dataset,check})=>{dataset.entries.shift();assert.match((await check()).stderr,/word_lookup_coverage_missing:descent/);}));
 test('every registered live word must also be delivered',()=>fixture(async({dataset,check})=>{dataset.entries.pop();assert.match((await check()).stderr,/word_lookup_coverage_missing:hudson/);}));
+
+function readingCoverage() {
+  return { kind:'discovery', sources:[{ kind:'listen', id:'atc-hudson', sourceChecksum:'c'.repeat(64), lines:4 }],
+    locations:{hudson:[[0,4]]} };
+}
+test('dialogue and reading references use true source lines without a question ID',()=>fixture(async({batch,check})=>{
+  batch.supplementalCoverage=readingCoverage();
+  assert.equal((await check()).status,0);
+}));
+for (const [label, damage] of [
+  ['nonexistent segment', c=>{c.locations.hudson=[[0,5]];}],
+  ['missing revision', c=>{delete c.sources[0].sourceChecksum;}],
+  ['unrelated term', c=>{c.locations={other:[[0,1]]};}],
+  ['missing material', c=>{c.locations.hudson=[[1,1]];}],
+  ['duplicated reference', c=>{c.locations.hudson=[[0,2],[0,2]];}],
+  ['mixed identities', c=>{c.bankId='opi';}],
+]) test('refuses a discovery citation with '+label,()=>fixture(async({batch,check})=>{
+  batch.supplementalCoverage=readingCoverage();
+  damage(batch.supplementalCoverage);
+  assert.match((await check()).stderr,/invalid_supplemental_provenance/);
+}));
+
+test('retired terms require both an authored entry and the prior question ID', () => fixture(async ({ batch, check }) => {
+  const { bankId, sourceChecksum } = batch.supplementalCoverage;
+  delete batch.supplementalCoverage;
+  const provenance = { bankId, sourceChecksum, wordsByCard: { 'old-card': ['hudson'] } };
+  batch.retainedCoverage = [provenance];
+  assert.equal((await check()).status, 0);
+  provenance.wordsByCard = { 'old-card': ['unknown'] };
+  assert.match((await check()).stderr, /invalid_retained_word/);
+  provenance.wordsByCard = { '': ['hudson'] };
+  assert.match((await check()).stderr, /invalid_retained_card/);
+}));

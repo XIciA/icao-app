@@ -10,6 +10,6 @@ export function radioPresentation(track?: RadioTrack) {
   const cover = categoryArt(category);
   return {
     art: cover && artworkSources[cover] ? cover : 'discover-radio',
-    title: categoryName(category) || track?.topicTitle || track?.bankTitle || '随身听',
+    title: track?.series ? track.title : categoryName(category) || track?.topicTitle || track?.bankTitle || '随身听',
   };
 }

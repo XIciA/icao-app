@@ -358,8 +358,8 @@
     {
       "word": "ridiculous",
       "ipa": "/rɪˈdɪkjələs/",
-      "aviationMeaning": "adj. 荒谬的；需结合原文",
-      "generalMeaning": "adj. 荒谬的；可笑的"
+      "aviationMeaning": "adj. 通话中用于表达说话者认为某种情况很不合理",
+      "generalMeaning": "adj. 荒唐的，可笑的"
     },
     {
       "word": "riga",
@@ -448,20 +448,20 @@
     {
       "word": "rj",
       "ipa": "/ˌɑːr ˈdʒeɪ/",
-      "aviationMeaning": "n. 支线喷气机；小型支线喷气式航空器简称",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 支线喷气机（Regional Jet，RJ），也出现在 Avro RJ 等机型名称中",
+      "generalMeaning": "n. 主要用于支线航班的喷气式客机"
     },
     {
       "word": "rnav",
-      "ipa": "/ˌɑːr en ˈeɪ viː/",
-      "aviationMeaning": "n. 区域导航；允许航空器在导航台之间任意航路飞行的导航方式",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˈɑːr næv/",
+      "aviationMeaning": "n. 区域导航（Area Navigation，RNAV）",
+      "generalMeaning": "n. 允许航空器在导航能力覆盖范围内沿预定航迹飞行的导航方式"
     },
     {
       "word": "rnp",
-      "ipa": "/ˌɑːr en ˈpiː/",
-      "aviationMeaning": "n. 所需导航性能；规定航空器导航精度与监测要求的标准",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɑːr ɛn ˈpiː/",
+      "aviationMeaning": "n. 所需导航性能（Required Navigation Performance，RNP）",
+      "generalMeaning": "n. 要求机载系统具备导航性能监视与告警能力的一类导航规范"
     }
   ]
 }

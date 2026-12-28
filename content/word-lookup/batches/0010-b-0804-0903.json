@@ -57,15 +57,15 @@
     },
     {
       "word": "bfu",
-      "ipa": "/ˌbiː ef ˈjuː/",
-      "aviationMeaning": "n. 航空调查机构缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌbiː ɛf ˈjuː/",
+      "aviationMeaning": "n. 德国联邦航空事故调查局（BFU），负责航空事故和事故征候的安全调查",
+      "generalMeaning": "n. 德国的航空安全调查机构"
     },
     {
       "word": "bhs",
-      "ipa": "/ˌbiː eɪtʃ ˈes/",
-      "aviationMeaning": "n. 行李处理系统（缩写）",
-      "generalMeaning": "n. 行李处理系统"
+      "ipa": "/ˌbiː eɪtʃ ˈɛs/",
+      "aviationMeaning": "n. 题中指离场后右转直飞的定位点 BHS，在机场设备中也指行李处理系统（Baggage Handling System，BHS）",
+      "generalMeaning": "n. 题中的三字母位置代号，也可表示处理旅客行李的系统"
     },
     {
       "word": "bias",
@@ -196,14 +196,14 @@
     {
       "word": "bk",
       "ipa": "/ˌbiː ˈkeɪ/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 题中 BK 1A 进场程序名称的字母部分",
+      "generalMeaning": "n. 配合数字和字母标明特定程序的代号"
     },
     {
       "word": "bkm",
-      "ipa": "/ˌbiː keɪ ˈem/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌbiː keɪ ˈɛm/",
+      "aviationMeaning": "n. 题中有通过时间限制的甚高频全向信标台 BKM",
+      "generalMeaning": "n. 用于定位和报告过台时间的导航台代码"
     },
     {
       "word": "black",
@@ -352,8 +352,8 @@
     {
       "word": "blueyard",
       "ipa": "/ˈbluːjɑːrd/",
-      "aviationMeaning": "n. 题库中的名称或疑似粘连词；需结合原文",
-      "generalMeaning": "n. 不明专有词；请结合原文"
+      "aviationMeaning": "n. 情景题中的机场名 Blueyard，也用于称呼该机场的进近管制单位",
+      "generalMeaning": "n. 题中用作机场专名"
     },
     {
       "word": "bmi",
@@ -382,8 +382,8 @@
     {
       "word": "bobak",
       "ipa": "/boʊˈbæk/",
-      "aviationMeaning": "n. 航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 位置报告中的定位点 BOBAK，也出现在进离场程序名称中",
+      "generalMeaning": "n. 飞行路线或程序名称中的五字母标识"
     },
     {
       "word": "body",
@@ -430,8 +430,8 @@
     {
       "word": "boma",
       "ipa": "/ˈboʊmə/",
-      "aviationMeaning": "n. 航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 事件叙述中从朱巴起飞的航班目的地博马（Boma）",
+      "generalMeaning": "n. 地名，博马"
     },
     {
       "word": "bomb",

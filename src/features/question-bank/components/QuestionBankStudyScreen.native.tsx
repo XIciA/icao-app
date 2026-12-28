@@ -23,10 +23,9 @@ import { answerCardMarkers } from '../annotations/answer-card-markers.native';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { annotatedThisSession } from '../lib/session-recap';
 import { readAnnotationStore } from '../annotations/annotation-store.native';
-import { useSaveAction } from '@/features/vocabulary/use-save-action.native';
 import { setClickStudyContext, trackProductClick } from '@/platform/product-clicks.native';
 import { usePreventRemove } from '@react-navigation/native';
-import { Check, ChevronLeft, ChevronRight, Clock, Flag, Grid3X3, Languages, Star } from '@/components/ui/icons';
+import { Check, ChevronLeft, ChevronRight, Clock, Flag, Grid3X3, Languages } from '@/components/ui/icons';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Alert, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -70,7 +69,8 @@ import { QuestionBankAssetResolverContext } from '../hooks/asset-resolver-contex
 import { useQuestionBankAudioPreload } from '../hooks/useQuestionBankAudioPreload';
 import { resolveWordLookupInteraction, showsWordLookupModeToggle } from '../lib/word-lookup-interaction';
 import { getConnectivity, subscribeConnectivity, type Connectivity } from '../platform/network-service';
-import { findStaticWordLookup, hasStaticWordLookup, type StaticWordLookupEntry } from '../static-word-lookup/repository';
+import { hasContextLookup, type SelectedWord, type WordContext } from '../static-word-lookup/context';
+import { WordLookup } from '@/features/discovery-next/WordLookup';
 import type {
   LearningRecord,
   QuestionBankCategory,
@@ -81,7 +81,6 @@ import type {
 import { boundedHorizontalSwipe, horizontalSwipeDirection } from '../lib/study-gestures';
 import { AnnotationFloatingPanel, AnnotationToolbar } from './AnnotationToolbar.native';
 import { AnswerCardSheet } from './AnswerCardSheet.native';
-import { LookupPronunciation } from './LookupPronunciation';
 import { InteractiveStudyText } from './InteractiveStudyText';
 import { ImageQuestionCard } from './ImageQuestionCard';
 import { StudyAudioPlayer } from './StudyAudioPlayer';
@@ -164,7 +163,6 @@ function StudyContent(props: Props) {
   const sessionWords = useRef(new Set<string>());
   const sessionFavorites = useRef(new Set<string>());
   const initialAnnotations = useRef<QuestionBankAnnotationStore | undefined>(undefined);
-  const favoriteSave = useSaveAction();
   const [newRecording, setNewRecording] = useState<{ cardKey: string; token: string }>();
   const [answerCardVisible, setAnswerCardVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
@@ -175,7 +173,7 @@ function StudyContent(props: Props) {
   const [activeHighlightId, setActiveHighlightId] = useState('green');
   const [managingAnnotations, setManagingAnnotations] = useState(false);
   const [annotationPanelTop, setAnnotationPanelTop] = useState<number>();
-  const [lookup, setLookup] = useState<StaticWordLookupEntry>();
+  const [lookup, setLookup] = useState<SelectedWord>();
   useFocusEffect(useCallback(() => () => setLookup(undefined), []));
   const [finishing, setFinishing] = useState(false);
   const [leavingStudy, setLeavingStudy] = useState(false);
@@ -570,11 +568,10 @@ function StudyContent(props: Props) {
   const annotationPanelWidth = Math.min(viewportWidth - 36, 704);
   const annotationPanelLeft = Math.max(18, (viewportWidth - annotationPanelWidth) / 2);
 
-  function lookupWord(word: string) {
+  function lookupWord(word: string, context?: WordContext) {
     trackProductClick('dictionary');
     if (!lookupAllowed) return;
-    const entry = findStaticWordLookup(word);
-    if (entry) { sessionWords.current.add(entry.word); setLookup(entry); }
+    setLookup({ word, sentence: '', ...context });
   }
 
   async function changeToolMode(mode: 'dictionary' | 'highlight' | 'tags' | undefined) {
@@ -932,13 +929,13 @@ function StudyContent(props: Props) {
   const transcript = card.kind === 'image' ? null : (
     <View><View style={styles.cardContent}>
       <View style={styles.sectionTitle}><Languages color={colors.primary} size={16} /><AppText style={studyMaterial.headingText} variant="button">{session.behavior.transcriptLabel}</AppText></View>
-      <InteractiveStudyText key={`${card.id}:question`} activeHighlightId={activeHighlightId} blockId="question" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.audioText} />
+      <InteractiveStudyText key={`${card.id}:question`} activeHighlightId={activeHighlightId} blockId="question" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasContextLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.audioText} translation={card.audioTextZh} />
       {session.showTranslation && card.audioTextZh ? <AppText style={styles.translation}>{card.audioTextZh}</AppText> : null}
     </View></View>
   );
   const referenceContent = card.kind === 'image' || dataset.id === 'listening' || !card.referenceText ? null : (
     <View style={styles.referenceContent}>
-      <InteractiveStudyText key={`${card.id}:reference`} activeHighlightId={activeHighlightId} blockId="reference" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.referenceText} />
+      <InteractiveStudyText key={`${card.id}:reference`} activeHighlightId={activeHighlightId} blockId="reference" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasContextLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.referenceText} translation={card.referenceTextZh} />
       {session.showTranslation && card.referenceTextZh ? <AppText style={styles.translation}>{card.referenceTextZh}</AppText> : null}
     </View>
   );
@@ -949,13 +946,13 @@ function StudyContent(props: Props) {
       showTranslation={session.showTranslation}
       readOnly={readOnly}
       highlightMode={!examMode && session.toolMode === 'highlight'}
-      renderChoiceText={!examMode && (session.toolMode === 'highlight' || entry?.highlights.some(value => value.blockId.startsWith('choice-'))) ? (text, index) => (<InteractiveStudyText key={`${card.id}:choice-${index}`} activeHighlightId={activeHighlightId} blockId={`choice-${index}`} definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} onWordPress={() => { if (!session.examMode && !listeningReviewActive && session.toolMode !== 'highlight' && !dictionaryMode) session.chooseOption(index); }} text={text} />) : undefined}
+      renderChoiceText={!examMode && (session.toolMode === 'highlight' || entry?.highlights.some(value => value.blockId.startsWith('choice-'))) ? (text, index) => (<InteractiveStudyText key={`${card.id}:choice-${index}`} activeHighlightId={activeHighlightId} blockId={`choice-${index}`} definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={!managingAnnotations && annotations.highlightDefinitions.some((definition) => definition.id === activeHighlightId) && session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasContextLookup} lookupEnabled={lookupAllowed && dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} onWordPress={() => { if (!session.examMode && !listeningReviewActive && session.toolMode !== 'highlight' && !dictionaryMode) session.chooseOption(index); }} text={text} translation={card.choicesZh?.[index]} />) : undefined}
       examMode={examMode}
       behavior={session.behavior}
       blockedExternalGesture={questionSwipeGesture}
       card={card}
       interactionGesture={recordingInteractionGesture}
-      isLookupAvailable={hasStaticWordLookup}
+      isLookupAvailable={hasContextLookup}
       key={item.id}
       lookupInteraction={lookupInteraction}
       onChoose={(choiceIndex) => session.chooseOption(choiceIndex, !listeningExamActive)}
@@ -1122,35 +1119,10 @@ function StudyContent(props: Props) {
           {canLeaveWithoutSave ? <Button disabled={finishing || taskInteractionActive} onPress={confirmExitWithoutSave} variant="ghost">仍然返回</Button> : null}
         </View>
       </BottomSheet>
-      <BottomSheet accessibilityLabel="查词结果" onClose={() => setLookup(undefined)} scrollable={false} visible={lookupAllowed && Boolean(lookup)}>
-        <View style={styles.sheetContent}>
-          <View style={styles.lookupTitleRow}>
-            <AppText style={styles.lookupTitle} variant="pageTitle">{lookup?.word}</AppText>
-            {lookupAllowed && lookup ? <LookupPronunciation key={lookup.word} word={lookup.word} /> : null}
-            {lookupAllowed && lookup ? (
-              <View><Pressable
-                accessibilityLabel={wordFavorites.isFavorite({ word: lookup.word }) ? '取消收藏' : '收藏'}
-                accessibilityRole="button"
-                hitSlop={8}
-                disabled={readOnly || favoriteSave.saving || favoriteSave.failed || wordFavorites.ready === false || wordFavorites.error}
-                onPress={() => { if (readOnly) return; const word = lookup.word; const wasFavorite = wordFavorites.isFavorite({word}); void favoriteSave.run(async () => { await wordFavorites.toggleFavorite({word}); if (!wasFavorite) sessionFavorites.current.add(word); }); }}
-                style={({ pressed }) => [styles.lookupFavorite, pressed ? styles.lookupFavoritePressed : null]}
-              >
-                {favoriteSave.saving ? <ActivityIndicator size="small" color={colors.accent} /> : <Star
-                  color={wordFavorites.isFavorite({ word: lookup.word }) ? colors.accent : colors.mutedForeground}
-                  fill={wordFavorites.isFavorite({ word: lookup.word }) ? colors.accent : 'transparent'}
-                  size={22}
-                />}
-              </Pressable></View>
-            ) : null}
-          </View>
-          {favoriteSave.panel()}
-          {!readOnly && wordFavorites.error ? <View><AppText>收藏暂时无法读取，请重试后再修改收藏。</AppText><Button onPress={wordFavorites.retry}>重试读取收藏</Button></View> : null}
-          <AppText color={colors.mutedForeground}>{lookup?.ipa}</AppText>
-          <AppText>{`航空释义：${lookup?.aviationMeaning ?? ''}`}</AppText>
-          <AppText>{`常用释义：${lookup?.generalMeaning ?? ''}`}</AppText>
-        </View>
-      </BottomSheet>
+      {lookupAllowed && lookup ? <WordLookup {...lookup} source="bank" readOnly={readOnly}
+        onLookedUp={word => { sessionWords.current.add(word); }}
+        onFavorited={word => { sessionFavorites.current.add(word); }}
+        onClose={() => setLookup(undefined)} /> : null}
     </SafeAreaView>
     {switchingTool && <View style={styles.switching}><ActivityIndicator accessibilityLabel="正在保存学习进度" /></View>}
     {exporting && <View style={styles.exportLayer} accessibilityViewIsModal>
@@ -1220,9 +1192,5 @@ const styles = StyleSheet.create({
   footerPrevious: { ...footerButton, flex: 1 },
   footerPrimary: { ...studyMaterial.blueControl, ...studyMaterial.primaryGradient, borderWidth: 0, flex: 1, minHeight: 44, paddingHorizontal: 8 },
   sheetContent: { gap: spacing[3], paddingBottom: spacing[3] },
-  lookupTitleRow: { alignItems: 'center', flexDirection: 'row', gap: spacing[3], justifyContent: 'space-between' },
-  lookupTitle: { flex: 1, fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6 },
-  lookupFavorite: { ...headerButton, height: 40 },
-  lookupFavoritePressed: { backgroundColor: colors.secondary, transform: [{ scale: 0.95 }] },
   returnToRadioButton: { ...glassShell, ...studyMaterial.pill, minHeight: 40 },
 });

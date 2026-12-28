@@ -1,5 +1,6 @@
-import type { Href } from 'expo-router';
-import { useDiscoveryCatalog, listPath } from '@/features/discovery-next/catalog';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { isRadioSeries } from '@/features/radio-player/types';
+import { useDiscoveryCatalog } from '@/features/discovery-next/catalog';
 import { useLocalSearchParams } from 'expo-router';
 import { RadioCover, RadioStage } from '@/features/radio-player/RadioStage';
 import { playbackModes } from '@/features/radio-player/presentation';
@@ -59,7 +60,8 @@ function SubtitleIcon({ mode, color = colors.primary }: { mode: RadioSubtitleMod
 
 export function RadioPlayerScreen() {
   const radio = useRadioPlayer();
-  const {catalog:directory}=useDiscoveryCatalog();
+  const auth = useAuth();
+  const { catalog: directory, loaded: directoryLoaded } = useDiscoveryCatalog();
   const router = useRouter();
   const { height, width } = useAppViewportDimensions();
   const wide = width >= 740;
@@ -79,7 +81,7 @@ export function RadioPlayerScreen() {
   useEffect(() => {
     if (radio.selectionReady === false || !radio.catalogs.length) return;
     const bank = radio.catalogs.find(c => c.bankId === bankId);
-    if (bankId && !bank && radio.catalogLoading) return;
+    if (bankId && !bank && (radio.catalogLoading || (bankId.startsWith('series-') && !directoryLoaded))) return;
     if (!requested.current.bank) {
       requested.current.bank = true;
       if (bank && bank.bankId !== radio.currentCatalog?.bankId) {
@@ -96,21 +98,28 @@ export function RadioPlayerScreen() {
       requested.current.play = true;
       if (!radio.playing && !radio.error) void radio.play();
     }
-  }, [bankId, queue, play, radio]);
+  }, [bankId, queue, play, radio, directoryLoaded]);
 
-  const switcherItems = useMemo<QuestionBankSwitcherItem<RadioBankId | `series-${string}`>[]>(() => [
+  const switcherItems = useMemo<QuestionBankSwitcherItem<RadioBankId>[]>(() => [
     ...radio.catalogs.map((catalog) => ({
-    icon: radioBankIcons[catalog.bankId] ?? Headphones,
-    label: catalog.title,
-    summary: catalog.complete === false ? '目录尚未加载完整' : catalog.tracks.length ? `${catalog.tracks.length} 题` : '选择后加载题目',
-    value: catalog.bankId,
-  })),
-    ...directory.sections.filter(s=>s.kind==='listen'||s.kind==='read').map(s=>({
-      icon:s.kind==='listen'?Headphones:BookOpen,label:s.title,
-      summary:s.items.length?s.items.length+(s.kind==='read'?' 篇 · 连续播放':' 条 · 连续播放'):'即将上线',
-      value:`series-${s.id}` as const,
+      icon: isRadioSeries(catalog.bankId) ? (catalog.seriesKind === 'read' ? BookOpen : Headphones) : radioBankIcons[catalog.bankId] ?? Headphones,
+      label: catalog.title,
+      summary: catalog.seriesKind ? `${catalog.tracks.length} ${catalog.seriesKind === 'read' ? '篇' : '条'} · 连续播放`
+        : catalog.complete === false ? '目录尚未加载完整' : catalog.tracks.length ? `${catalog.tracks.length} 题` : '选择后加载题目',
+      value: catalog.bankId,
     })),
-  ], [radio.catalogs,directory]);
+    ...(!auth.canAccessApp && !radio.offline ? directory.sections.filter(s => (s.kind === 'listen' || s.kind === 'read') && s.items.length > 0)
+      .map(s => ({ icon: s.kind === 'listen' ? Headphones : BookOpen, label: s.title, summary: '登录后免费收听', value: `series-${s.id}` as const })) : []),
+  ], [auth.canAccessApp, radio.catalogs, radio.offline, directory]);
+  const selectSource = (bank: RadioBankId) => {
+    if (isRadioSeries(bank) && !auth.canAccessApp) {
+      const next = '/content/radio?bankId=' + encodeURIComponent(bank);
+      auth.rememberPendingPath(next);
+      router.push({ pathname: '/auth/[slug]', params: { slug: 'login', next, intent: 'feature', returnTo: '/content/radio' } });
+      return;
+    }
+    radio.selectBank(bank);
+  };
   const cycleMode = () => { radio.setMode(modes[(modes.indexOf(radio.mode) + 1) % modes.length]);  };
   const cycleSubtitle = () => { radio.setSubtitleMode(subtitleModes[(subtitleModes.indexOf(radio.subtitleMode) + 1) % subtitleModes.length]);  };
   const cycleRate = () => {
@@ -121,6 +130,10 @@ export function RadioPlayerScreen() {
     const track = radio.currentTrack;
     if (!track) return;
     radio.pause();
+    if (track.series) {
+      router.push({ pathname: '/discovery-item', params: { id: track.series.id, fromRadio: String(radio.position) } });
+      return;
+    }
     router.push({
       pathname: '/question-bank/[bankId]/study/[categoryId]/[topicId]',
       params: {
@@ -154,10 +167,7 @@ export function RadioPlayerScreen() {
         sheetTitle="选择播放内容"
         items={switcherItems}
         onBack={() => router.canGoBack() ? router.back() : router.replace('/(tabs)/tools')}
-        onSelect={bank => manual(() => {
-          if(bank.startsWith('series-')) router.push((listPath(bank.slice(7))+'&radio=1') as Href);
-          else radio.selectBank(bank as RadioBankId);
-        })}
+        onSelect={bank => manual(() => selectSource(bank))}
         accessibilityLabel="切换随身听内容"
         showDivider={false}
         value={radio.currentCatalog?.bankId ?? switcherItems[0]?.value ?? 'listening'}
@@ -166,9 +176,12 @@ export function RadioPlayerScreen() {
       <View style={[styles.playerBody, wide && styles.wide]}>
         {wide && <View style={styles.wideArt}><RadioCover radio={radio} size={coverSize}/></View>}
         <View style={[styles.main, wide && styles.wideMain, compact && styles.compact]}>
-          <RadioStage radio={radio} wide={wide} compact={compact} coverSize={coverSize}/>
+          <RadioStage key={auth.canAccessApp ? auth.account?.accountId : undefined} radio={radio} readOnly={!auth.canAccessApp} wide={wide} compact={compact} coverSize={coverSize}/>
           {radio.error || radio.catalogError ? <View style={styles.errorRow}>
             <AppText style={styles.errorCopy} variant="caption" numberOfLines={3}>{radio.error || radio.catalogError}</AppText>
+            {!radio.error && radio.recoverSelection && <Pressable accessibilityRole="button" hitSlop={6} onPress={() => manual(radio.recoverSelection!)}>
+              <AppText variant="button" color={colors.primary}>{radio.currentCatalog?.seriesKind ? '选第一首' : '选第一道可听题'}</AppText>
+            </Pressable>}
             <Pressable accessibilityRole="button" hitSlop={6} onPress={radio.error ? radio.retry : radio.retryCatalog ?? radio.retry}>
               <AppText variant="button" color={colors.primary}>重试</AppText>
             </Pressable>
@@ -187,9 +200,9 @@ export function RadioPlayerScreen() {
                 <Clock3 color={tone(intervalSeconds > 0)} size={19}/>
                 <AppText color={tone(intervalSeconds > 0)} style={styles.toolLabel}>{radio.waitingForNext ? `${radio.intervalRemaining}s` : intervalSeconds ? `${intervalSeconds}s` : '间隔'}</AppText>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel={`字幕模式：${subtitleCopy[radio.subtitleMode]}`} onPress={cycleSubtitle} style={styles.secondaryAction}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`字幕模式：${radio.currentTrack?.series && radio.subtitleMode === 'off' ? '纯听' : subtitleCopy[radio.subtitleMode]}`} onPress={cycleSubtitle} style={styles.secondaryAction}>
                 <SubtitleIcon mode={radio.subtitleMode} color={tone(radio.subtitleMode !== 'off')}/>
-                <AppText color={tone(radio.subtitleMode !== 'off')} style={styles.toolLabel}>{subtitleShortCopy[radio.subtitleMode]}</AppText>
+                <AppText color={tone(radio.subtitleMode !== 'off')} style={styles.toolLabel}>{radio.currentTrack?.series && radio.subtitleMode === 'off' ? '纯听' : subtitleShortCopy[radio.subtitleMode]}</AppText>
               </Pressable>
             </View>
             <View style={styles.timelineWrap}><AudioTimeline radio disabled={!radio.currentTrack || radio.loading || radio.waitingForNext || Boolean(radio.error)} duration={radio.duration} onScrubEnd={radio.seek} position={radio.position} testID="radio-timeline" /></View>
@@ -209,7 +222,7 @@ export function RadioPlayerScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel="下一首" disabled={!radio.currentTrack} onPress={() => manual(() => void radio.next(true))} style={styles.skip}>
                 <SkipForward color={colors.foreground} size={24}/>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="进入当前题目学习" disabled={!radio.currentTrack} onPress={() => manual(enterStudy)} style={styles.side}>
+              <Pressable accessibilityRole="button" accessibilityLabel={radio.currentTrack?.series ? radio.currentTrack.series.kind === 'read' ? '进入当前文章' : '进入当前通话' : '进入当前题目学习'} disabled={!radio.currentTrack} onPress={() => manual(enterStudy)} style={styles.side}>
                 <BookOpen color="#3a3a3c" size={21}/>
               </Pressable>
             </View>

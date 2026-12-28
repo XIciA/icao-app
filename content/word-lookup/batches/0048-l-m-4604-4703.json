@@ -45,9 +45,9 @@
     },
     {
       "word": "lr",
-      "ipa": "/ˌel ˈɑːr/",
-      "aviationMeaning": "n. 航空资料缩写；如 long range，需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ˈɑːr/",
+      "aviationMeaning": "n. 管制员指定飞往并等待的定位点 LR",
+      "generalMeaning": "n. 用来标明等待位置的两字母代码"
     },
     {
       "word": "lubricate",
@@ -123,15 +123,15 @@
     },
     {
       "word": "lv",
-      "ipa": "/ˌel ˈviː/",
-      "aviationMeaning": "n. 拉斯维加斯或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ˈviː/",
+      "aviationMeaning": "n. 机组预报将要飞越的无方向信标台 LV",
+      "generalMeaning": "n. 题中导航台的两字母识别码"
     },
     {
       "word": "lx",
-      "ipa": "/ˌel ˈeks/",
-      "aviationMeaning": "n. 瑞士航空代码或航空资料缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ˈɛks/",
+      "aviationMeaning": "n. 题中因飞机重量限制而无法按指定高度通过的定位点 LX",
+      "generalMeaning": "n. 用来描述通过高度的位置代号"
     },
     {
       "word": "lying",
@@ -208,8 +208,8 @@
     {
       "word": "mai",
       "ipa": "/maɪ/",
-      "aviationMeaning": "n. 人名、地名或月份缩写；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 清迈（Chiang Mai）地名的第二个词，题中为航班目的地",
+      "generalMeaning": "n. 泰国地名清迈的一部分"
     },
     {
       "word": "mai's",
@@ -358,8 +358,8 @@
     {
       "word": "man",
       "ipa": "/mæn/",
-      "aviationMeaning": "n. 男子；人员；机组或旅客描述",
-      "generalMeaning": "n. 男人；人"
+      "aviationMeaning": "n. 手动（Manual，MAN），如 MAN PITCH TRIM 指人工俯仰配平",
+      "generalMeaning": "n. 男子，人员，在操纵提示中表示手动"
     },
     {
       "word": "man's",

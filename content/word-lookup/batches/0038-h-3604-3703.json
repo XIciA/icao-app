@@ -208,14 +208,14 @@
     {
       "word": "hju",
       "ipa": "/ˌeɪtʃ dʒeɪ ˈjuː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 返航通报中用来说明飞机距其以东 20 英里的位置参照点 HJU",
+      "generalMeaning": "n. 用于描述距离和方位的位置代号"
     },
     {
       "word": "hm",
-      "ipa": "/hm/",
-      "aviationMeaning": "int. 嗯；非标准口语填充词",
-      "generalMeaning": "int. 嗯"
+      "ipa": "/ˌeɪtʃ ˈɛm/",
+      "aviationMeaning": "n. 位置报告中排在 XSH 之前的定位点 HM，也是直飞指令中的目标点",
+      "generalMeaning": "n. 题中的地点代码，口语中 hm 也可作表示思考的语气词"
     },
     {
       "word": "hobart",
@@ -382,8 +382,8 @@
     {
       "word": "horns",
       "ipa": "/hɔːrnz/",
-      "aviationMeaning": "n. 喇叭或角状部件（复数）；需结合原文",
-      "generalMeaning": "n. 角；喇叭（复数）"
+      "aviationMeaning": "n. 发出警报声的喇叭或蜂鸣器，如座舱高度警告喇叭",
+      "generalMeaning": "n. 喇叭、号角或动物的角，horn 的复数"
     },
     {
       "word": "hospital",
@@ -441,9 +441,9 @@
     },
     {
       "word": "hou",
-      "ipa": "/haʊ/",
-      "aviationMeaning": "n. 航空资料缩写或地名组成部分；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌeɪtʃ oʊ ˈjuː/",
+      "aviationMeaning": "n. 休斯敦威廉·霍比机场（William P. Hobby Airport）的三字代码 HOU",
+      "generalMeaning": "n. 美国休斯敦一座机场的代码"
     },
     {
       "word": "hour",

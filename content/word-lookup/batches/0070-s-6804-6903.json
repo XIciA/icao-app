@@ -249,9 +249,9 @@
     },
     {
       "word": "seg",
-      "ipa": "/seɡ/",
-      "aviationMeaning": "n. 段的缩写；航路、程序或资料的一个部分",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs iː ˈdʒiː/",
+      "aviationMeaning": "n. 紧急失压通报中机组正在接近的定位点 SEG",
+      "generalMeaning": "n. 机组用来说明当前位置的代号"
     },
     {
       "word": "segment",
@@ -274,8 +274,8 @@
     {
       "word": "selcal",
       "ipa": "/ˈselkæl/",
-      "aviationMeaning": "n. 选择呼叫系统；通过编码提示航空器机组收听无线电的系统",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 选择呼叫系统（Selective Calling System，SELCAL）",
+      "generalMeaning": "n. 地面台用特定代码提醒某一架飞机接收通话的系统"
     },
     {
       "word": "select",
@@ -328,8 +328,8 @@
     {
       "word": "selfie",
       "ipa": "/ˈselfi/",
-      "aviationMeaning": "n. 自拍；需结合原文",
-      "generalMeaning": "n. 自拍照"
+      "aviationMeaning": "n. 题中指与飞机同框的自拍照",
+      "generalMeaning": "n. 用手机或相机给自己拍的照片"
     },
     {
       "word": "selling",
@@ -423,9 +423,9 @@
     },
     {
       "word": "sep",
-      "ipa": "/sep/",
-      "aviationMeaning": "n. 分隔的缩写；可能指间隔或九月，需结合原文",
-      "generalMeaning": "n. 九月缩写；请结合原文"
+      "ipa": "/sɛpˈtɛmbər/",
+      "aviationMeaning": "n. 九月（September，Sep.），用于标注航班事件日期",
+      "generalMeaning": "n. 公历一年的第九个月"
     },
     {
       "word": "separate",
