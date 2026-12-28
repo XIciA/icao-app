@@ -201,9 +201,9 @@
     },
     {
       "word": "sha",
-      "ipa": "/ʃɑː/",
-      "aviationMeaning": "n. 航空资料缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs eɪtʃ ˈeɪ/",
+      "aviationMeaning": "n. 题中附有最低通过高度限制的直飞点 SHA",
+      "generalMeaning": "n. 航线中的位置代号"
     },
     {
       "word": "shaft",
@@ -244,8 +244,8 @@
     {
       "word": "shame",
       "ipa": "/ʃeɪm/",
-      "aviationMeaning": "n. 遗憾；需结合原文",
-      "generalMeaning": "n. 羞耻；遗憾"
+      "aviationMeaning": "n. 指某件事令人遗憾或感到难堪，题中为表示感受的选项",
+      "generalMeaning": "n. 羞愧，遗憾，令人惋惜的事"
     },
     {
       "word": "shampoo",
@@ -406,8 +406,8 @@
     {
       "word": "shockingly",
       "ipa": "/ˈʃɑːkɪŋli/",
-      "aviationMeaning": "adv. 令人震惊地；需结合原文",
-      "generalMeaning": "adv. 令人震惊地"
+      "aviationMeaning": "adv. 叙述事故经过时强调某个结果出人意料，令人震惊",
+      "generalMeaning": "adv. 令人震惊地，竟然"
     },
     {
       "word": "shoe",
@@ -496,8 +496,8 @@
     {
       "word": "shortness",
       "ipa": "/ˈʃɔːrtnəs/",
-      "aviationMeaning": "n. 短缺；如呼吸短促或资源不足，需结合原文",
-      "generalMeaning": "n. 短；不足"
+      "aviationMeaning": "n. 机上医疗通报中 shortness of breath 指气促、呼吸困难",
+      "generalMeaning": "n. 短缺，短促或不足"
     },
     {
       "word": "should",

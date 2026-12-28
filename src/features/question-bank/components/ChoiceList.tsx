@@ -1,3 +1,4 @@
+import { contextAt, type WordContext } from '../static-word-lookup/context';
 import { Check, X } from '@/components/ui/icons';
 import { useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -22,7 +23,7 @@ type Props = {
   showTranslations?: boolean;
   readOnly?: boolean;
   onSelect: (index: number) => void;
-  onLookupWord?: (word: string) => void;
+  onLookupWord?: (word: string, context?: WordContext) => void;
   isLookupAvailable?: (word: string) => boolean;
   lookupInteraction?: WordLookupInteraction;
 };
@@ -79,13 +80,13 @@ function ChoiceRow({ examMode, highlightMode, renderChoiceText, choice, choiceZh
         {/* Highlighted text wraps its own words and must take the available column width. */}
         {renderChoiceText ? renderChoiceText(choice, index) : lookupInteraction === 'disabled'
           ? <Text style={styles.copyText}>{choice}</Text>
-          : <View style={styles.copy}>{choice.split(/(\s+)/).map((token, tokenIndex) => {
+          : <View style={styles.copy}>{choice.split(/(\s+)/).map((token, tokenIndex, parts) => {
           const word = normalizeStaticLookupWord(token);
           const lookupAllowed = Boolean(word && onLookupWord && (isLookupAvailable?.(word) ?? true));
           const lookupByTap = lookupAllowed && lookupInteraction === 'tap';
           const lookupByLongPress = lookupAllowed && lookupInteraction === 'long-press';
           if (lookupByTap) return (
-            <InteractiveWordTarget accessibilityLabel={`查词：${word}`} key={`${tokenIndex}:${token}`} onPress={() => onLookupWord!(word!)} textStyle={styles.copyText}>
+            <InteractiveWordTarget accessibilityLabel={`查词：${word}`} key={`${tokenIndex}:${token}`} onPress={() => onLookupWord!(word!, contextAt(choice, parts.slice(0, tokenIndex).join('').length + Math.max(0, token.search(/[a-z0-9]/i)), choiceZh))} textStyle={styles.copyText}>
               {token}
             </InteractiveWordTarget>
           );
@@ -97,7 +98,7 @@ function ChoiceRow({ examMode, highlightMode, renderChoiceText, choice, choiceZh
             choose();
           }} onLongPress={lookupByLongPress ? () => {
             lookupHandled.current = true;
-            onLookupWord!(word!);
+            onLookupWord!(word!, contextAt(choice, parts.slice(0, tokenIndex).join('').length + Math.max(0, token.search(/[a-z0-9]/i)), choiceZh));
           } : undefined} style={styles.copyText}>{token}</LookupFeedbackText>;
         })}</View>}
         {translationVisible ? (

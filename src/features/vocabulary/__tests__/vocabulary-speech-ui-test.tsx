@@ -21,7 +21,7 @@ import type { VocabularyBook, VocabularyState, VocabularyWord } from '../types';
 
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
-  useFocusEffect: require('react').useEffect,
+  useFocusEffect: jest.requireActual('react').useEffect,
 }));
 jest.mock('@/platform/product-clicks.native', () => ({ trackProductClick: jest.fn() }));
 jest.mock('../speech', () => ({
@@ -280,7 +280,7 @@ describe('VocabularyStudyView speech settings & 3-stage playback', () => {
     // Close via 完成: card still shows current word, highlighted example, revealed meaning, and 已标记记错 without auto-replaying!
     await fireEvent.press(screen.getByLabelText('完成'));
     expect(screen.getByRole('header', { name: 'food poisoning' })).toBeTruthy();
-    expect(screen.getByTestId('vocabulary-example-highlight').props.children).toBe('food poisoning');
+    expect(screen.getByTestId('vocabulary-example-highlight')).toHaveTextContent('food poisoning');
     expect(screen.getByText('食物中毒')).toBeTruthy();
     expect(screen.getByText('已标记记错')).toBeTruthy();
     expect(speakVocabulary).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import { extensionForTerm } from '../discovery-extensions';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ChevronDown, Star } from '@/components/ui/icons';
@@ -9,6 +10,7 @@ import { colors, spacing } from '@/theme';
 type Props = {
   word: string; ipa?: string; meaning?: string; favorite: boolean; saving?: boolean; last?: boolean;
   onFavoriteChange(value: boolean): void;
+  onOpen?(): void;
   children?: ReactNode;
   details?: ReactNode;
   expanded?: boolean;
@@ -16,10 +18,11 @@ type Props = {
 };
 
 /** Same word, pronunciation and favorite action in session lookup and saved vocabulary. */
-export function WordCollectionRow({ word, ipa, meaning, favorite, saving, last, onFavoriteChange, children, details, expanded, onToggleDetails }: Props) {
+export function WordCollectionRow({ word, ipa, meaning, favorite, saving, last, onFavoriteChange, onOpen, children, details, expanded, onToggleDetails }: Props) {
   return <CollectionRow last={last}>
     <View style={styles.heading}>
-      <View style={styles.wordAndSound}><AppText variant="cardTitle" style={styles.word}>{word}</AppText><LookupPronunciation word={word} /></View>
+      <View style={styles.wordAndSound}><AppText variant="cardTitle" style={styles.word} onPress={onOpen} accessibilityRole={onOpen ? 'button' : undefined}
+        accessibilityLabel={onOpen ? '查词：' + word : undefined}>{word}</AppText><LookupPronunciation word={extensionForTerm(word)?.pronunciationText ?? word} /></View>
       <Pressable accessibilityRole="button" accessibilityLabel={`${favorite ? '取消收藏' : '收藏'} ${word}`} accessibilityState={{ selected: favorite, disabled: saving }}
         disabled={saving} style={styles.favorite} onPress={() => onFavoriteChange(!favorite)}>
         <Star size={20} color={favorite ? colors.accent : colors.mutedForeground} fill={favorite ? colors.accent : 'transparent'} />

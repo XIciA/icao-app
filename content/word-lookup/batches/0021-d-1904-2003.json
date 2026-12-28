@@ -4,8 +4,8 @@
     {
       "word": "dapro",
       "ipa": "/ˈdæproʊ/",
-      "aviationMeaning": "n. 航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 武汉区域位置报告中飞机已经通过的航路点 DAPRO",
+      "generalMeaning": "n. 报告所在位置或通过时间的点名"
     },
     {
       "word": "dark",
@@ -106,14 +106,14 @@
     {
       "word": "dc",
       "ipa": "/ˌdiː ˈsiː/",
-      "aviationMeaning": "n. 直流电（缩写）",
-      "generalMeaning": "n. 直流电"
+      "aviationMeaning": "n. 直流电（Direct Current，DC），如 AC power to DC power 指将交流电转换为直流电，DC-8 则是机型名",
+      "generalMeaning": "n. 电流方向不变的电流，也可出现在飞机型号中"
     },
     {
       "word": "de",
       "ipa": "/də/",
-      "aviationMeaning": "n. 航空资料中的前缀或缩写；需结合原文",
-      "generalMeaning": "n. 前缀或缩写；请结合原文"
+      "aviationMeaning": "prep. 在 Charles de Gaulle 和 Rio de Janeiro 等人名、地名中作连接词",
+      "generalMeaning": "prep. 法语、葡萄牙语等语言中表示来自或所属关系的词"
     },
     {
       "word": "de-ice",

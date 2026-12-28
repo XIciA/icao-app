@@ -2,14 +2,15 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { AppText } from '@/components/ui';
-import { Artwork } from '@/components/visual/Artwork';
+import { RadioArtwork } from './RadioArtwork';
+import { findLine } from '../discovery-next/timeline';
 import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
 import { colors } from '@/theme';
 import { RadioSubtitles } from './RadioSubtitles';
 import { radioPresentation } from './presentation';
 import type { RadioPlayerContextValue } from './types';
 
-type Props = { radio: RadioPlayerContextValue; wide: boolean; compact: boolean };
+type Props = { radio: RadioPlayerContextValue; wide: boolean; compact: boolean; readOnly?: boolean };
 
 function WaveBar({ index, active }: { index: number; active: boolean }) {
   const motionOff = useReducedMotion();
@@ -29,9 +30,9 @@ function WaveBar({ index, active }: { index: number; active: boolean }) {
 }
 
 function metadata(radio: RadioPlayerContextValue) {
-  const { title, art } = radioPresentation(radio.currentTrack);
+  const { title } = radioPresentation(radio.currentTrack);
   return {
-    art,
+    unit: radio.currentTrack?.series?.kind === 'read' ? '篇' : radio.currentTrack?.series ? '条' : '题',
     title: radio.currentTrack ? title : radio.catalogLoading ? '正在准备曲目' : '暂无匹配曲目',
     bank: radio.currentTrack?.bankTitle || radio.currentCatalog?.title,
     count: radio.currentTrack ? `${radio.currentIndex + 1} / ${radio.currentCatalog?.complete === false ? '…' : radio.currentCatalog?.tracks.length ?? 0}` : '—',
@@ -39,7 +40,7 @@ function metadata(radio: RadioPlayerContextValue) {
 }
 
 export function RadioCover({ radio, size }: { radio: RadioPlayerContextValue; size: number }) {
-  const { art, bank, title, count } = metadata(radio);
+  const { unit, bank, title, count } = metadata(radio);
   const motionOff = useReducedMotion();
   const scale = useSharedValue(1);
   useEffect(() => {
@@ -49,31 +50,32 @@ export function RadioCover({ radio, size }: { radio: RadioPlayerContextValue; si
   const artStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return <>
     <Animated.View style={[styles.art, { width: size, height: size }, radio.playing && styles.playing, artStyle]}>
-      <Artwork id={art} style={styles.image}/>
+      <RadioArtwork track={radio.currentTrack} radius={22} style={styles.image}/>
     </Animated.View>
     <View style={styles.meta}>
       <AppText style={styles.title} numberOfLines={2}>{title}</AppText>
-      <AppText style={styles.detail}>{bank} · 第 {count} 题</AppText>
+      <AppText style={styles.detail}>{bank} · 第 {count} {unit}</AppText>
       <OfflineBadge offline={Boolean(radio.offline)}/>
     </View>
   </>;
 }
 
-export function RadioStage({ radio, wide, compact, coverSize }: Props & { coverSize: number }) {
-  const { art, bank, title, count } = metadata(radio);
+export function RadioStage({ radio, wide, compact, coverSize, readOnly }: Props & { coverSize: number }) {
+  const { unit, bank, title, count } = metadata(radio);
+  const lines = radio.currentTrack?.series?.lines;
   if (radio.subtitleMode === 'off') {
     const active = radio.playing && !radio.waitingForNext;
-    return <View style={[styles.blind, compact && styles.compact]} accessibilityLabel={radio.waitingForNext ? `等待下一题，剩余${radio.intervalRemaining}秒` : active ? '正在播放' : '已暂停'}>
+    return <View style={[styles.blind, compact && styles.compact]} accessibilityLabel={radio.waitingForNext ? `等待下一${unit}，剩余${radio.intervalRemaining}秒` : active ? '正在播放' : '已暂停'}>
       {!wide && <RadioCover radio={radio} size={coverSize}/>}
       <View style={styles.waveform}>
         {[0,1,2,3,2,1,0].map((index, i) => <WaveBar key={i} index={index} active={active} />)}
-        {radio.waitingForNext && <AppText style={styles.waiting}>下一题 · {radio.intervalRemaining}s</AppText>}
+        {radio.waitingForNext && <AppText style={styles.waiting}>下一{unit} · {radio.intervalRemaining}s</AppText>}
       </View>
     </View>;
   }
   return <View style={[styles.lyrics, compact && styles.compact]}>
     {!wide && <View style={styles.header}>
-      <Artwork id={art} style={styles.thumb}/>
+      <RadioArtwork track={radio.currentTrack} radius={10} style={styles.thumb}/>
       <View style={styles.copy}>
         <AppText numberOfLines={1} style={styles.category}>{title}</AppText>
         <AppText numberOfLines={1} style={styles.bank}>{bank}</AppText>
@@ -81,7 +83,7 @@ export function RadioStage({ radio, wide, compact, coverSize }: Props & { coverS
       <OfflineBadge offline={Boolean(radio.offline)}/>
       <AppText style={styles.counter}>{count}</AppText>
     </View>}
-    <RadioSubtitles key={radio.currentTrack?.id} mode={radio.subtitleMode} track={radio.currentTrack}/>
+    <RadioSubtitles key={radio.currentTrack?.id} mode={radio.subtitleMode} track={radio.currentTrack} onLookup={radio.pause} readOnly={readOnly} lineIndex={lines ? findLine(lines, radio.position) : 0}/>
   </View>;
 }
 

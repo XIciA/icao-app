@@ -1,4 +1,4 @@
-import { Image, type ImageLoadEventData } from 'expo-image';
+import { Image } from 'expo-image';
 import {
   forwardRef,
   Fragment,
@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/icons';
 import { colors, fonts, radii } from '@/theme';
 
+import { ReaderFigure } from './ReaderFigure';
 import { DiscoveryCompactPlayer } from './DiscoveryCompactPlayer';
 import {
   buildDiscoveryReadingBlocks,
@@ -218,67 +219,6 @@ function ReaderHeroCover({
   );
 }
 
-function ReaderFigure({
-  source,
-  caption,
-  alt,
-  aspectRatio: explicitRatio,
-  isShort,
-}: {
-  source: DiscoveryImageSource;
-  caption?: string;
-  alt?: string;
-  aspectRatio?: number;
-  isShort: boolean;
-}) {
-  const [failed, setFailed] = useState(false);
-  const [measuredRatio, setMeasuredRatio] = useState<number | undefined>(explicitRatio);
-  const resolved = resolveImageSource(source);
-
-  useEffect(() => {
-    setFailed(false);
-    setMeasuredRatio(explicitRatio);
-  }, [source, explicitRatio]);
-
-  if (!resolved || failed) return null;
-
-  const ratio = measuredRatio && measuredRatio > 0 ? measuredRatio : 16 / 9;
-  const isBanner = ratio > 4.5;
-
-  const handleLoad = (event: ImageLoadEventData) => {
-    const w = event.source?.width;
-    const h = event.source?.height;
-    if (w && h && w > 0 && h > 0) {
-      setMeasuredRatio(w / h);
-    }
-  };
-
-  return (
-    <View style={styles.figure}>
-      <View style={[styles.figureFrame, isBanner ? styles.figureFrameBanner : null]}>
-        <Image
-          accessibilityLabel={alt}
-          accessible={Boolean(alt)}
-          contentFit="contain"
-          onError={() => setFailed(true)}
-          onLoad={handleLoad}
-          source={resolved}
-          style={[
-            styles.figureImg,
-            isBanner
-              ? styles.figureImgBanner
-              : {
-                  aspectRatio: Math.max(0.6, Math.min(4.5, ratio)),
-                  maxHeight: isShort ? 260 : 420,
-                },
-          ]}
-        />
-      </View>
-      {caption ? <AppText style={styles.figureCaption}>{caption}</AppText> : null}
-    </View>
-  );
-}
-
 function TokenizedSentence({
   text,
   lineIndex,
@@ -335,6 +275,7 @@ function TokenizedSentence({
                       wordIndex: wIdx,
                       groupId,
                       sentenceText: text,
+                      offset: tokens.slice(0, idx).reduce((sum, part) => sum + part.text.length, 0),
                       mode,
                     });
                   }
@@ -1932,37 +1873,6 @@ const styles = StyleSheet.create({
   },
   firstHeading: {
     marginTop: 6,
-  },
-  figure: {
-    marginBottom: 22,
-    marginTop: 20,
-  },
-  figureFrame: {
-    backgroundColor: colors.secondary,
-    borderColor: 'rgba(60, 60, 67, 0.08)',
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  figureFrameBanner: {
-    backgroundColor: 'transparent',
-    borderRadius: 0,
-    borderWidth: 0,
-  },
-  figureImg: {
-    width: '100%',
-  },
-  figureImgBanner: {
-    height: 34,
-    width: '100%',
-  },
-  figureCaption: {
-    color: colors.mutedForeground,
-    fontSize: 12.5,
-    lineHeight: 18.5,
-    marginTop: 8,
-    paddingHorizontal: 4,
-    textAlign: 'center',
   },
   para: {
     marginBottom: 24,

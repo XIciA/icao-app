@@ -46,14 +46,14 @@
     {
       "word": "r",
       "ipa": "/ɑːr/",
-      "aviationMeaning": "n. 字母 R；可能为跑道、航图或缩写组成部分",
-      "generalMeaning": "n. 英文字母 R"
+      "aviationMeaning": "n. 右侧（Right，R），如 28R 表示 28 号右跑道，VR 中 R 表示抬轮",
+      "generalMeaning": "n. 英语字母 R，国际民航拼读词为 Romeo"
     },
     {
       "word": "ra",
       "ipa": "/ˌɑːr ˈeɪ/",
-      "aviationMeaning": "n. 决断提示；防撞系统提供的垂直机动指令",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 防撞系统的决断咨询（Resolution Advisory，RA），也指无线电高度（Radio Altitude，RA）或无线电高度表（Radio Altimeter，RA）",
+      "generalMeaning": "n. 冲突时给出的垂直避让建议，或无线电测得的离地高度及对应仪表"
     },
     {
       "word": "rabbit",
@@ -136,8 +136,8 @@
     {
       "word": "raim",
       "ipa": "/reɪm/",
-      "aviationMeaning": "n. 接收机自主完整性监测；GNSS 导航完整性监测功能",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 接收机自主完好性监测（Receiver Autonomous Integrity Monitoring，RAIM）",
+      "generalMeaning": "n. 卫星导航接收机利用冗余观测信息判断定位结果是否可靠的功能"
     },
     {
       "word": "rain",

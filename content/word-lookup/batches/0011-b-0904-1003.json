@@ -52,8 +52,8 @@
     {
       "word": "bov",
       "ipa": "/ˌbiː oʊ ˈviː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "aviationMeaning": "n. 题中用于称呼 BOV 361 航班，BOV 是玻利维亚航空的三字代码",
+      "generalMeaning": "n. 玻利维亚航空（Boliviana de Aviación）的航班标识前缀"
     },
     {
       "word": "box",
@@ -76,8 +76,8 @@
     {
       "word": "boynton",
       "ipa": "/ˈbɔɪntən/",
-      "aviationMeaning": "n. 地名、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 事故叙述中飞机飞越的博因顿海滩（Boynton Beach）地名的一部分",
+      "generalMeaning": "n. 博因顿，用作地名或姓氏"
     },
     {
       "word": "brace",
@@ -118,8 +118,8 @@
     {
       "word": "branco",
       "ipa": "/ˈbrɑːŋkoʊ/",
-      "aviationMeaning": "n. 专有地名、航路点或呼号",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 航班报告位置时提到的里奥布朗库（Rio Branco）地名的一部分",
+      "generalMeaning": "n. 布朗库，葡萄牙语地名用词，本义为白色"
     },
     {
       "word": "bratislava",
@@ -399,15 +399,15 @@
     },
     {
       "word": "bs",
-      "ipa": "/ˌbiː ˈes/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌbiː ˈɛs/",
+      "aviationMeaning": "n. 在 C/Bs 中与 C/ 合读，表示多个断路器（Circuit Breakers，C/Bs）",
+      "generalMeaning": "n. 题中是断路器复数缩写的后半部分"
     },
     {
       "word": "btm",
-      "ipa": "/ˌbiː tiː ˈem/",
-      "aviationMeaning": "n. 底部的缩写或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌbiː tiː ˈɛm/",
+      "aviationMeaning": "n. 三氟溴甲烷（Bromotrifluoromethane，BTM），即哈龙 1301",
+      "generalMeaning": "n. 一种可用于灭火系统的气体灭火剂"
     },
     {
       "word": "bucharest",

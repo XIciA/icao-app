@@ -7,8 +7,9 @@ import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { colors, spacing } from '@/theme';
 import { useWordFavorites } from '@/features/vocabulary/progress-store.native';
 import { useSaveAction } from '@/features/vocabulary/use-save-action.native';
-import { findStaticWordLookup } from '../static-word-lookup/repository';
-import { normalizeStaticLookupWord } from '../static-word-lookup/normalize';
+import { WordLookup } from '@/features/discovery-next/WordLookup';
+import { normalizeFavoriteWord } from '@/features/vocabulary/favorites';
+import { contextAt, definitionFor, termOffsetIn, type SelectedWord } from '../static-word-lookup/context';
 import { useQuestionAnnotations } from '../annotations/use-question-annotations-with-save.native';
 import { questionBankCardTargetKey } from '../annotations/card-index.native';
 import { annotationBlockText, annotationCardTextBlocks } from '../annotations/text-block';
@@ -38,6 +39,7 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
   const initialOffset = useRef({ x: 0, y: viewState.current.scrollY }).current;
   const [onlyFavorites, setOnlyFavorites] = useState(viewState.current.onlyFavorites);
   const [annotationMode, setAnnotationMode] = useState<AnnotationMode>(viewState.current.annotationMode ?? 'combined');
+  const [lookup, setLookup] = useState<SelectedWord>();
   const [expandedSources, setExpandedSources] = useState(viewState.current.expandedSources ?? []);
   const { fontScale } = useWindowDimensions();
   const favorites = useWordFavorites();
@@ -68,9 +70,22 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
     { kind: 'annotations', title: '已标注', count: annotatedItems.length },
   ] as const;
   const allWords = useMemo(
-    () => [...new Map((record.sessionRecap?.words ?? []).map(item => [normalizeStaticLookupWord(item.word), item])).values()],
+    () => [...new Map((record.sessionRecap?.words ?? []).map(item => [normalizeFavoriteWord(item.word), item])).values()],
     [record.sessionRecap?.words],
   );
+  const sourcesByWord = useMemo(() => {
+    const items = record.studyReview?.items ?? [];
+    const sources = new Map<string, QuestionBankStudyItem[]>();
+    if (kind !== 'words') return sources;
+    for (const { word } of allWords) {
+      const matches = items.filter(item => annotationCardTextBlocks(item.card).some(block =>
+        termOffsetIn(annotationBlockText(item.card, block), word) != null));
+      sources.set(word, [...new Map(matches.map(item => [questionBankCardTargetKey({
+        bankId: item.dataset.id, cardId: item.card.id, categoryId: item.category.id, topicId: item.topic.id,
+      }), item])).values()]);
+    }
+    return sources;
+  }, [kind, record.studyReview?.items, allWords]);
   const hasLookedUpWords = allWords.length > 0;
   const words = hasLookedUpWords
     ? allWords.filter(item => !onlyFavorites || favorites.isFavorite({ word: item.word }))
@@ -145,14 +160,26 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
           : <EmptyState icon={History} title="本次没有练习记录" description="完成练习后可在这里逐题回顾。" />
       : <CollectionList style={reviewStyles.surface}>
         {kind === 'words' ? words.map(({ word }, index) => {
-          const entry = findStaticWordLookup(word);
+          const { entry } = definitionFor(word);
           const isFavorite = favorites.isFavorite({ word });
-          const matches = (record.studyReview?.items ?? []).filter(item => annotationCardTextBlocks(item.card).some(block => annotationBlockText(item.card, block).split(/\s+/).some(token => normalizeStaticLookupWord(token) === normalizeStaticLookupWord(word))));
-          const sources = [...new Map(matches.map(item => [questionBankCardTargetKey({ bankId: item.dataset.id, cardId: item.card.id, categoryId: item.category.id, topicId: item.topic.id }), item])).values()];
+          const sources = sourcesByWord.get(word) ?? [];
+          const openWord = () => {
+            const card = sources[0]?.card;
+            if (card) for (const block of annotationCardTextBlocks(card)) {
+              const text = annotationBlockText(card, block);
+              const at = termOffsetIn(text, word);
+              if (at == null) continue;
+              const translation = block === 'question' ? card.audioTextZh
+                : block === 'reference' ? card.referenceTextZh : card.choicesZh?.[Number(block.slice(7))];
+              setLookup({ word, ...contextAt(text, at, translation) });
+              return;
+            }
+            setLookup({ word, sentence: '' });
+          };
           const expanded = expandedSources.includes(word);
-          return <WordCollectionRow key={word} word={word} ipa={entry?.ipa} meaning={entry?.aviationMeaning || entry?.generalMeaning}
+          return <WordCollectionRow onOpen={openWord} key={word} word={word} ipa={entry?.ipa} meaning={entry?.aviationMeaning || entry?.generalMeaning}
             favorite={isFavorite} saving={save.saving} last={index === words.length - 1}
-            onFavoriteChange={value => { void save.run(() => favorites.setFavorite({ word }, value)); }}>
+            onFavoriteChange={value => { void save.run(() => favorites.setFavorite({ word, source: 'bank' }, value)); }}>
             {sources.length === 1 ? <SourceLink item={sources[0]} onOpen={onOpen} /> : sources.length > 1 ? <>
               <Pressable accessibilityRole="button" accessibilityState={{ expanded }} style={styles.source} onPress={() => {
                 const next = expanded ? expandedSources.filter(value => value !== word) : [...expandedSources, word];
@@ -186,6 +213,7 @@ export function SessionRecapList({ kind, onKindChange, record, onBack, onOpen, i
         })}
       </CollectionList>}
     </View>
+    {lookup && <WordLookup {...lookup} source="bank" onClose={() => setLookup(undefined)} />}
   </Screen>);
 }
 

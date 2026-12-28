@@ -14,6 +14,8 @@ jest.mock('../persistence', () => ({
   subscribeVocabularyState: (listener: (state: VocabularyState) => void) => { mockListeners.add(listener); return () => mockListeners.delete(listener); },
 }));
 jest.mock('@/features/sync/learning-sync.native', () => ({
+  favoriteOriginOwner: () => 'account',
+  favoriteOriginScope: async () => ({ owner: 'account', generation: 0 }),
   captureLearningWriteContext: () => 'account', assertLearningWriteContext: () => undefined,
   mutateVocabularyInCurrentWorkspace: async (_owner: string, action: () => Promise<unknown>) => action(),
 }));
@@ -39,10 +41,12 @@ it('shares persisted favorites between session lookup and collection, including 
   await lookup.unmount();
   const saved = await render(<WordFavoritesScreen />);
   await waitFor(() => expect(saved.getByText('terrain')).toBeTruthy());
+  await waitFor(() => expect(saved.getByText('收藏自 · 题库')).toBeTruthy());
   await fireEvent.press(saved.getByLabelText('取消收藏 terrain'));
   await waitFor(() => expect(saved.queryByText('terrain')).toBeNull());
   await fireEvent.press(saved.getByText('撤销'));
   await waitFor(() => expect(saved.getByText('terrain')).toBeTruthy());
+  await waitFor(() => expect(saved.getByText('收藏自 · 题库')).toBeTruthy());
   await saved.unmount();
   const returned = await render(<SessionRecapList kind="words" record={record} onBack={jest.fn()} onOpen={jest.fn()} initialViewState={{ onlyFavorites: true, scrollY: 0 }} />);
   await waitFor(() => expect(returned.getByLabelText('取消收藏 terrain')).toBeTruthy());

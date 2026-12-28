@@ -4,6 +4,8 @@ import { emptyRadioQueueFilter, type RadioQueueFilter } from './queue-filter';
 import type { ShuffleState } from './queue';
 import type { RadioBankId, RadioPlaybackMode, RadioSubtitleMode } from './types';
 
+type Point = { trackId: string; position: number };
+export type RadioBookmarks = Partial<Record<RadioBankId, Point>>;
 export type RadioSnapshot = {
   schemaVersion: 3;
   userId?: string;
@@ -17,6 +19,9 @@ export type RadioSnapshot = {
   rate: number;
   intervalSeconds: number;
   bankTrackIds: Partial<Record<RadioBankId, string>>;
+  /** Local transport cursors only. No question progress or media content. */
+  bookmarks?: RadioBookmarks;
+  unavailable?: RadioBookmarks;
   playing: boolean;
   completed?: boolean;
   filter: RadioQueueFilter;
@@ -27,6 +32,17 @@ export function migrateRadioIntervalSeconds(snapshot: unknown) {
   if (!snapshot || typeof snapshot !== 'object' || !('intervalSeconds' in snapshot)) return 0;
   const value = snapshot.intervalSeconds;
   return typeof value === 'number' ? clampRadioInterval(value) : 0;
+}
+
+function parseBookmarks(value: unknown): RadioBookmarks | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  const result: RadioBookmarks = {};
+  for (const [bankId, entry] of Object.entries(value)) {
+    if (!/^(?:listening|sentences900|radiotelephony|opi|storytelling|series-[a-z0-9-]{1,64})$/.test(bankId)) continue;
+    if (typeof entry?.trackId !== 'string' || !Number.isFinite(entry.position) || entry.position < 0) continue;
+    result[bankId as RadioBankId] = { trackId: entry.trackId, position: entry.position };
+  }
+  return result;
 }
 
 /** Upgrade in place; unknown/corrupt data is never interpreted as a play intent. */
@@ -52,7 +68,8 @@ export function parseRadioSnapshot(raw: string, userId?: string): RadioSnapshot 
     rate: playbackSpeeds.includes(value.rate) ? value.rate : 1,
     intervalSeconds: migrateRadioIntervalSeconds(value),
     bankTrackIds: value.bankTrackIds && typeof value.bankTrackIds === 'object'
-      ? Object.fromEntries(Object.entries(value.bankTrackIds).filter(([, id]) => typeof id === 'string')) : {},
+      ? Object.fromEntries(Object.entries(value.bankTrackIds).filter((entry): entry is [string, string] => typeof entry[1] === 'string')) : {},
+    bookmarks: parseBookmarks(value.bookmarks), unavailable: parseBookmarks(value.unavailable),
     playing: value.playing === true, completed: value.completed === true,
     filter: filter ? { tags: filter.tags === true, tagIds: strings(filter.tagIds), highlights: filter.highlights === true,
       highlightIds: strings(filter.highlightIds), notes: filter.notes === true } : emptyRadioQueueFilter,

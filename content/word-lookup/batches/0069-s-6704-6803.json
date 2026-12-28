@@ -9,9 +9,9 @@
     },
     {
       "word": "saf",
-      "ipa": "/ˌes eɪ ˈef/",
-      "aviationMeaning": "n. 可持续航空燃料；低碳航空燃料相关缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/sæf/",
+      "aviationMeaning": "n. 可持续航空燃料（Sustainable Aviation Fuel，SAF）",
+      "generalMeaning": "n. 符合相应可持续性标准、可降低全生命周期碳排放的航空燃料"
     },
     {
       "word": "safe",
@@ -52,8 +52,8 @@
     {
       "word": "saga",
       "ipa": "/ˈsɑːɡə/",
-      "aviationMeaning": "n. 漫长事件；需结合原文",
-      "generalMeaning": "n. 长篇故事；历险记"
+      "aviationMeaning": "n. 题中航线起点 Punta SAGA 名称的一部分",
+      "generalMeaning": "n. 长篇故事，也可用作专名"
     },
     {
       "word": "said",
@@ -160,20 +160,20 @@
     {
       "word": "sao",
       "ipa": "/saʊ/",
-      "aviationMeaning": "n. 圣保罗等地名组成部分；需结合原文",
-      "generalMeaning": "n. 专有名称组成部分"
+      "aviationMeaning": "n. 圣保罗（São Paulo）地名的第一个词，英文资料中也写作 Sao",
+      "generalMeaning": "n. 葡萄牙语中用于圣人名或地名的词"
     },
     {
       "word": "sarat",
       "ipa": "/ˈsærət/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中执飞 L-410 包机的运营方 SARAT",
+      "generalMeaning": "n. 事件叙述中的公司名称"
     },
     {
       "word": "sas",
-      "ipa": "/ˌes eɪ ˈes/",
-      "aviationMeaning": "n. 北欧航空或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs eɪ ˈɛs/",
+      "aviationMeaning": "n. 北欧航空的三字代码 SAS，通话呼号 Scandinavian",
+      "generalMeaning": "n. 北欧航空（Scandinavian Airlines System，SAS）的航班标识前缀"
     },
     {
       "word": "saskatoon",
@@ -184,8 +184,8 @@
     {
       "word": "sat",
       "ipa": "/sæt/",
-      "aviationMeaning": "v. sit 的过去式；坐在；需结合原文",
-      "generalMeaning": "v. sit 的过去式；坐"
+      "aviationMeaning": "v. 坐在某位旅客旁边，或安排某人就座，sit 的过去式或过去分词",
+      "generalMeaning": "v. 坐了，使某人坐下，也可指安排座位"
     },
     {
       "word": "satellite",
@@ -279,9 +279,9 @@
     },
     {
       "word": "sbu",
-      "ipa": "/ˌes biː ˈjuː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs biː ˈjuː/",
+      "aviationMeaning": "n. 请求推出后收到等待通知的航空器呼号 SBU",
+      "generalMeaning": "n. 机坪通话中用来指明收话方的代号"
     },
     {
       "word": "scalded",
@@ -436,8 +436,8 @@
     {
       "word": "scowled",
       "ipa": "/skaʊld/",
-      "aviationMeaning": "v. 皱眉；需结合原文",
-      "generalMeaning": "v. 皱眉；怒视"
+      "aviationMeaning": "v. 旅客因不满而皱眉怒视，scowl 的过去式",
+      "generalMeaning": "v. 皱眉，沉着脸，怒视"
     },
     {
       "word": "scrape",

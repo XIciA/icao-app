@@ -1,3 +1,25 @@
+
+let mockOffline = false;
+jest.mock('@/features/question-bank/platform/use-connectivity', () => ({ useConnectivity: () => mockOffline ? 'offline' : 'online' }));
+const mockSaved = { 'item-call-a': { id: 'call-a', kind: 'listen', title: 'Call A', version: 'radio-test', bytes: 40 } };
+const mockDiscovery = { catalog: { version: 'radio-test', sections: [
+  { id: 'atc', title: '精听', kind: 'listen', items: ['call-a', 'call-b'].map(id => ({ id, kind: 'listen', title: id, duration: 22 })) },
+  { id: 'eng', title: '精读', kind: 'read', items: [{ id: 'article-a', kind: 'read', title: 'Fuel', duration: 63 }] },
+] }, loaded: true, failed: false };
+const mockDetail = (id: string) => ({ id, title: id, kind: id.startsWith('call') ? 'listen' : 'read',
+  media: 'https://example.test/' + id + '.mp3?token=private',
+  lines: [{ en: 'Turn right', zh: '右转', start: 0, end: 4 }, { en: 'Runway three', zh: '三号跑道', start: 4, end: 10 }] });
+const mockLoadDetail = jest.fn(async (id: string) => mockDetail(id));
+const mockReadDownload = jest.fn();
+jest.mock('@/features/discovery-next/catalog', () => ({
+  getDiscoverySnapshot: () => mockDiscovery, subscribeDiscoveryCatalog: () => () => undefined, refreshDiscovery: jest.fn(),
+  loadResource: (id: string) => mockLoadDetail(id),
+}));
+jest.mock('@/features/question-bank/downloads/discovery-offline', () => ({
+  readDiscoveryDownload: (id: string, owner: string) => mockReadDownload(id, owner),
+  discoveryDownloads: () => ({ saved: mockSaved }), inspectDiscoveryDownloads: async () => undefined,
+  subscribeDiscoveryDownloads: () => () => undefined,
+}));
 /* eslint-disable import/first */
 import React from 'react';
 import { AppState } from 'react-native';
@@ -40,7 +62,7 @@ const mockSeek = jest.fn(async (_position: number) => undefined);
 const mockAnnotationStore = { version: 2, legacyImported: true, tagDefinitions: [{ id: 'good', label: '好题', color: 'green' }], highlightDefinitions: [], entries: Object.fromEntries(['t0', 't2', 't4'].map(cardId => [cardId, { bankId: 'listening', categoryId: 'c', topicId: 'topic', cardId, tagIds: ['good'], highlights: [], note: '', updatedAt: '' }])) };
 jest.mock('@/features/question-bank/annotations/use-question-annotations', () => ({ useQuestionAnnotations: () => ({ store: mockAnnotationStore }) }));
 
-jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ restoring: false, session: mockSession, account: mockSession && !mockAccountPending ? { accountId: mockAccountId ?? mockSession.user.id } : undefined }) }));
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ restoring: false, canAccessApp: !!mockSession, session: mockSession, account: mockSession && !mockAccountPending ? { accountId: mockAccountId ?? mockSession.user.id } : undefined }) }));
 jest.mock('@/features/account/profile-store.native', () => ({ useProfile: () => mockProfile }));
 jest.mock('@/features/native-commercial-testflight/commerce-environment', () => ({ nativeCommerceEnvironmentSnapshot: () => 'production', subscribeNativeCommerceEnvironment: () => () => undefined }));
 jest.mock('@/features/question-bank/data/repository.native', () => ({ getEmbeddedQuestionBanks: () => [] }));
@@ -707,4 +729,119 @@ it('persists first-use preferences and filters before any playback', async () =>
   const saved = JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]);
   expect(saved).toMatchObject({ trackId: 't0', rate: 1.5, mode: 'shuffle', intervalSeconds: 3, subtitleMode: 'english', playing: false, filter: {tags: true} });
   await view.unmount();
+});
+
+describe('native discovery radio', () => {
+  beforeEach(() => {
+    mockSession = { user: { id: 'user-a' } };
+    mockQueue = []; mockActive = 0;
+    jest.clearAllMocks();
+    mockReadSnapshot.mockReset().mockResolvedValue(undefined);
+    mockLoadCatalogs.mockReset().mockResolvedValue([]);
+    mockOffline = false; mockReadDownload.mockReset().mockResolvedValue(undefined);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('loads only the active native window and keeps the next subtitles when browsing 93 articles and 59 calls', async () => {
+    const original = mockDiscovery.catalog.sections;
+    mockDiscovery.catalog.sections = original.map(section => ({ ...section, items: Array.from(
+      { length: section.kind === 'read' ? 93 : 59 },
+      (_, i) => ({ ...section.items[0], id: (section.kind === 'read' ? 'article-' : 'call-') + i }),
+    ) }));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>);
+    try {
+      await flush(); await act(() => mockContext.activateSession()); await flush();
+      expect(mockLoadDetail).not.toHaveBeenCalled();
+      await act(() => mockContext.selectBank('series-eng')); await flush();
+      expect(mockContext.currentCatalog?.tracks).toHaveLength(93);
+      expect(mockContext.catalogs.find(item => item.bankId === 'series-atc')?.tracks).toHaveLength(59);
+      expect(mockLoadDetail.mock.calls.map(([id]) => id)).toEqual(['article-0', 'article-1', 'article-2', 'article-3']);
+      for (const item of mockContext.currentCatalog!.tracks.slice(80, 90)) {
+        await act(async () => { await mockContext.resolveSeriesTrack!(item); });
+      }
+      const tracks = mockContext.currentCatalog!.tracks;
+      expect(tracks.filter(item => item.series?.lines)).toHaveLength(8);
+      expect(tracks.slice(0, 4).every(item => item.series?.lines?.length === 2)).toBe(true);
+      expect(mockQueue).toHaveLength(4);
+      mockActive = 1;
+      await act(() => mockPlaybackHandler?.({ type: 'active', track: mockQueue[1] })); await flush();
+      expect(mockContext.currentTrack?.series?.id).toBe('article-1');
+      expect(mockContext.currentTrack?.series?.lines?.[1]?.zh).toBe('三号跑道');
+      expect(mockLoadDetail.mock.calls.filter(([id]) => id === 'article-1')).toHaveLength(1);
+      expect(mockQueue).toHaveLength(4);
+    } finally {
+      await view.unmount();
+      mockDiscovery.catalog.sections = original;
+    }
+  });
+
+  it('uses the existing native queue, locally downloaded media first and the requested sentence offset, without storing private content', async () => {
+    mockReadDownload.mockImplementation(async id => id === 'call-a' ? { ...mockDetail(id), media: 'file:///call-a' } : undefined);
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    await act(() => mockContext.selectBank('series-atc')); await flush();
+    expect(mockContext.currentCatalog?.tracks).toHaveLength(2);
+    expect(mockContext.currentTrack?.series?.lines).toHaveLength(2);
+    expect(mockQueue[0]).toMatchObject({ radioBankId: 'series-atc', url: 'file:///call-a', radioTrackId: 'discovery:call-a' });
+    expect(mockQueue[1]).toMatchObject({ radioBankId: 'series-atc', url: mockDetail('call-b').media });
+    expect(mockReadDownload).toHaveBeenCalledWith('call-a', 'user-a');
+    expect(mockLoadDetail).not.toHaveBeenCalledWith('call-a');
+    expect(mockPlay).not.toHaveBeenCalled();
+    await act(() => mockContext.selectTrack('discovery:call-a', true, 4)); await flush();
+    expect(mockSeek).toHaveBeenLastCalledWith(4);
+    expect(mockPlay).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(mockSaveSnapshot.mock.calls)).not.toMatch(/token=private|Runway three|file:\/\/\//);
+    await act(() => mockContext.next(false)); await flush();
+    expect(mockContext.currentTrack?.series?.id).toBe('call-b');
+    await act(() => mockContext.selectBank('listening')); await flush();
+    expect(mockQueue[0].radioBankId).toBe('listening');
+    await view.unmount();
+  });
+
+  it('does not double the native discovery timeout, and a retry still prefers downloads for successors', async () => {
+    mockReadDownload.mockImplementation(async id => id === 'call-b' ? { ...mockDetail(id), media: 'file:///call-b' } : undefined);
+    mockLoadDetail.mockRejectedValueOnce(new Error('discovery_timeout'));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    await act(() => mockContext.selectBank('series-atc')); await flush();
+    expect(mockContext.error).toContain('超时');
+    expect(mockLoadDetail).toHaveBeenCalledTimes(1);
+    await act(() => mockContext.retry()); await flush();
+    expect(mockPlay).toHaveBeenCalledTimes(1);
+    expect(mockQueue[1].url).toBe('file:///call-b');
+    expect(mockLoadDetail).not.toHaveBeenCalledWith('call-b');
+    expect(JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0])).toMatchObject({ trackId: 'discovery:call-a', playing: true });
+    await view.unmount();
+  });
+
+  it('keeps an unavailable old selection until the user deliberately recovers to a playable track', async () => {
+    mockReadSnapshot.mockResolvedValue(JSON.stringify({ userId: 'user-a', schemaVersion: 3, bankId: 'listening', trackId: 'gone', position: 72, playing: true }));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    expect(mockContext.currentTrack).toBeUndefined();
+    expect(mockContext.recoverSelection).toBeDefined();
+    expect(mockSaveSnapshot).not.toHaveBeenCalled();
+    expect(mockPlay).not.toHaveBeenCalled();
+    await act(() => mockContext.recoverSelection!()); await flush();
+    expect(mockContext.currentTrack?.id).toBe('t0');
+    expect(mockPlay).not.toHaveBeenCalled();
+    expect(JSON.parse(mockSaveSnapshot.mock.calls.at(-1)![0]).unavailable.listening).toEqual({ trackId: 'gone', position: 72 });
+    await view.unmount();
+  });
+
+  it('lists only verified downloads offline, reads no remote discovery resource and resumes at the saved time', async () => {
+    mockOffline = true;
+    mockReadSnapshot.mockResolvedValue(JSON.stringify({ userId: 'user-a', schemaVersion: 3, bankId: 'series-atc', trackId: 'discovery:call-a', position: 5 }));
+    mockReadDownload.mockImplementation(async id => ({ ...mockDetail(id), media: 'file:///local-' + id }));
+    const view = await render(<RadioPlayerProvider><Observer /></RadioPlayerProvider>); await flush();
+    await act(() => mockContext.activateSession()); await flush();
+    expect(mockContext.offline).toBe(true);
+    expect(mockContext.currentCatalog?.tracks.map(track => track.id)).toEqual(['discovery:call-a']);
+    expect(mockContext.catalogs.find(item => item.bankId === 'series-eng')).toBeUndefined();
+    expect(mockQueue[0].url).toBe('file:///local-call-a');
+    expect(mockLoadDetail).not.toHaveBeenCalled();
+    expect(mockSeek).toHaveBeenCalledWith(5);
+    await view.unmount();
+    mockOffline = false;
+  });
 });

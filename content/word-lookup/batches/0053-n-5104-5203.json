@@ -63,15 +63,15 @@
     },
     {
       "word": "nha",
-      "ipa": "/ˌen eɪtʃ ˈeɪ/",
-      "aviationMeaning": "n. 航空资料缩写或机场代码；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/njɑː/",
+      "aviationMeaning": "n. 芽庄（Nha Trang）地名的第一个词，题中为越南目的地",
+      "generalMeaning": "n. 越南地名芽庄的一部分"
     },
     {
       "word": "nhill",
       "ipa": "/ˈnɪl/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中飞机中断起飞后冲出跑道的澳大利亚尼尔机场（Nhill Aerodrome）",
+      "generalMeaning": "n. 尼尔，澳大利亚地名"
     },
     {
       "word": "nicad",
@@ -153,15 +153,15 @@
     },
     {
       "word": "nld",
-      "ipa": "/ˌen el ˈdiː/",
-      "aviationMeaning": "n. 荷兰国家代码或航空资料缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛn ɛl ˈdiː/",
+      "aviationMeaning": "n. 位置报告中机组预报何时通过其正切位置的甚高频全向信标台 NLD",
+      "generalMeaning": "n. 题中标明导航台的三字母识别码"
     },
     {
       "word": "nm",
       "ipa": "/ˈnɔːtɪkəl maɪl/",
-      "aviationMeaning": "n. 海里（nautical mile 缩写）；距离单位",
-      "generalMeaning": "n. 海里缩写"
+      "aviationMeaning": "n. 海里（Nautical Mile，NM），航程、航路距离和间隔等的常用单位",
+      "generalMeaning": "n. 航海和航空常用的长度单位，一海里等于 1852 米"
     },
     {
       "word": "no",
@@ -196,8 +196,8 @@
     {
       "word": "noe",
       "ipa": "/noʊ/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. A320-200 Noe 中字母顺序有误，neo 指新发动机选装方案（New Engine Option，neo）",
+      "generalMeaning": "n. 此处用作机型名称的后缀，通常写作 neo"
     },
     {
       "word": "noise",
@@ -424,14 +424,14 @@
     {
       "word": "notam",
       "ipa": "/ˈnoʊtæm/",
-      "aviationMeaning": "n. 航行通告（缩写）",
-      "generalMeaning": "n. 航行通告"
+      "aviationMeaning": "n. 航行通告（NOTAM），及时发布影响飞行运行的设施、程序、服务或危险情况变化",
+      "generalMeaning": "n. 提醒航空人员注意重要运行变化的通告"
     },
     {
       "word": "notams",
       "ipa": "/ˈnoʊtæmz/",
-      "aviationMeaning": "n. 航行通告（复数，缩写）",
-      "generalMeaning": "n. 航行通告（复数）"
+      "aviationMeaning": "n. 多份航行通告（NOTAMs），如有关跑道关闭、设备失效或空域限制的通告",
+      "generalMeaning": "n. 航空运行重要信息通告的复数形式"
     },
     {
       "word": "note",

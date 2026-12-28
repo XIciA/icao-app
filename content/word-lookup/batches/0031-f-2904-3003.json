@@ -3,15 +3,15 @@
   "entries": [
     {
       "word": "fctm",
-      "ipa": "/ˌef siː tiː ˈem/",
-      "aviationMeaning": "n. 飞行机组训练手册（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf siː tiː ˈɛm/",
+      "aviationMeaning": "n. 飞行机组训练手册（Flight Crew Training Manual，FCTM）",
+      "generalMeaning": "n. 解释飞行程序、操作技巧及其依据的机组训练资料"
     },
     {
       "word": "fdr",
-      "ipa": "/ˌef diː ˈɑːr/",
-      "aviationMeaning": "n. 飞行数据记录器（缩写）",
-      "generalMeaning": "n. 数据记录器缩写"
+      "ipa": "/ˌɛf diː ˈɑːr/",
+      "aviationMeaning": "n. 飞行数据记录器（Flight Data Recorder，FDR）",
+      "generalMeaning": "n. 记录高度、空速、姿态及操纵等飞行参数的机载设备"
     },
     {
       "word": "fear",
@@ -207,9 +207,9 @@
     },
     {
       "word": "fgr",
-      "ipa": "/ˌef dʒiː ˈɑːr/",
-      "aviationMeaning": "n. 航空运行缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf dʒiː ˈɑːr/",
+      "aviationMeaning": "n. 题中接到在下一交叉口等待并让行指令的航空器呼号 FGR",
+      "generalMeaning": "n. 在地面通话中用来称呼某架飞机的代号"
     },
     {
       "word": "field",
@@ -352,8 +352,8 @@
     {
       "word": "finals",
       "ipa": "/ˈfaɪnəlz/",
-      "aviationMeaning": "n. 最后进近阶段（复数）；需结合原文",
-      "generalMeaning": "n. 决赛（复数）；最终部分"
+      "aviationMeaning": "n. 飞行通话中的最后进近航迹，常用于描述平行跑道的进近路径",
+      "generalMeaning": "n. 最后阶段，也可指决赛或期末考试"
     },
     {
       "word": "financial",
@@ -466,8 +466,8 @@
     {
       "word": "fisha",
       "ipa": "/ˈfɪʃə/",
-      "aviationMeaning": "n. 航空资料中疑似专有名称或拼写；需结合原文",
-      "generalMeaning": "n. 疑似专有名称；请结合原文"
+      "aviationMeaning": "n. 首次联系管制时报告的位置点 FISHA",
+      "generalMeaning": "n. 飞机当前所处的航路点名"
     },
     {
       "word": "fit",

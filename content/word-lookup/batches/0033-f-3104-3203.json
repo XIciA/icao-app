@@ -184,8 +184,8 @@
     {
       "word": "forrestania",
       "ipa": "/ˌfɔːrəˈsteɪniə/",
-      "aviationMeaning": "n. Forrestdania；航空资料中的专有名称，需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中飞往珀斯的包机出发地 Forrestania",
+      "generalMeaning": "n. 澳大利亚地名 Forrestania"
     },
     {
       "word": "fort",
@@ -273,15 +273,15 @@
     },
     {
       "word": "fpm",
-      "ipa": "/ˌef piː ˈem/",
-      "aviationMeaning": "n. 英尺每分钟；垂直速度单位（缩写）",
-      "generalMeaning": "n. 每分钟英尺数缩写"
+      "ipa": "/ˌɛf piː ˈɛm/",
+      "aviationMeaning": "n. 英尺每分钟（Feet Per Minute，FPM），常用来表示爬升率或下降率",
+      "generalMeaning": "n. 一分钟内变化的英尺数"
     },
     {
       "word": "fr",
-      "ipa": "/ˌef ˈɑːr/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf ˈɑːr/",
+      "aviationMeaning": "n. 题中 VFR 后多出的 FR 重复了末两个字母，VFR 表示目视飞行规则",
+      "generalMeaning": "n. 本处是 VFR 的部分字母，FR 对应 Flight Rules（飞行规则）"
     },
     {
       "word": "fracture",

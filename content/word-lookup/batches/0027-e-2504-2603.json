@@ -10,14 +10,14 @@
     {
       "word": "ejr",
       "ipa": "/ˌiː dʒeɪ ˈɑːr/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "aviationMeaning": "n. 落地许可中询问能否看到右侧航空器时用的标识 EJR",
+      "generalMeaning": "n. 题中用来指代另一架飞机的代号"
     },
     {
       "word": "el",
-      "ipa": "/el/",
-      "aviationMeaning": "n. 高程或电子相关缩写；需结合原文",
-      "generalMeaning": "n. 字母 L 的名称；缩写"
+      "ipa": "/ɛl/",
+      "aviationMeaning": "n. 以色列航空（El Al）名称的第一个词，题中与航班号连用",
+      "generalMeaning": "n. 专名 El Al 的一部分，另见于西班牙语地名"
     },
     {
       "word": "elderly",
@@ -141,9 +141,9 @@
     },
     {
       "word": "elt",
-      "ipa": "/ˌiː el ˈtiː/",
-      "aviationMeaning": "n. 应急定位发射机（缩写）",
-      "generalMeaning": "n. 应急定位发射机"
+      "ipa": "/ˌiː ɛl ˈtiː/",
+      "aviationMeaning": "n. 应急定位发射机（Emergency Locator Transmitter，ELT）",
+      "generalMeaning": "n. 发射遇险信号帮助搜救人员定位航空器的设备"
     },
     {
       "word": "embankment",
@@ -285,9 +285,9 @@
     },
     {
       "word": "en",
-      "ipa": "/en/",
-      "aviationMeaning": "n. 航空资料中的前缀或缩写；需结合原文",
-      "generalMeaning": "n. 前缀或缩写；请结合原文"
+      "ipa": "/ɑːn/",
+      "aviationMeaning": "prep. 在 en route 中表示航路上或飞行途中",
+      "generalMeaning": "prep. 在途中，常与 route 连用"
     },
     {
       "word": "en-route",

@@ -69,51 +69,51 @@
     },
     {
       "word": "lk",
-      "ipa": "/ˌel ˈkeɪ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/lɑːk/",
+      "aviationMeaning": "n. 推力锁定提示 THR LK 中的锁定（Lock，LK）",
+      "generalMeaning": "n. 锁定，使某一状态保持不变"
     },
     {
       "word": "lkg",
-      "ipa": "/ˌel keɪ ˈdʒiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl keɪ ˈdʒiː/",
+      "aviationMeaning": "n. 位置报告中 DAPRO 之后、LEH 之前的定位点 LKG",
+      "generalMeaning": "n. 机组预报通过时间的地点代码"
     },
     {
       "word": "lko",
-      "ipa": "/ˌel keɪ ˈoʊ/",
-      "aviationMeaning": "n. 勒克瑙机场代码或航空资料缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl keɪ ˈoʊ/",
+      "aviationMeaning": "n. 机组在位置报告和紧急通报中用作距离或方位参照的定位点 LKO",
+      "generalMeaning": "n. 航线上标明位置的三字母代号"
     },
     {
       "word": "llk",
-      "ipa": "/ˌel el ˈkeɪ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ɛl ˈkeɪ/",
+      "aviationMeaning": "n. 取消标准离场后改为直飞的定位点 LLK",
+      "generalMeaning": "n. 飞行路线中指定的位置代码"
     },
     {
       "word": "lm",
-      "ipa": "/ˌel ˈem/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ˈɛm/",
+      "aviationMeaning": "n. 通话里的 LM November 连读表示定位点 LMN，November 代表字母 N",
+      "generalMeaning": "n. 题中三字母点名的前两个字母"
     },
     {
       "word": "lmn",
-      "ipa": "/ˌel em ˈen/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ɛm ˈɛn/",
+      "aviationMeaning": "n. 机组恢复自主领航后飞往的定位点 LMN",
+      "generalMeaning": "n. 用于说明飞行路线的三字母位置代码"
     },
     {
       "word": "ln",
-      "ipa": "/ˌel ˈen/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ˈɛn/",
+      "aviationMeaning": "n. 位置报告中说明飞机在其东北 10 英里的参照点 LN",
+      "generalMeaning": "n. 用来描述方位和距离的地点代号"
     },
     {
       "word": "lo",
       "ipa": "/loʊ/",
-      "aviationMeaning": "int. 看；航图或专有缩写，需结合原文",
-      "generalMeaning": "int. 看；瞧"
+      "aviationMeaning": "adj. 低（Low，LO），如 LO PR 表示压力低，LO LVL 表示液量或液位低",
+      "generalMeaning": "adj. 低的，低于正常水平的"
     },
     {
       "word": "load",
@@ -166,8 +166,8 @@
     {
       "word": "loc",
       "ipa": "/lɑːk/",
-      "aviationMeaning": "n. 航向道（localizer 缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 航向台（Localizer，LOC），也指跟踪航向道的制导模式",
+      "generalMeaning": "n. 提供跑道中心线方向引导的无线电设施"
     },
     {
       "word": "local",
@@ -370,8 +370,8 @@
     {
       "word": "los",
       "ipa": "/lɑːs/",
-      "aviationMeaning": "n. 视距（line of sight 缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 洛杉矶（Los Angeles）地名的第一个词",
+      "generalMeaning": "n. 西班牙语阳性复数定冠词，也常见于地名"
     },
     {
       "word": "lose",

@@ -273,9 +273,9 @@
     },
     {
       "word": "ams",
-      "ipa": "/ˌeɪ em ˈes/",
-      "aviationMeaning": "n. 自动化或机场系统缩写；需结合原文",
-      "generalMeaning": "n. 名称或系统缩写"
+      "ipa": "/ˌeɪ ɛm ˈɛs/",
+      "aviationMeaning": "n. 通话中用作等待定位基准的甚高频全向信标台标识 AMS",
+      "generalMeaning": "n. 标识该导航台的三字代码"
     },
     {
       "word": "amsterdam",
@@ -454,8 +454,8 @@
     {
       "word": "anrat",
       "ipa": "/ˈæn ræt/",
-      "aviationMeaning": "n. 题库中的专有缩写或疑似拼写；需结合原文",
-      "generalMeaning": "n. 不明专有词；请结合原文"
+      "aviationMeaning": "n. 题中 ANRAT 2D 离场程序的名称主体",
+      "generalMeaning": "n. 离场程序名中的五字母标识"
     },
     {
       "word": "answer",

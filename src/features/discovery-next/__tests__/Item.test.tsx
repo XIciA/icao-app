@@ -2,7 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Item } from '../Item';
 import type { Detail } from '../catalog';
 
-let mockParams:{id:string;radio?:string};
+let mockParams:{id:string;radio?:string;fromRadio?:string};
 let mockAccount:string|undefined;
 const mockLocal=jest.fn();
 const mockRemote=jest.fn();
@@ -107,4 +107,13 @@ it('opens a known streaming video without checking local article files',async()=
   await render(<Item/>);
   expect(mockLocal).not.toHaveBeenCalled();
   expect(mockRemote).toHaveBeenCalledTimes(1);
+});
+
+
+it('hands a paused radio position to the reader without starting the old autoplay route', async () => {
+  mockParams={id:'first',fromRadio:'2.25'};
+  const view=await render(<Item/>);
+  expect(mockPlayer).toMatchObject({ initialPosition: 2.25, autoStart: false });
+  expect(mockPlayer.onFinish).toBeUndefined();
+  await view.unmount();
 });

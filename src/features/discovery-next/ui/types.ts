@@ -48,6 +48,7 @@ export interface DiscoveryWordPressContext {
   /** Paragraph group id (present in `mode: 'read'`). */
   groupId?: string;
   sentenceText: string;
+  offset?: number;
   mode: DiscoveryReaderMode;
 }
 

@@ -46,7 +46,7 @@ import {
 } from './native-queue';
 import { nextTrack, previousTrack, type ShuffleState } from './queue';
 import type { RadioQueueFilter } from './queue-filter';
-import { parseRadioSnapshot, type RadioSnapshot } from './radio-snapshot';
+import { parseRadioSnapshot, type RadioSnapshot, type RadioBookmarks } from './radio-snapshot';
 import {
   activateRadioPlayerSession,
   clearRadioPlayerAccountData,
@@ -55,6 +55,9 @@ import {
   saveRadioPlayerSnapshot,
 } from './radio-player-storage';
 import { mutateRadioPlayer, setRadioPlaybackHandler, type RadioPlaybackEvent, ensureRadioTrackPlayer, setRadioContentPlaybackRate, setRadioRemoteHandlers } from './track-player-runtime';
+import { useRadioSeries } from './use-radio-series';
+import { isRadioSeries } from './types';
+import { refreshDiscovery } from '../discovery-next/catalog';
 import type { RadioBankId, RadioCatalog, RadioPlaybackMode, RadioPlayerContextValue, RadioSubtitleMode, RadioTrack } from './types';
 
 
@@ -194,11 +197,9 @@ function ReadyRadioPlayerProvider({
   const packageVersion = useSyncExternalStore(subscribeDownloadAvailability, downloadAvailabilityVersion, downloadAvailabilityVersion);
   const [storedCatalogs, setCatalogs] = useState(embeddedCatalogs);
   const memberAccess = hasRadioMembership();
-  const sourceCatalogs = useMemo(() => visibleRadioCatalogs(storedCatalogs, memberAccess), [storedCatalogs, memberAccess]);
-  const queueFilter = useRadioQueueFilter(sourceCatalogs, accountOwner ?? 'guest');
-  const catalogs = queueFilter.catalogs;
+  const bankCatalogs = useMemo(() => visibleRadioCatalogs(storedCatalogs, memberAccess), [storedCatalogs, memberAccess]);
+  const queueFilter = useRadioQueueFilter(bankCatalogs, accountOwner ?? 'guest');
   const restoreFilter = queueFilter.setFilter;
-  const projectCatalogs = queueFilter.project;
   const queueFilterActive = useRef(false); queueFilterActive.current = queueFilter.active;
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string>();
@@ -214,6 +215,13 @@ function ReadyRadioPlayerProvider({
   const [waitingForNext, setWaitingForNextState] = useState(false);
   const [sourceState, setSourceState] = useState<{ loading: boolean; error?: string }>({ loading: false });
   const [sessionVisible, setSessionVisible] = useState(false);
+  const { catalogs: series, loading: seriesLoading, resolveSeriesTrack, previewSeriesTrack, append } = useRadioSeries(
+    sessionVisible, auth.canAccessApp ? accountOwner : undefined, offline, trackId,
+  );
+  const sourceCatalogs = useMemo(() => series.length ? bankCatalogs.concat(series) : bankCatalogs, [bankCatalogs, series]);
+  const catalogs = useMemo(() => series.length ? queueFilter.catalogs.concat(series) : queueFilter.catalogs, [queueFilter.catalogs, series]);
+  const projectBanks = queueFilter.project;
+  const projectCatalogs = useCallback((banks: RadioCatalog[]) => append(projectBanks(banks)), [append, projectBanks]);
   const [playbackIntentActive, setPlaybackIntentActive] = useState(false);
   const [saveRetryPending, setSaveRetryPending] = useState(false);
   const [restored, setRestored] = useState(false);
@@ -248,6 +256,8 @@ function ReadyRadioPlayerProvider({
   const visibleRef = useRef(false);
   const savedFilter = useRef(queueFilter.filter); savedFilter.current = queueFilter.filter;
   const interrupted = useRef<{ request: number; resume: boolean } | undefined>(undefined);
+  const bookmarks = useRef<RadioBookmarks>({});
+  const unavailable = useRef<RadioBookmarks>({});
   const pendingSeek = useRef(0);
   const nativeTransitionTrackId = useRef<string | undefined>(undefined);
   const nativeTrackInstance = useRef(0);
@@ -375,6 +385,8 @@ function ReadyRadioPlayerProvider({
     if ((request !== generation.current && (current.bankId !== stateRef.current.bankId || current.trackId !== stateRef.current.trackId)) || userId !== activeSessionUserId.current || !snapshotReady.current) return;
     if (!preparedTrackId.current && stateRef.current.trackId === current.trackId) { pendingSeek.current = current.position; stateRef.current.position = current.position; }
     const selectedTrack = findTrack(current.catalogs, current.bankId, current.trackId).track;
+    // An unresolved directory is not a decision to replace the saved identity.
+    if (!selectedTrack && !queueFilterActive.current) return;
     const payload = JSON.stringify({
       schemaVersion: 3,
       userId,
@@ -391,6 +403,7 @@ function ReadyRadioPlayerProvider({
       rate: current.rate,
       intervalSeconds: current.intervalSeconds,
       bankTrackIds: current.bankTrackIds,
+      bookmarks: bookmarks.current, unavailable: unavailable.current,
     } satisfies RadioSnapshot);
     if (persistedSnapshot.current?.epoch === sessionEpoch && persistedSnapshot.current.payload === payload) {
       if (mountedRef.current) setSaveRetryPending(false);
@@ -436,6 +449,7 @@ function ReadyRadioPlayerProvider({
   }, []);
 
   const resetAccountRuntime = useCallback(async () => {
+    bookmarks.current = {}; unavailable.current = {};
     snapshotReady.current = false; hasSelection.current = false; resumeCompleted.current = false; setPlaybackIntent(false); visibleRef.current = false;
     resetPersistedSnapshotState();
     catalogHydrationGeneration.current += 1;
@@ -496,19 +510,21 @@ function ReadyRadioPlayerProvider({
   useEffect(() => registerRadioPlayerRuntimeReset(resetAccountRuntime), [resetAccountRuntime]);
   // Entitlement/profile refreshes invalidate playback, never the durable resume record.
   useEffect(() => {
-    if (hasRadioMembership()) return;
+    if (hasRadioMembership() || isRadioSeries(stateRef.current.bankId)) return;
     pendingPlay.current = false;
     void mutateRadioPlayer(() => !hasRadioMembership(), () => TrackPlayer.pause()).catch(() => undefined);
   }, [contentAccessSnapshot]);
 
   const hydrateTopic = useCallback(async (identity: Pick<RadioTrack, 'bankId' | 'categoryId' | 'topicId'>) => {
+    const bankId = identity.bankId;
+    if (isRadioSeries(bankId)) return;
     const request = catalogHydrationGeneration.current;
     const key = `${request}:${identity.bankId}:${identity.categoryId}:${identity.topicId}`;
     let task = topicHydrations.current.get(key);
     if (!task) {
       task = (async () => {
         const initial = ensureCatalogDatasets();
-        const hydrated = await withRadioTimeout(hydrateRadioCatalogTopic(initial, identity.bankId, identity.categoryId, identity.topicId));
+        const hydrated = await withRadioTimeout(hydrateRadioCatalogTopic(initial, bankId, identity.categoryId, identity.topicId));
         if (catalogHydrationGeneration.current !== request || initial === hydrated) return;
         const topic = hydrated.find((bank) => bank.id === identity.bankId)?.categories
           .find((category) => category.id === identity.categoryId)?.topics.find((item) => item.id === identity.topicId);
@@ -538,7 +554,8 @@ function ReadyRadioPlayerProvider({
 
   const hydrateFollowingTrackTopic = useCallback(async (track: RadioTrack) => {
     const request = catalogHydrationGeneration.current;
-    const nextTopic = nextRadioCatalogTopic(ensureCatalogDatasets(), track);
+    if (isRadioSeries(track.bankId)) return {};
+    const nextTopic = nextRadioCatalogTopic(ensureCatalogDatasets(), { ...track, bankId: track.bankId });
     if (!nextTopic) return {};
     await hydrateTopic(nextTopic);
     if (request !== catalogHydrationGeneration.current) return {};
@@ -549,14 +566,17 @@ function ReadyRadioPlayerProvider({
   const resolveTrack = useCallback(async (track: RadioTrack, forceRefresh = false, isCurrent: () => boolean = () => true): Promise<NativeRadioContentTrack> => {
     const request = generation.current;
     if (!canPlayRadioTrack(track)) throw new Error('membership_required');
-    if (track.contentLoaded === false) {
+    if (track.series) {
+      track = await resolveSeriesTrack(track, forceRefresh);
+      if (request !== generation.current || !isCurrent()) throw new Error('content_request_cancelled');
+    } else if (track.contentLoaded === false) {
       const hydrated = await hydrateTrackTopic(track);
       if (request !== generation.current || !isCurrent()) throw new Error('content_request_cancelled');
       if (hydrated.track?.id !== track.id || !hydrated.track.audioPath) throw new Error('radio_topic_unavailable');
       track = hydrated.track;
     }
-    const local = resolveQuestionBankAsset(track.audioPath);
-    const remote = await withRadioTimeout(resolveRemoteQuestionBankAsset(track.audioPath, { forceRefresh, preferDownloaded: true, isCurrent: () => request === generation.current && isCurrent() }));
+    const local = track.series ? track.audioPath : resolveQuestionBankAsset(track.audioPath);
+    const remote = track.series ? undefined : await withRadioTimeout(resolveRemoteQuestionBankAsset(track.audioPath, { forceRefresh, preferDownloaded: true, isCurrent: () => request === generation.current && isCurrent() }));
     const uri = remote ?? local;
     if (!uri) throw new Error('resource_unavailable');
     return {
@@ -565,21 +585,21 @@ function ReadyRadioPlayerProvider({
       title: track.title,
       artist: '听你五个',
       artwork: getRadioArtwork(),
-      album: `${track.bankTitle} · ${track.topicTitle}`,
+      album: track.series ? track.bankTitle : `${track.bankTitle} · ${track.topicTitle}`,
       duration: track.durationSeconds,
       radioTrackId: track.id,
       radioBankId: track.bankId,
       radioTrackKind: 'content',
       radioGeneration: request,
     };
-  }, [hydrateTrackTopic]);
+  }, [hydrateTrackTopic, resolveSeriesTrack]);
 
   const chooseUpcoming = useCallback(async (catalog: RadioCatalog, track: RadioTrack, currentMode: RadioPlaybackMode, currentShuffle: ShuffleState) => {
     if (currentMode === 'repeatOne' && canPlayRadioTrack(track)) return track;
     const lastTopicTrack = catalog.tracks.filter((candidate) => (
       candidate.categoryId === track.categoryId && candidate.topicId === track.topicId
     )).at(-1)?.id === track.id;
-    if (!offline && !queueFilterActive.current && hasRadioMembership() && currentMode === 'order' && lastTopicTrack) {
+    if (!track.series && !offline && !queueFilterActive.current && hasRadioMembership() && currentMode === 'order' && lastTopicTrack) {
       const following = await hydrateFollowingTrackTopic(track);
       if (following.track) return following.track;
     }
@@ -634,6 +654,7 @@ function ReadyRadioPlayerProvider({
         let nativeUpcoming: NativeRadioContentTrack;
         try { nativeUpcoming = await resolveTrack(upcoming, forceRefresh, valid); }
         catch (error) {
+          if (upcoming.series && (offline || forceRefresh || /timeout/i.test(String(error)))) throw error;
           if (!radioCanRetry(error) || !valid()) throw error;
           nativeUpcoming = await resolveTrack(upcoming, true, valid);
         }
@@ -655,7 +676,7 @@ function ReadyRadioPlayerProvider({
     upcomingTask.current = task;
     try { await task; }
     finally { ready(); if (upcomingTask.current === task) upcomingTask.current = undefined; }
-  }, [chooseUpcoming, resolveTrack]);
+  }, [chooseUpcoming, offline, resolveTrack]);
 
   const prepareTrack = useCallback(async (
     catalog: RadioCatalog,
@@ -681,7 +702,7 @@ function ReadyRadioPlayerProvider({
       return;
     }
     const owner = playbackOwner.current;
-    const release = contentReleaseOf(ensureCatalogDatasets().find(bank => bank.id === track.bankId));
+    const release = track.series ? undefined : contentReleaseOf(ensureCatalogDatasets().find(bank => bank.id === track.bankId));
     const key = JSON.stringify([owner, track.bankId, track.categoryId, track.topicId, track.id, release?.version, release?.checksum]);
     const pending = preparingTrack.current;
     // Immutable directory/text updates do not cancel the same in-flight audio.
@@ -713,6 +734,7 @@ function ReadyRadioPlayerProvider({
         let nativeTrack: NativeRadioContentTrack;
         try { nativeTrack = await resolveTrack(track, forceRefresh); }
         catch (error) {
+          if (track.series && (offline || forceRefresh || /timeout/i.test(String(error)))) throw error;
           if (!radioCanRetry(error) || !valid()) throw error;
           nativeTrack = await resolveTrack(track, true);
         }
@@ -744,7 +766,7 @@ function ReadyRadioPlayerProvider({
         }
         if (!valid()) return;
         // Starting the requested content never waits for the next three downloads.
-        void appendUpcoming(catalog, track, forceRefresh, nativeTrack).catch((error) => {
+        void appendUpcoming(catalog, track, !track.series && forceRefresh, nativeTrack).catch((error) => {
           reportRadioFailure(error, request, 'prefetch');
           // Current playback remains available; exhaustion has a bounded recovery path.
         });
@@ -759,7 +781,7 @@ function ReadyRadioPlayerProvider({
       }
     })();
     return preparation.promise;
-  }, [appendUpcoming, ensureCatalogDatasets, persistSnapshot, releaseRadioLease, resolveTrack, setWaitingForNext]);
+  }, [appendUpcoming, ensureCatalogDatasets, offline, persistSnapshot, releaseRadioLease, resolveTrack, setWaitingForNext]);
 
   useEffect(() => {
     if (auth.restoring || accountPending) return;
@@ -787,7 +809,7 @@ function ReadyRadioPlayerProvider({
     };
     void loadRadioCatalogDatasets(selectionRef.current, { complete: sessionVisible, directoryOnly: true, bankId: stateRef.current.bankId, getPriorityBankId: () => stateRef.current.bankId, previousDatasets, isCurrent: () => active && catalogHydrationGeneration.current === requestGeneration, onProgress: publish }).then(publish).catch((error) => {
       if (active && catalogHydrationGeneration.current === requestGeneration) {
-        if (offline) { stateRef.current.catalogs = []; setCatalogs([]); }
+        if (offline) { stateRef.current.catalogs = projectCatalogs([]); setCatalogs([]); }
         setCatalogError(contentFailure(error)?.title ?? '播放目录加载失败，请重试');
       }
     }).finally(() => {
@@ -825,6 +847,8 @@ function ReadyRadioPlayerProvider({
       // Restore identity/settings before any directory request. A failed network
       // request cannot convert a saved member question into the bundled first one.
       const value = raw ? parseRadioSnapshot(raw, userId) : undefined;
+      bookmarks.current = value?.bookmarks ?? {};
+      unavailable.current = value?.unavailable ?? {};
       hasSelection.current = Boolean(value);
       resumeCompleted.current = value?.completed === true;
       if (value) {
@@ -860,7 +884,7 @@ function ReadyRadioPlayerProvider({
   }), [saveSnapshot, setPlaybackIntent]);
 
   useEffect(() => {
-    if (queueFilter.active && (queueFilter.annotations.hydrated === false || queueFilter.annotations.loadErrorMessage)) return;
+    if (!currentTrack?.series && queueFilter.active && (queueFilter.annotations.hydrated === false || queueFilter.annotations.loadErrorMessage)) return;
     if (!restored || !snapshotReady.current || !currentCatalog || !currentTrack || !sessionVisible) return;
     if (preparedTrackId.current === currentTrack.id || nativeTransitionTrackId.current === currentTrack.id || requestedTrackId.current === currentTrack.id) {
       nativeTransitionTrackId.current = undefined;
@@ -974,6 +998,13 @@ function ReadyRadioPlayerProvider({
       setBankTrackIds((value) => ({ ...value, [catalog.bankId]: track.id }));
       setShuffle(nextShuffle);
     }
+    if (track.series) {
+      // A live catalog update during playback can replace the transcript cache
+      // while an already prepared native audio item continues playing.
+      if (!track.series.lines) void resolveSeriesTrack(track).catch(() => undefined);
+      void appendUpcoming(catalog, track, false, native).catch(() => undefined);
+      return;
+    }
     void hydrateTrackTopic(track).then((hydrated) => {
       if (activeNativeContentTrack.current?.id !== native.id) return;
       return appendUpcoming(hydrated.catalog ?? catalog, hydrated.track ?? track, false, native);
@@ -1020,21 +1051,22 @@ function ReadyRadioPlayerProvider({
     persistSnapshot();
   }, [persistSnapshot, releaseRadioLease, setPlaybackIntent]);
 
-  const chooseTrack = useCallback((nextTrackId: string, autoPlay = true) => {
+  const chooseTrack = useCallback((nextTrackId: string, autoPlay = true, offset = 0) => {
     const current = stateRef.current;
     const { catalog, track } = findTrack(current.catalogs, current.bankId, nextTrackId);
     if (!catalog || !track) return;
     if (autoPlay && !canPlayRadioTrack(track)) { memberRedirect.current(); return; }
+    const start = Number.isFinite(offset) ? Math.max(0, offset) : 0;
     // An explicit selection starts a new intent, even when reselecting the same
     // question while its remembered seek position is still being prepared.
     generation.current += 1;
     hasSelection.current = true; resumeCompleted.current = false;
     setPlaybackIntent(autoPlay);
     pendingPlay.current = autoPlay && !interrupted.current;
-    pendingSeek.current = 0;
+    pendingSeek.current = start;
     recoveryAttempts.current.clear();
     stateRef.current.trackId = track.id;
-    stateRef.current.position = 0;
+    stateRef.current.position = start;
     setWaitingForNext(false);
     requestedTrackId.current = track.id;
     setTrackId(track.id);
@@ -1046,7 +1078,7 @@ function ReadyRadioPlayerProvider({
     setSourceState({ loading: true });
     if (autoPlay) { visibleRef.current = true; setSessionVisible(true); }
     persistSnapshot();
-    void prepareTrack(catalog, track, { autoPlay: pendingPlay.current });
+    void prepareTrack(catalog, track, { autoPlay: pendingPlay.current, position: start });
   }, [persistSnapshot, prepareTrack, setPlaybackIntent, setWaitingForNext]);
 
   const next = useCallback(async (autoPlay = true) => {
@@ -1183,6 +1215,7 @@ function ReadyRadioPlayerProvider({
     if (previousFilterSignature.current === queueFilter.signature && !filterChanged) return;
     previousFilterSignature.current = queueFilter.signature;
     const current = stateRef.current;
+    if (isRadioSeries(current.bankId)) return;
     const catalog = current.catalogs.find(item => item.bankId === current.bankId);
     const retained = catalog?.tracks.find(item => item.id === trackId);
     // Directory expansion or temporary absence is not a user selection.
@@ -1298,6 +1331,7 @@ function ReadyRadioPlayerProvider({
   }, [rememberSelection, restoreFilter]);
 
   const retryCatalog = useCallback(() => {
+    if (isRadioSeries(stateRef.current.bankId)) { void refreshDiscovery(); return; }
     if (!snapshotReady.current) setRestoreAttempt(value => value + 1);
     setCatalogRetry(value => value + 1);
   }, []);
@@ -1310,11 +1344,19 @@ function ReadyRadioPlayerProvider({
   const selectBank = useCallback((nextBankId: RadioBankId) => {
     const current = stateRef.current;
     const catalog = current.catalogs.find((item) => item.bankId === nextBankId);
-    const savedId = current.bankTrackIds[nextBankId];
+    const resume = bookmarks.current[nextBankId];
+    const savedId = current.bankTrackIds[nextBankId] ?? resume?.trackId;
     const nextId = savedId && catalog?.tracks.some((track) => track.id === savedId)
       ? savedId
       : catalog?.tracks[0]?.id;
-    if (!catalog) return;
+    if (!catalog || !snapshotReady.current || (current.bankId === nextBankId && current.trackId)) return;
+    if (current.trackId) {
+      const point = { trackId: current.trackId, position: current.position };
+      if (findTrack(current.catalogs, current.bankId, current.trackId).track) bookmarks.current[current.bankId] = point;
+      else unavailable.current[current.bankId] = point;
+    }
+    const position = resume && resume.trackId === nextId && (isRadioSeries(nextBankId) || isRadioSeries(current.bankId))
+      ? resume.position : 0;
     hasSelection.current = true; resumeCompleted.current = false;
     if (!nextId || (savedId && !queueFilterActive.current && !catalog.tracks.some(track => track.id === savedId))) {
       // Keep the remembered member question until the selected bank expands.
@@ -1329,7 +1371,7 @@ function ReadyRadioPlayerProvider({
     stateRef.current.bankId = nextBankId;
     stateRef.current.shuffle = { history: [nextId], cursor: 0 };
     setBankId(nextBankId);
-    chooseTrack(nextId, false);
+    chooseTrack(nextId, false, position);
   }, [chooseTrack, setPlaybackIntent, stopAndClear]);
 
   const setSubtitleMode = useCallback((nextValue: RadioSubtitleMode) => {
@@ -1342,13 +1384,27 @@ function ReadyRadioPlayerProvider({
   const retry = useCallback(() => {
     recoveryAttempts.current.clear();
     const { currentCatalog: catalog, currentTrack: track } = currentSelectionRef.current;
+    if (track?.series && snapshotReady.current && !interrupted.current) setPlaybackIntent(true);
     if (catalog && track) void prepareTrack(catalog, track, { autoPlay: true, forceRefresh: true, position: stateRef.current.position });
-  }, [prepareTrack]);
+  }, [prepareTrack, setPlaybackIntent]);
 
-  const selectionReady = restored && snapshotReady.current && (!queueFilter.active || (queueFilter.annotations.hydrated && !queueFilter.annotations.loadErrorMessage));
-  const resolvedCatalogError = catalogError ?? (restored && !catalogLoading && !currentTrack && trackId ? (offline ? '当前离线内容未包含续播题目，记录已保留' : !memberAccess ? '续播题目暂不可用，请确认会员权限；记录已保留' : '当前目录中找不到续播题目，请重试或选择其他题目；记录已保留') : undefined);
+  const seriesSelected = isRadioSeries(effectiveBankId);
+  const directoryLoading = seriesSelected ? seriesLoading && !currentCatalog : catalogLoading;
+  const selectionReady = restored && snapshotReady.current && (seriesSelected ? !!currentCatalog : (!queueFilter.active || (queueFilter.annotations.hydrated && !queueFilter.annotations.loadErrorMessage)));
+  const recoveryTrack = selectionReady && !directoryLoading && !currentTrack && currentCatalog?.complete !== false
+    ? currentCatalog?.tracks.find(track => canPlayRadioTrack(track)) : undefined;
+  const recoverSelection = useMemo(() => recoveryTrack ? () => {
+    const current = stateRef.current;
+    if (current.bankId !== recoveryTrack.bankId || findTrack(current.catalogs, current.bankId, current.trackId).track) return;
+    unavailable.current[current.bankId] = { trackId: current.trackId, position: current.position };
+    chooseTrack(recoveryTrack.id, false);
+  } : undefined, [recoveryTrack, chooseTrack]);
+  const resolvedCatalogError = seriesSelected
+    ? (restored && !directoryLoading && !currentTrack ? '上次内容暂不可用，续播记录已保留。' : undefined)
+    : catalogError ?? (restored && !catalogLoading && !currentTrack && trackId ? (offline ? '当前离线内容未包含续播题目，记录已保留' : !memberAccess ? '续播题目暂不可用，请确认会员权限；记录已保留' : '当前目录中找不到续播题目，请重试或选择其他题目；记录已保留') : undefined);
   const value = useMemo<RadioPlayerContextValue>(() => ({
     catalogs: sourceCatalogs,
+    resolveSeriesTrack: previewSeriesTrack, recoverSelection,
     selectionReady,
     queueFilter: queueFilter.filter,
     setQueueFilter,
@@ -1364,7 +1420,7 @@ function ReadyRadioPlayerProvider({
     speedOptions,
     playing,
     loading: sourceState.loading,
-    catalogLoading,
+    catalogLoading: directoryLoading,
     offline,
     catalogError: resolvedCatalogError,
     retryCatalog,
@@ -1388,7 +1444,7 @@ function ReadyRadioPlayerProvider({
     setIntervalSeconds,
     retry,
     stopAndClear,
-  }), [selectionReady, offline, sourceCatalogs, queueFilter.filter, setQueueFilter, activateSession, buffering, resolvedCatalogError, catalogLoading, retryCatalog, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, previous, rate, retry, seek, selectBank, sessionVisible, setIntervalSeconds, setMode, setRate, setSubtitleMode, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, toggle, waitingForNext]);
+  }), [selectionReady, previewSeriesTrack, recoverSelection, directoryLoading, offline, sourceCatalogs, queueFilter.filter, setQueueFilter, activateSession, buffering, resolvedCatalogError, retryCatalog, chooseTrack, currentCatalog, currentIndex, currentTrack, duration, intervalRemaining, intervalSeconds, mode, next, pause, play, playing, position, previous, rate, retry, seek, selectBank, sessionVisible, setIntervalSeconds, setMode, setRate, setSubtitleMode, sourceState.error, sourceState.loading, stopAndClear, subtitleMode, toggle, waitingForNext]);
 
   useLayoutEffect(() => { onValue(value); }, [onValue, value]);
   return null;

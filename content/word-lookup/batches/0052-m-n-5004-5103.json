@@ -57,9 +57,9 @@
     },
     {
       "word": "mqr",
-      "ipa": "/ˌem kjuː ˈɑːr/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛm kjuː ˈɑːr/",
+      "aviationMeaning": "n. 通话中要求机组飞离时报告的定位点 MQR",
+      "generalMeaning": "n. 题中用来辨认报告位置的代码"
     },
     {
       "word": "mr",
@@ -69,21 +69,21 @@
     },
     {
       "word": "msa",
-      "ipa": "/ˌem es ˈeɪ/",
-      "aviationMeaning": "n. 最低扇区高度（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛm ɛs ˈeɪ/",
+      "aviationMeaning": "n. 最低扇区高度（Minimum Sector Altitude，MSA）",
+      "generalMeaning": "n. 为规定扇区内的障碍物提供规定超障余度的最低高度"
     },
     {
       "word": "msl",
-      "ipa": "/ˌem es ˈel/",
-      "aviationMeaning": "n. 平均海平面（缩写）；高度基准",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛm ɛs ˈɛl/",
+      "aviationMeaning": "n. 平均海平面（Mean Sea Level，MSL），用作标高和海拔高度的基准",
+      "generalMeaning": "n. 由海水水位长期观测得到的平均水平面"
     },
     {
       "word": "mt",
-      "ipa": "/ˌem ˈtiː/",
-      "aviationMeaning": "n. 山或维护时间缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛm ˈtiː/",
+      "aviationMeaning": "n. 指令中要求截获其 235 度径向线的甚高频全向信标台 MT",
+      "generalMeaning": "n. 题中某一导航台的识别码"
     },
     {
       "word": "much",
@@ -100,8 +100,8 @@
     {
       "word": "mudam",
       "ipa": "/ˈmuːdæm/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中通过后改为直飞 ASAVA 的航路点 MUDAM",
+      "generalMeaning": "n. 飞行路线上的五字母点名"
     },
     {
       "word": "mugu",
@@ -183,9 +183,9 @@
     },
     {
       "word": "myat",
-      "ipa": "/maɪ æt/",
-      "aviationMeaning": "n. 题库中 my at 的疑似连写；需结合原文",
-      "generalMeaning": "n. 疑似连写；请结合原文"
+      "ipa": "/ˌɛm waɪ eɪ ˈtiː/",
+      "aviationMeaning": "n. 巴哈马 Treasure Cay 机场的四字地名代码 MYAT",
+      "generalMeaning": "n. 题中目的地机场的国际民航组织代码"
     },
     {
       "word": "myself",
@@ -339,15 +339,15 @@
     },
     {
       "word": "ndb",
-      "ipa": "/ˌen diː ˈbiː/",
-      "aviationMeaning": "n. 无方向信标（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛn diː ˈbiː/",
+      "aviationMeaning": "n. 无方向信标台（Non-Directional Beacon，NDB）",
+      "generalMeaning": "n. 向各方向发射无线电信号、供机载设备测定方位的地面导航台"
     },
     {
       "word": "nds",
-      "ipa": "/ˌen diː ˈes/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛn ˈdiːz/",
+      "aviationMeaning": "n. 导航显示器的复数形式（Navigation Displays，NDs）",
+      "generalMeaning": "n. 驾驶舱内多块显示航路和导航信息的屏幕"
     },
     {
       "word": "near",

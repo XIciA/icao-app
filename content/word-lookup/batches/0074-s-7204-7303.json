@@ -3,9 +3,9 @@
   "entries": [
     {
       "word": "sops",
-      "ipa": "/ˌes oʊ ˈpiːz/",
-      "aviationMeaning": "n. 标准操作程序（复数）；规定飞行、运行或维护步骤的文件",
-      "generalMeaning": "n. 缩写复数；请结合原文"
+      "ipa": "/ˌɛs oʊ ˈpiːz/",
+      "aviationMeaning": "n. 多项标准操作程序（Standard Operating Procedures，SOPs）",
+      "generalMeaning": "n. 一组规范日常工作的操作步骤和要求"
     },
     {
       "word": "sorry",
@@ -28,14 +28,14 @@
     {
       "word": "sosid",
       "ipa": "/ˈsoʊsɪd/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中离场许可里的程序名标识 SOSID",
+      "generalMeaning": "n. 用于区分离场程序的五字母名称"
     },
     {
       "word": "sou",
-      "ipa": "/saʊ/",
-      "aviationMeaning": "n. 航空资料缩写或地名组成部分；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs oʊ ˈjuː/",
+      "aviationMeaning": "n. 被要求因空中交通立即停止爬升的航空器呼号 SOU",
+      "generalMeaning": "n. 飞行通话中用来称呼某架飞机的代号"
     },
     {
       "word": "souls",
@@ -292,8 +292,8 @@
     {
       "word": "speedbird",
       "ipa": "/ˈspiːdbɜːrd/",
-      "aviationMeaning": "n. 英国航空呼号；航空公司无线电话呼号",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 英国航空在无线电通话中使用的呼号 Speedbird，书面三字代码为 BAW",
+      "generalMeaning": "n. 英国航空的无线电呼叫名称"
     },
     {
       "word": "speeds",
@@ -346,8 +346,8 @@
     {
       "word": "spite",
       "ipa": "/spaɪt/",
-      "aviationMeaning": "n. 尽管；需结合原文",
-      "generalMeaning": "n. 恶意；尽管"
+      "aviationMeaning": "n. 在 in spite of 中表示尽管，如尽管尽力减速仍未能及时停住",
+      "generalMeaning": "n. 恶意，怨恨，在 in spite of 中表示尽管"
     },
     {
       "word": "split",
@@ -501,15 +501,15 @@
     },
     {
       "word": "ssr",
-      "ipa": "/ˌes es ˈɑːr/",
-      "aviationMeaning": "n. 二次监视雷达；利用应答机识别和测量航空器的雷达系统",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs ɛs ˈɑːr/",
+      "aviationMeaning": "n. 二次监视雷达（Secondary Surveillance Radar，SSR）",
+      "generalMeaning": "n. 通过地面设备询问和机载应答机应答获取航空器信息的雷达系统"
     },
     {
       "word": "st",
       "ipa": "/seɪnt/",
-      "aviationMeaning": "n. 圣的缩写；机场或地名组成部分",
-      "generalMeaning": "n. 圣的缩写"
+      "aviationMeaning": "n. 地名中的 Saint，如 St. Petersburg 表示圣彼得堡",
+      "generalMeaning": "n. 圣，常用于圣人名及由此形成的地名"
     }
   ]
 }

@@ -165,9 +165,9 @@
     },
     {
       "word": "faa",
-      "ipa": "/ˌef eɪ ˈeɪ/",
-      "aviationMeaning": "n. 美国联邦航空局（缩写）",
-      "generalMeaning": "n. 美国联邦航空局"
+      "ipa": "/ˌɛf eɪ ˈeɪ/",
+      "aviationMeaning": "n. 美国联邦航空管理局（Federal Aviation Administration，FAA）",
+      "generalMeaning": "n. 美国负责民用航空安全监管等事务的政府机构"
     },
     {
       "word": "face",
@@ -376,8 +376,8 @@
     {
       "word": "far",
       "ipa": "/fɑːr/",
-      "aviationMeaning": "adv. 远；距离较远的",
-      "generalMeaning": "adv. 远；遥远地"
+      "aviationMeaning": "n. 美国联邦航空条例（Federal Aviation Regulations，FAR），如 FAR 25.773 是法规条款编号",
+      "generalMeaning": "adv. 远，遥远地，表示距离或差距较大"
     },
     {
       "word": "farther",
@@ -519,9 +519,9 @@
     },
     {
       "word": "fbc",
-      "ipa": "/ˌef biː ˈsiː/",
-      "aviationMeaning": "n. 飞控计算机或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛf biː ˈsiː/",
+      "aviationMeaning": "n. 题中在 16 号机位接收开车时间通知的航空器呼号 FBC",
+      "generalMeaning": "n. 管制员用来指明接收指令者的字母组合"
     }
   ]
 }

@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
@@ -21,6 +21,9 @@ import { Image } from 'expo-image';
 import { useDiscoveryCatalog, type Resource } from '@/features/discovery-next/catalog';
 import { useOpenResource } from '@/features/discovery-next/navigation';
 import { trackProductClick } from '@/platform/product-clicks.native';
+import { WordLookup } from '@/features/discovery-next/WordLookup';
+import { definitionFor, type SelectedWord } from '@/features/question-bank/static-word-lookup/context';
+import { useWordLookupUpdates } from '@/features/question-bank/static-word-lookup/use-word-lookup';
 import { searchMatcher } from './match';
 import type { QuestionBankId } from '@/features/question-bank/types';
 
@@ -31,7 +34,7 @@ const groups = ['所有结果', ...Object.values(bankLabels), '航空词汇', 'O
 const vocabularyGroup = groups.indexOf('航空词汇');
 const hotspotGroup = groups.indexOf('OPI 热点');
 const articleGroup = groups.indexOf('备考文章');
-type Result = { group: number; title: string; detail: string; art?: string; resource?:Resource; href: Href };
+type Result = { group: number; title: string; detail: string; art?: string; resource?:Resource; lookup?: SelectedWord; href?: Href };
 
 export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string; initialQuery?: string }) {
   const status = publicAccountStatus(useAuth());
@@ -47,6 +50,9 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
   const [briefStatus, setBriefStatus] = useState<BriefLoadStatus>('loading');
   const [briefAttempt, setBriefAttempt] = useState(0);
   const briefs = useDiscoveryBriefs(setBriefStatus, briefAttempt);
+  const [lookup, setLookup] = useState<SelectedWord>();
+  const revision = useWordLookupUpdates();
+  useEffect(() => { setLookup(undefined); }, [status]);
   const [input, setInput] = useState(initialQuery);
   const [recent, setRecent] = useState<string[]>([]);
   const [filter, setFilter] = useState(0);
@@ -60,16 +66,30 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
     if (term) setRecent(prev => [term, ...prev.filter(value => value !== term)].slice(0, 8));
   };
   const results = useMemo(() => {
+    void revision; // Re-evaluate exact matches after a cached or live dictionary update.
     if (!text || (status !== 'authenticated' && status !== 'guest')) return [];
     const { matches: contains } = searchMatcher(text);
     const rows: Result[] = searchCatalog(status === 'guest' ? guest : member, text).map(hit => ({
       group: groups.indexOf(bankLabels[hit.bankId]), title: hit.title, detail: hit.detail, art: hit.artId, href: catalogDestination(hit),
     }));
+    const seen = new Set<string>();
     for (const book of vocabulary.loadResult?.dataset.books ?? []) {
       if (!bookArt[book.id]) continue;
       for (const word of book.words) if (contains(word.word) || contains(word.meaning)) {
+        const key = word.word.trim().toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
         rows.push({ group: vocabularyGroup, title: word.word, detail: word.meaning, art: bookArt[book.id],
+          lookup: { word: word.word, sentence: word.example || '', translation: word.exampleTranslation },
           href: { pathname: '/content/[slug]', params: { slug: 'vocab', bookId: book.id, wordId: word.id } } });
+      }
+    }
+    // Exact dictionary and phrase hits are also useful outside the three study books.
+    if (!seen.has(text.toLowerCase()) && /[a-z]/i.test(text) && text.length <= 100) {
+      const { entry, book } = definitionFor(text);
+      if (entry && !seen.has(entry.word.toLowerCase()) && !seen.has(book?.word.toLowerCase() ?? '')) {
+        rows.push({ group: vocabularyGroup, title: entry.word, detail: entry.aviationMeaning, art: bookArt.icao4,
+          lookup: { word: entry.word, sentence: book?.example ?? '', translation: book?.exampleTranslation } });
       }
     }
     for (const brief of briefs) if (contains(brief.title) || brief.topics.some(t => contains(t.topicTitle))) {
@@ -89,7 +109,7 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
       }
     }
     return rows.sort((a, b) => a.group - b.group);
-  }, [text, status, guest, member, vocabulary.loadResult, briefs, articles, catalog]);
+  }, [text, status, guest, member, vocabulary.loadResult, briefs, articles, catalog, revision]);
   const counts = useMemo(() => {
     const totals = new Array<number>(groups.length).fill(0);
     for (const row of results) totals[row.group] = (totals[row.group] ?? 0) + 1;
@@ -139,7 +159,7 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
       </Pressable>
     </View> : <AppText variant="pageTitle" style={styles.title}>搜索</AppText>}
     <FlatList data={shown} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-      keyExtractor={item => JSON.stringify(item.href)} contentContainerStyle={styles.list}
+      keyExtractor={item => item.lookup ? `word-${item.lookup.word}` : JSON.stringify(item.href)} contentContainerStyle={styles.list}
       ListHeaderComponent={text && shown.length && incomplete ? (
         <View style={styles.notice}>
           <AppText variant="caption" style={styles.copy}>{detail}</AppText>
@@ -154,13 +174,24 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
         </View> : null}
       renderItem={({ item, index }) => <View>
         {shown[index - 1]?.group !== item.group && <AppText variant="sectionTitle" style={styles.group}>{groups[item.group]}</AppText>}
-        <Pressable accessibilityRole="button" onPress={() => { remember(); if(item.resource) openResource(item.resource); else router.push(item.href); }} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+        <View style={styles.result}>
+        <Pressable accessibilityRole="button" onPress={() => {
+          remember();
+          if (item.lookup) { Keyboard.dismiss(); setLookup(item.lookup); }
+          else if (item.resource) openResource(item.resource);
+          else if (item.href) router.push(item.href);
+        }} style={({ pressed }) => [styles.row, styles.copy, pressed && styles.pressed]}>
           {item.resource?.cover && <Image source={item.resource.cover} style={styles.image}/>}
           {item.art && <Artwork id={item.art} style={styles.image} />}
           <View style={styles.copy}><AppText numberOfLines={2} style={styles.name}>{item.title}</AppText>
             <AppText numberOfLines={2} variant="caption">{item.detail}</AppText></View>
-          <ChevronRight size={16} color={colors.tertiary} />
+          {!item.lookup && <ChevronRight size={16} color={colors.tertiary} />}
         </Pressable>
+        {item.lookup && item.href && <Pressable accessibilityRole="button" accessibilityLabel={`学习 ${item.title}`}
+          style={styles.study} onPress={() => { remember(); if (item.href) router.push(item.href); }}>
+          <AppText color={colors.primary}>学习</AppText>
+        </Pressable>}
+        </View>
       </View>} />
     {menu && <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenu(false)} accessibilityLabel="关闭筛选菜单">
       <View style={styles.menu}>{groups.map((label, i) => i && !counts[i] && i !== filter && !sources.some(s => s.group === i && (s.pending || s.failed || s.cached)) ? null :
@@ -182,6 +213,7 @@ export function GlobalSearchScreen({ from, initialQuery = '' }: { from?: string;
       </View>
       <Pressable style={styles.circle} accessibilityLabel="退出搜索" accessibilityRole="button" onPress={close}><GlassSurface /><X size={20} /></Pressable>
     </View>
+    {lookup && <WordLookup {...lookup} source="search" readOnly={status !== 'authenticated'} onClose={() => setLookup(undefined)} />}
   </Screen>;
 }
 const styles = StyleSheet.create({
@@ -189,6 +221,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 58 },
   title: { fontSize: 32, marginTop: 14, marginBottom: 6 },
   group: { marginTop: 14, marginBottom: 6 },
+  result: { flexDirection: 'row', alignItems: 'center' },
+  study: { minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 11 },
   pressed: { opacity: 0.7 },
   list: { paddingBottom: 24 },

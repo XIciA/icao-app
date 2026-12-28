@@ -46,14 +46,14 @@
     {
       "word": "ip",
       "ipa": "/ˌaɪ ˈpiː/",
-      "aviationMeaning": "n. 仪表进近点或网络协议缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 指令中指定下次报告的位置 IP",
+      "generalMeaning": "n. 题中用作报告点的两字母代号"
     },
     {
       "word": "ira",
       "ipa": "/ˌaɪ ɑːr ˈeɪ/",
-      "aviationMeaning": "n. 航空资料缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 伊朗航空的三字代码 IRA，通话呼号 Iranair",
+      "generalMeaning": "n. 伊朗航空（Iran Air）的航班标识前缀"
     },
     {
       "word": "iran",
@@ -112,8 +112,8 @@
     {
       "word": "isgod",
       "ipa": "/ɪz ɡɑːd/",
-      "aviationMeaning": "n. 题库中 is god 的疑似连写；需结合原文",
-      "generalMeaning": "n. 疑似连写；请结合原文"
+      "aviationMeaning": "n. 飞往北京的位置报告中排在 TYN 之后的航路点 ISGOD",
+      "generalMeaning": "n. 航线中按顺序给出的点名"
     },
     {
       "word": "islamabad",
@@ -202,14 +202,14 @@
     {
       "word": "it's",
       "ipa": "/ɪts/",
-      "aviationMeaning": "v. 它是或它已；口语缩写，需结合原文",
-      "generalMeaning": "v. 它是；它已"
+      "aviationMeaning": "v. it is 或 it has 的缩写，常用于说明设备状态、天气或已经出现的情况",
+      "generalMeaning": "v. 它是，这是，或它已经"
     },
     {
       "word": "it’s",
       "ipa": "/ɪts/",
-      "aviationMeaning": "v. 它是或它已；口语缩写，需结合原文",
-      "generalMeaning": "v. 它是；它已"
+      "aviationMeaning": "v. it is 或 it has 的缩写，常用于说明设备状态、天气或已经出现的情况",
+      "generalMeaning": "v. 它是，这是，或它已经"
     },
     {
       "word": "italy",
@@ -273,9 +273,9 @@
     },
     {
       "word": "jal",
-      "ipa": "/dʒæl/",
-      "aviationMeaning": "n. 日本航空（缩写）",
-      "generalMeaning": "n. 专有缩写"
+      "ipa": "/ˌdʒeɪ eɪ ˈɛl/",
+      "aviationMeaning": "n. 日本航空的三字代码 JAL，通话呼号 Japanair",
+      "generalMeaning": "n. 日本航空（Japan Airlines）的航班标识前缀"
     },
     {
       "word": "jam",
@@ -327,15 +327,15 @@
     },
     {
       "word": "japanair",
-      "ipa": "/dʒəˈpæn er/",
-      "aviationMeaning": "n. Japan Air 的连写或航空公司名称，需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "ipa": "/dʒəˈpæn ɛr/",
+      "aviationMeaning": "n. 日本航空的无线电呼号 Japan Air，题中连写为 Japanair",
+      "generalMeaning": "n. 日本航空在通话中使用的名称"
     },
     {
       "word": "jar",
       "ipa": "/dʒɑːr/",
-      "aviationMeaning": "v. 震动；n. 罐；可能表示冲击或颠簸",
-      "generalMeaning": "n. 罐；v. 震动"
+      "aviationMeaning": "n. 欧洲联合航空要求（Joint Aviation Requirements，JAR），JAR 25 适用于大型飞机",
+      "generalMeaning": "n. 罐子，震动，也用于欧洲航空规章名称"
     },
     {
       "word": "jargon",
@@ -370,8 +370,8 @@
     {
       "word": "jemmy",
       "ipa": "/ˈdʒemi/",
-      "aviationMeaning": "n. 专有名称或口语词；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 进场许可中经 BK 1A 进场程序飞往的地点 JEMMY",
+      "generalMeaning": "n. 用作进场目的位置的名称"
     },
     {
       "word": "jersey",
@@ -423,9 +423,9 @@
     },
     {
       "word": "jfk",
-      "ipa": "/ˌdʒeɪ ef ˈkeɪ/",
-      "aviationMeaning": "n. 约翰·F·肯尼迪国际机场代码或名称",
-      "generalMeaning": "n. 专有缩写"
+      "ipa": "/ˌdʒeɪ ɛf ˈkeɪ/",
+      "aviationMeaning": "n. 纽约约翰·肯尼迪国际机场（John F. Kennedy International Airport）三字代码，JFK VOR 则指同名导航台",
+      "generalMeaning": "n. 纽约肯尼迪国际机场的简称，也是人名首字母组合"
     },
     {
       "word": "jfk's",
@@ -471,15 +471,15 @@
     },
     {
       "word": "jmu",
-      "ipa": "/ˌdʒeɪ em ˈjuː/",
-      "aviationMeaning": "n. 航空资料缩写或机场代码；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒeɪ ɛm ˈjuː/",
+      "aviationMeaning": "n. 机组报告正在向其飞行的定位点 JMU",
+      "generalMeaning": "n. 航线中的位置代号"
     },
     {
       "word": "jo",
       "ipa": "/dʒoʊ/",
-      "aviationMeaning": "n. 乔；人名或专有名称",
-      "generalMeaning": "n. 专有名称"
+      "aviationMeaning": "n. 下降许可中要求机组直飞的定位点 JO",
+      "generalMeaning": "n. 题中的两字母位置代号，也可用作人名乔"
     },
     {
       "word": "job",

@@ -17,7 +17,7 @@ describe('<ChoiceList /> in native lookup mode', () => {
     );
 
     await fireEvent(screen.getByLabelText('长按查词：deviation'), 'longPress');
-    expect(onLookupWord).toHaveBeenCalledWith('deviation');
+    expect(onLookupWord).toHaveBeenCalledWith('deviation', expect.objectContaining({ sentence: expect.any(String), offset: expect.any(Number) }));
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -37,7 +37,7 @@ describe('<ChoiceList /> in native lookup mode', () => {
     await fireEvent(word, 'longPress');
     await fireEvent.press(word, { stopPropagation });
     expect(onSelect).not.toHaveBeenCalled();
-    expect(onLookupWord).toHaveBeenCalledWith('deviation');
+    expect(onLookupWord).toHaveBeenCalledWith('deviation', expect.objectContaining({ sentence: expect.any(String), offset: expect.any(Number) }));
   });
 
   it('allows the next touch even when the platform omits press after a long press', async () => {

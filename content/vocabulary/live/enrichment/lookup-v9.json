@@ -1,0 +1,2626 @@
+{
+  "sourcePath": "content/word-lookup/dataset.json",
+  "sourceSha256": "090b317e0f39d79ea855253b3f72d3abeb042b48394d51df3ceb2370d1624c8e",
+  "entries": [
+    {
+      "word": "accelerate-stop",
+      "aviationMeaning": "n. 加速—停止距离"
+    },
+    {
+      "word": "act",
+      "aviationMeaning": "v. 操作；采取行动"
+    },
+    {
+      "word": "add-on",
+      "aviationMeaning": "n. 追加；附加"
+    },
+    {
+      "word": "aerodynamics",
+      "aviationMeaning": "n. 空气动力学"
+    },
+    {
+      "word": "air-conditioning",
+      "aviationMeaning": "n. 飞机空调与环境控制"
+    },
+    {
+      "word": "air-ground",
+      "aviationMeaning": "adj. 空地通信或空地协同的"
+    },
+    {
+      "word": "air-to-air",
+      "aviationMeaning": "adj. 空对空通信或运行的"
+    },
+    {
+      "word": "air-upset",
+      "aviationMeaning": "n. 飞机异常姿态；失控状态"
+    },
+    {
+      "word": "aircraft-handling",
+      "aviationMeaning": "n. 航空器操纵与地面保障"
+    },
+    {
+      "word": "aircraft-maintenance",
+      "aviationMeaning": "n. 航空器维修"
+    },
+    {
+      "word": "aircraft-specific",
+      "aviationMeaning": "adj. 特定机型的"
+    },
+    {
+      "word": "aircraft-system",
+      "aviationMeaning": "n. 航空器系统"
+    },
+    {
+      "word": "airline-aircraft",
+      "aviationMeaning": "n. 航空公司运营的航空器"
+    },
+    {
+      "word": "alignment",
+      "aviationMeaning": "n. 对准；航空器、跑道或部件的正确位置关系"
+    },
+    {
+      "word": "allocation",
+      "aviationMeaning": "n. 时隙、资源或空域的分配"
+    },
+    {
+      "word": "analog-to-digital",
+      "aviationMeaning": "adj. 模拟到数字的信号转换"
+    },
+    {
+      "word": "anti-authority",
+      "aviationMeaning": "adj. 反权威型的"
+    },
+    {
+      "word": "anti-ice",
+      "aviationMeaning": "n. 防冰；防冰系统或操作"
+    },
+    {
+      "word": "anti-lock",
+      "aviationMeaning": "adj. 防抱死的，如防抱死制动"
+    },
+    {
+      "word": "anti-missile",
+      "aviationMeaning": "adj. 反导弹的；与军事航空防护有关"
+    },
+    {
+      "word": "anti-slip",
+      "aviationMeaning": "adj. 防滑的，如地面或设备表面"
+    },
+    {
+      "word": "assist",
+      "aviationMeaning": "v. 协助飞行、地面服务或应急行动"
+    },
+    {
+      "word": "atmosphere",
+      "aviationMeaning": "n. 大气；飞行环境"
+    },
+    {
+      "word": "auto-land",
+      "aviationMeaning": "n. 自动着陆；v. 自动着陆"
+    },
+    {
+      "word": "auto-landing",
+      "aviationMeaning": "n. 自动着陆操作"
+    },
+    {
+      "word": "auto-pilot",
+      "aviationMeaning": "n. 自动驾驶仪"
+    },
+    {
+      "word": "automatic-landing",
+      "aviationMeaning": "n. 自动着陆"
+    },
+    {
+      "word": "aviation",
+      "aviationMeaning": "n. 航空；民航运行"
+    },
+    {
+      "word": "avionic",
+      "aviationMeaning": "adj. 航电的"
+    },
+    {
+      "word": "b-nut",
+      "aviationMeaning": "n. B 型螺母；机械紧固件"
+    },
+    {
+      "word": "baggage-handling",
+      "aviationMeaning": "n. 行李处理与装卸"
+    },
+    {
+      "word": "banking",
+      "aviationMeaning": "n. 倾斜飞行；转弯坡度"
+    },
+    {
+      "word": "battery-powered",
+      "aviationMeaning": "adj. 由电池供电的"
+    },
+    {
+      "word": "before-takeoff",
+      "aviationMeaning": "adj. 起飞前的"
+    },
+    {
+      "word": "bio-hazards",
+      "aviationMeaning": "n. 生物危害物（复数）"
+    },
+    {
+      "word": "bird-activity",
+      "aviationMeaning": "n. 鸟类活动；机场鸟击风险信息"
+    },
+    {
+      "word": "bird-control",
+      "aviationMeaning": "n. 机场鸟害防治"
+    },
+    {
+      "word": "bird-strike",
+      "aviationMeaning": "n. 鸟击；航空器与鸟相撞事件"
+    },
+    {
+      "word": "bleed-air",
+      "aviationMeaning": "n. 引气；发动机压气机引气"
+    },
+    {
+      "word": "bleeding",
+      "aviationMeaning": "n. 出血；v. 正引出空气"
+    },
+    {
+      "word": "block",
+      "aviationMeaning": "n. 区块；v. 阻塞航路、跑道或系统"
+    },
+    {
+      "word": "blower",
+      "aviationMeaning": "n. 鼓风机；通风设备"
+    },
+    {
+      "word": "blowing",
+      "aviationMeaning": "v. 正吹；如吹雪、强风或熔断"
+    },
+    {
+      "word": "bomb-disposal",
+      "aviationMeaning": "n. 爆炸物处置"
+    },
+    {
+      "word": "bomb-threat",
+      "aviationMeaning": "n. 炸弹威胁；机场安保事件"
+    },
+    {
+      "word": "boost",
+      "aviationMeaning": "v. 提升推力、信号或性能；n. 增压"
+    },
+    {
+      "word": "brake-failure",
+      "aviationMeaning": "n. 刹车失效"
+    },
+    {
+      "word": "built-in",
+      "aviationMeaning": "adj. 内置的；设备自带的"
+    },
+    {
+      "word": "cabin-altitude",
+      "aviationMeaning": "n. 座舱高度"
+    },
+    {
+      "word": "cabin-pressure",
+      "aviationMeaning": "n. 客舱压力"
+    },
+    {
+      "word": "carbon-fiber",
+      "aviationMeaning": "n. 碳纤维；航空器复合材料"
+    },
+    {
+      "word": "cargo-hold",
+      "aviationMeaning": "n. 货舱"
+    },
+    {
+      "word": "carry",
+      "aviationMeaning": "v. 携带、运载或保持，如携带燃油"
+    },
+    {
+      "word": "carry-on",
+      "aviationMeaning": "n. 随身行李；adj. 随身携带的"
+    },
+    {
+      "word": "carry-ons",
+      "aviationMeaning": "n. 随身行李（复数）"
+    },
+    {
+      "word": "case",
+      "aviationMeaning": "n. 情况、事件或设备外壳"
+    },
+    {
+      "word": "cause",
+      "aviationMeaning": "n. 原因；v. 导致故障、延误或事件"
+    },
+    {
+      "word": "cautious",
+      "aviationMeaning": "adj. 谨慎的；风险受控的"
+    },
+    {
+      "word": "center-line",
+      "aviationMeaning": "n. 中心线；跑道或滑行道中心线"
+    },
+    {
+      "word": "center-of-gravity",
+      "aviationMeaning": "n. 重心"
+    },
+    {
+      "word": "centre-of-gravity",
+      "aviationMeaning": "n. 重心"
+    },
+    {
+      "word": "charlie-charlie",
+      "aviationMeaning": "n. C C；字母组合或呼号拼读"
+    },
+    {
+      "word": "charlie-golf",
+      "aviationMeaning": "n. C G；字母组合或呼号拼读"
+    },
+    {
+      "word": "charlie-mike",
+      "aviationMeaning": "n. C M；字母组合或呼号拼读"
+    },
+    {
+      "word": "check-in",
+      "aviationMeaning": "n. 值机；办理登机手续"
+    },
+    {
+      "word": "check-ins",
+      "aviationMeaning": "n. 值机手续；报到"
+    },
+    {
+      "word": "chinese-designed",
+      "aviationMeaning": "adj. 中国设计的"
+    },
+    {
+      "word": "circumnavigation",
+      "aviationMeaning": "n. 环绕飞行；环球航行"
+    },
+    {
+      "word": "clarify",
+      "aviationMeaning": "v. 澄清许可、指令或运行信息"
+    },
+    {
+      "word": "clarity",
+      "aviationMeaning": "n. 清晰度；通话或显示清晰度"
+    },
+    {
+      "word": "clean-agent",
+      "aviationMeaning": "n. 清洁灭火剂；不留残渣的灭火剂"
+    },
+    {
+      "word": "clean-aircraft",
+      "aviationMeaning": "adj. 清洁航空器的，指关键表面符合适用的污染物清除要求"
+    },
+    {
+      "word": "clear-air",
+      "aviationMeaning": "adj. 晴空中的；如晴空湍流"
+    },
+    {
+      "word": "clearing",
+      "aviationMeaning": "v. 正批准、清除或放行"
+    },
+    {
+      "word": "climb-out",
+      "aviationMeaning": "n. 起飞后爬升阶段"
+    },
+    {
+      "word": "climbing",
+      "aviationMeaning": "v. 正在爬升；n. 爬升状态"
+    },
+    {
+      "word": "cloudy",
+      "aviationMeaning": "adj. 多云的；云量较多的"
+    },
+    {
+      "word": "co-pilot's",
+      "aviationMeaning": "n. 副驾驶的；表示所属关系"
+    },
+    {
+      "word": "co-pilots",
+      "aviationMeaning": "n. 副驾驶（复数）"
+    },
+    {
+      "word": "coca-cola",
+      "aviationMeaning": "n. 可口可乐；客舱饮料品牌"
+    },
+    {
+      "word": "cockpit-system",
+      "aviationMeaning": "n. 驾驶舱系统"
+    },
+    {
+      "word": "color-coded",
+      "aviationMeaning": "adj. 按颜色编码的"
+    },
+    {
+      "word": "common-sense",
+      "aviationMeaning": "n. 常识性判断"
+    },
+    {
+      "word": "communicate",
+      "aviationMeaning": "v. 通信；传达指令、意图或信息"
+    },
+    {
+      "word": "communication-failure",
+      "aviationMeaning": "n. 通信失效；失去通信"
+    },
+    {
+      "word": "company-specific",
+      "aviationMeaning": "adj. 公司特定的"
+    },
+    {
+      "word": "competent",
+      "aviationMeaning": "adj. 胜任的；具备运行资格的"
+    },
+    {
+      "word": "complex-airport",
+      "aviationMeaning": "n. 运行环境复杂的机场"
+    },
+    {
+      "word": "conditioner",
+      "aviationMeaning": "n. 调节器；空气调节设备"
+    },
+    {
+      "word": "conditioning",
+      "aviationMeaning": "n. 调节；空调或人员状态训练"
+    },
+    {
+      "word": "conduct",
+      "aviationMeaning": "v. 实施飞行、检查或试验；n. 行为"
+    },
+    {
+      "word": "configure",
+      "aviationMeaning": "v. 配置系统或设定航空器构型"
+    },
+    {
+      "word": "confirmation",
+      "aviationMeaning": "n. 确认；许可或信息确认"
+    },
+    {
+      "word": "confirmatory",
+      "aviationMeaning": "adj. 用于确认的；确认性通话"
+    },
+    {
+      "word": "contaminated-runway",
+      "aviationMeaning": "n. 污染跑道"
+    },
+    {
+      "word": "continuous-loop",
+      "aviationMeaning": "n. 连续循环；持续监控闭环"
+    },
+    {
+      "word": "contribute",
+      "aviationMeaning": "v. 促成风险、事件或安全改进"
+    },
+    {
+      "word": "control-surface",
+      "aviationMeaning": "n. 飞行操纵面"
+    },
+    {
+      "word": "controller",
+      "aviationMeaning": "n. 空中交通管制员；控制器"
+    },
+    {
+      "word": "controller-pilot",
+      "aviationMeaning": "n. 管制员—飞行员；空地协同关系"
+    },
+    {
+      "word": "converging",
+      "aviationMeaning": "v. 正汇聚；航迹或气流会聚"
+    },
+    {
+      "word": "coordinator",
+      "aviationMeaning": "n. 协调员；运行协调人员"
+    },
+    {
+      "word": "correct",
+      "aviationMeaning": "adj. 正确的；v. 修正数据、指令或偏差"
+    },
+    {
+      "word": "cost-saving",
+      "aviationMeaning": "adj. 节约成本的；提高运行效率的"
+    },
+    {
+      "word": "couple",
+      "aviationMeaning": "n. 一对；v. 连接系统或部件"
+    },
+    {
+      "word": "cracking",
+      "aviationMeaning": "n. 开裂；结构或部件损伤"
+    },
+    {
+      "word": "crew-rest",
+      "aviationMeaning": "n. 机组休息"
+    },
+    {
+      "word": "cross-bar",
+      "aviationMeaning": "n. 横杆；结构或障碍物部件"
+    },
+    {
+      "word": "cross-check",
+      "aviationMeaning": "n. 交叉检查；v. 交叉核对"
+    },
+    {
+      "word": "cross-checked",
+      "aviationMeaning": "adj. 已交叉检查的"
+    },
+    {
+      "word": "cross-checking",
+      "aviationMeaning": "n. 交叉检查；机组互相核对"
+    },
+    {
+      "word": "cross-checks",
+      "aviationMeaning": "n. 交叉检查（复数）；v. 交叉核对"
+    },
+    {
+      "word": "cross-country",
+      "aviationMeaning": "adj. 越野飞行的；跨地区的"
+    },
+    {
+      "word": "cross-cultural",
+      "aviationMeaning": "adj. 跨文化的"
+    },
+    {
+      "word": "cross-like",
+      "aviationMeaning": "adj. 十字形的"
+    },
+    {
+      "word": "currency",
+      "aviationMeaning": "n. 货币；流通"
+    },
+    {
+      "word": "dangerous-goods",
+      "aviationMeaning": "n. 危险品；航空运输危险物品"
+    },
+    {
+      "word": "data-based",
+      "aviationMeaning": "adj. 基于数据的；根据观察的"
+    },
+    {
+      "word": "data-driven",
+      "aviationMeaning": "adj. 数据驱动的；基于运行数据的"
+    },
+    {
+      "word": "data-link",
+      "aviationMeaning": "n. 数据链；空地数据通信"
+    },
+    {
+      "word": "data-security",
+      "aviationMeaning": "n. 航空数据安全"
+    },
+    {
+      "word": "de-escalate",
+      "aviationMeaning": "v. (使)逐步降级；减少"
+    },
+    {
+      "word": "de-ice",
+      "aviationMeaning": "v. 除冰；清除航空器冰雪"
+    },
+    {
+      "word": "debriefing",
+      "aviationMeaning": "n. 飞行后讲评；事件复盘"
+    },
+    {
+      "word": "decision-maker",
+      "aviationMeaning": "n. 决策者；运行决策人员"
+    },
+    {
+      "word": "decision-making",
+      "aviationMeaning": "n. 决策；机组决策能力"
+    },
+    {
+      "word": "deferred-defect",
+      "aviationMeaning": "n. 延期修复的故障"
+    },
+    {
+      "word": "density",
+      "aviationMeaning": "n. 密度；空气密度或交通密度"
+    },
+    {
+      "word": "depart",
+      "aviationMeaning": "v. 起飞离场；偏离程序或航向"
+    },
+    {
+      "word": "develop",
+      "aviationMeaning": "v. 发展天气、故障或运行能力"
+    },
+    {
+      "word": "diet",
+      "aviationMeaning": "n. 日常食物；规定饮食；节食"
+    },
+    {
+      "word": "difference",
+      "aviationMeaning": "n. 差异；高度、时间或性能差"
+    },
+    {
+      "word": "disconnection",
+      "aviationMeaning": "n. 断开；系统或通信连接中断"
+    },
+    {
+      "word": "disembarkation",
+      "aviationMeaning": "n. 下机；旅客离机流程"
+    },
+    {
+      "word": "disruption",
+      "aviationMeaning": "n. 扰乱；航班或运行中断"
+    },
+    {
+      "word": "distract",
+      "aviationMeaning": "v. 分散注意力；影响机组专注"
+    },
+    {
+      "word": "dizzy",
+      "aviationMeaning": "adj. 头晕的；可能影响飞行适任性"
+    },
+    {
+      "word": "documentation",
+      "aviationMeaning": "n. 文件资料；运行、维修或适航记录"
+    },
+    {
+      "word": "double-checking",
+      "aviationMeaning": "n. 双重检查；重复核对"
+    },
+    {
+      "word": "down-slope",
+      "aviationMeaning": "n. 下坡；下坡跑道坡度"
+    },
+    {
+      "word": "drag-producing",
+      "aviationMeaning": "adj. 产生阻力的"
+    },
+    {
+      "word": "drifting",
+      "aviationMeaning": "v. 正漂移；受风偏移"
+    },
+    {
+      "word": "drive",
+      "aviationMeaning": "v. 驱动；驾驶地面车辆；n. 驱动装置"
+    },
+    {
+      "word": "drop",
+      "aviationMeaning": "v. 降低高度、投放物资；n. 下降"
+    },
+    {
+      "word": "duty-related",
+      "aviationMeaning": "adj. 与执勤职责有关的"
+    },
+    {
+      "word": "duty-time",
+      "aviationMeaning": "n. 值勤时间"
+    },
+    {
+      "word": "e-cigarette",
+      "aviationMeaning": "n. 电子烟；航空运输受限制物品"
+    },
+    {
+      "word": "e-game",
+      "aviationMeaning": "n. 电子游戏；客舱娱乐内容"
+    },
+    {
+      "word": "ebt-style",
+      "aviationMeaning": "adj. 基于证据的训练风格"
+    },
+    {
+      "word": "effective",
+      "aviationMeaning": "adj. 有效的；生效的；可发挥作用的"
+    },
+    {
+      "word": "eight-hour",
+      "aviationMeaning": "adj. 8小时的"
+    },
+    {
+      "word": "eight-tenths",
+      "aviationMeaning": "n. 八分之十；数值或云量表达"
+    },
+    {
+      "word": "electrical-system",
+      "aviationMeaning": "n. 航空器电气系统"
+    },
+    {
+      "word": "electricity",
+      "aviationMeaning": "n. 电力；航空器电源"
+    },
+    {
+      "word": "emergent",
+      "aviationMeaning": "adj. 新出现的；突发的"
+    },
+    {
+      "word": "en-route",
+      "aviationMeaning": "adj. 航路上的；巡航阶段的"
+    },
+    {
+      "word": "engagement",
+      "aviationMeaning": "n. 约会；约定；订婚；婚约；雇用；交战；(机器零件等)啮合"
+    },
+    {
+      "word": "engine-compartment",
+      "aviationMeaning": "n. 发动机舱"
+    },
+    {
+      "word": "engine-driven",
+      "aviationMeaning": "adj. 由发动机驱动的"
+    },
+    {
+      "word": "engine-failure",
+      "aviationMeaning": "n. 发动机失效"
+    },
+    {
+      "word": "engine-fire",
+      "aviationMeaning": "n. 发动机火警；发动机起火"
+    },
+    {
+      "word": "engine-start",
+      "aviationMeaning": "n. 发动机启动"
+    },
+    {
+      "word": "engineer",
+      "aviationMeaning": "n. 工程师；飞行工程师"
+    },
+    {
+      "word": "environment",
+      "aviationMeaning": "n. 环境；飞行、机场或驾驶舱环境"
+    },
+    {
+      "word": "equip",
+      "aviationMeaning": "vt. 装备；具备；准备；穿"
+    },
+    {
+      "word": "evidence-based",
+      "aviationMeaning": "adj. 基于证据的；如基于证据的训练"
+    },
+    {
+      "word": "excessive",
+      "aviationMeaning": "adj. 过度的；超过安全或运行限值的"
+    },
+    {
+      "word": "exchange",
+      "aviationMeaning": "v. 交换信息、频率或部件；n. 交换"
+    },
+    {
+      "word": "executing",
+      "aviationMeaning": "v. 正执行程序、机动或指令"
+    },
+    {
+      "word": "expose",
+      "aviationMeaning": "v. 暴露于天气、风险或危险环境"
+    },
+    {
+      "word": "extensive",
+      "aviationMeaning": "adj. 广泛的；范围大的损伤或运行影响"
+    },
+    {
+      "word": "extent",
+      "aviationMeaning": "n. 程度；故障、损伤或影响范围"
+    },
+    {
+      "word": "extinguishing",
+      "aviationMeaning": "v. 正扑灭火灾或关闭警告灯"
+    },
+    {
+      "word": "fail",
+      "aviationMeaning": "v. 失效；未能执行程序或满足要求"
+    },
+    {
+      "word": "fail-safe",
+      "aviationMeaning": "adj. 故障安全的；失效时进入安全状态的"
+    },
+    {
+      "word": "fast-moving",
+      "aviationMeaning": "adj. 快速移动的；如快速移动天气"
+    },
+    {
+      "word": "fasten",
+      "aviationMeaning": "v. 系紧安全带、舱门或部件"
+    },
+    {
+      "word": "fasten-seat-belt",
+      "aviationMeaning": "n. 系好安全带；客舱指示"
+    },
+    {
+      "word": "fatal",
+      "aviationMeaning": "adj. 致命的；导致死亡的事故"
+    },
+    {
+      "word": "feathering",
+      "aviationMeaning": "n. 顺桨；螺旋桨叶减阻操作"
+    },
+    {
+      "word": "feed",
+      "aviationMeaning": "v. 供给；向发动机、系统或显示器供给"
+    },
+    {
+      "word": "filled-in",
+      "aviationMeaning": "adj. 已填写完成的；表格或报告"
+    },
+    {
+      "word": "fire-detection",
+      "aviationMeaning": "n. 火警探测；航空器火灾探测系统"
+    },
+    {
+      "word": "fire-extinguishing",
+      "aviationMeaning": "adj. 灭火用的"
+    },
+    {
+      "word": "fire-suppression",
+      "aviationMeaning": "n. 火灾抑制"
+    },
+    {
+      "word": "first-aid",
+      "aviationMeaning": "n. 急救；机上医疗处置"
+    },
+    {
+      "word": "first-class",
+      "aviationMeaning": "n. 头等舱；adj. 一流的"
+    },
+    {
+      "word": "five-month",
+      "aviationMeaning": "adj. 五个月的；持续时间描述"
+    },
+    {
+      "word": "fixed-wing",
+      "aviationMeaning": "adj. 固定翼的；非旋翼航空器"
+    },
+    {
+      "word": "flag-carrier",
+      "aviationMeaning": "n. 国家航空公司；载旗航空公司"
+    },
+    {
+      "word": "flammable-liquid",
+      "aviationMeaning": "n. 易燃液体；危险品类别"
+    },
+    {
+      "word": "flaps-up",
+      "aviationMeaning": "adj. 襟翼收起的；襟翼向上位置"
+    },
+    {
+      "word": "flight-control",
+      "aviationMeaning": "n. 飞行控制；操纵面或控制系统"
+    },
+    {
+      "word": "flight-control-system",
+      "aviationMeaning": "n. 飞行操纵系统"
+    },
+    {
+      "word": "flight-crew",
+      "aviationMeaning": "n. 飞行机组；驾驶舱机组成员"
+    },
+    {
+      "word": "flight-discipline",
+      "aviationMeaning": "n. 飞行纪律"
+    },
+    {
+      "word": "flight-duty-time",
+      "aviationMeaning": "n. 飞行值勤期"
+    },
+    {
+      "word": "flight-level",
+      "aviationMeaning": "n. 飞行高度层；以标准气压基准表示的高度"
+    },
+    {
+      "word": "flight-planned",
+      "aviationMeaning": "adj. 已列入飞行计划的"
+    },
+    {
+      "word": "flight-safety",
+      "aviationMeaning": "n. 飞行安全；航空运行安全"
+    },
+    {
+      "word": "flight-school",
+      "aviationMeaning": "n. 飞行学校"
+    },
+    {
+      "word": "flight-time",
+      "aviationMeaning": "n. 飞行时间；航空器离地到着陆的时间"
+    },
+    {
+      "word": "flight-training",
+      "aviationMeaning": "n. 飞行训练"
+    },
+    {
+      "word": "flowing",
+      "aviationMeaning": "v. 正流动；燃油、液压油或空气流动"
+    },
+    {
+      "word": "fly-by-wire",
+      "aviationMeaning": "n. 电传飞控；电子信号控制飞行操纵面"
+    },
+    {
+      "word": "fly-past",
+      "aviationMeaning": "n. 飞越；航空器通过展示或检查"
+    },
+    {
+      "word": "foggy",
+      "aviationMeaning": "adj. 有雾的；能见度受限的"
+    },
+    {
+      "word": "follow-me",
+      "aviationMeaning": "n. 跟随我；引导车指令或服务"
+    },
+    {
+      "word": "follow-me-van",
+      "aviationMeaning": "n. 引导车；在机场机坪或滑行道引导航空器的车辆"
+    },
+    {
+      "word": "fond-du-lac",
+      "aviationMeaning": "n. 丰迪拉克；机场或地名"
+    },
+    {
+      "word": "foreign-object",
+      "aviationMeaning": "n. 外来物；可能造成航空器损伤的异物"
+    },
+    {
+      "word": "forty-year",
+      "aviationMeaning": "adj. 四十年的；时间跨度描述"
+    },
+    {
+      "word": "foxtrot-golf",
+      "aviationMeaning": "n. Foxtrot Golf；无线电字母组合 FG"
+    },
+    {
+      "word": "frequent",
+      "aviationMeaning": "adj. 频繁的；常见的运行或故障情况"
+    },
+    {
+      "word": "front",
+      "aviationMeaning": "n. 前方；锋面；航空器前部"
+    },
+    {
+      "word": "fuel-burn",
+      "aviationMeaning": "n. 燃油消耗量"
+    },
+    {
+      "word": "fuel-consumption",
+      "aviationMeaning": "n. 燃油消耗"
+    },
+    {
+      "word": "fuel-dump",
+      "aviationMeaning": "n. 放油；紧急着陆前排放燃油"
+    },
+    {
+      "word": "fuel-dumping",
+      "aviationMeaning": "n. 放油"
+    },
+    {
+      "word": "fuel-efficient",
+      "aviationMeaning": "adj. 节油的；燃油效率高的"
+    },
+    {
+      "word": "fuel-emergency",
+      "aviationMeaning": "n. 燃油紧急情况"
+    },
+    {
+      "word": "fuel-jettison",
+      "aviationMeaning": "n. 空中放油；放油程序"
+    },
+    {
+      "word": "fuel-quantity",
+      "aviationMeaning": "n. 燃油量"
+    },
+    {
+      "word": "fuel-system",
+      "aviationMeaning": "n. 燃油系统；储存、输送和供给系统"
+    },
+    {
+      "word": "fueling",
+      "aviationMeaning": "n. 加油；航空器地面燃油补给"
+    },
+    {
+      "word": "full-body",
+      "aviationMeaning": "adj. 全身式的"
+    },
+    {
+      "word": "full-flight",
+      "aviationMeaning": "adj. 全飞行的；如全动模拟机训练"
+    },
+    {
+      "word": "gear-in-transit",
+      "aviationMeaning": "adj. 起落架正在收放中的"
+    },
+    {
+      "word": "gear-up",
+      "aviationMeaning": "adj. 起落架收上的"
+    },
+    {
+      "word": "generate",
+      "aviationMeaning": "v. 产生；发电、产生推力或告警"
+    },
+    {
+      "word": "glide-slope",
+      "aviationMeaning": "n. 下滑道；仪表着陆系统垂直引导信号"
+    },
+    {
+      "word": "go-arounds",
+      "aviationMeaning": "n. 复飞（复数）；中止着陆后重新爬升的程序"
+    },
+    {
+      "word": "golf-lima",
+      "aviationMeaning": "n. Golf Lima；无线电字母组合 GL"
+    },
+    {
+      "word": "good-bye",
+      "aviationMeaning": "int. 再见；通信结束的非标准表达"
+    },
+    {
+      "word": "grooving",
+      "aviationMeaning": "n. 刻槽；跑道表面加工以改善排水"
+    },
+    {
+      "word": "ground-based",
+      "aviationMeaning": "adj. 地基的；部署在地面的导航或监视设备"
+    },
+    {
+      "word": "ground-collision",
+      "aviationMeaning": "n. 地面碰撞；滑行或停机坪事故"
+    },
+    {
+      "word": "ground-fire",
+      "aviationMeaning": "n. 地面火灾；机场或航空器地面火情"
+    },
+    {
+      "word": "ground-handling",
+      "aviationMeaning": "n. 地面服务；航空器地面保障作业"
+    },
+    {
+      "word": "ground-operation",
+      "aviationMeaning": "n. 地面运行"
+    },
+    {
+      "word": "ground-proximity",
+      "aviationMeaning": "n. 近地；航空器接近地面的状态"
+    },
+    {
+      "word": "gulf-stream",
+      "aviationMeaning": "n. 墨西哥湾暖流；影响航路天气和风的洋流"
+    },
+    {
+      "word": "hand-signals",
+      "aviationMeaning": "n. 手势信号；地面引导或紧急通信方式"
+    },
+    {
+      "word": "handling",
+      "aviationMeaning": "n. 操纵；处理；如航空器操纵特性或地面服务"
+    },
+    {
+      "word": "head",
+      "aviationMeaning": "n. 头；机头方向；v. 朝向"
+    },
+    {
+      "word": "head-up",
+      "aviationMeaning": "adj. 平视的；如平视显示器 HUD"
+    },
+    {
+      "word": "heat",
+      "aviationMeaning": "n. 热；加热；发动机、制动器或环境温度"
+    },
+    {
+      "word": "heat-exchangers",
+      "aviationMeaning": "n. 热交换器（复数）；航空器环境或发动机系统部件"
+    },
+    {
+      "word": "heat-resistant",
+      "aviationMeaning": "adj. 耐热的；符合高温环境要求的"
+    },
+    {
+      "word": "heavy-loaded",
+      "aviationMeaning": "adj. 重载的；载荷或重量较大的"
+    },
+    {
+      "word": "high-altitude",
+      "aviationMeaning": "adj. 高空的；高海拔运行的"
+    },
+    {
+      "word": "high-elevation",
+      "aviationMeaning": "adj. 高海拔的；高原机场环境"
+    },
+    {
+      "word": "high-frequency",
+      "aviationMeaning": "n. 高频；远程航空通信频段"
+    },
+    {
+      "word": "high-intensity",
+      "aviationMeaning": "adj. 高强度的；如高强度跑道灯光"
+    },
+    {
+      "word": "high-performance",
+      "aviationMeaning": "adj. 高性能的；高性能航空器或运行"
+    },
+    {
+      "word": "high-power",
+      "aviationMeaning": "adj. 大功率的；发动机或无线电输出高的"
+    },
+    {
+      "word": "high-pressure",
+      "aviationMeaning": "n. 高压；高气压系统或高压系统"
+    },
+    {
+      "word": "high-speed",
+      "aviationMeaning": "adj. 高速的；高速飞行或系统数据率"
+    },
+    {
+      "word": "high-voltage",
+      "aviationMeaning": "adj. 高压的；电气系统高电压"
+    },
+    {
+      "word": "high-workload",
+      "aviationMeaning": "n. 高工作负荷；机组任务繁重状态"
+    },
+    {
+      "word": "higher-density",
+      "aviationMeaning": "adj. 密度更高的"
+    },
+    {
+      "word": "hijacking",
+      "aviationMeaning": "n. 劫机；非法控制航空器事件"
+    },
+    {
+      "word": "holding",
+      "aviationMeaning": "n. 等待；等待航线；v. 正保持"
+    },
+    {
+      "word": "hotel-echo",
+      "aviationMeaning": "n. Hotel Echo；无线电字母组合 HE"
+    },
+    {
+      "word": "hotel-quebec",
+      "aviationMeaning": "n. Hotel Quebec；无线电字母组合 HQ"
+    },
+    {
+      "word": "human-factor",
+      "aviationMeaning": "n. 人为因素"
+    },
+    {
+      "word": "human-related",
+      "aviationMeaning": "adj. 与人员有关的；人为相关的"
+    },
+    {
+      "word": "hydraulic-leak",
+      "aviationMeaning": "n. 液压系统泄漏"
+    },
+    {
+      "word": "hydraulic-powered",
+      "aviationMeaning": "adj. 液压驱动的"
+    },
+    {
+      "word": "hydraulic-system",
+      "aviationMeaning": "n. 液压系统；提供操纵、制动等动力的系统"
+    },
+    {
+      "word": "hydraulics",
+      "aviationMeaning": "n. 液压系统；液压学"
+    },
+    {
+      "word": "icy",
+      "aviationMeaning": "adj. 结冰的；跑道或航空器表面滑的"
+    },
+    {
+      "word": "identify",
+      "aviationMeaning": "v. 识别；确认人员、航空器、故障或风险"
+    },
+    {
+      "word": "identity-check",
+      "aviationMeaning": "n. 身份核验"
+    },
+    {
+      "word": "identity-verification",
+      "aviationMeaning": "n. 身份核验；安保或登机程序"
+    },
+    {
+      "word": "idling",
+      "aviationMeaning": "v. 怠速运转；发动机低功率运行"
+    },
+    {
+      "word": "impact-resistant",
+      "aviationMeaning": "adj. 抗冲击的"
+    },
+    {
+      "word": "impounding",
+      "aviationMeaning": "v. 正扣留；由主管机关留置航空器、物品或文件"
+    },
+    {
+      "word": "in-flight",
+      "aviationMeaning": "adj. 飞行中的；在空中运行期间的"
+    },
+    {
+      "word": "incident-free",
+      "aviationMeaning": "adj. 无事件的；未发生安全事件的"
+    },
+    {
+      "word": "india-delta",
+      "aviationMeaning": "n. India Delta；无线电字母组合 ID"
+    },
+    {
+      "word": "india-hotel",
+      "aviationMeaning": "n. India Hotel；无线电字母组合 IH"
+    },
+    {
+      "word": "indicate",
+      "aviationMeaning": "v. 指示；显示仪表状态、位置或趋势"
+    },
+    {
+      "word": "information",
+      "aviationMeaning": "n. 信息；飞行、气象、运行或安全资料"
+    },
+    {
+      "word": "informing",
+      "aviationMeaning": "v. 正通知；正向相关方提供信息"
+    },
+    {
+      "word": "inject",
+      "aviationMeaning": "v. 注入；喷射燃油、液体或医疗药物"
+    },
+    {
+      "word": "inspector",
+      "aviationMeaning": "n. 检查员；适航、安保或运行监察人员"
+    },
+    {
+      "word": "instruction",
+      "aviationMeaning": "n. 指令；飞行、空管或训练中的操作要求"
+    },
+    {
+      "word": "instructor",
+      "aviationMeaning": "n. 教员；飞行或地面训练人员"
+    },
+    {
+      "word": "intense",
+      "aviationMeaning": "adj. 强烈的；如强对流、强降水或高工作负荷"
+    },
+    {
+      "word": "interrupt",
+      "aviationMeaning": "v. 中断；打断通信、程序或系统运行"
+    },
+    {
+      "word": "inversion-related",
+      "aviationMeaning": "adj. 与逆温有关的"
+    },
+    {
+      "word": "irritable",
+      "aviationMeaning": "adj. 易怒的；疲劳或压力下的心理状态"
+    },
+    {
+      "word": "jebel-boma",
+      "aviationMeaning": "n. 杰贝勒博马；航路点或地名"
+    },
+    {
+      "word": "jet-way",
+      "aviationMeaning": "n. 登机廊桥；连接航站楼与航空器的通道"
+    },
+    {
+      "word": "kilo-alpha",
+      "aviationMeaning": "n. Kilo Alpha；无线电字母组合 KA"
+    },
+    {
+      "word": "kilo-tango",
+      "aviationMeaning": "n. Kilo Tango；无线电字母组合 KT"
+    },
+    {
+      "word": "land",
+      "aviationMeaning": "v. 着陆；n. 陆地；机场地面"
+    },
+    {
+      "word": "landing-distance",
+      "aviationMeaning": "n. 着陆距离；从越过门槛至停止所需距离"
+    },
+    {
+      "word": "landing-gear",
+      "aviationMeaning": "n. 起落架；支持航空器起飞、着陆和滑行的装置"
+    },
+    {
+      "word": "last-minute",
+      "aviationMeaning": "adj. 最后一刻的；临近起飞或着陆的"
+    },
+    {
+      "word": "leader-van",
+      "aviationMeaning": "n. 引导车；在机场机坪或滑行道引导航空器的车辆"
+    },
+    {
+      "word": "leading-edge",
+      "aviationMeaning": "n. 前缘；机翼最前部和前缘装置"
+    },
+    {
+      "word": "left-hand",
+      "aviationMeaning": "adj. 左手的；左侧的；如左转弯或左座"
+    },
+    {
+      "word": "level-offs",
+      "aviationMeaning": "n. 改平（复数）；停止爬升或下降转入平飞"
+    },
+    {
+      "word": "life-threatening",
+      "aviationMeaning": "adj. 危及生命的；严重医疗或安全风险"
+    },
+    {
+      "word": "lift-to-drag",
+      "aviationMeaning": "n. 升阻比；升力与阻力的比值"
+    },
+    {
+      "word": "lighter",
+      "aviationMeaning": "adj. 更轻的；重量较小的航空器、载荷或部件"
+    },
+    {
+      "word": "lighter-weight",
+      "aviationMeaning": "adj. 轻量的；质量较小的材料或部件"
+    },
+    {
+      "word": "line-up",
+      "aviationMeaning": "v. 对正跑道；n. 排列；在跑道入口对准中心线"
+    },
+    {
+      "word": "link",
+      "aviationMeaning": "n. 链路；连接；通信、数据或机械连接"
+    },
+    {
+      "word": "lithium-battery",
+      "aviationMeaning": "n. 锂电池；航空运输危险品"
+    },
+    {
+      "word": "lithium-battery-powered",
+      "aviationMeaning": "adj. 锂电池供电的；危险品或设备属性"
+    },
+    {
+      "word": "load-control",
+      "aviationMeaning": "n. 载重控制；航空器配载和重量管理"
+    },
+    {
+      "word": "load-factor",
+      "aviationMeaning": "n. 载荷因数；气动过载或客座率指标"
+    },
+    {
+      "word": "loader",
+      "aviationMeaning": "n. 装载人员或设备；地面货物装卸人员"
+    },
+    {
+      "word": "loading",
+      "aviationMeaning": "n. 装载；配载；货物、行李、燃油或数据装入"
+    },
+    {
+      "word": "locate",
+      "aviationMeaning": "v. 定位；查找航空器、故障、地点或设备"
+    },
+    {
+      "word": "locker",
+      "aviationMeaning": "n. 储物柜；客舱或机组储物空间"
+    },
+    {
+      "word": "long-distance",
+      "aviationMeaning": "adj. 长途的"
+    },
+    {
+      "word": "long-haul",
+      "aviationMeaning": "adj. 长途的；远程国际航班"
+    },
+    {
+      "word": "long-range",
+      "aviationMeaning": "adj. 远程的；长距离飞行、通信或导航"
+    },
+    {
+      "word": "lost-communication",
+      "aviationMeaning": "n. 通信失联；航空器与空管失去通信"
+    },
+    {
+      "word": "low-altitude",
+      "aviationMeaning": "adj. 低空的；低高度运行的"
+    },
+    {
+      "word": "low-battery",
+      "aviationMeaning": "adj. 低电量的；设备电池电量不足"
+    },
+    {
+      "word": "low-cost",
+      "aviationMeaning": "adj. 低成本的；廉价航空或成本较低的运行"
+    },
+    {
+      "word": "low-density",
+      "aviationMeaning": "adj. 低密度的；低密度空气或低交通密度"
+    },
+    {
+      "word": "low-level",
+      "aviationMeaning": "adj. 低空的；低层的；低级别的"
+    },
+    {
+      "word": "low-light",
+      "aviationMeaning": "adj. 低照度的"
+    },
+    {
+      "word": "low-pass",
+      "aviationMeaning": "n. 低空通场；低高度飞越跑道或机场"
+    },
+    {
+      "word": "low-power",
+      "aviationMeaning": "adj. 低功率的；发动机或设备输出低的"
+    },
+    {
+      "word": "low-speed",
+      "aviationMeaning": "adj. 低速的；低速飞行或设备运行状态"
+    },
+    {
+      "word": "low-visibility",
+      "aviationMeaning": "n. 低能见度；影响起降和地面运行的天气条件"
+    },
+    {
+      "word": "lower-density",
+      "aviationMeaning": "adj. 密度更低的"
+    },
+    {
+      "word": "magnetic-compass",
+      "aviationMeaning": "n. 磁罗盘"
+    },
+    {
+      "word": "main-gear",
+      "aviationMeaning": "n. 主起落架"
+    },
+    {
+      "word": "maintain",
+      "aviationMeaning": "v. 保持；维持高度、速度、航向或间隔"
+    },
+    {
+      "word": "manipulation",
+      "aviationMeaning": "n. 操作；对控制器、数据或设备的调节"
+    },
+    {
+      "word": "mark",
+      "aviationMeaning": "v. 标记；n. 标志；跑道、图表或设备标识"
+    },
+    {
+      "word": "mass-and-balance",
+      "aviationMeaning": "n. 重量与平衡；航空器载重和重心管理"
+    },
+    {
+      "word": "medium-haul",
+      "aviationMeaning": "adj. 中程的；中等航程航班"
+    },
+    {
+      "word": "micro-switch",
+      "aviationMeaning": "n. 微动开关；航空器系统限位或状态开关"
+    },
+    {
+      "word": "mid-air",
+      "aviationMeaning": "adj. 空中的；如空中相撞或空中处置"
+    },
+    {
+      "word": "mid-flight",
+      "aviationMeaning": "adj. 飞行中的；在航程中段的"
+    },
+    {
+      "word": "mid-night",
+      "aviationMeaning": "n. 午夜；夜间运行时间描述"
+    },
+    {
+      "word": "mid-point",
+      "aviationMeaning": "n. 中点；航段、跑道或程序的中间位置"
+    },
+    {
+      "word": "middle-aged",
+      "aviationMeaning": "adj. 中年的；旅客或人员年龄描述"
+    },
+    {
+      "word": "minimum-fuel",
+      "aviationMeaning": "n. 最低燃油；无法接受额外延误的燃油状态"
+    },
+    {
+      "word": "missed-approach",
+      "aviationMeaning": "n. 复飞程序；未继续着陆时的规定爬升航迹"
+    },
+    {
+      "word": "mission-specific",
+      "aviationMeaning": "adj. 任务特定的；为某飞行任务设计的"
+    },
+    {
+      "word": "misunderstanding",
+      "aviationMeaning": "n. 误解；机组或空管对信息理解不一致"
+    },
+    {
+      "word": "mode-s",
+      "aviationMeaning": "n. S 模式；二次监视雷达应答机模式"
+    },
+    {
+      "word": "monitoring",
+      "aviationMeaning": "n. 监控；持续观察参数、通信或系统"
+    },
+    {
+      "word": "motor-driven",
+      "aviationMeaning": "adj. 电机驱动的；由电动机带动的"
+    },
+    {
+      "word": "mountain-wave",
+      "aviationMeaning": "n. 山地波；山地背风侧大气波动和颠簸"
+    },
+    {
+      "word": "multi-crew",
+      "aviationMeaning": "adj. 多机组成员的；由两名或以上飞行员运行的"
+    },
+    {
+      "word": "multi-engine",
+      "aviationMeaning": "adj. 多发动机的；配有两个或以上发动机的"
+    },
+    {
+      "word": "multi-function",
+      "aviationMeaning": "adj. 多功能的；如多功能显示器"
+    },
+    {
+      "word": "multi-source",
+      "aviationMeaning": "adj. 多源的；来自多个数据或信息来源的"
+    },
+    {
+      "word": "navigation-aid",
+      "aviationMeaning": "n. 导航设施；导航设备"
+    },
+    {
+      "word": "navigational",
+      "aviationMeaning": "adj. 导航的；导航设备、资料或误差相关"
+    },
+    {
+      "word": "navigator",
+      "aviationMeaning": "n. 领航员；负责导航任务的机组成员"
+    },
+    {
+      "word": "near-miss",
+      "aviationMeaning": "n. 险些相撞；接近事故事件"
+    },
+    {
+      "word": "nerve-wracking",
+      "aviationMeaning": "adj. 紧张不安的；高压力运行或紧急情况描述"
+    },
+    {
+      "word": "net-zero",
+      "aviationMeaning": "adj. 净零的；航空碳排放目标"
+    },
+    {
+      "word": "nickel-cadmium",
+      "aviationMeaning": "n. 镍镉；航空器蓄电池化学类型"
+    },
+    {
+      "word": "night-work",
+      "aviationMeaning": "n. 夜工"
+    },
+    {
+      "word": "no-flap",
+      "aviationMeaning": "adj. 无襟翼的；襟翼不使用或失效后的"
+    },
+    {
+      "word": "no-ice",
+      "aviationMeaning": "adj. 无冰的；无结冰条件或已除冰的"
+    },
+    {
+      "word": "no-smoking",
+      "aviationMeaning": "adj. 禁止吸烟的；客舱安全规定"
+    },
+    {
+      "word": "non-alcoholic",
+      "aviationMeaning": "adj. 不含酒精的"
+    },
+    {
+      "word": "non-conductive",
+      "aviationMeaning": "adj. 不导电的"
+    },
+    {
+      "word": "non-essential",
+      "aviationMeaning": "adj. 非必要的；不影响基本安全或运行的"
+    },
+    {
+      "word": "non-flying",
+      "aviationMeaning": "adj. 非飞行的；不承担操纵职责的机组成员"
+    },
+    {
+      "word": "non-grooved",
+      "aviationMeaning": "adj. 无刻槽的"
+    },
+    {
+      "word": "non-instrument",
+      "aviationMeaning": "adj. 非仪表的；非仪表飞行相关的"
+    },
+    {
+      "word": "non-life-threatening",
+      "aviationMeaning": "adj. 不危及生命的；医疗事件严重程度描述"
+    },
+    {
+      "word": "non-local",
+      "aviationMeaning": "adj. 非本地的；非当地机场、程序或人员的"
+    },
+    {
+      "word": "non-normal",
+      "aviationMeaning": "adj. 非正常的；异常系统或运行状态"
+    },
+    {
+      "word": "non-operational",
+      "aviationMeaning": "adj. 不可运行的；设备、跑道或系统不可用的"
+    },
+    {
+      "word": "non-powerplant",
+      "aviationMeaning": "adj. 非动力装置的；不属于发动机系统的"
+    },
+    {
+      "word": "non-precision",
+      "aviationMeaning": "adj. 非精密的；如非精密进近"
+    },
+    {
+      "word": "non-routine",
+      "aviationMeaning": "adj. 非例行的"
+    },
+    {
+      "word": "non-standard",
+      "aviationMeaning": "adj. 非标准的；不符合标准程序或用语的"
+    },
+    {
+      "word": "non-stop",
+      "aviationMeaning": "adj. 直飞的；不经停的航班"
+    },
+    {
+      "word": "non-voice",
+      "aviationMeaning": "adj. 非语音的；数据链或非语音通信方式"
+    },
+    {
+      "word": "nose-down",
+      "aviationMeaning": "adj. 低头的；机头向下的俯仰姿态"
+    },
+    {
+      "word": "nose-in",
+      "aviationMeaning": "adj. 机头朝内的；停机位停靠方向"
+    },
+    {
+      "word": "nose-up",
+      "aviationMeaning": "adj. 抬头的；机头向上的俯仰姿态"
+    },
+    {
+      "word": "nose-wheel",
+      "aviationMeaning": "n. 前轮；起落架前部轮组"
+    },
+    {
+      "word": "on-going",
+      "aviationMeaning": "adj. 持续进行的；运行、调查或维护未结束的"
+    },
+    {
+      "word": "one-eighty",
+      "aviationMeaning": "n. 一百八十；航向或转弯角度表达"
+    },
+    {
+      "word": "one-half",
+      "aviationMeaning": "n. 二分之一；数量、时间或距离表达"
+    },
+    {
+      "word": "optimal",
+      "aviationMeaning": "adj. 最优的；最佳高度、航路或性能条件"
+    },
+    {
+      "word": "optimize",
+      "aviationMeaning": "vt. 使完善；使优化"
+    },
+    {
+      "word": "outflow-valve",
+      "aviationMeaning": "n. 外流活门；用于调节客舱排气和压力的阀门"
+    },
+    {
+      "word": "over-control",
+      "aviationMeaning": "v. 操纵过度"
+    },
+    {
+      "word": "over-controlling",
+      "aviationMeaning": "adj. 操纵过度的"
+    },
+    {
+      "word": "over-reliant",
+      "aviationMeaning": "adj. 过度依赖的"
+    },
+    {
+      "word": "over-rotation",
+      "aviationMeaning": "n. 抬前轮过度"
+    },
+    {
+      "word": "over-wing",
+      "aviationMeaning": "adj. 机翼上方的；翼上出口或翼上区域"
+    },
+    {
+      "word": "overheating",
+      "aviationMeaning": "n. 过热；发动机、刹车、电气或设备温度异常升高"
+    },
+    {
+      "word": "overtaking",
+      "aviationMeaning": "v. 正超越；追上并超过另一架航空器、车辆或目标"
+    },
+    {
+      "word": "papa-bravo",
+      "aviationMeaning": "n. P-B；无线电拼写字母组合"
+    },
+    {
+      "word": "partial-flap",
+      "aviationMeaning": "n. 部分襟翼构型"
+    },
+    {
+      "word": "passenger-address",
+      "aviationMeaning": "n. 客舱广播"
+    },
+    {
+      "word": "passenger-airline",
+      "aviationMeaning": "n. 客运航空公司；以运输旅客为主的航空运营人"
+    },
+    {
+      "word": "passenger-related",
+      "aviationMeaning": "adj. 与旅客有关的"
+    },
+    {
+      "word": "patience",
+      "aviationMeaning": "n. 耐心；等待放行、排队或故障处置时所需的耐心"
+    },
+    {
+      "word": "perform",
+      "aviationMeaning": "v. 执行；执行飞行动作、程序、检查或维护任务"
+    },
+    {
+      "word": "performance-based",
+      "aviationMeaning": "adj. 基于性能的；以达到规定性能为基础的导航或运行"
+    },
+    {
+      "word": "performance-limited",
+      "aviationMeaning": "adj. 受性能限制的"
+    },
+    {
+      "word": "permit",
+      "aviationMeaning": "v. 允许；准许航空器、人员或操作实施"
+    },
+    {
+      "word": "pilot",
+      "aviationMeaning": "n. 飞行员；操纵或负责航空器飞行的机组成员"
+    },
+    {
+      "word": "pilot-performance",
+      "aviationMeaning": "n. 飞行员表现"
+    },
+    {
+      "word": "piper",
+      "aviationMeaning": "n. 派珀；航空器制造商或机型名称"
+    },
+    {
+      "word": "piston-engine",
+      "aviationMeaning": "n. 活塞发动机；通过活塞往复运动输出动力的发动机"
+    },
+    {
+      "word": "pitch-and-power",
+      "aviationMeaning": "n. 姿态与功率；通过俯仰和推力控制飞行路径的方法"
+    },
+    {
+      "word": "pitch-up",
+      "aviationMeaning": "n. 抬头；航空器机头上仰的动作或趋势"
+    },
+    {
+      "word": "pitching",
+      "aviationMeaning": "n. 俯仰运动；航空器机头上下摆动"
+    },
+    {
+      "word": "pitot-system",
+      "aviationMeaning": "n. 皮托系统；为速度测量提供动压的管路与探头系统"
+    },
+    {
+      "word": "plain-english",
+      "aviationMeaning": "n. 明语英语；非标准通话用普通英语"
+    },
+    {
+      "word": "portable-device",
+      "aviationMeaning": "n. 便携式电子设备"
+    },
+    {
+      "word": "positioning",
+      "aviationMeaning": "n. 定位；确定或更新航空器位置的过程"
+    },
+    {
+      "word": "post-crash",
+      "aviationMeaning": "adj. 事故后的；坠毁或碰撞事件发生之后的"
+    },
+    {
+      "word": "post-flight",
+      "aviationMeaning": "adj. 飞行后的；航后检查、记录或维护相关"
+    },
+    {
+      "word": "pre-descent",
+      "aviationMeaning": "adj. 下降前的；开始下降之前的准备阶段"
+    },
+    {
+      "word": "pre-flight",
+      "aviationMeaning": "adj. 飞行前的；起飞前检查、准备或简报相关"
+    },
+    {
+      "word": "pre-start",
+      "aviationMeaning": "adj. 启动前的；发动机启动之前的检查或准备"
+    },
+    {
+      "word": "pre-takeoff",
+      "aviationMeaning": "adj. 起飞前的；起飞前检查、简报或准备相关"
+    },
+    {
+      "word": "prefer",
+      "aviationMeaning": "v. 偏好；优先选择某条航路、跑道或处置方式"
+    },
+    {
+      "word": "press",
+      "aviationMeaning": "v. 按下；操作驾驶舱按钮、开关或显示器控件"
+    },
+    {
+      "word": "pressure-related",
+      "aviationMeaning": "adj. 与压力相关的；涉及客舱、液压、气动或大气压力"
+    },
+    {
+      "word": "pressurization-system",
+      "aviationMeaning": "n. 航空器增压系统"
+    },
+    {
+      "word": "priority",
+      "aviationMeaning": "n. 优先权；安全、紧急航空器或任务的优先次序"
+    },
+    {
+      "word": "problem-solving",
+      "aviationMeaning": "n. 问题解决；识别并处理飞行或运行异常的能力"
+    },
+    {
+      "word": "procedural",
+      "aviationMeaning": "adj. 程序性的；按规定飞行、运行或维护程序执行的"
+    },
+    {
+      "word": "proceed",
+      "aviationMeaning": "v. 继续；按指令向指定航路点、跑道或区域飞行"
+    },
+    {
+      "word": "prohibition",
+      "aviationMeaning": "n. 禁止；对空域、运行或操作的限制"
+    },
+    {
+      "word": "propel",
+      "aviationMeaning": "v. 推进；驱使"
+    },
+    {
+      "word": "provide",
+      "aviationMeaning": "v. 提供；提供空管服务、设备、信息或支援"
+    },
+    {
+      "word": "pull-up",
+      "aviationMeaning": "n. 拉起；使航空器机头上仰以避免地形或障碍物的机动"
+    },
+    {
+      "word": "pull-ups",
+      "aviationMeaning": "n. 拉起动作（复数）；需结合原文"
+    },
+    {
+      "word": "push-back",
+      "aviationMeaning": "n. 推出；用牵引车将航空器从停机位向后推出"
+    },
+    {
+      "word": "quick-donning",
+      "aviationMeaning": "adj. 快速佩戴的；可迅速戴上的氧气面罩"
+    },
+    {
+      "word": "radio-altimeter",
+      "aviationMeaning": "n. 无线电高度表"
+    },
+    {
+      "word": "radio-failure",
+      "aviationMeaning": "n. 无线电通信失效"
+    },
+    {
+      "word": "radius",
+      "aviationMeaning": "n. 半径；转弯、保护区或运行范围的半径"
+    },
+    {
+      "word": "rainy",
+      "aviationMeaning": "adj. 下雨的；伴有降水并可能影响运行的"
+    },
+    {
+      "word": "rapid-depressurisation",
+      "aviationMeaning": "n. 快速失压"
+    },
+    {
+      "word": "rapid-exit",
+      "aviationMeaning": "n. 快速脱离道；供着陆航空器迅速离开跑道的滑行道"
+    },
+    {
+      "word": "re-boarded",
+      "aviationMeaning": "v. 已重新登机；旅客或机组再次进入航空器"
+    },
+    {
+      "word": "re-calculate",
+      "aviationMeaning": "v. 重新计算；更新性能、燃油、航迹或时间数据"
+    },
+    {
+      "word": "re-capture",
+      "aviationMeaning": "v. 重新捕获；自动驾驶或导航系统重新跟踪目标航径"
+    },
+    {
+      "word": "re-cleared",
+      "aviationMeaning": "adj. 重新放行的；航空器已获新的管制许可"
+    },
+    {
+      "word": "re-enter",
+      "aviationMeaning": "v. 再次进入；重新进入空域、程序、航路或系统"
+    },
+    {
+      "word": "re-establish",
+      "aviationMeaning": "v. 重新建立；恢复通信、航迹、系统或正常程序"
+    },
+    {
+      "word": "re-establishing",
+      "aviationMeaning": "v. 正重新建立；正在恢复通信、航迹或系统"
+    },
+    {
+      "word": "re-ignite",
+      "aviationMeaning": "v. 重新点火"
+    },
+    {
+      "word": "re-ignition",
+      "aviationMeaning": "n. 重新点火"
+    },
+    {
+      "word": "re-release",
+      "aviationMeaning": "v. 重新放行；重新签发飞行放行或运行许可"
+    },
+    {
+      "word": "re-seating",
+      "aviationMeaning": "n. 重新就座；将旅客重新安排到座位"
+    },
+    {
+      "word": "re-treatment",
+      "aviationMeaning": "n. 再精制"
+    },
+    {
+      "word": "react",
+      "aviationMeaning": "v. 反应；对告警、指令、天气或异常作出响应"
+    },
+    {
+      "word": "read-back",
+      "aviationMeaning": "n. 复诵；飞行员重复管制许可或指令以确认理解"
+    },
+    {
+      "word": "readable",
+      "aviationMeaning": "adj. 可读的；显示、资料或通信内容可清楚辨认的"
+    },
+    {
+      "word": "real-time",
+      "aviationMeaning": "adj. 实时的；随当前飞行或系统状态即时更新的"
+    },
+    {
+      "word": "receive",
+      "aviationMeaning": "v. 接收；接收管制指令、无线电信号或数据"
+    },
+    {
+      "word": "recorder",
+      "aviationMeaning": "n. 记录器；飞行数据记录器或驾驶舱语音记录器"
+    },
+    {
+      "word": "recording",
+      "aviationMeaning": "n. 记录；飞行数据、驾驶舱语音或通信录音"
+    },
+    {
+      "word": "recording-duration",
+      "aviationMeaning": "n. 记录时长；录音或数据记录持续的时间"
+    },
+    {
+      "word": "red-and-white",
+      "aviationMeaning": "adj. 红白相间的"
+    },
+    {
+      "word": "red-eye",
+      "aviationMeaning": "n. 红眼航班；夜间出发、清晨抵达的航班"
+    },
+    {
+      "word": "red-lined",
+      "aviationMeaning": "adj. 达到红线限制的；参数已接近或超过最大允许值"
+    },
+    {
+      "word": "red-over-red",
+      "aviationMeaning": "n. 红上红；航空障碍灯或信号灯配置描述"
+    },
+    {
+      "word": "refueling",
+      "aviationMeaning": "n. 加油；向航空器补充燃油的地面作业"
+    },
+    {
+      "word": "regulating",
+      "aviationMeaning": "v. 正调节；正在控制压力、温度、流量或运行活动"
+    },
+    {
+      "word": "regulation",
+      "aviationMeaning": "n. 规章；航空运行、安全或适航的正式规则"
+    },
+    {
+      "word": "rejected-takeoff",
+      "aviationMeaning": "n. 中断起飞；在达到决断速度前停止起飞的动作"
+    },
+    {
+      "word": "reliable",
+      "aviationMeaning": "adj. 可靠的；设备、系统、数据或人员值得信赖的"
+    },
+    {
+      "word": "remainder",
+      "aviationMeaning": "n. 剩余部分；剩余燃油、航程、时间或项目"
+    },
+    {
+      "word": "rendering",
+      "aviationMeaning": "v. 使成为；使系统、设备或航空器处于某种状态"
+    },
+    {
+      "word": "reporter",
+      "aviationMeaning": "n. 报告人；提供飞行、天气或事件信息的人员"
+    },
+    {
+      "word": "reporting",
+      "aviationMeaning": "n. 报告；通报位置、天气、故障或运行状态"
+    },
+    {
+      "word": "reservation",
+      "aviationMeaning": "n. 预订；旅客航班座位或服务的保留记录"
+    },
+    {
+      "word": "resolution",
+      "aviationMeaning": "n. 解决；防撞系统的决断提示或问题处置结果"
+    },
+    {
+      "word": "responsive",
+      "aviationMeaning": "adj. 响应灵敏的；系统、操纵或人员能及时反应的"
+    },
+    {
+      "word": "reverting",
+      "aviationMeaning": "v. 正恢复；正在回到先前模式、状态或程序"
+    },
+    {
+      "word": "right-hand",
+      "aviationMeaning": "adj. 右侧的；位于航空器、跑道或显示器右边的"
+    },
+    {
+      "word": "right-side",
+      "aviationMeaning": "n. 右侧；航空器、跑道或显示器的右边"
+    },
+    {
+      "word": "rising",
+      "aviationMeaning": "adj. 上升的；高度、温度、压力或数值正在增加"
+    },
+    {
+      "word": "rolling",
+      "aviationMeaning": "v. 正横滚；航空器正绕纵轴滚转；也可指滑跑中"
+    },
+    {
+      "word": "round-trip",
+      "aviationMeaning": "n. 往返；从出发地到目的地再返回的航程"
+    },
+    {
+      "word": "run-away",
+      "aviationMeaning": "adj. 失控的；系统、车辆或过程自行加速失去控制的"
+    },
+    {
+      "word": "run-up",
+      "aviationMeaning": "n. 发动机试车；起飞前提高发动机功率进行检查"
+    },
+    {
+      "word": "running",
+      "aviationMeaning": "adj. 运行中的；发动机、系统或程序正在工作"
+    },
+    {
+      "word": "runway-condition",
+      "aviationMeaning": "n. 跑道状况；道面污染、湿滑、积雪或制动性能信息"
+    },
+    {
+      "word": "runway-end",
+      "aviationMeaning": "n. 跑道端；跑道的起点或终点区域"
+    },
+    {
+      "word": "runway-incursion",
+      "aviationMeaning": "n. 跑道侵入；未授权航空器、车辆或人员进入跑道的事件"
+    },
+    {
+      "word": "same-model",
+      "aviationMeaning": "adj. 同型号的；同一机型或设备型号的"
+    },
+    {
+      "word": "satellite-based",
+      "aviationMeaning": "adj. 基于卫星的；依靠卫星导航、通信或监测的"
+    },
+    {
+      "word": "science-based",
+      "aviationMeaning": "adj. 基于科学证据的"
+    },
+    {
+      "word": "scraping",
+      "aviationMeaning": "n. 刮擦；表面与障碍物摩擦造成的损伤"
+    },
+    {
+      "word": "screen",
+      "aviationMeaning": "n. 屏幕；驾驶舱显示器、安检或信息显示设备"
+    },
+    {
+      "word": "sea-level",
+      "aviationMeaning": "n. 海平面；高度、气压和飞行性能的参考基准"
+    },
+    {
+      "word": "sealing",
+      "aviationMeaning": "n. 密封；封闭舱体、管路、容器或结构接缝的过程"
+    },
+    {
+      "word": "search-and-rescue",
+      "aviationMeaning": "n. 搜索与救援；寻找并救助遇险航空器或人员的行动"
+    },
+    {
+      "word": "seat-belt",
+      "aviationMeaning": "n. 安全带；固定乘员以防止颠簸或事故伤害的约束装置"
+    },
+    {
+      "word": "secure-door",
+      "aviationMeaning": "n. 安全锁闭的舱门"
+    },
+    {
+      "word": "select",
+      "aviationMeaning": "v. 选择；选择频率、航路、模式、跑道或系统选项"
+    },
+    {
+      "word": "self-awareness",
+      "aviationMeaning": "n. 情景中的自我认知"
+    },
+    {
+      "word": "self-contained",
+      "aviationMeaning": "adj. 自足的；完备的；沉默寡言的"
+    },
+    {
+      "word": "self-positioning",
+      "aviationMeaning": "n. 自主定位；航空器自行确定并报告位置的能力"
+    },
+    {
+      "word": "self-satisfied",
+      "aviationMeaning": "adj. 自满的；可能降低警觉性和安全意识的"
+    },
+    {
+      "word": "self-sustained",
+      "aviationMeaning": "adj. 自持的；系统无需外部持续支持即可维持运行的"
+    },
+    {
+      "word": "semi-truck",
+      "aviationMeaning": "n. 半挂卡车；机场货运或地面运输车辆"
+    },
+    {
+      "word": "sense",
+      "aviationMeaning": "n. 感知；对姿态、高度、方向或风险的判断能力"
+    },
+    {
+      "word": "separate",
+      "aviationMeaning": "v. 分隔；保持航空器、人员或物体之间的规定间隔"
+    },
+    {
+      "word": "serviceable",
+      "aviationMeaning": "adj. 可用的；设备、部件或航空器可安全投入运行的"
+    },
+    {
+      "word": "servicing",
+      "aviationMeaning": "n. 维护服务；为航空器补给、检查或进行日常维护"
+    },
+    {
+      "word": "severe-damage",
+      "aviationMeaning": "n. 严重损伤"
+    },
+    {
+      "word": "severe-engine-damage",
+      "aviationMeaning": "n. 严重发动机损坏；发动机出现重大结构或功能破坏"
+    },
+    {
+      "word": "severity",
+      "aviationMeaning": "n. 严重程度；天气、颠簸、故障或风险的等级"
+    },
+    {
+      "word": "ship",
+      "aviationMeaning": "n. 船；舰"
+    },
+    {
+      "word": "short-circuited",
+      "aviationMeaning": "adj. 发生短路的"
+    },
+    {
+      "word": "short-cuts",
+      "aviationMeaning": "n. 捷径（复数）；可能偏离规定程序的简化路径"
+    },
+    {
+      "word": "short-haul",
+      "aviationMeaning": "adj. 短途的；航程较短的航班运行"
+    },
+    {
+      "word": "short-lived",
+      "aviationMeaning": "adj. 持续时间短的"
+    },
+    {
+      "word": "short-range",
+      "aviationMeaning": "adj. 短程的；有效距离较短的通信、导航或雷达设备"
+    },
+    {
+      "word": "shutdown",
+      "aviationMeaning": "n. 关闭；发动机、系统、跑道或设施停止运行"
+    },
+    {
+      "word": "side-stick",
+      "aviationMeaning": "n. 侧杆操纵器"
+    },
+    {
+      "word": "side-sticks",
+      "aviationMeaning": "n. 侧杆操纵器（复数）"
+    },
+    {
+      "word": "sierra-tango",
+      "aviationMeaning": "n. S-T；无线电拼写字母组合"
+    },
+    {
+      "word": "significance",
+      "aviationMeaning": "n. 重要性；天气、告警、数据或事件对运行的意义"
+    },
+    {
+      "word": "signify",
+      "aviationMeaning": "v. 表示；灯光、信号、数据或告警表示某种状态"
+    },
+    {
+      "word": "simulate",
+      "aviationMeaning": "v. 模拟；在训练或测试中再现飞行、故障或天气情景"
+    },
+    {
+      "word": "single-aisle",
+      "aviationMeaning": "adj. 单通道的；客舱仅有一条过道的窄体航空器"
+    },
+    {
+      "word": "single-engine",
+      "aviationMeaning": "adj. 单发的；仅装有一台发动机或单发飞行状态的"
+    },
+    {
+      "word": "six-pack",
+      "aviationMeaning": "n. 六联仪表；传统飞行仪表组合"
+    },
+    {
+      "word": "sixty-three",
+      "aviationMeaning": "num. 六十三；无线电通话中的数字表达"
+    },
+    {
+      "word": "slide-rafts",
+      "aviationMeaning": "n. 滑梯救生筏；可作撤离滑梯和水上救生筏的装置"
+    },
+    {
+      "word": "slow-moving",
+      "aviationMeaning": "adj. 移动缓慢的；天气系统、车辆或航空器速度较低的"
+    },
+    {
+      "word": "smoking",
+      "aviationMeaning": "n. 吸烟；客舱、机场或运行区域中的禁烟管理"
+    },
+    {
+      "word": "snow-covered",
+      "aviationMeaning": "adj. 被雪覆盖的；跑道、滑行道、机场或地形有积雪的"
+    },
+    {
+      "word": "snowy",
+      "aviationMeaning": "adj. 多雪的；被雪所覆盖著的；下雪的"
+    },
+    {
+      "word": "solar-powered",
+      "aviationMeaning": "adj. 太阳能供电的；由太阳能板供电的设备或航空器"
+    },
+    {
+      "word": "solid-state",
+      "aviationMeaning": "adj. 固态的；使用半导体而非机械活动部件的设备"
+    },
+    {
+      "word": "south-southeast",
+      "aviationMeaning": "n. 南南东；风向或航向的罗盘方位"
+    },
+    {
+      "word": "south-southwest",
+      "aviationMeaning": "n. 南南西；风向或航向的罗盘方位"
+    },
+    {
+      "word": "space",
+      "aviationMeaning": "n. 空间；空域、间隔、客舱或停机位可用空间"
+    },
+    {
+      "word": "spin",
+      "aviationMeaning": "n. 螺旋失速；航空器失速后自转下降的危险状态"
+    },
+    {
+      "word": "split-second",
+      "aviationMeaning": "n. 瞬间；极短的反应或决策时间"
+    },
+    {
+      "word": "spoken-english",
+      "aviationMeaning": "n. 英语口语"
+    },
+    {
+      "word": "spraying",
+      "aviationMeaning": "n. 喷洒；喷洒除冰液、清洗液或其他液体的作业"
+    },
+    {
+      "word": "stabilised-approach",
+      "aviationMeaning": "n. 稳定进近"
+    },
+    {
+      "word": "stabilized-approach",
+      "aviationMeaning": "adj. 稳定进近的"
+    },
+    {
+      "word": "stall-warning",
+      "aviationMeaning": "n. 失速警告"
+    },
+    {
+      "word": "stalling",
+      "aviationMeaning": "v. 正失速；机翼迎角接近或超过临界值导致升力下降"
+    },
+    {
+      "word": "stand-off",
+      "aviationMeaning": "n. 对峙；或保持安全距离，需结合原文"
+    },
+    {
+      "word": "standard",
+      "aviationMeaning": "n. 标准；飞行、适航、性能或运行的规定要求"
+    },
+    {
+      "word": "standing",
+      "aviationMeaning": "adj. 静止的；航空器、车辆或人员停在原地的"
+    },
+    {
+      "word": "star-like",
+      "aviationMeaning": "adj. 星形的"
+    },
+    {
+      "word": "start",
+      "aviationMeaning": "v. 启动；启动发动机、系统、程序或操作"
+    },
+    {
+      "word": "starve",
+      "aviationMeaning": "v. 使供给不足；使发动机缺少燃油、空气或润滑"
+    },
+    {
+      "word": "steer",
+      "aviationMeaning": "v. 引导；控制航空器、车辆或设备的方向"
+    },
+    {
+      "word": "step-down",
+      "aviationMeaning": "n. 逐级下降；按规定高度限制分段下降的程序"
+    },
+    {
+      "word": "stop-bar",
+      "aviationMeaning": "n. 停止排灯；红色地面灯光，用于禁止进入跑道或敏感区域"
+    },
+    {
+      "word": "stop-end",
+      "aviationMeaning": "n. 停止端；运行或滑行中必须停止的位置终点"
+    },
+    {
+      "word": "stop-or-go",
+      "aviationMeaning": "adj. 中止或继续决策的"
+    },
+    {
+      "word": "straight-in",
+      "aviationMeaning": "adj. 直进的；直接从最终进近航迹进入跑道的进近方式"
+    },
+    {
+      "word": "stretch",
+      "aviationMeaning": "n. 一段；跑道、航路或飞行时间的一段距离"
+    },
+    {
+      "word": "striking",
+      "aviationMeaning": "v. 正撞击；鸟、雷电或物体正在碰撞航空器或设施"
+    },
+    {
+      "word": "stronger-than-expected",
+      "aviationMeaning": "adj. 比预期强的；风、颠簸、需求或参数超过预测的"
+    },
+    {
+      "word": "submerging",
+      "aviationMeaning": "v. 正淹没；航空器、设备或人员正进入水中"
+    },
+    {
+      "word": "sulfur-oxide",
+      "aviationMeaning": "n. 硫氧化物"
+    },
+    {
+      "word": "super-cell",
+      "aviationMeaning": "n. 超级单体；具有强上升气流和严重天气的强对流雷暴单体"
+    },
+    {
+      "word": "suppress",
+      "aviationMeaning": "vt. 镇压；隐瞒；压制；止住；禁止"
+    },
+    {
+      "word": "suspension",
+      "aviationMeaning": "n. 暂停；运行、服务或设备使用暂时中止"
+    },
+    {
+      "word": "sustainable",
+      "aviationMeaning": "adj. 可持续的；在环境、资源和经济上可长期维持的航空运行"
+    },
+    {
+      "word": "sweep",
+      "aviationMeaning": "v. 扫掠；雷达波束、机翼或检查范围横向扫过"
+    },
+    {
+      "word": "swept-wing",
+      "aviationMeaning": "adj. 后掠翼的；机翼前缘相对机身轴线向后倾斜的"
+    },
+    {
+      "word": "tail-mounted",
+      "aviationMeaning": "adj. 尾部安装的；发动机、稳定面或设备装在航空器尾部的"
+    },
+    {
+      "word": "tail-strike",
+      "aviationMeaning": "n. 尾擦；起飞或着陆时航空器尾部碰撞跑道的事件"
+    },
+    {
+      "word": "taiwan-based",
+      "aviationMeaning": "adj. 以台湾为基地的；航空公司或运营单位所在地相关"
+    },
+    {
+      "word": "take-off",
+      "aviationMeaning": "n. 起飞；航空器从跑道加速、离地进入飞行的阶段"
+    },
+    {
+      "word": "temperature-dew",
+      "aviationMeaning": "n. 温度与露点；用于判断湿度、云雾和结冰条件的数据"
+    },
+    {
+      "word": "ten-ninety",
+      "aviationMeaning": "n. 一千零九十；数值或频率表达，需结合原文"
+    },
+    {
+      "word": "terrain-collision",
+      "aviationMeaning": "n. 与地形相撞"
+    },
+    {
+      "word": "three-engine",
+      "aviationMeaning": "adj. 三发的"
+    },
+    {
+      "word": "three-sixty",
+      "aviationMeaning": "n. 三百六十；常指三百六十度转弯或方位"
+    },
+    {
+      "word": "thrust-reverser",
+      "aviationMeaning": "n. 反推装置"
+    },
+    {
+      "word": "time-consuming",
+      "aviationMeaning": "adj. 耗费时间的"
+    },
+    {
+      "word": "time-related",
+      "aviationMeaning": "adj. 与时间有关的"
+    },
+    {
+      "word": "tool-control",
+      "aviationMeaning": "n. 维修工具管控"
+    },
+    {
+      "word": "touch-down",
+      "aviationMeaning": "n. 接地；航空器主轮首次接触跑道"
+    },
+    {
+      "word": "touchdown-zone",
+      "aviationMeaning": "n. 接地区；跑道上预定接地的区域"
+    },
+    {
+      "word": "tow-bar",
+      "aviationMeaning": "n. 牵引杆；连接牵引车与航空器的设备"
+    },
+    {
+      "word": "tower",
+      "aviationMeaning": "n. 塔台；机场管制塔台；v. 高耸"
+    },
+    {
+      "word": "toxic-gas",
+      "aviationMeaning": "n. 有毒气体"
+    },
+    {
+      "word": "tracking",
+      "aviationMeaning": "n. 跟踪；监视航空器位置和航迹"
+    },
+    {
+      "word": "traffic-circuit",
+      "aviationMeaning": "n. 机场起落航线"
+    },
+    {
+      "word": "traffic-flow",
+      "aviationMeaning": "n. 交通流；空中交通流量及其组织"
+    },
+    {
+      "word": "trailing-edge-down",
+      "aviationMeaning": "adj. 后缘向下的；描述操纵面或翼面位置"
+    },
+    {
+      "word": "transit",
+      "aviationMeaning": "n. 过境；中转；在空域内通过"
+    },
+    {
+      "word": "transmitting",
+      "aviationMeaning": "v. 正在发射；传送通话"
+    },
+    {
+      "word": "transponder-equipped",
+      "aviationMeaning": "adj. 装有应答机的；具备监视识别设备的"
+    },
+    {
+      "word": "transport-aircraft",
+      "aviationMeaning": "n. 运输航空器；用于运送人员或货物的飞机"
+    },
+    {
+      "word": "trouble-shooting",
+      "aviationMeaning": "n. 故障排除；维护排故过程"
+    },
+    {
+      "word": "tube",
+      "aviationMeaning": "n. 管；系统管路或真空管"
+    },
+    {
+      "word": "twenty-seven",
+      "aviationMeaning": "num. 二十七；用于数值读法"
+    },
+    {
+      "word": "twin-engine",
+      "aviationMeaning": "adj. 双发动机的；双发航空器"
+    },
+    {
+      "word": "two-radio",
+      "aviationMeaning": "adj. 双无线电的；配备两部无线电设备的"
+    },
+    {
+      "word": "two-step",
+      "aviationMeaning": "adj. 两步的；分两步完成的"
+    },
+    {
+      "word": "two-way",
+      "aviationMeaning": "adj. 双向的；双向通信或通行"
+    },
+    {
+      "word": "type-certification",
+      "aviationMeaning": "n. 型号合格审定"
+    },
+    {
+      "word": "tyre-to-pavement",
+      "aviationMeaning": "adj. 轮胎与道面之间的"
+    },
+    {
+      "word": "tyre-to-runway",
+      "aviationMeaning": "adj. 轮胎与跑道之间的"
+    },
+    {
+      "word": "un-inflated",
+      "aviationMeaning": "adj. 未充气的；如轮胎未充气"
+    },
+    {
+      "word": "un-interrupted",
+      "aviationMeaning": "adj. 不间断的；连续的"
+    },
+    {
+      "word": "unavailable",
+      "aviationMeaning": "adj. 不可用的；设备、跑道或服务无法使用"
+    },
+    {
+      "word": "urgent",
+      "aviationMeaning": "adj. 紧急的；需立即处理的"
+    },
+    {
+      "word": "us-bangla",
+      "aviationMeaning": "n. 孟加拉优速航空；航空公司名称"
+    },
+    {
+      "word": "v-speeds",
+      "aviationMeaning": "n. V 速度；航空器性能限定速度组"
+    },
+    {
+      "word": "vacant",
+      "aviationMeaning": "adj. 空闲的；可用的停机位或频率"
+    },
+    {
+      "word": "vary",
+      "aviationMeaning": "v. 变化；随条件改变"
+    },
+    {
+      "word": "veer-off",
+      "aviationMeaning": "v. 偏出跑道或滑行道"
+    },
+    {
+      "word": "ventilate",
+      "aviationMeaning": "v. 通风；为客舱或设备换气"
+    },
+    {
+      "word": "verify",
+      "aviationMeaning": "v. 核实；确认信息、状态或程序"
+    },
+    {
+      "word": "victor-november",
+      "aviationMeaning": "n. Victor November；字母 V、N 的 ICAO 拼读组合"
+    },
+    {
+      "word": "vomiting",
+      "aviationMeaning": "n. 呕吐；v. 正呕吐；旅客医疗症状"
+    },
+    {
+      "word": "vor-dme",
+      "aviationMeaning": "n. VOR/DME；全向信标与测距设备组合"
+    },
+    {
+      "word": "wake-turbulence",
+      "aviationMeaning": "n. 尾流颠簸；前机产生的危险涡流"
+    },
+    {
+      "word": "wake-up",
+      "aviationMeaning": "n. 唤醒；叫醒；v. 醒来"
+    },
+    {
+      "word": "waking",
+      "aviationMeaning": "v. 正醒来；唤醒相关"
+    },
+    {
+      "word": "walk-around",
+      "aviationMeaning": "n. 复飞；终止着陆并重新爬升的程序"
+    },
+    {
+      "word": "walkie-talkie",
+      "aviationMeaning": "n. 对讲机；地面短距离通信设备"
+    },
+    {
+      "word": "warn",
+      "aviationMeaning": "v. 警告；发出风险提示"
+    },
+    {
+      "word": "water-survival",
+      "aviationMeaning": "n. 水上迫降生存"
+    },
+    {
+      "word": "weather-avoidance",
+      "aviationMeaning": "n. 危险天气绕飞"
+    },
+    {
+      "word": "weather-detection",
+      "aviationMeaning": "n. 天气探测"
+    },
+    {
+      "word": "weather-radar",
+      "aviationMeaning": "n. 机载气象雷达"
+    },
+    {
+      "word": "weather-related",
+      "aviationMeaning": "adj. 与天气有关的；气象导致的"
+    },
+    {
+      "word": "weight-and-balance",
+      "aviationMeaning": "n. 载重与平衡"
+    },
+    {
+      "word": "well-being",
+      "aviationMeaning": "n. 福祉；人员健康和良好状态"
+    },
+    {
+      "word": "well-known",
+      "aviationMeaning": "adj. 众所周知的；广为人知的"
+    },
+    {
+      "word": "well-off",
+      "aviationMeaning": "adj. 境况良好的；非运行专用词"
+    },
+    {
+      "word": "well-trained",
+      "aviationMeaning": "adj. 训练有素的；具备熟练运行能力的"
+    },
+    {
+      "word": "wide-body",
+      "aviationMeaning": "n. 宽体机；宽机身航空器"
+    },
+    {
+      "word": "wind-shear",
+      "aviationMeaning": "n. 风切变；短距离内风速或风向急剧变化"
+    },
+    {
+      "word": "wing-tips",
+      "aviationMeaning": "n. 翼尖（复数）；机翼最外端"
+    },
+    {
+      "word": "winter-weather",
+      "aviationMeaning": "n. 冬季运行天气"
+    },
+    {
+      "word": "wire",
+      "aviationMeaning": "n. 电线；导线；v. 接线"
+    },
+    {
+      "word": "x-ray",
+      "aviationMeaning": "n. X 光；字母 X 的 ICAO 拼读词；安检检查"
+    },
+    {
+      "word": "zero-degree",
+      "aviationMeaning": "adj. 零度的；温度为零摄氏度的"
+    },
+    {
+      "word": "zero-fuel",
+      "aviationMeaning": "adj. 零燃油的；如零燃油重量相关"
+    }
+  ]
+}

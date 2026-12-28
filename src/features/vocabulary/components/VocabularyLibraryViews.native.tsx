@@ -1,3 +1,5 @@
+import { colors } from '@/theme';import { WordLookup } from '@/features/discovery-next/WordLookup';
+import type { SelectedWord } from '@/features/question-bank/static-word-lookup/context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,10 +14,11 @@ import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
 import { CatalogSearch } from '@/features/question-bank/components/CatalogRows';
 import { CatalogAction } from '@/features/question-bank/components/CatalogActions';
 import { vocabularyBookDescription } from '../book-description';
+import { discoveryExtensions, vocabularyFavoriteReference } from '../discovery-extensions';
 import { isWordFavorite } from '../favorites';
 import { originalExamplesFor } from '../original-examples';
 import { progressFor } from '../progress-store';
-import { speakVocabularyWithFeedback } from '../speech';
+import { speakVocabularyWithFeedback, stopVocabularySpeech } from '../speech';
 import { orderVocabularyWords, type VocabularyStudyOrder } from '../study-order';
 import type { VocabularyBook, VocabularyBookStats, VocabularyState, VocabularyTestResult, VocabularyWord, VocabularyWordStatus } from '../types';
 import { filterVocabularyWords, toggleVocabularyStatus } from '../word-filters';
@@ -79,6 +82,10 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
   stats, order, onOrderChange, onReset, onSearchBack}: ListProps) {
   const insets = useSafeAreaInsets();
   const wide = useWindowDimensions().width >= 740;
+  const extensions = discoveryExtensions();
+  const extras = useMemo(() => extensions.filter(word => word.bookId === book.id), [extensions, book.id]);
+  const [extensionBook, setExtensionBook] = useState<VocabularyBook['id']>();
+  const extended = Boolean(stats && extensionBook === book.id && extras.length);
   const [searching,setSearching] = useState(false);
   const [menu, setMenu] = useState<'settings' | 'order'>();
   const settingsButton = useRef<View>(null);
@@ -88,6 +95,11 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
   const [statuses,setStatuses] = useState<VocabularyWordStatus[]>([]);
   const [favoritesOnly,setFavoritesOnly] = useState(false);
   const [expanded,setExpanded] = useState(initialWordId);
+  const [lookup, setLookup] = useState<SelectedWord>();
+  const showLookup = (selection: SelectedWord) => {
+    void stopVocabularySpeech();
+    setLookup(selection);
+  };
   const list = useRef<FlatList<VocabularyWord>>(null);
   const dismissSearch = useCallback(() => {
     Keyboard.dismiss();
@@ -96,11 +108,18 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
     setSearching(false);
     list.current?.scrollToOffset({offset:0,animated:false});
   }, []);
+  const switchList = useCallback((target?: VocabularyBook['id']) => {
+    setExtensionBook(target);
+    setExpanded(undefined);
+    setStatuses([]);
+    setFavoritesOnly(false);
+    dismissSearch();
+  }, [dismissSearch]);
   useEffect(() => {
-    if (!searching || !onSearchBack) return;
-    onSearchBack(dismissSearch);
+    if ((!searching && !extended) || !onSearchBack) return;
+    onSearchBack(searching ? dismissSearch : () => switchList());
     return () => onSearchBack();
-  }, [searching, dismissSearch, onSearchBack]);
+  }, [searching, extended, dismissSearch, switchList, onSearchBack]);
   const clearFilters = () => {
     setStatuses([]);
     setFavoritesOnly(false);
@@ -111,13 +130,17 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
     // Keep the same visible order while expanding, filtering or toggling a favorite.
     return orderVocabularyWords(book.words, order);
   }, [book.words, order]);
-  const visible = useMemo(() => filterVocabularyWords(focusId ? ordered.filter(word => word.id === focusId) : ordered,
-    state, { statuses, favoritesOnly, query }), [ordered, focusId, state, statuses, favoritesOnly, query]);
+  const scope = extended ? extras : ordered;
+  const visible = useMemo(() => filterVocabularyWords(focusId ? scope.filter(word => word.id === focusId) : scope,
+    state, { statuses, favoritesOnly, query }), [scope, focusId, state, statuses, favoritesOnly, query]);
   const filtered = statuses.length > 0 || favoritesOnly || Boolean(query.trim());
   const needle = searching ? query.trim().toLocaleLowerCase() : '';
-  const selected = (key: typeof filters[number]) => key === 'all' ? statuses.length === 0 : key === 'favorite' ? favoritesOnly : statuses.includes(key);
+  const selected = (key: typeof filters[number]) => key === 'all'
+    ? !statuses.length && (!extended || !favoritesOnly)
+    : key === 'favorite' ? favoritesOnly : statuses.includes(key);
   const toggleFilter = (key: typeof filters[number]) => {
-    if (key === 'all') setStatuses([]);
+    if (key === 'all' && extended) setFavoritesOnly(false);
+    else if (key === 'all') setStatuses([]);
     else if (key === 'favorite') setFavoritesOnly(value => !value);
     else setStatuses(value => toggleVocabularyStatus(value, key));
   };
@@ -136,14 +159,14 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
     : favoritesOnly && !statuses.length);
   const art = bookArtwork[book.id];
   const ratio = stats?.total ? stats.learned / stats.total : 0;
-  const top = <TopBar title={stats ? '' : book.name} onBack={onBack} right={stats
+  const top = <TopBar title={stats && !extended ? '' : book.name} onBack={extended ? () => switchList() : onBack} right={stats && !extended
     ? <View ref={settingsButton} collapsable={false}>
       <CatalogAction label="词书设置" active={menu === 'settings'} onPress={() => setMenu('settings')}>
         <View style={styles.inline}>{[0,1,2].map(id => <View key={id} style={styles.dot} />)}</View>
       </CatalogAction>
     </View> : <OfflineBadge offline={offline} />} />;
   const header = <View style={styles.listHead}>
-    {stats && distribution && !searching && <View style={styles.overview}>
+    {stats && distribution && !searching && !extended && <View style={styles.overview}>
       <View style={styles.hero}>
         <Artwork id={art.id} style={[styles.cover, wide && styles.wideCover]} />
         <View style={styles.copy}>
@@ -180,18 +203,26 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
       </View>
     </View>}
     {!searching && <View style={[styles.between,styles.listSection]}>
-      <View style={styles.sectionLabel}><AppText accessibilityRole="header" style={styles.title}>词表</AppText>
+      <View style={styles.sectionLabel}><AppText accessibilityRole="header" style={styles.title}>{extended ? '精读与精听拓展' : '词表'}</AppText>
         <AppText style={styles.meta}>{filtered ? '筛选' : '共'} {visible.length} 词</AppText></View>
-      {stats && filtered && !!visible.length && <Pressable accessibilityRole="button" style={styles.mini} onPress={()=>onStart([...visible])}>
+      {stats && !extended && extras.length > 0 && !filtered && <Pressable accessibilityRole="button" accessibilityLabel="精读与精听拓展"
+        accessibilityValue={{ text: extras.length + ' 词，不计入学习进度' }}
+        style={[styles.mini, styles.extensionButton]} onPress={() => switchList(book.id)}>
+        <AppText style={[styles.kicker,{flexShrink:1}]}>精读与精听拓展 · {extras.length}</AppText><ChevronRight color="#007aff" size={13} />
+      </Pressable>}
+      {stats && !extended && filtered && !!visible.length && <Pressable accessibilityRole="button" style={styles.mini} onPress={()=>onStart([...visible])}>
         <Play color="#007aff" fill="#007aff" size={11} /><AppText style={styles.kicker}>学习这 {visible.length} 词</AppText>
       </Pressable>}
     </View>}
+    {extended && !searching && <AppText style={[styles.description,styles.extensionNote]}>
+      {offline ? '拓展词不计入学习进度，部分发音需联网。' : '拓展词可以查阅和收藏，不计入学习进度。'}
+    </AppText>}
     <View style={styles.search}>
-      <CatalogSearch title={book.name} value={query} onChange={text => {setFocusId(undefined);setQuery(text);}}
+      <CatalogSearch title={extended ? '拓展词' : book.name} value={query} onChange={text => {setFocusId(undefined);setQuery(text);}}
         active={searching} onActive={active => {setSearching(active);list.current?.scrollToOffset({offset:0,animated:false});}} />
     </View>
     <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-      {filters.map(key => <Pressable accessibilityLabel={'筛选' + captions[key]} key={key} accessibilityRole="checkbox"
+      {(extended ? ['all', 'favorite'] as const : filters).map(key => <Pressable accessibilityLabel={'筛选' + captions[key]} key={key} accessibilityRole="checkbox"
         accessibilityState={{checked:selected(key)}} onPress={()=>toggleFilter(key)} style={[styles.filter, selected(key) && styles.filterActive]}>
         <AppText style={[styles.filterText, selected(key) && styles.white]}>{captions[key]}</AppText>
       </Pressable>)}
@@ -204,8 +235,8 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
         actionLabel={filtered ? '清除筛选' : undefined} onAction={filtered ? clearFilters : undefined} />}
       renderItem={({item:word}) => {
         const open = expanded === word.id;
-        const status = progressFor(word.id,state).status;
-        const favorite = isWordFavorite({word:word.word,wordId:word.id},state);
+        const status = extended ? undefined : progressFor(word.id,state).status;
+        const favorite = isWordFavorite(vocabularyFavoriteReference(word),state);
         const examples = originalExamplesFor(word);
         const contains = (text: string) => text.toLocaleLowerCase().includes(needle);
         const exampleHit = needle && !contains(word.word) && !contains(word.meaning)
@@ -219,8 +250,8 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
               <View style={styles.copy}>
                 <View style={styles.inline}>
                   <AppText style={styles.word}>{searchText(word.word, needle, true)}</AppText>
-                  <View style={[styles.pill,{backgroundColor:statusColors[status]+'16'}]}>
-                    <AppText style={styles.pillText} color={statusColors[status]}>{labels[status]}</AppText>
+                  <View style={[styles.pill,{backgroundColor:status ? statusColors[status]+'16' : 'rgba(0,122,255,.1)'}]}>
+                    <AppText style={styles.pillText} color={status ? statusColors[status] : '#007aff'}>{status ? labels[status] : '拓展'}</AppText>
                   </View>
                 </View>
                 <AppText style={styles.description} numberOfLines={1}>{searchText(word.meaning, needle)}</AppText>
@@ -241,13 +272,19 @@ export function VocabularyWordListView({offline = false, book, state, initialWor
               <VocabularyFrequency word={word} compact />
             </View>
             <AppText style={styles.word}>{word.meaning}</AppText>
-            <VocabularyLearningDetails word={word} />
+            <VocabularyLearningDetails word={word} onLookup={showLookup} />
+            <Pressable accessibilityRole="button" accessibilityLabel={'查看 ' + word.word + ' 释义'} style={styles.mini}
+              onPress={() => showLookup({ word: word.word, sentence: example?.text ?? '', translation: example?.translation })}>
+              <AppText style={styles.kicker}>更多释义</AppText><ChevronRight size={13} color="#007aff" />
+            </Pressable>
           </View>}
         </View>;
       }} />
-    {(!stats || (searching && filtered)) && <View style={[styles.dock,{paddingBottom:Math.max(16,insets.bottom)}]}>
+    {!extended && (!stats || (searching && filtered)) && <View style={[styles.dock,{paddingBottom:Math.max(16,insets.bottom)}]}>
       <Button style={styles.cta} disabled={!visible.length} onPress={() => onStart([...visible])}>学习当前 {visible.length} 词</Button>
     </View>}
+    {lookup && <WordLookup {...lookup} source="vocabulary" vocabularyWord={book.words.find(item => item.word === lookup.word)}
+      onClose={() => setLookup(undefined)} />}
     {menu && onOrderChange && order && <VocabularyOrderSelector anchor={menu === 'settings' ? settingsButton : orderButton}
       value={order} onChange={onOrderChange} onClose={()=>setMenu(undefined)} onReset={confirmReset} />}
   </Screen>;
@@ -269,8 +306,10 @@ const styles = StyleSheet.create({
   between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
   list:{alignSelf:'center',width:'100%',maxWidth:776},
   content:{paddingHorizontal:18,paddingBottom:44},
-  listSection:{minHeight:30},
-  sectionLabel:{flexDirection:'row',alignItems:'baseline',gap:8},
+  listSection:{minHeight:30,flexWrap:'wrap'},
+  extensionButton:{minHeight:44,maxWidth:'100%',borderRadius:22},
+  extensionNote:{backgroundColor:colors.secondary,padding:10,borderRadius:10,marginTop:8},
+  sectionLabel:{flexDirection:'row',alignItems:'baseline',gap:8,flexWrap:'wrap'},
   listHead:{gap:11,paddingTop:6,paddingBottom:8},
   overview:{gap:18,paddingBottom:11},
   hero:{flexDirection:'row',alignItems:'center',gap:18,paddingVertical:2},

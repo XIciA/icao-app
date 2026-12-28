@@ -28,8 +28,8 @@
     {
       "word": "utc",
       "ipa": "/ˌjuː tiː ˈsiː/",
-      "aviationMeaning": "n. 协调世界时；航空运行通用时间基准",
-      "generalMeaning": "n. 协调世界时"
+      "aviationMeaning": "n. 协调世界时（Coordinated Universal Time，UTC），用于飞行计划、气象报告和运行协调",
+      "generalMeaning": "n. 全球统一采用的时间基准"
     },
     {
       "word": "utilization",
@@ -51,15 +51,15 @@
     },
     {
       "word": "uxk",
-      "ipa": "/ˌjuː eks ˈkeɪ/",
-      "aviationMeaning": "n. 疑似缩略语；需依原题解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌjuː ɛks ˈkeɪ/",
+      "aviationMeaning": "n. 爬升指令中通过规定高度后应直飞的定位点 UXK",
+      "generalMeaning": "n. 题中规定飞行方向的目标位置代码"
     },
     {
       "word": "uzpln",
-      "ipa": "/ˌjuː ziː piː el en/",
-      "aviationMeaning": "n. 疑似缩略语；需依原题解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌjuː ziː piː ɛl ˈɛn/",
+      "aviationMeaning": "n. 捷克航空事故调查研究所（ÚZPLN），题中写作 UZPLN",
+      "generalMeaning": "n. 捷克负责航空事故调查的机构"
     },
     {
       "word": "v",
@@ -208,14 +208,14 @@
     {
       "word": "vasi",
       "ipa": "/ˈvæsi/",
-      "aviationMeaning": "n. 目视进近坡度指示器；VASI 的小写形式",
-      "generalMeaning": "n. 缩略语；目视坡度指示器"
+      "aviationMeaning": "n. 目视进近坡度指示系统（Visual Approach Slope Indicator，VASI）",
+      "generalMeaning": "n. 利用灯光颜色组合提示飞机相对进近坡度高低的助航设施"
     },
     {
       "word": "ve",
-      "ipa": "/vi/",
-      "aviationMeaning": "n. 疑似 have 的缩略尾部；用于还原文本",
-      "generalMeaning": "n. 缩略尾部；需依语境解释"
+      "ipa": "/əv/",
+      "aviationMeaning": "v. 在 I’ve、we’ve 等缩略形式中，’ve 代表 have，用于说明已经完成的动作",
+      "generalMeaning": "v. 附在代词后的 have 缩略形式，书写时前面有撇号"
     },
     {
       "word": "vector",
@@ -393,15 +393,15 @@
     },
     {
       "word": "vfr",
-      "ipa": "/ˌviː ef ˈɑr/",
-      "aviationMeaning": "n. 目视飞行规则；按目视条件飞行的规则",
-      "generalMeaning": "n. 目视飞行规则"
+      "ipa": "/ˌviː ɛf ˈɑːr/",
+      "aviationMeaning": "n. 目视飞行规则（Visual Flight Rules，VFR）",
+      "generalMeaning": "n. 按规定目视参照和气象条件进行飞行时适用的规则"
     },
     {
       "word": "vhf",
-      "ipa": "/ˌviː eɪtʃ ˈef/",
-      "aviationMeaning": "n. 甚高频；航空语音通信常用频段",
-      "generalMeaning": "n. 甚高频"
+      "ipa": "/ˌviː eɪtʃ ˈɛf/",
+      "aviationMeaning": "n. 甚高频（Very High Frequency，VHF），常用于航空语音通信和导航",
+      "generalMeaning": "n. 频率为 30 至 300 兆赫的无线电频段"
     },
     {
       "word": "via",

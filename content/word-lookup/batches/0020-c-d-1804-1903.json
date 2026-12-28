@@ -58,14 +58,14 @@
     {
       "word": "crj",
       "ipa": "/ˌsiː ɑːr ˈdʒeɪ/",
-      "aviationMeaning": "n. Canadair Regional Jet 机型系列（缩写）",
-      "generalMeaning": "n. 专有机型缩写"
+      "aviationMeaning": "n. 加拿大支线喷气机系列（Canadair Regional Jet，CRJ）",
+      "generalMeaning": "n. 一种用于支线运输的喷气式客机系列"
     },
     {
       "word": "crm",
-      "ipa": "/ˌsiː ɑːr ˈem/",
-      "aviationMeaning": "n. 机组资源管理（缩写）",
-      "generalMeaning": "n. 机组资源管理"
+      "ipa": "/ˌsiː ɑːr ˈɛm/",
+      "aviationMeaning": "n. 机组资源管理（Crew Resource Management，CRM）",
+      "generalMeaning": "n. 充分利用人员、设备和信息等资源，通过协同与决策保障飞行安全的管理方法"
     },
     {
       "word": "cross",
@@ -195,15 +195,15 @@
     },
     {
       "word": "csn",
-      "ipa": "/ˌsiː es ˈen/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌsiː ɛs ˈɛn/",
+      "aviationMeaning": "n. 中国南方航空的三字代码 CSN，通话呼号 China Southern",
+      "generalMeaning": "n. 中国南方航空（China Southern Airlines）的航班标识前缀"
     },
     {
       "word": "ctl",
-      "ipa": "/ˌsiː tiː ˈel/",
-      "aviationMeaning": "n. 控制的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌsiː tiː ˈɛl/",
+      "aviationMeaning": "n. 通话记录中的管制员（Controller，CTL），F/CTL 表示飞行操纵（Flight Control）",
+      "generalMeaning": "n. 控制或管制的简写，题中也用来标明说话者"
     },
     {
       "word": "cube",
@@ -334,8 +334,8 @@
     {
       "word": "cvr",
       "ipa": "/ˌsiː viː ˈɑːr/",
-      "aviationMeaning": "n. 驾驶舱语音记录器（缩写）",
-      "generalMeaning": "n. 驾驶舱语音记录器"
+      "aviationMeaning": "n. 驾驶舱话音记录器（Cockpit Voice Recorder，CVR）",
+      "generalMeaning": "n. 记录驾驶舱通话、无线电联络和环境声音的机载设备"
     },
     {
       "word": "cvr's",
@@ -394,8 +394,8 @@
     {
       "word": "czq",
       "ipa": "/ˌsiː ziː ˈkjuː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "aviationMeaning": "n. 题中管制员发布截获径向线指令时使用的呼叫标识 CZQ",
+      "generalMeaning": "n. 通话中用来区分联络对象的字母组合"
     },
     {
       "word": "d",
@@ -406,14 +406,14 @@
     {
       "word": "da",
       "ipa": "/ˌdiː ˈeɪ/",
-      "aviationMeaning": "n. 决断高度（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 决断高度（Decision Altitude，DA），按平均海平面基准表示",
+      "generalMeaning": "n. 仪表进近中用于判断能否继续进近的规定海拔高度"
     },
     {
       "word": "dabma",
       "ipa": "/ˈdæbmə/",
-      "aviationMeaning": "n. 航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 北京区域位置报告中带有通过时刻的航路点 DABMA",
+      "generalMeaning": "n. 航线上的五字母定位点名"
     },
     {
       "word": "dah",
@@ -429,9 +429,9 @@
     },
     {
       "word": "dal",
-      "ipa": "/ˌdiː eɪ ˈel/",
-      "aviationMeaning": "n. Delta Air Lines 的常用代码；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdiː eɪ ˈɛl/",
+      "aviationMeaning": "n. 达美航空的三字代码 DAL，通话呼号 Delta",
+      "generalMeaning": "n. 达美航空（Delta Air Lines）的航班标识前缀"
     },
     {
       "word": "dalian",
@@ -496,8 +496,8 @@
     {
       "word": "dan",
       "ipa": "/dæn/",
-      "aviationMeaning": "n. 人名、呼号或专有名称",
-      "generalMeaning": "n. 丹（人名）"
+      "aviationMeaning": "n. DAN 432 是题中报告牵引杆断裂的航班标识",
+      "generalMeaning": "n. 在航班号前用作代码，也可用作人名丹"
     },
     {
       "word": "danger",

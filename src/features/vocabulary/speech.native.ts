@@ -4,6 +4,8 @@ import { Alert, AppState } from 'react-native';
 import { audioSessionOrchestrator, createSessionManagedAudioPlayer, type AudioLease } from '@/platform/audio';
 import { resolveRemoteQuestionBankAsset } from '@/features/question-bank/platform/resource-service';
 
+import { naturalVoiceFile } from './natural-voice';
+
 type SpeechResult = 'done' | 'cancelled' | 'failed';
 let generation = 0;
 let cancelCurrent: (() => void) | undefined;
@@ -31,7 +33,15 @@ async function playFile(text: string, request: number, onStart?: () => void): Pr
   const normalized = normalizePronunciation(text);
   if (!normalized) return 'failed';
   const hash = await digestStringAsync(CryptoDigestAlgorithm.SHA256, normalized);
-  const uri = await resolveRemoteQuestionBankAsset(`/pronunciation-assets/${hash}.mp3`, { isCurrent: () => request === generation });
+  const voice = naturalVoiceFile(hash);
+  const options = { isCurrent: () => request === generation };
+  let uri: string | undefined;
+  if (voice && options.isCurrent()) {
+    try {
+      uri = await resolveRemoteQuestionBankAsset(voice.publicPath, options);
+    } catch { /* Preserve pre-upgrade offline audio if the new file is unavailable. */ }
+  }
+  if (!uri && options.isCurrent()) uri = await resolveRemoteQuestionBankAsset(`/pronunciation-assets/${hash}.mp3`, options);
   if (request !== generation) return 'cancelled';
   if (!uri) return 'failed';
   let lease: AudioLease | undefined;

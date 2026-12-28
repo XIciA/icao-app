@@ -81,9 +81,9 @@
     },
     {
       "word": "sia",
-      "ipa": "/ˌes aɪ ˈeɪ/",
-      "aviationMeaning": "n. 新加坡航空或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs aɪ ˈeɪ/",
+      "aviationMeaning": "n. 新加坡航空的三字代码 SIA，通话呼号 Singapore",
+      "generalMeaning": "n. 新加坡航空（Singapore Airlines）的航班标识前缀"
     },
     {
       "word": "sichuan",
@@ -106,8 +106,8 @@
     {
       "word": "sid",
       "ipa": "/sɪd/",
-      "aviationMeaning": "n. 标准仪表离场程序；从机场起飞后的规定离场航路",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 标准仪表离场（Standard Instrument Departure，SID）",
+      "generalMeaning": "n. 连接起飞跑道与指定航路点的公布仪表离场程序"
     },
     {
       "word": "side",
@@ -148,8 +148,8 @@
     {
       "word": "sig",
       "ipa": "/sɪɡ/",
-      "aviationMeaning": "n. 重要的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 天气报告中的显著（Significant，SIG），NOSIG 表示预计无显著变化，Sig West 则是滑行目的地名称",
+      "generalMeaning": "n. 显著的，重要的，也用作名称的一部分"
     },
     {
       "word": "sight",
@@ -184,8 +184,8 @@
     {
       "word": "sigmet",
       "ipa": "/ˈsɪɡmet/",
-      "aviationMeaning": "n. 重要气象情报；涉及严重天气现象的飞行气象警报",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 重要气象情报（Significant Meteorological Information，SIGMET）",
+      "generalMeaning": "n. 通报可能影响飞行安全的特定航路天气现象及其演变的信息"
     },
     {
       "word": "sign",
@@ -340,8 +340,8 @@
     {
       "word": "singer",
       "ipa": "/ˈsɪŋər/",
-      "aviationMeaning": "n. 歌手；需结合原文",
-      "generalMeaning": "n. 歌手"
+      "aviationMeaning": "n. 口语面试中谈论音乐喜好时提到的歌手",
+      "generalMeaning": "n. 歌手，演唱者"
     },
     {
       "word": "single",

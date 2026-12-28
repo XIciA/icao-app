@@ -1,6 +1,7 @@
+import type { SelectedWord } from '@/features/question-bank/static-word-lookup/context';
 import { Fragment } from 'react';
 import { vocabularyTerms } from '@icao/contracts/vocabulary-live';
-import { Pressable, StyleSheet, View, Linking } from 'react-native';
+import { Pressable, StyleSheet, View, Linking, Text } from 'react-native';
 import { AppText } from '@/components/ui';
 import { Volume2 } from '@/components/ui/icons';
 import type { VocabularyWord } from '../types';
@@ -38,7 +39,23 @@ function exampleForms(term: string) {
   return [term, plural, past, continuous];
 }
 
-function ExampleText({text,word}: {text:string; word:VocabularyWord}) {
+type ExampleActions = { onLookup?: (selection: SelectedWord) => void; onPlay?: (text: string) => void };
+
+function ExampleText({text,word,translation,onLookup}: {text:string; translation?: string; word:VocabularyWord} & ExampleActions) {
+  const interactiveText = (start: number, end = text.length) => {
+    const part = text.slice(start, end);
+    if (!onLookup) return part;
+    const nodes = [];
+    let cursor = 0;
+    for (const found of part.matchAll(/[a-zA-Z0-9]+(?:[’'‐‑-][a-zA-Z0-9]+)*/g)) {
+      const offset = start + found.index;
+      nodes.push(part.slice(cursor, found.index), <Text key={'term' + offset} accessibilityRole="button"
+        accessibilityLabel={'查词：' + found[0]}
+        onPress={() => onLookup({ word: found[0], sentence: text, translation, offset })}>{found[0]}</Text>);
+      cursor = found.index + found[0].length;
+    }
+    return [...nodes, part.slice(cursor)];
+  };
   const terms = vocabularyTerms(word);
   if (!terms.length) return <AppText style={styles.example}>{text}</AppText>;
   const forms = terms.flatMap(exampleForms).sort((a,b) => b.length - a.length);
@@ -52,16 +69,17 @@ function ExampleText({text,word}: {text:string; word:VocabularyWord}) {
   for (const hit of text.matchAll(pattern)) {
     const at = hit.index, after = at + hit[0].length;
     if (boundary.test(text[at - 1] ?? '') || boundary.test(text[after] ?? '')) continue;
-    fragments.push(text.slice(cursor,at), <AppText key={at} testID="vocabulary-example-highlight" style={styles.highlight}>{hit[0]}</AppText>);
+    fragments.push(interactiveText(cursor, at), <AppText key={at} testID="vocabulary-example-highlight" style={styles.highlight}>{interactiveText(at, after)}</AppText>);
     cursor = after;
   }
-  return <AppText style={styles.example}>{fragments}{text.slice(cursor)}</AppText>;
+  return <AppText style={styles.example}>{fragments}{interactiveText(cursor)}</AppText>;
 }
 
 /** Render only source-backed examples. Older cached books can lack individual modules. */
-export function VocabularyLearningDetails({ word, examplesOnly }: { word: VocabularyWord; examplesOnly?: boolean }) {
+export function VocabularyLearningDetails({ word, examplesOnly, excludeExample, onLookup, onPlay }: { word: VocabularyWord; examplesOnly?: boolean; excludeExample?: string } & ExampleActions) {
   const content = examplesOnly ? undefined : word.learningContent;
-  const examples = originalExamplesFor(word);
+  const examples = originalExamplesFor(word).filter(item => item.text.trim() !== excludeExample);
+  if (!examples.length && !content?.roots.length && !content?.collocations.length && !content?.derivatives.length) return null;
   return <View style={styles.sections}>
     {examples.length > 0 && <View style={styles.section}>
       <View style={styles.row}>
@@ -70,9 +88,9 @@ export function VocabularyLearningDetails({ word, examplesOnly }: { word: Vocabu
       </View>
       {examples.map((example,index)=><View key={index} style={[styles.entry,index > 0 && styles.rule]}>
         <View style={styles.row}>
-          <ExampleText word={word} text={example.text} />
+          <ExampleText word={word} text={example.text} translation={example.translation} onLookup={onLookup} />
           <Pressable accessibilityRole="button" accessibilityLabel="播放原文例句" hitSlop={8}
-            onPress={() => void speakVocabularyWithFeedback(example.text)} style={styles.sound}>
+            onPress={() => onPlay ? onPlay(example.text) : void speakVocabularyWithFeedback(example.text)} style={styles.sound}>
             <Volume2 color="#007aff" size={15} />
           </Pressable>
         </View>

@@ -163,19 +163,77 @@ async function check() {
 
 // Live question orders can precede the bundled bank snapshot. Keep their authored
 // definitions in the existing batch source, with explicit content provenance.
+// An editorial citation identifies a revision of the source text and the
+// 1-based visible line for each term. It never invents question-bank card IDs.
+function discoveryCoverage(coverage, entries) {
+  const { sources, locations } = coverage;
+  if (!Array.isArray(sources) || !sources.length || !locations || Array.isArray(locations)
+    || Object.keys(locations).length !== entries.length || !entries.length) return false;
+  const ids = new Set();
+  for (const source of sources) {
+    if (!source || !['read', 'listen', 'article'].includes(source.kind)
+      || typeof source.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,159}$/.test(source.id)
+      || ids.has(source.id) || typeof source.sourceChecksum !== 'string'
+      || !/^[a-f0-9]{64}$/.test(source.sourceChecksum)
+      || !Number.isSafeInteger(source.lines) || source.lines < 1) return false;
+    ids.add(source.id);
+  }
+  const referenced = new Set();
+  for (const { word } of entries) {
+    if (!Object.hasOwn(locations, word)) return false;
+    const refs = locations[word];
+    if (!Array.isArray(refs) || !refs.length) return false;
+    const distinct = new Set();
+    for (const pair of refs) {
+      if (!Array.isArray(pair) || pair.length !== 2) return false;
+      const [index, line] = pair;
+      if (!Number.isInteger(index) || !sources[index] || !Number.isInteger(line)
+        || line < 1 || line > sources[index].lines || distinct.has(pair.join('/'))) return false;
+      distinct.add(pair.join('/'));
+      referenced.add(index);
+    }
+  }
+  return referenced.size === sources.length;
+}
+
 async function supplementalEntries() {
   const entries = new Map();
+  const authored = new Map();
+  const retained = [];
   for (const file of await listBatchFiles(batchesPath)) {
     const batch = JSON.parse(await readFile(file, 'utf8'));
+    for (const entry of batch.entries ?? []) authored.set(entry.word, entry);
+    if (Object.hasOwn(batch, 'retainedCoverage')) {
+      assert(batch.schemaVersion === 1 && Array.isArray(batch.retainedCoverage)
+        && batch.retainedCoverage.length, 'invalid_retained_batch');
+      retained.push(...batch.retainedCoverage);
+    }
     const coverage = batch.supplementalCoverage;
     if (!coverage) continue;
     assert(batch.schemaVersion === 1 && Array.isArray(batch.entries), `invalid_supplemental_batch:${file}`);
-    assert(Object.hasOwn(scope, coverage.bankId) && /^[a-f0-9]{64}$/.test(coverage.sourceChecksum)
+    const provenance = coverage.kind === 'discovery' && !Object.hasOwn(coverage, 'bankId')
+      ? discoveryCoverage(coverage, batch.entries)
+      : !coverage.kind && Object.hasOwn(scope, coverage.bankId) && /^[a-f0-9]{64}$/.test(coverage.sourceChecksum)
       && Array.isArray(coverage.cardIds) && coverage.cardIds.length > 0
-      && coverage.cardIds.every(id => typeof id === 'string' && id.length > 0), `invalid_supplemental_provenance:${file}`);
+      && coverage.cardIds.every(id => typeof id === 'string' && id.length > 0);
+    assert(provenance, `invalid_supplemental_provenance:${file}`);
     for (const entry of batch.entries) {
       assert(!entries.has(entry.word), `duplicate_supplemental_word:${entry.word}`);
       entries.set(entry.word, entry);
+    }
+  }
+  // A corrected question must not invalidate a previously saved word. Keep
+  // the original definition in its existing batch and cite the prior card.
+  for (const { bankId, sourceChecksum, wordsByCard } of retained) {
+    assert(Object.hasOwn(scope, bankId) && /^[a-f0-9]{64}$/.test(sourceChecksum)
+      && wordsByCard && !Array.isArray(wordsByCard) && Object.keys(wordsByCard).length,
+    'invalid_retained_provenance');
+    for (const [card, words] of Object.entries(wordsByCard)) {
+      assert(card.trim() && Array.isArray(words) && words.length, 'invalid_retained_card');
+      for (const word of words) {
+        assert(authored.has(word) && !entries.has(word), `invalid_retained_word:${word}`);
+        entries.set(word, authored.get(word));
+      }
     }
   }
   return entries;

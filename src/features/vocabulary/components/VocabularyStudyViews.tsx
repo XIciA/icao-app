@@ -1,3 +1,5 @@
+import { WordLookup } from '@/features/discovery-next/WordLookup';
+import type { SelectedWord } from '@/features/question-bank/static-word-lookup/context';
 import { VocabularyLearningDetails } from './VocabularyLearningDetails';
 import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
 import { Check, CheckCircle2, ChevronLeft, RotateCcw, SlidersHorizontal, Star, Volume2 } from '@/components/ui/icons';
@@ -83,6 +85,7 @@ export function VocabularyStudyView({
   const shortLandscape = height <= 540;
   const word = words[index];
   const [speechLoading, setSpeechLoading] = useState(false);
+  const [lookup, setLookup] = useState<SelectedWord>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const speechRequest = useRef(0);
   const speechPending = useRef(false);
@@ -126,6 +129,17 @@ export function VocabularyStudyView({
     setSpeechLoading(false);
     void stopVocabularySpeech();
   };
+
+  const openLookup = (selection: SelectedWord) => {
+    stopActiveSpeech();
+    setLookup(selection);
+  };
+  const openHeadword = () => {
+    if (!word || !revealed) return;
+    const example = primaryOriginalExampleFor(word);
+    openLookup({ word: word.word, sentence: example?.text ?? '', translation: example?.translation });
+  };
+  useEffect(() => setLookup(undefined), [entryKey]);
 
   const openSpeechSettings = () => {
     stopActiveSpeech();
@@ -275,6 +289,8 @@ export function VocabularyStudyView({
               >
                 <AppText
                   accessibilityRole="header"
+                  accessibilityHint={revealed ? '点按查词' : undefined}
+                  onPress={revealed ? openHeadword : undefined}
                   style={[styles.studyWord, shortLandscape && styles.studyWordCompact]}
                   variant="pageTitle"
                 >
@@ -322,7 +338,7 @@ export function VocabularyStudyView({
                     ) : null}
                     {word.meaning}
                   </AppText>
-                  <VocabularyLearningDetails word={word} />
+                  <VocabularyLearningDetails word={word} onLookup={openLookup} />
                 </View>
               ) : null}
             </View>
@@ -396,6 +412,8 @@ export function VocabularyStudyView({
             </View>
           </View>
 
+          {lookup && revealed && <WordLookup {...lookup} source="vocabulary" onClose={() => setLookup(undefined)}
+            vocabularyWord={lookup.word === word.word ? word : undefined} />}
           <VocabularySpeechSettingsSheet
             onChange={(key, value) => {
               void setSetting(key, value);

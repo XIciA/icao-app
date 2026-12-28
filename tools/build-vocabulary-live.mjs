@@ -12,6 +12,14 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 const read=async path=>JSON.parse(await readFile(resolve(root,path),'utf8'));
 const assert=(condition,message)=>{if(!condition)throw new Error(message)};
 
+// The bundled v9 predates the independent live v10 release. Its collocations and
+// derivatives must remain reproducible when the app's lookup dictionary grows.
+// The snapshot contains only the two fields of the 655 original candidate rows.
+export function parseV9LookupSnapshot(bytes) {
+ assert(hash(bytes)==='92c3184a73d522080aae26a8dd3bff67a0c006fa83acf63c85d6bb6f1f7d2f70','vocabulary_v9_lookup_changed');
+ return JSON.parse(bytes);
+}
+
 export async function buildLiveVocabulary(){
  const sourceBytes=await readFile(resolve(folder,'source.json')),source=JSON.parse(sourceBytes);
  assert(source.reviewChecksum===hash(await readFile(resolve(root,'content/vocabulary/reviewed-20261026/decisions.json'))),'vocabulary_review_changed');
@@ -45,7 +53,9 @@ export async function buildLiveVocabulary(){
  }
  const corpusChecksum=hash(JSON.stringify(files)),audit=[];
  const derivations=await read('content/vocabulary/live/enrichment/derivations.json'),roots=await read('content/vocabulary/live/enrichment/roots.json');
- const lookup=await read('content/word-lookup/dataset.json');
+ const lookup=source.version===9
+  ?parseV9LookupSnapshot(await readFile(resolve(folder,'enrichment/lookup-v9.json')))
+  :await read('content/word-lookup/dataset.json');
  const catalogTerms=new Set(source.entries.flatMap(entry=>entry.word.toLowerCase().split(' / ')));
  const derivativeTargets=new Set(derivations.relations.map(relation=>relation.toId));
  const additionalEntries=lookup.entries.filter(entry=>!catalogTerms.has(entry.word.toLowerCase())).map(entry=>({id:'lookup-'+hash(entry.word.toLowerCase()).slice(0,16),word:entry.word,meaning:entry.aviationMeaning,frequencyRules:{forms:[entry.word]}})).filter(entry=>/[ -]/u.test(entry.word)||derivativeTargets.has(entry.id));

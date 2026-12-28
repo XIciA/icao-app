@@ -321,21 +321,21 @@
     },
     {
       "word": "wft",
-      "ipa": "/ˌdʌbəljuː ef ˈtiː/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌdʌbəljuː ɛf ˈtiː/",
+      "aviationMeaning": "n. 位置报告中排在 PNO 之后的定位点 WFT",
+      "generalMeaning": "n. 题中后续报告点的三字母代码"
     },
     {
       "word": "wg",
       "ipa": "/ˌdʌbəljuː ˈdʒiː/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "aviationMeaning": "n. 管制许可中指定在其上空等待的定位点 WG",
+      "generalMeaning": "n. 标明等待位置的两字母代码"
     },
     {
       "word": "wha",
-      "ipa": "/wɑ/",
-      "aviationMeaning": "n. 疑似 what 的截断；用于还原原文",
-      "generalMeaning": "n. 疑似词语截断"
+      "ipa": "/ˌdʌbəljuː eɪtʃ ˈeɪ/",
+      "aviationMeaning": "n. 机组申请穿越 Red 343 航路时使用的定位点 WHA",
+      "generalMeaning": "n. 题中标明航路穿越位置的三字母代码"
     },
     {
       "word": "what",

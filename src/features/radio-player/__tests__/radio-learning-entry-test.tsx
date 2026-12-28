@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { RadioTrack } from '../types';
 import { RadioPlayerScreen } from '@/features/content/RadioPlayerScreen.native';
 
-jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: 'radio-learning-entry-test' } }) }));
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ canAccessApp: true, account: { accountId: 'radio-learning-entry-test' } }) }));
 let mockParams: { bankId?: string; queue?: string; play?: string } = {};
 let mockSelectionReady = true;
 let mockPlaying = true;
@@ -39,6 +39,10 @@ const mockTrack = {
   stableIndex: 0,
 };
 
+const mockArticle = { ...mockTrack, id: 'discovery:fuel', bankId: 'series-articles', title: '燃油监控',
+  series: { kind: 'read', id: 'fuel', lines: [{ en: 'Fuel quantity', start: 1, end: 4 }] } };
+const mockSeries = { bankId: 'series-articles', title: '航空英语精读', nameEn: 'Reading', seriesKind: 'read', tracks: [mockArticle] };
+let mockInSeries = false;
 let mockDirectoryTracks: RadioTrack[] = [mockTrack as RadioTrack];
 const mockSelectTrack = jest.fn();
 
@@ -53,9 +57,9 @@ jest.mock('lucide-react-native', () => {
 jest.mock('@/features/radio-player/RadioPlayerProvider', () => ({
   useRadioPlayer: () => ({
     selectionReady: mockSelectionReady,
-    catalogs: [{ bankId: 'listening', title: '听力', nameEn: 'Listening', tracks: mockDirectoryTracks }, { bankId: 'opi', title: 'OPI', nameEn: 'OPI', tracks: [] }],
-    currentCatalog: { bankId: 'listening', title: '听力', nameEn: 'Listening', tracks: mockDirectoryTracks },
-    currentTrack: mockTrack,
+    catalogs: [{ bankId: 'listening', title: '听力', nameEn: 'Listening', tracks: mockDirectoryTracks }, { bankId: 'opi', title: 'OPI', nameEn: 'OPI', tracks: [] }, mockSeries],
+    currentCatalog: mockInSeries ? mockSeries : { bankId: 'listening', title: '听力', nameEn: 'Listening', tracks: mockDirectoryTracks },
+    currentTrack: mockInSeries ? mockArticle : mockTrack,
     currentIndex: 0,
     mode: 'order',
     subtitleMode: mockSubtitleMode,
@@ -232,4 +236,24 @@ describe('radio entry actions', () => {
     expect(mockSelectBank).not.toHaveBeenCalled();
     expect(mockPlay).not.toHaveBeenCalled();
   });
+});
+
+
+it('switches to a discovery source within the same player and opens the current book at the precise playback time', async () => {
+  mockParams = {}; mockPush.mockReset(); mockSelectBank.mockReset(); mockPause.mockReset(); mockPlay.mockReset();
+  const tree = () => <SafeAreaProvider initialMetrics={{ frame: { height: 812, width: 375, x: 0, y: 0 }, insets: { bottom: 34, left: 0, right: 0, top: 47 } }}><RadioPlayerScreen /></SafeAreaProvider>;
+  const view = await render(tree());
+  await fireEvent.press(view.getByLabelText('切换随身听内容'));
+  await fireEvent.press(view.getByLabelText('切换到航空英语精读'));
+  expect(mockPush).not.toHaveBeenCalled();
+  expect(mockSelectBank).toHaveBeenCalledWith('series-articles');
+  mockInSeries = true;
+  await view.rerender(tree());
+  await fireEvent.press(view.getByLabelText('进入当前文章'));
+  expect(mockPause).toHaveBeenCalledTimes(1);
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/discovery-item', params: { id: 'fuel', fromRadio: '3' } });
+  await view.rerender(tree());
+  expect(mockPlay).not.toHaveBeenCalled();
+  await view.unmount();
+  mockInSeries = false;
 });

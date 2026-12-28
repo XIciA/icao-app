@@ -141,15 +141,15 @@
     },
     {
       "word": "vmb",
-      "ipa": "/ˌviː em ˈbiː/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌviː ɛm ˈbiː/",
+      "aviationMeaning": "n. 上海管制建立雷达联系后指定直飞的定位点 VMB",
+      "generalMeaning": "n. 指明目标位置的三字母代码"
     },
     {
       "word": "vmc",
-      "ipa": "/ˌviː em ˈsiː/",
-      "aviationMeaning": "n. 目视气象条件；Visual Meteorological Conditions",
-      "generalMeaning": "n. 目视气象条件"
+      "ipa": "/ˌviː ɛm ˈsiː/",
+      "aviationMeaning": "n. 目视气象条件（Visual Meteorological Conditions，VMC）",
+      "generalMeaning": "n. 能见度、距云距离和云底高等达到或高于规定目视标准的天气"
     },
     {
       "word": "vnukovo",
@@ -225,9 +225,9 @@
     },
     {
       "word": "vor",
-      "ipa": "/vɔr/",
-      "aviationMeaning": "n. 甚高频全向信标；VOR 导航设施",
-      "generalMeaning": "n. 甚高频全向信标"
+      "ipa": "/ˌviː oʊ ˈɑːr/",
+      "aviationMeaning": "n. 甚高频全向信标（VHF Omnidirectional Range，VOR）",
+      "generalMeaning": "n. 向各方向提供方位信号、供飞机判断相对台站径向位置的无线电导航设施"
     },
     {
       "word": "vor-dme",
@@ -255,9 +255,9 @@
     },
     {
       "word": "vr",
-      "ipa": "/ˌviː ˈɑr/",
-      "aviationMeaning": "n. 抬轮速度；起飞时开始抬前轮的 V 速度",
-      "generalMeaning": "n. 缩略语；虚拟现实"
+      "ipa": "/ˌviː ˈɑːr/",
+      "aviationMeaning": "n. 抬轮速度（Rotation Speed，VR），起飞滑跑中开始拉起机头的规定速度",
+      "generalMeaning": "n. 起飞时开始转动飞机俯仰姿态的速度基准"
     },
     {
       "word": "vref",
@@ -267,9 +267,9 @@
     },
     {
       "word": "vsi",
-      "ipa": "/ˌviː es ˈaɪ/",
-      "aviationMeaning": "n. 垂直速度指示器；显示爬升或下降率的仪表",
-      "generalMeaning": "n. 垂直速度指示器"
+      "ipa": "/ˌviː ɛs ˈaɪ/",
+      "aviationMeaning": "n. 垂直速度指示器（Vertical Speed Indicator，VSI）",
+      "generalMeaning": "n. 显示航空器爬升率或下降率的仪表"
     },
     {
       "word": "vueling",
@@ -304,8 +304,8 @@
     {
       "word": "vyk",
       "ipa": "/ˌviː waɪ ˈkeɪ/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "aviationMeaning": "n. 改航指令中飞越 CDY 后经由的定位点 VYK",
+      "generalMeaning": "n. 航路上的三字母位置代号"
     },
     {
       "word": "w",
@@ -315,9 +315,9 @@
     },
     {
       "word": "wa",
-      "ipa": "/wɑ/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌdʌbəljuː ˈeɪ/",
+      "aviationMeaning": "n. 机组报告距离并修正预计飞越时间的定位点 WA",
+      "generalMeaning": "n. 位置报告中的两字母代码"
     },
     {
       "word": "wait",

@@ -1,9 +1,13 @@
 import { apiFetch } from '@/platform/api-client';
 import storage from '@/platform/storage';
-import { refreshStaticWordLookup, subscribeStaticWordLookup } from '../static-word-lookup/repository';
-import { findStaticWordLookup, hasStaticWordLookup } from '../static-word-lookup/repository';
+import { refreshStaticWordLookup, subscribeStaticWordLookup, findStaticWordLookup, hasStaticWordLookup } from '../static-word-lookup/repository';
 
 describe('static word lookup repository', () => {
+  it('matches editorial quote and hyphen variants without changing canonical keys', () => {
+    expect(findStaticWordLookup('radar’s')?.word).toBe("radar's");
+    expect(findStaticWordLookup('go‑around')?.word).toBe('go-around');
+  });
+
   it('returns the approved local descent entry with a single US IPA', () => {
     expect(findStaticWordLookup('descent,')).toEqual({
       word: 'descent',
@@ -42,10 +46,41 @@ it('restores a downloaded definition after restart without network access', asyn
   await refreshStaticWordLookup();
   expect(cached).toContain('offlineflightword');
   let restarted!: typeof import('../static-word-lookup/repository');
-  jest.isolateModules(() => { restarted = require('../static-word-lookup/repository'); });
+  jest.isolateModules(() => { restarted = jest.requireActual('../static-word-lookup/repository'); });
   expect(restarted.findStaticWordLookup('offlineflightword')).toBeUndefined();
   jest.mocked(apiFetch).mockRejectedValueOnce(new Error('offline'));
   await restarted.refreshStaticWordLookup();
   expect(restarted.findStaticWordLookup('offlineflightword')).toEqual(entry);
   expect(restarted.findStaticWordLookup('descent')).toBeDefined();
+});
+
+it('coalesces background refreshes when multiple lookup surfaces open in succession', async () => {
+  jest.mocked(apiFetch).mockReset().mockResolvedValue({ ok: false, status: 304 } as Response);
+  await Promise.all([refreshStaticWordLookup(), refreshStaticWordLookup()]);
+  await refreshStaticWordLookup({ background: true });
+  expect(apiFetch).toHaveBeenCalledTimes(1);
+  await refreshStaticWordLookup();
+  expect(apiFetch).toHaveBeenCalledTimes(2);
+});
+
+it('keeps bundled corrections when a prior client cached the old server snapshot', async () => {
+  const checksum = '090b317e0f39d79ea855253b3f72d3abeb042b48394d51df3ceb2370d1624c8e';
+  let repo!: typeof import('../static-word-lookup/repository');
+  jest.isolateModules(() => { repo = jest.requireActual('../static-word-lookup/repository'); });
+  const current = repo.findStaticWordLookup('descent')!;
+  const old = { ...current, aviationMeaning: 'n. 旧释义' };
+  jest.mocked(storage.getItem).mockResolvedValue(JSON.stringify({ checksum, entries: [old] }));
+  jest.mocked(apiFetch).mockReset().mockResolvedValueOnce({ status: 304 } as Response);
+  await repo.refreshStaticWordLookup();
+  expect(apiFetch).toHaveBeenCalledWith('/v1/app-content/word-lookup', { headers: { 'if-none-match': '"'+checksum+'"' } });
+  expect(repo.findStaticWordLookup('descent')).toEqual(current);
+  const publish = (hash: string) => jest.mocked(apiFetch).mockResolvedValueOnce({
+    ok: true, status: 200, json: async () => ({ data: { checksum: hash, entries: [old] } }),
+  } as Response);
+  publish('e'.repeat(64));
+  await repo.refreshStaticWordLookup();
+  expect(repo.findStaticWordLookup('descent')).toEqual(old);
+  publish(checksum);
+  await repo.refreshStaticWordLookup();
+  expect(repo.findStaticWordLookup('descent')).toEqual(current);
 });

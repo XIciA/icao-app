@@ -30,7 +30,7 @@ export function nextRadioCatalogTopic(
 
 export async function hydrateRadioCatalogTopic(
   datasets: QuestionBankDataset[],
-  bankId: QuestionBankDataset['id'],
+  bankId: import('./types').RadioBankId,
   categoryId: string,
   topicId: string,
 ) {
@@ -67,7 +67,7 @@ export async function hydrateRadioCatalogTopic(
 
 /** Build one complete authorized directory before exposing queue counts. Audio
  * files stay lazy; only the existing topic repository supplies protected text. */
-export async function hydrateRadioCatalogDatasets(datasets: QuestionBankDataset[], assertCurrent: () => void = () => undefined, onProgress?: (datasets: QuestionBankDataset[]) => void, priorityBankId?: QuestionBankDataset['id'] | (() => QuestionBankDataset['id']), { directoryOnly = false }: { directoryOnly?: boolean } = {}) {
+export async function hydrateRadioCatalogDatasets(datasets: QuestionBankDataset[], assertCurrent: () => void = () => undefined, onProgress?: (datasets: QuestionBankDataset[]) => void, priorityBankId?: import('./types').RadioBankId | (() => import('./types').RadioBankId), { directoryOnly = false }: { directoryOnly?: boolean } = {}) {
   const hasPendingWork = datasets.some(dataset => dataset.access?.membershipActive === true
     && dataset.categories.some(category => category.topics.some(topic =>
       topic.access?.level === 'member' && topic.cards.length < topic.access.declaredCardCount

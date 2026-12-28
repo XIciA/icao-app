@@ -27,15 +27,15 @@
     },
     {
       "word": "dlh",
-      "ipa": "/ˌdiː el ˈeɪtʃ/",
-      "aviationMeaning": "n. 汉莎航空代码；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdiː ɛl ˈeɪtʃ/",
+      "aviationMeaning": "n. 德国汉莎航空的三字代码 DLH，通话呼号 Lufthansa",
+      "generalMeaning": "n. 德国汉莎航空（Lufthansa）的航班标识前缀"
     },
     {
       "word": "dme",
-      "ipa": "/ˌdiː em ˈiː/",
-      "aviationMeaning": "n. 测距设备（缩写）",
-      "generalMeaning": "n. 测距设备"
+      "ipa": "/ˌdiː ɛm ˈiː/",
+      "aviationMeaning": "n. 测距设备（Distance Measuring Equipment，DME）",
+      "generalMeaning": "n. 通过无线电信号往返时间测量航空器到地面台斜距的设备"
     },
     {
       "word": "do",
@@ -106,8 +106,8 @@
     {
       "word": "dogar",
       "ipa": "/doʊˈɡɑːr/",
-      "aviationMeaning": "n. 多格拉；机场或地区名称",
-      "generalMeaning": "n. 专有地名"
+      "aviationMeaning": "n. 机组联系北京进近时所预报的航路点 DOGAR",
+      "generalMeaning": "n. 用于报告预计飞越时间的五字母点名"
     },
     {
       "word": "doha",
@@ -196,8 +196,8 @@
     {
       "word": "dosson",
       "ipa": "/ˈdɑːsən/",
-      "aviationMeaning": "n. 航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中机组请求并获准直飞的地点 Dosson",
+      "generalMeaning": "n. 标明飞行目的位置的专名"
     },
     {
       "word": "double",
@@ -519,9 +519,9 @@
     },
     {
       "word": "dsg",
-      "ipa": "/ˌdiː es ˈdʒiː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdiː ɛs ˈdʒiː/",
+      "aviationMeaning": "n. 通话中管制员要求机组报告通过的位置 DSG",
+      "generalMeaning": "n. 题中用作报告点的字母代号"
     }
   ]
 }

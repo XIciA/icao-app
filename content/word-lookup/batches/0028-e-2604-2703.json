@@ -9,9 +9,9 @@
     },
     {
       "word": "enh",
-      "ipa": "/ˌiː en ˈeɪtʃ/",
-      "aviationMeaning": "n. 增强的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌiː ɛn ˈeɪtʃ/",
+      "aviationMeaning": "n. 题中机组预报通过时间的定位点 ENH",
+      "generalMeaning": "n. 航线上的位置代号"
     },
     {
       "word": "enhance",
@@ -64,8 +64,8 @@
     {
       "word": "enshi",
       "ipa": "/ˈenʃi/",
-      "aviationMeaning": "n. 航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中要求在其上空等待的恩施无方向信标台",
+      "generalMeaning": "n. 恩施，中国地名"
     },
     {
       "word": "ensuing",
@@ -172,8 +172,8 @@
     {
       "word": "epr",
       "ipa": "/ˌiː piː ˈɑːr/",
-      "aviationMeaning": "n. 发动机压力比（缩写）",
-      "generalMeaning": "n. 发动机参数缩写"
+      "aviationMeaning": "n. 发动机压力比（Engine Pressure Ratio，EPR）",
+      "generalMeaning": "n. 比较发动机排气与进气总压的参数，部分发动机用它表示推力水平"
     },
     {
       "word": "equal",
@@ -232,8 +232,8 @@
     {
       "word": "erj",
       "ipa": "/ˌiː ɑːr ˈdʒeɪ/",
-      "aviationMeaning": "n. 巴航工业支线喷气机（缩写）",
-      "generalMeaning": "n. 专有机型缩写"
+      "aviationMeaning": "n. 巴西航空工业公司支线喷气机系列（Embraer Regional Jet，ERJ）",
+      "generalMeaning": "n. 巴西航空工业公司生产的支线喷气客机系列"
     },
     {
       "word": "erj's",
@@ -352,8 +352,8 @@
     {
       "word": "eta",
       "ipa": "/ˌiː tiː ˈeɪ/",
-      "aviationMeaning": "n. 预计到达时间（缩写）",
-      "generalMeaning": "n. 预计到达时间"
+      "aviationMeaning": "n. 预计到达时间（Estimated Time of Arrival，ETA）",
+      "generalMeaning": "n. 预计抵达指定地点的时刻"
     },
     {
       "word": "etc",
@@ -364,8 +364,8 @@
     {
       "word": "etops",
       "ipa": "/ˈiːtɑːps/",
-      "aviationMeaning": "n. 延程运行（缩写）",
-      "generalMeaning": "n. 航空运行标准缩写"
+      "aviationMeaning": "n. 延程运行（Extended Operations，ETOPS），题中讨论双发飞机的延程飞行",
+      "generalMeaning": "n. 航线距离合适的备降机场较远、需满足专门运行要求的飞行"
     },
     {
       "word": "europe",
