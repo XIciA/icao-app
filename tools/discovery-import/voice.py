@@ -19,7 +19,9 @@ MODELS = {
     '350': 'three fifty', '380': 'three eighty',
 }
 TERMS = {
-    'FCOM': 'eff com', 'ECAM': 'E cam', 'TOGA': 'toga', 'NACA': 'Naca',
+    # In this US voice, standalone "eff" spells E F F and "ay" sounds like "eye".
+    'ATIS': 'eigh tiss', 'ACARS': 'eigh cars', 'VMCA': 'V M C eigh',
+    'FCOM': 'ef com', 'ECAM': 'E cam', 'TOGA': 'toga', 'NACA': 'Naca',
     'CLB': 'climb', 'THR': 'thrust', 'HDG': 'heading', 'TRK': 'track',
     'LOC': 'localizer', 'APP': 'approach', 'APPR': 'approach', 'CONF': 'configuration',
     'CTR': 'center', 'TK': 'tank', 'IDLE': 'idle', 'NLG': 'nose landing gear',
