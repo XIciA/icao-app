@@ -16,7 +16,8 @@ export type QuestionBankSwitcherItem<Value extends string> = {
 };
 
 export function QuestionBankSwitcherHeader<Value extends string>({
-  accessibilityLabel = '切换题库',
+  sheetTitle = '切换题库',
+  accessibilityLabel = sheetTitle,
   items,
   onBack,
   onSelect,
@@ -26,6 +27,7 @@ export function QuestionBankSwitcherHeader<Value extends string>({
   fixedTitle,
   value,
 }: {
+  sheetTitle?: string;
   accessibilityLabel?: string;
   items: readonly QuestionBankSwitcherItem<Value>[];
   onBack: () => void;
@@ -67,7 +69,7 @@ export function QuestionBankSwitcherHeader<Value extends string>({
 
       <BottomSheet accessibilityLabel={accessibilityLabel} onClose={() => setVisible(false)} visible={visible}>
         <View style={styles.sheetContent}>
-          <AppText variant="sectionTitle">切换题库</AppText>
+          <AppText variant="sectionTitle">{sheetTitle}</AppText>
           {items.map((item) => {
             const Icon = item.icon;
             const active = item.value === value;
