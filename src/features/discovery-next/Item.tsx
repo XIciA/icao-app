@@ -12,14 +12,16 @@ import { Reader } from './Reader';
 import { SceneVideo } from './SceneVideo';
 
 export function Item({article=false}:{article?:boolean}) {
-  const {id,radio}=useLocalSearchParams<{id:string;radio?:string}>();
+  const {id,radio,fromRadio}=useLocalSearchParams<{id:string;radio?:string;fromRadio?:string}>();
+  const time=Number(fromRadio);
+  const initialPosition=Number.isFinite(time)&&time>=0 ? time : undefined;
   const {catalog}=useDiscoveryCatalog();
   const auth=useAuth();
   const account=auth.canAccessApp ? auth.account?.accountId : undefined;
   const section=catalog.sections.find(s=>s.items.some(item=>item.id===id));
   // A new item or account gets a fresh retry state and immediately loses the
   // previous reader/player, even before the new offline check has settled.
-  return <ItemContent key={JSON.stringify([id,article,account])} id={id} radio={radio}
+  return <ItemContent key={JSON.stringify([id,article,account,initialPosition])} id={id} radio={radio} initialPosition={initialPosition}
     article={article} account={account} section={section}/>;
 }
 
@@ -30,8 +32,8 @@ function usable(item:Detail|undefined,id:string,article:boolean):item is Detail 
     ((item.kind==='read'||item.kind==='listen') && Array.isArray(item.lines) && !!item.lines.length));
 }
 
-function ItemContent({id,radio,account,article,section}:{
-  id:string; radio?:string; account?:string; article:boolean; section?:Section;
+function ItemContent({id,radio,account,article,section,initialPosition}:{
+  id:string; radio?:string; account?:string; article:boolean; section?:Section; initialPosition?:number;
 }) {
   const router=useAppRouter();
   // Videos are stream-only. Use the known route kind once so an unrelated
@@ -77,6 +79,6 @@ function ItemContent({id,radio,account,article,section}:{
   </Screen>;
   if(item.kind==='video') return <SceneVideo key={revision} item={item} items={items} onSelect={select}
     onBack={()=>router.canGoBack()?router.back():router.replace('/(tabs)/discover')}/>;
-  return <Reader key={revision} item={item} lines={item.lines!} refresh={retry} autoStart={inRadio} resumeOnStart={radio!=='next'}
+  return <Reader key={revision} item={item} lines={item.lines!} refresh={retry} initialPosition={initialPosition} autoStart={inRadio&&initialPosition===undefined} resumeOnStart={radio!=='next'}
     onFinish={inRadio&&next?()=>router.setParams({id:next.id,radio:'next'}):undefined}/>;
 }

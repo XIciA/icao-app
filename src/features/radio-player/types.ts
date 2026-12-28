@@ -1,6 +1,9 @@
 import type { QuestionBankId } from '@/features/question-bank/types';
 
-export type RadioBankId = QuestionBankId;
+export type RadioSeriesId = `series-${string}`;
+export type RadioBankId = QuestionBankId | RadioSeriesId;
+export function isRadioSeries(id: RadioBankId): id is RadioSeriesId { return id.startsWith('series-'); }
+export type RadioSeriesKind = 'read' | 'listen';
 export type RadioPlaybackMode = 'order' | 'repeatOne' | 'shuffle';
 export type RadioSubtitleMode = 'english' | 'bilingual' | 'off';
 
@@ -25,12 +28,15 @@ export type RadioTrack = {
   audioPath: string;
   durationSeconds: number;
   stableIndex: number;
+  /** The original resource remains a single audio track. Never persist the resolved URL or text. */
+  series?: { kind: RadioSeriesKind; id: string; cover?: string; lines?: import('../discovery-next/ui/types').DiscoveryReaderLine[] };
 };
 
 export type RadioCatalog = {
   bankId: RadioBankId;
   title: string;
   nameEn: string;
+  seriesKind?: RadioSeriesKind;
   tracks: RadioTrack[];
   /** False only when the server has not supplied a complete navigation index. */
   complete?: boolean;
@@ -72,7 +78,9 @@ export type RadioPlayerContextValue = {
   next: (autoPlay?: boolean) => Promise<void>;
   previous: () => Promise<void>;
   selectBank: (bankId: RadioBankId) => void;
-  selectTrack: (trackId: string, autoPlay?: boolean) => void;
+  selectTrack: (trackId: string, autoPlay?: boolean, position?: number) => void;
+  resolveSeriesTrack?: (track: RadioTrack, forceRefresh?: boolean) => Promise<RadioTrack>;
+  recoverSelection?: () => void;
   setMode: (mode: RadioPlaybackMode) => void;
   setSubtitleMode: (mode: RadioSubtitleMode) => void;
   setRate: (rate: number) => void;

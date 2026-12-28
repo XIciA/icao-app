@@ -14,7 +14,7 @@ import { DiscoveryReaderView, type DiscoveryReaderLine, type DiscoveryWordPressC
 import { WordLookup } from './WordLookup';
 
 const rates=[1,1.25,1.5,0.65,0.8];
-export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStart=true}:{item:Detail;lines:DiscoveryReaderLine[];refresh:()=>void;onFinish?:()=>void;autoStart?:boolean;resumeOnStart?:boolean}){
+export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStart=true,initialPosition}:{initialPosition?:number;item:Detail;lines:DiscoveryReaderLine[];refresh:()=>void;onFinish?:()=>void;autoStart?:boolean;resumeOnStart?:boolean}){
   const reading=item.kind==='read';
   const duration=item.duration||lines[lines.length-1]!.end;
   const finishedAt=duration-Math.min(1.5,duration*0.1);
@@ -206,6 +206,14 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
     if(autoPlayed.current)return;
     let alive=true;
     const generation=sequence.current;
+    // The radio book button hands over a paused position, not a new playback
+    // intent. Opening and immediately leaving never changes reader progress.
+    if(initialPosition!==undefined){
+      autoPlayed.current=true;
+      move(Math.min(duration,initialPosition));
+      setStarted(true);
+      return;
+    }
     // Manual radio selection resumes this account's progress. Queue advances
     // intentionally skip the read. Never let a slow read override a user action.
     const open=async()=>{
@@ -221,7 +229,7 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
     };
     void open();
     return ()=>{alive=false;};
-  },[autoStart,resumeOnStart,key,finishedAt,play,startAt]);
+  },[autoStart,resumeOnStart,key,finishedAt,play,startAt,initialPosition,duration,move]);
   const unitIndex=byLine[active]??0;
   const goUnit=(index:number,single=false)=>{
     const target=units[Math.min(units.length-1,Math.max(0,index))]!;
@@ -246,7 +254,7 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
       <AppText color={colors.primary}>点击播放，继续收听</AppText></Pressable>}
     {error&&<Pressable accessibilityRole="button" onPress={refresh} style={{padding:12}}>
       <AppText color={colors.primary}>音频未能播放，轻点重新加载</AppText></Pressable>}
-    <DiscoveryReaderView mode={reading?'read':'listen'} lines={lines} title={item.title} subtitle={item.subtitle}
+    <DiscoveryReaderView initialMasked={initialPosition===undefined} mode={reading?'read':'listen'} lines={lines} title={item.title} subtitle={item.subtitle}
       source={reading?item.source:undefined} intro={item.intro} cover={item.cover} durationSec={duration}
       recordingTypeLabel={reading?undefined:'真实录音'} hasStartedAudio={started} activeLineIndex={active} isPlaying={playing}
       savedReview={saved?{lineIndex:findLine(lines,saved),timeSec:saved}:undefined}
@@ -262,6 +270,9 @@ export function Reader({item,lines,refresh,onFinish,autoStart=false,resumeOnStar
         onToggleLoop:()=>setLooping(v=>!v),
         onSeek:seek
       }}/>
-    {lookup&&<WordLookup word={lookup.rawWord} sentence={lookup.sentenceText} onClose={()=>setLookup(undefined)}/>}
+    {lookup&&<WordLookup word={lookup.rawWord} sentence={lookup.sentenceText} source={reading?'read':'listen'}
+      offset={lookup.offset} translation={lines[lookup.lineIndex]?.zh || (reading && lines[lookup.lineIndex]?.group != null
+        ? lines.find(line=>line.group===lines[lookup.lineIndex]?.group && line.zh)?.zh : undefined)}
+      onClose={()=>setLookup(undefined)}/>}
   </Screen>;
 }

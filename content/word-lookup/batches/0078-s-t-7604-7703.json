@@ -93,9 +93,9 @@
     },
     {
       "word": "sy",
-      "ipa": "/saɪ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛs ˈwaɪ/",
+      "aviationMeaning": "n. 指令中用来标明退出等待位置的甚高频全向信标台 SY",
+      "generalMeaning": "n. 导航台的两字母识别码"
     },
     {
       "word": "sydney",
@@ -154,14 +154,14 @@
     {
       "word": "t",
       "ipa": "/tiː/",
-      "aviationMeaning": "n. 字母 T；可能为航图、程序或缩写组成部分",
-      "generalMeaning": "n. 英文字母 T"
+      "aviationMeaning": "n. 航空器重量数值后的 t 表示公吨，滑行路线中的 T 表示滑行道 Tango",
+      "generalMeaning": "n. 英语字母 T，国际民航拼读词为 Tango"
     },
     {
       "word": "ta",
-      "ipa": "/tiː eɪ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌtiː ˈeɪ/",
+      "aviationMeaning": "n. 防撞系统的交通咨询（Traffic Advisory，TA），空域资料中也可表示过渡高度（Transition Altitude，TA）",
+      "generalMeaning": "n. 提示附近可能构成威胁的航空器，或指切换高度基准所用的规定高度"
     },
     {
       "word": "tab",
@@ -262,8 +262,8 @@
     {
       "word": "tak",
       "ipa": "/tæk/",
-      "aviationMeaning": "n. 航空资料缩写或航路点；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 香港启德机场（Kai Tak Airport）名称的第二个词",
+      "generalMeaning": "n. 香港地名启德的一部分"
     },
     {
       "word": "take",
@@ -334,8 +334,8 @@
     {
       "word": "talons",
       "ipa": "/ˈtælənz/",
-      "aviationMeaning": "n. 爪；需结合原文",
-      "generalMeaning": "n. 爪（复数）"
+      "aviationMeaning": "n. 题中多架 T-38 Talon 教练机的复数称呼",
+      "generalMeaning": "n. 猛禽的利爪，talon 的复数"
     },
     {
       "word": "tampa",
@@ -424,8 +424,8 @@
     {
       "word": "taste",
       "ipa": "/teɪst/",
-      "aviationMeaning": "n. 味道；旅客餐食或异常物质感知，需结合原文",
-      "generalMeaning": "n. 味道；v. 品尝"
+      "aviationMeaning": "v. 口语面试中指旅行时品尝各地食物",
+      "generalMeaning": "v. 品尝，尝起来有某种味道"
     },
     {
       "word": "taught",
@@ -436,8 +436,8 @@
     {
       "word": "taws",
       "ipa": "/tɔːz/",
-      "aviationMeaning": "n. 航空资料缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 地形提示和警告系统（Terrain Awareness and Warning System，TAWS）",
+      "generalMeaning": "n. 综合飞机位置、高度及地形等信息，向机组提示潜在撞地危险的机载系统"
     },
     {
       "word": "tax",

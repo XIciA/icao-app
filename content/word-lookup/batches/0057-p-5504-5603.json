@@ -51,9 +51,9 @@
     },
     {
       "word": "pan-pan",
-      "ipa": "/pæn pæn/",
-      "aviationMeaning": "n. PAN PAN；国际紧急通信用语，表示紧急情况",
-      "generalMeaning": "n. 紧急信号；请结合原文"
+      "ipa": "/ˈpæn ˈpæn/",
+      "aviationMeaning": "int. 航空无线电紧急信号，表示存在涉及安全且需及时处理的紧急情况",
+      "generalMeaning": "int. 用于引起注意并表明紧急程度的呼叫，紧急程度低于 Mayday 遇险信号"
     },
     {
       "word": "pane",
@@ -87,9 +87,9 @@
     },
     {
       "word": "panpan",
-      "ipa": "/pæn pæn/",
-      "aviationMeaning": "n. PAN PAN；国际紧急通信用语，表示紧急情况",
-      "generalMeaning": "n. 紧急信号；请结合原文"
+      "ipa": "/ˈpæn ˈpæn/",
+      "aviationMeaning": "int. 航空紧急呼叫 PAN-PAN 的连写形式，表示需要优先处理的安全问题",
+      "generalMeaning": "int. 通报紧急情况的无线电信号"
     },
     {
       "word": "pants",
@@ -118,8 +118,8 @@
     {
       "word": "papi",
       "ipa": "/ˈpɑːpi/",
-      "aviationMeaning": "n. 精密进近航径指示器；提供目视下滑角指引的灯光系统",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 精密进近航道指示器（Precision Approach Path Indicator，PAPI）",
+      "generalMeaning": "n. 用红白灯光组合显示飞机相对目视下滑航径高低的助航设施"
     },
     {
       "word": "parallel",
@@ -243,9 +243,9 @@
     },
     {
       "word": "pas",
-      "ipa": "/pæs/",
-      "aviationMeaning": "n. 机场或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/pɑː/",
+      "aviationMeaning": "adv. 乘客所说 pas anglais 是法语省略说法，表示不会说英语",
+      "generalMeaning": "adv. 法语中用于表示否定的词，相当于不"
     },
     {
       "word": "paso",
@@ -328,8 +328,8 @@
     {
       "word": "pat",
       "ipa": "/pæt/",
-      "aviationMeaning": "n. 轻拍；需结合原文",
-      "generalMeaning": "n. 轻拍；v. 轻拍"
+      "aviationMeaning": "n. 题中 PAT 25 是军用直升机的呼号，PAT 为其字母部分",
+      "generalMeaning": "n. 轻拍，也用于人名或呼号"
     },
     {
       "word": "patches",
@@ -423,15 +423,15 @@
     },
     {
       "word": "pb",
-      "ipa": "/piː biː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː ˈbiː/",
+      "aviationMeaning": "n. 紧急通报中与 MB 一起标明受影响航段的端点 PB",
+      "generalMeaning": "n. 标明某段路线起止位置的代码之一"
     },
     {
       "word": "pbn",
-      "ipa": "/ˌpiː biː ˈen/",
-      "aviationMeaning": "n. 基于性能的导航；以导航性能要求为基础的航行方式",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː biː ˈɛn/",
+      "aviationMeaning": "n. 基于性能的导航（Performance-Based Navigation，PBN）",
+      "generalMeaning": "n. 按所需的精度、完好性等性能要求规定导航能力的方式"
     },
     {
       "word": "peachtree",
@@ -477,9 +477,9 @@
     },
     {
       "word": "pek",
-      "ipa": "/piː iː keɪ/",
-      "aviationMeaning": "n. 北京首都机场的常用代码；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː iː ˈkeɪ/",
+      "aviationMeaning": "n. PEK VOR 指题中获准等待的甚高频全向信标台，PEK 也是北京首都国际机场的三字代码",
+      "generalMeaning": "n. 北京首都国际机场的三字代码"
     },
     {
       "word": "pellets",

@@ -3,21 +3,21 @@
   "entries": [
     {
       "word": "iiic",
-      "ipa": "/θriː siː/",
-      "aviationMeaning": "n. IIIC；类别 IIIC，需结合航空运行原文",
-      "generalMeaning": "n. 类别标记；请结合原文"
+      "ipa": "/ˌθriː ˈsiː/",
+      "aviationMeaning": "n. ⅢC 类仪表进近和着陆运行，题中公司政策不允许此类进近",
+      "generalMeaning": "n. 传统分类中不设决断高和跑道视程限制的类别"
     },
     {
       "word": "ikuba",
       "ipa": "/iːˈkuːbə/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 退出等待后直飞的航路点 IKUBA，也用于进场程序命名",
+      "generalMeaning": "n. 飞行路线或进场程序中的五字母标识"
     },
     {
       "word": "il",
-      "ipa": "/ˌaɪ ˈel/",
-      "aviationMeaning": "n. 航空资料缩写或州名缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/tuː/",
+      "aviationMeaning": "num. 题中 CAT Il 的末位误写为小写 l，应读作 CAT II，即Ⅱ类仪表进近和着陆运行",
+      "generalMeaning": "num. 此处的 II 是罗马数字二"
     },
     {
       "word": "ill",
@@ -63,9 +63,9 @@
     },
     {
       "word": "ils",
-      "ipa": "/ˌaɪ el ˈes/",
-      "aviationMeaning": "n. 仪表着陆系统（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌaɪ ɛl ˈɛs/",
+      "aviationMeaning": "n. 仪表着陆系统（Instrument Landing System，ILS）",
+      "generalMeaning": "n. 利用地面无线电信号为飞机进近提供航向和下滑引导的系统"
     },
     {
       "word": "imaging",
@@ -87,9 +87,9 @@
     },
     {
       "word": "imc",
-      "ipa": "/ˌaɪ em ˈsiː/",
-      "aviationMeaning": "n. 仪表气象条件（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌaɪ ɛm ˈsiː/",
+      "aviationMeaning": "n. 仪表气象条件（Instrument Meteorological Conditions，IMC）",
+      "generalMeaning": "n. 能见度、距云距离或云底高等低于目视气象条件标准的天气"
     },
     {
       "word": "immediate",

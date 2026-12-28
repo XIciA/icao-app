@@ -94,8 +94,8 @@
     {
       "word": "ck",
       "ipa": "/ˌsiː ˈkeɪ/",
-      "aviationMeaning": "n. 检查或机场代码缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 管制指令中要求在规定时刻或之后通过的定位点 CK",
+      "generalMeaning": "n. 航线上用作时间参照的地点代号"
     },
     {
       "word": "claim",
@@ -405,9 +405,9 @@
     },
     {
       "word": "cm",
-      "ipa": "/ˌsiː ˈem/",
-      "aviationMeaning": "n. 厘米或通信管理缩写；需结合原文",
-      "generalMeaning": "n. 厘米缩写"
+      "ipa": "/ˈsɛntəˌmiːtər/",
+      "aviationMeaning": "n. 厘米（centimeter，cm），题中用来描述机上人员的身高",
+      "generalMeaning": "n. 公制长度单位，一厘米等于百分之一米"
     },
     {
       "word": "co-pilot",
@@ -478,8 +478,8 @@
     {
       "word": "cog",
       "ipa": "/kɑːɡ/",
-      "aviationMeaning": "n. 齿轮；机构部件",
-      "generalMeaning": "n. 齿轮"
+      "aviationMeaning": "n. 题中航班改飞以接载中转旅客和货物的地点 COG",
+      "generalMeaning": "n. 指明目的地的代码，作普通名词时指轮齿或齿轮"
     },
     {
       "word": "cognitive",

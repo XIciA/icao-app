@@ -1,4 +1,5 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import spellingByCase from '@/features/question-bank/static-word-lookup/data/context-initialisms.json';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -11,19 +12,25 @@ import {
 
 import { AppText, BottomSheet, Button } from '@/components/ui';
 import { AlertCircle, BookOpen, Plane, Star, Volume2, X } from '@/components/ui/icons';
-import { normalizeStaticLookupWord } from '@/features/question-bank/static-word-lookup/normalize';
-import {
-  findStaticWordLookup,
-  type StaticWordLookupEntry,
-} from '@/features/question-bank/static-word-lookup/repository';
+import { vocabularyTerms } from '@icao/contracts/vocabulary-live';
+import { definitionFor, matchContext, type SelectedWord } from '@/features/question-bank/static-word-lookup/context';
+import { VocabularyLearningDetails } from '@/features/vocabulary/components/VocabularyLearningDetails';
+import { extensionHeadword } from '@/features/vocabulary/discovery-extensions';
+import type { FavoriteSource } from '@/features/vocabulary/favorites';
+import { currentVocabularyRelease, subscribeVocabularyCatalog } from '@/features/vocabulary/live-catalog';
+import { originalExamplesFor } from '@/features/vocabulary/original-examples';
+import type { VocabularyWord } from '@/features/vocabulary/types';
 import { useWordLookupUpdates } from '@/features/question-bank/static-word-lookup/use-word-lookup';
 import { useWordFavorites } from '@/features/vocabulary/progress-store';
 import { speakVocabulary, stopVocabularySpeech } from '@/features/vocabulary/speech';
 import { colors, motion, radii, spacing } from '@/theme';
 
-export type WordLookupProps = {
-  word: string;
-  sentence: string;
+export type WordLookupProps = SelectedWord & {
+  source?: FavoriteSource;
+  readOnly?: boolean;
+  vocabularyWord?: VocabularyWord;
+  onLookedUp?: (word: string) => void;
+  onFavorited?: (word: string) => void;
   onClose: () => void;
 };
 
@@ -43,6 +50,9 @@ const AMBER_SOFT_BG = 'rgba(183, 118, 16, 0.12)';
 const DESTRUCTIVE_SOFT_BG = 'rgba(215, 0, 21, 0.08)';
 const BODY_SECONDARY_INK = '#3A3A3C';
 
+const contextInitialisms = new Set(spellingByCase);
+const letterIpa = 'eɪ biː siː diː iː ɛf dʒiː eɪtʃ aɪ dʒeɪ keɪ ɛl ɛm ɛn oʊ piː kjuː ɑr ɛs tiː juː viː dʌbəljuː ɛks waɪ ziː'.split(' ');
+
 function cleanDisplayWord(raw: string): string {
   const trimmed = String(raw ?? '').trim();
   if (!trimmed) return '';
@@ -52,33 +62,6 @@ function cleanDisplayWord(raw: string): string {
 
 function hasPronounceableContent(value: string): boolean {
   return /[A-Za-z0-9]/.test(value);
-}
-
-function resolveLookupEntry(rawWord: string): StaticWordLookupEntry | undefined {
-  const trimmed = String(rawWord ?? '').trim();
-  if (!trimmed) return undefined;
-
-  const direct = findStaticWordLookup(trimmed);
-  if (direct) return direct;
-
-  if (trimmed.includes('\u2019')) {
-    const straight = findStaticWordLookup(trimmed.replace(/\u2019/g, "'"));
-    if (straight) return straight;
-  } else if (trimmed.includes("'")) {
-    const curly = findStaticWordLookup(trimmed.replace(/'/g, '\u2019'));
-    if (curly) return curly;
-  }
-
-  const normalized = normalizeStaticLookupWord(trimmed);
-  if (normalized && (normalized.endsWith("'s") || normalized.endsWith('\u2019s'))) {
-    const base = normalized.slice(0, -2);
-    if (base) {
-      const baseEntry = findStaticWordLookup(base);
-      if (baseEntry) return baseEntry;
-    }
-  }
-
-  return undefined;
 }
 
 function escapeRegExp(value: string): string {
@@ -114,24 +97,61 @@ function resolveFavoriteErrorMessage(error: unknown): string {
   return '收藏保存尚未完成，请稍后重试。';
 }
 
-export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
+export function WordLookup({
+  word, sentence, offset, translation, source, readOnly, vocabularyWord, onLookedUp, onFavorited, onClose,
+}: WordLookupProps) {
+  const release = useSyncExternalStore(subscribeVocabularyCatalog, currentVocabularyRelease, currentVocabularyRelease);
   const lookupRevision = useWordLookupUpdates();
   const wordFavorites: WordFavoritesResult = useWordFavorites();
 
   const displayWord = useMemo(() => cleanDisplayWord(word), [word]);
-  const entry = useMemo(() => {
+  // Explicit headwords (word list, favorites, search) should not be replaced
+  // by a different phrase which happens to appear in their example.
+  const [singleWord, setSingleWord] = useState(() => offset == null &&
+    (Boolean(vocabularyWord) || source === 'search' || source === 'vocabulary' || !source));
+  const match = useMemo(() => {
     void lookupRevision;
-    return resolveLookupEntry(word);
-  }, [word, lookupRevision]);
-
-  const trimmedSentence = useMemo(() => String(sentence ?? '').trim(), [sentence]);
-  const headword = entry?.word ?? (displayWord || '未选中词条');
-  const pronounceWord = entry?.word ?? displayWord;
+    void release;
+    return matchContext({ word: displayWord, sentence, offset });
+  }, [displayWord, sentence, offset, lookupRevision, release]);
+  const phrase = singleWord ? undefined : match.phrase;
+  const { entry, book } = useMemo(() => {
+    void lookupRevision;
+    void release;
+    return definitionFor(phrase?.word ?? displayWord, phrase ? undefined : vocabularyWord);
+  }, [displayWord, vocabularyWord, phrase, lookupRevision, release]);
+  const trimmedSentence = sentence.trim();
+  // The question bank normalizes lookup keys. Preserve the surface spelling
+  // of a selected acronym without splitting its shared favorite identity.
+  const surface = match.tokenRange ? sentence.slice(match.tokenRange.start, match.tokenRange.end) : displayWord;
+  const initialism = !phrase && contextInitialisms.has(surface);
+  const ipa = initialism
+    ? '/' + Array.from(surface, c => letterIpa[c.charCodeAt(0) - 65]).join(' ') + '/'
+    : entry?.ipa;
+  const headword = initialism ? surface : entry?.word ?? (displayWord || '未选中词条');
+  const extension = extensionHeadword(book);
+  const pronounceWord = initialism ? surface : book && (book.word === headword || extension)
+    ? book.pronunciationText || vocabularyTerms(book)[0] || headword : entry?.word ?? displayWord;
+  const related = book ? [...new Set([
+    ...vocabularyTerms(book).filter(term => term.toLowerCase() !== headword.toLowerCase() && !headword.includes('/')),
+    ...(book.relatedExpressions ?? []),
+  ])] : [];
   const canPronounce = hasPronounceableContent(pronounceWord);
-  const canonicalFavoriteWord = entry?.word;
+  // The vocabulary publisher verifies recorded, source-backed example files.
+  // A selected transcript sentence is NOT an independently playable asset.
+  const recordedExample = book && (source === 'vocabulary' || source === 'search' || !source)
+    && originalExamplesFor(book).some(example => example.text.trim() === trimmedSentence
+      && (example.source.kind === 'question-bank' || book.example === example.text));
+  const canonicalFavoriteWord = readOnly ? undefined : extension ?? entry?.word;
+  const favoriteWordId = extension ? undefined : book?.id;
+  const onLookupRef = useRef(onLookedUp);
+  onLookupRef.current = onLookedUp;
+  useEffect(() => {
+    if (entry?.word) onLookupRef.current?.(entry.word);
+  }, [entry?.word]);
 
   const showSourceWordHint = Boolean(
-    entry &&
+    entry && !phrase &&
       displayWord &&
       displayWord.replace(/\u2019/g, "'").toLowerCase() !==
         entry.word.replace(/\u2019/g, "'").toLowerCase(),
@@ -139,9 +159,15 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
 
   const sentenceSegments = useMemo(() => {
     if (!trimmedSentence) return [];
+    const range = phrase ? match : match.tokenRange;
+    if (range?.start != null && range.end != null) return [
+      { text: sentence.slice(0, range.start).trimStart(), highlight: false },
+      { text: sentence.slice(range.start, range.end), highlight: true },
+      { text: sentence.slice(range.end).trimEnd(), highlight: false },
+    ];
     const candidates = entry ? [displayWord, entry.word] : [displayWord];
     return buildSentenceSegments(trimmedSentence, candidates);
-  }, [trimmedSentence, displayWord, entry]);
+  }, [trimmedSentence, displayWord, entry, sentence, match, phrase]);
 
   const [speechPhase, setSpeechPhase] = useState<SpeechPhase>('idle');
   const speechGenerationRef = useRef(0);
@@ -207,13 +233,13 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
     onClose();
   }, [onClose, stopPronunciation]);
 
-  const handlePlayPronunciation = useCallback(async () => {
+  const handlePlayPronunciation = useCallback(async (text = pronounceWord) => {
     if (!canPronounce || speechBusyRef.current) return;
     speechBusyRef.current = true;
     const requestId = ++speechGenerationRef.current;
     setSpeechPhase('playing');
     try {
-      const played = await speakVocabulary(pronounceWord);
+      const played = await speakVocabulary(text);
       if (mountedRef.current && requestId === speechGenerationRef.current) {
         setSpeechPhase(played ? 'idle' : 'error');
       }
@@ -231,9 +257,9 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
   const isFavorited = Boolean(
     canonicalFavoriteWord &&
       wordFavorites.ready &&
-      wordFavorites.isFavorite({ word: canonicalFavoriteWord }),
+      wordFavorites.isFavorite({ word: canonicalFavoriteWord, wordId: favoriteWordId }),
   );
-  const favoriteReadError = Boolean(wordFavorites.error);
+  const favoriteReadError = !readOnly && Boolean(wordFavorites.error);
   const favoriteDisabled =
     !canonicalFavoriteWord ||
     !wordFavorites.ready ||
@@ -248,7 +274,12 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
     setSavingFavorite(true);
     setFavoriteError(null);
     try {
-      await wordFavorites.toggleFavorite({ word: canonicalFavoriteWord });
+      await wordFavorites.toggleFavorite({
+        word: canonicalFavoriteWord,
+        ...(source ? { source } : {}),
+        ...(favoriteWordId ? { wordId: favoriteWordId } : {}),
+      });
+      if (!isFavorited && mountedRef.current) onFavorited?.(canonicalFavoriteWord);
     } catch (error) {
       if (mountedRef.current) {
         setFavoriteError(resolveFavoriteErrorMessage(error));
@@ -259,7 +290,7 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
         setSavingFavorite(false);
       }
     }
-  }, [canonicalFavoriteWord, favoriteReadError, wordFavorites]);
+  }, [canonicalFavoriteWord, favoriteReadError, wordFavorites, source, favoriteWordId, isFavorited, onFavorited]);
 
   const hasAviationMeaning = Boolean(entry?.aviationMeaning?.trim());
   const hasGeneralMeaning = Boolean(entry?.generalMeaning?.trim());
@@ -274,14 +305,28 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
       visible
     >
       <View style={styles.sheetContent} testID="discovery-word-lookup">
+        {match.phrase ? (
+          <View style={styles.actionsRow}>
+            {['短语 · ' + match.phrase.word, '单词 · ' + displayWord].map((label, index) => {
+              const selected = singleWord === Boolean(index);
+              return <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected }}
+                disabled={savingFavorite} onPress={() => setSingleWord(Boolean(index))}
+                style={[styles.actionPill, selected ? styles.speakPill : styles.favoritePill]}>
+                <AppText style={styles.actionPillLabel} color={selected ? colors.primary : colors.foreground}>
+                  {label}
+                </AppText>
+              </Pressable>;
+            })}
+          </View>
+        ) : null}
         <View style={styles.headerRow}>
           <View style={styles.wordColumn}>
-            <AppText selectable style={styles.headword} testID="word-lookup-headword">
+            <AppText accessibilityRole="header" selectable style={styles.headword} testID="word-lookup-headword">
               {headword}
             </AppText>
-            {entry?.ipa ? (
+            {ipa ? (
               <AppText color={colors.mutedForeground} selectable style={styles.ipa} testID="word-lookup-ipa">
-                {entry.ipa}
+                {ipa}
               </AppText>
             ) : null}
             {showSourceWordHint ? (
@@ -293,7 +338,6 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
           <Pressable
             accessibilityLabel="关闭查词"
             accessibilityRole="button"
-            hitSlop={6}
             onPress={handleClose}
             style={({ pressed }) => [styles.closeButton, pressed ? styles.pressed : null]}
             testID="word-lookup-close"
@@ -478,13 +522,17 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
 
         {trimmedSentence ? (
           <View style={styles.surfaceCard} testID="word-lookup-sentence">
-            <AppText color={colors.mutedForeground} style={styles.eyebrowLabel}>
-              当前例句
-            </AppText>
+            <View style={styles.eyebrowRow}>
+              <AppText color={colors.mutedForeground} style={styles.eyebrowLabel}>当前例句</AppText>
+              {canPronounce && recordedExample && <Pressable accessibilityRole="button" accessibilityLabel="朗读例句"
+                disabled={speechPhase === 'playing'} hitSlop={10} onPress={() => void handlePlayPronunciation(trimmedSentence)}>
+                <Volume2 color={colors.primary} size={17} />
+              </Pressable>}
+            </View>
             <Text selectable style={styles.sentenceText}>
               {sentenceSegments.map((segment, index) =>
                 segment.highlight ? (
-                  <Text key={index} style={styles.sentenceHighlight}>
+                  <Text key={index} style={[styles.sentenceHighlight, phrase ? styles.phraseHighlight : styles.tokenHighlight]}>
                     {segment.text}
                   </Text>
                 ) : (
@@ -492,8 +540,18 @@ export function WordLookup({ word, sentence, onClose }: WordLookupProps) {
                 ),
               )}
             </Text>
+            {translation?.trim() ? <AppText selectable color={colors.mutedForeground}>{translation.trim()}</AppText> : null}
           </View>
         ) : null}
+        {extension && book && book.meaning !== entry?.aviationMeaning ? <View style={styles.surfaceCard}>
+          <AppText color={colors.mutedForeground} style={styles.eyebrowLabel}>精读与精听拓展</AppText>
+          <AppText selectable style={styles.meaningGeneral}>{book.meaning}</AppText>
+        </View> : null}
+        {book ? <VocabularyLearningDetails word={book} excludeExample={trimmedSentence} onPlay={text => void handlePlayPronunciation(text)} /> : null}
+        {related.length > 0 ? <View style={styles.surfaceCard}>
+          <AppText color={colors.mutedForeground} style={styles.eyebrowLabel}>相关表达</AppText>
+          {related.map(item => <AppText selectable key={item} style={styles.meaningGeneral}>{item}</AppText>)}
+        </View> : null}
 
         {!hasEntryMeanings ? (
           <Button
@@ -541,9 +599,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.secondary,
     borderRadius: radii.full,
-    height: 36,
+    height: 44,
     justifyContent: 'center',
-    width: 36,
+    width: 44,
   },
   pressed: {
     opacity: 0.72,
@@ -560,7 +618,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     flexDirection: 'row',
     gap: spacing[1.5],
-    minHeight: 40,
+    minHeight: 44,
+    maxWidth: '100%',
     paddingHorizontal: spacing[3.5],
     paddingVertical: spacing[2],
   },
@@ -581,6 +640,7 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   actionPillLabel: {
+    flexShrink: 1,
     fontSize: 13.5,
     fontWeight: '600',
     lineHeight: 18,
@@ -660,6 +720,8 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     lineHeight: 22,
   },
+  phraseHighlight: { backgroundColor: colors.primary10 },
+  tokenHighlight: { textDecorationLine: 'underline' },
   sentenceHighlight: {
     color: colors.primary,
     fontWeight: '600',

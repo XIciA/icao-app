@@ -11,6 +11,11 @@ const mockAuth = jest.fn();
 const mockRetryVocabulary = jest.fn();
 const mockRetryArticles = jest.fn();
 const mockPush = jest.fn();
+const mockLookup = jest.fn();
+const mockDefinition = jest.fn();
+jest.mock('@/features/discovery-next/WordLookup', () => ({ WordLookup: (args: unknown) => mockLookup(args) }));
+jest.mock('@/features/question-bank/static-word-lookup/context', () => ({ definitionFor: (term: string) => mockDefinition(term) }));
+jest.mock('@/features/question-bank/static-word-lookup/use-word-lookup', () => ({ useWordLookupUpdates: () => 0 }));
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('@react-navigation/native', () => ({
@@ -40,6 +45,8 @@ const articleFailure = { status: 'error', error: privateError, retry: mockRetryA
 const vocabularyFailure = { loadError: privateError, retry: mockRetryVocabulary };
 beforeEach(() => {
   jest.clearAllMocks();
+  mockDefinition.mockReturnValue({});
+  mockLookup.mockReturnValue(null);
   mockAuth.mockReturnValue({ canAccessApp: true });
   mockCatalog.mockReturnValue([{ id: 'bank' }]);
   mockMatchingCatalog.mockReturnValue([]);
@@ -98,6 +105,9 @@ it('keeps matching rows actionable while unavailable sources retry', async () =>
   expect(mockRetryArticles).toHaveBeenCalledTimes(1);
   expect(mockRetryVocabulary).not.toHaveBeenCalled();
   await fireEvent.press(view.getByText('radio'));
+  expect(mockLookup).toHaveBeenCalledWith(expect.objectContaining({ word: 'radio', source: 'search', readOnly: false }));
+  expect(mockPush).not.toHaveBeenCalled();
+  await fireEvent.press(view.getByLabelText('学习 radio'));
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/content/[slug]', params: { slug: 'vocab', bookId: 'icao4', wordId: 'word' } });
   await filter(view, /^航空词汇 \(1\)/);
   expect(view.queryByText(/加载失败/)).toBeNull();
@@ -154,3 +164,13 @@ it('does not classify account restoration or access checks as an empty search', 
 jest.mock('@/features/discovery-next/catalog',()=>({useDiscoveryCatalog:()=>({catalog:{sections:[]}})}));
 jest.mock('@/features/discovery-next/navigation',()=>({useOpenResource:()=>jest.fn()}));
 jest.mock('@/platform/product-clicks.native',()=>({trackProductClick:jest.fn()}));
+
+it('opens an exact phrase in the common lookup for guests without granting a favorite or a study route', async () => {
+  mockAuth.mockReturnValue({ canAccessApp: false });
+  mockDefinition.mockReturnValue({ entry: { word: 'hold short of', aviationMeaning: '在界限外等待' } });
+  const view = await render(<GlobalSearchScreen initialQuery="hold short of" />);
+  await fireEvent.press(view.getByText('在界限外等待'));
+  expect(mockLookup).toHaveBeenCalledWith(expect.objectContaining({ word: 'hold short of', source: 'search', readOnly: true }));
+  expect(view.queryByLabelText('学习 hold short of')).toBeNull();
+  expect(mockPush).not.toHaveBeenCalled();
+});

@@ -5,6 +5,7 @@ import { loadLearningRecordReview } from '../platform/learning-record-storage.na
 import { captureStudyReview } from '../lib/study-review.native';
 import data from '../data/question-bank.json';
 import type { LearningRecord, QuestionBankDataset } from '../types';
+jest.mock('@/features/vocabulary/speech', () => ({ speakVocabulary: jest.fn(async () => true), stopVocabularySpeech: jest.fn(async () => {}) }));
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('../components/LookupPronunciation', () => ({ LookupPronunciation: () => null }));
 let mockBackHandler: (() => void) | undefined;

@@ -228,3 +228,15 @@ it('offers a user gesture at the saved position when web autoplay is blocked',as
   expect(mockView.isPlaying).toBe(true);
   expect(screen.queryByText('点击播放，继续收听')).toBeNull();
 });
+
+it('opens a radio book link paused at the active utterance and never restarts it on return', async () => {
+  const view = await render(<Reader item={{id:'a1',kind:'listen',media:'https://example.com/audio',title:'ATC',duration:9}}
+    lines={lines} refresh={jest.fn()} initialPosition={4.3}/>);
+  expect(mockView.activeLineIndex).toBe(1);
+  expect(mockView.initialMasked).toBe(false);
+  expect(mockView.player?.currentTimeSec).toBe(4.3);
+  expect(mockAudio.play).not.toHaveBeenCalled();
+  await view.unmount();
+  expect(mockAudio.play).not.toHaveBeenCalled();
+  expect(mockSet).not.toHaveBeenCalled();
+});

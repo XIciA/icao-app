@@ -82,8 +82,8 @@
     {
       "word": "lending",
       "ipa": "/ˈlendɪŋ/",
-      "aviationMeaning": "v. 出借；提供资金或设备；需结合原文",
-      "generalMeaning": "v. 出借；贷款"
+      "aviationMeaning": "n. 题中乘客需医疗救助，priority lending 应为 priority landing，意为优先着陆",
+      "generalMeaning": "n. 借出，出借，贷款，lend 的现在分词"
     },
     {
       "word": "length",
@@ -124,8 +124,8 @@
     {
       "word": "let's",
       "ipa": "/lets/",
-      "aviationMeaning": "v. 让我们；口语缩写，需结合原文",
-      "generalMeaning": "v. 让我们"
+      "aviationMeaning": "v. let us 的常用缩写，表示提议共同采取某项行动",
+      "generalMeaning": "v. 让我们，咱们一起做某事"
     },
     {
       "word": "lets",
@@ -195,9 +195,9 @@
     },
     {
       "word": "lfe",
-      "ipa": "/ˌel ef ˈiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛl ɛf ˈiː/",
+      "aviationMeaning": "n. 着陆场标高（Landing Field Elevation，LFE），是客舱增压控制所用的参数",
+      "generalMeaning": "n. 预定着陆机场相对平均海平面的高度"
     },
     {
       "word": "lhasa",
@@ -207,9 +207,9 @@
     },
     {
       "word": "lhr",
-      "ipa": "/ˌel eɪtʃ ˈɑːr/",
-      "aviationMeaning": "n. 伦敦希思罗机场代码",
-      "generalMeaning": "n. 专有缩写"
+      "ipa": "/ˌɛl eɪtʃ ˈɑːr/",
+      "aviationMeaning": "n. 伦敦希思罗机场的三字代码 LHR，题中亦在等待许可中用作位置标识",
+      "generalMeaning": "n. 英国伦敦希思罗机场的代码"
     },
     {
       "word": "li",

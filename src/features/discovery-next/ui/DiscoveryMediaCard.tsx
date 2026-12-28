@@ -85,7 +85,7 @@ export function DiscoveryMediaCard({
 
       {meta?.trim() ? (
         <AppText
-          numberOfLines={1}
+          numberOfLines={2}
           style={isEditorial ? styles.editorialMeta : styles.mediaMeta}
         >
           {meta.trim()}
@@ -164,7 +164,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     fontWeight: '400',
     lineHeight: 18,
-    marginTop: 3,
+    marginTop: 'auto',
+    paddingTop: 3,
   },
   mediaPressed: {
     opacity: 0.84,

@@ -58,8 +58,8 @@
     {
       "word": "dumet",
       "ipa": "/duːˈmet/",
-      "aviationMeaning": "n. 航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 下降过程中管制员指定直飞的航路点 DUMET",
+      "generalMeaning": "n. 飞行路线中的五字母点名"
     },
     {
       "word": "dump",
@@ -147,9 +147,9 @@
     },
     {
       "word": "dxg",
-      "ipa": "/ˌdiː eks ˈdʒiː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌdiː ɛks ˈdʒiː/",
+      "aviationMeaning": "n. 听辨题选项里的点名 DXG，通话要求报告的是 DSG",
+      "generalMeaning": "n. 题目里用于辨别相近字母的代码"
     },
     {
       "word": "dynamic",
@@ -201,9 +201,9 @@
     },
     {
       "word": "eal",
-      "ipa": "/ˌiː eɪ ˈel/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌiː eɪ ˈɛl/",
+      "aviationMeaning": "n. EAL 与航班号合用，如 EAL 546，通话呼号 Eastern",
+      "generalMeaning": "n. 美国东方航空（Eastern Airlines）的三字代码"
     },
     {
       "word": "ear",
@@ -316,14 +316,14 @@
     {
       "word": "eb",
       "ipa": "/ˌiː ˈbiː/",
-      "aviationMeaning": "n. 东向（eastbound）缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 进近指令中要求直飞的无方向信标台 EB",
+      "generalMeaning": "n. 导航台的两字母识别码"
     },
     {
       "word": "ebt",
       "ipa": "/ˌiː biː ˈtiː/",
-      "aviationMeaning": "n. 基于证据的训练（缩写）",
-      "generalMeaning": "n. 培训方法缩写"
+      "aviationMeaning": "n. 基于证据的训练（Evidence-Based Training，EBT）",
+      "generalMeaning": "n. 利用实际运行和训练数据确定所需能力与训练重点的方法"
     },
     {
       "word": "ebt-style",
@@ -334,14 +334,14 @@
     {
       "word": "ec",
       "ipa": "/ˌiː ˈsiː/",
-      "aviationMeaning": "n. 欧洲共同体或电子控制缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 航空法规材料中指欧盟方面的法规，地面通话中 EC 指飞机误入的滑行道",
+      "generalMeaning": "n. 法规或滑行路线中使用的字母标记"
     },
     {
       "word": "ecam",
       "ipa": "/ˈiːkæm/",
-      "aviationMeaning": "n. 电子集中飞机监控系统（缩写）",
-      "generalMeaning": "n. 航电监控系统缩写"
+      "aviationMeaning": "n. 电子集中式飞机监控系统（Electronic Centralized Aircraft Monitor，ECAM）",
+      "generalMeaning": "n. 向机组集中显示飞机系统状态、异常警告及相应处置提示的系统"
     },
     {
       "word": "echo",
@@ -411,9 +411,9 @@
     },
     {
       "word": "efb",
-      "ipa": "/ˌiː ef ˈbiː/",
-      "aviationMeaning": "n. 电子飞行包（缩写）",
-      "generalMeaning": "n. 电子飞行包"
+      "ipa": "/ˌiː ɛf ˈbiː/",
+      "aviationMeaning": "n. 电子飞行包（Electronic Flight Bag，EFB）",
+      "generalMeaning": "n. 供飞行机组查阅航图、手册或完成性能计算等工作的电子系统"
     },
     {
       "word": "effect",
@@ -447,9 +447,9 @@
     },
     {
       "word": "effg",
-      "ipa": "/ˌiː ef ef ˈdʒiː/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌiː ɛf ɛf ˈdʒiː/",
+      "aviationMeaning": "n. 题中选择呼叫检查所报的字母组合 EFFG",
+      "generalMeaning": "n. 用来选择特定接收机的呼叫代码"
     },
     {
       "word": "efficiency",
@@ -484,20 +484,20 @@
     {
       "word": "efis",
       "ipa": "/ˈiːfɪs/",
-      "aviationMeaning": "n. 电子飞行仪表系统（缩写）",
-      "generalMeaning": "n. 电子飞行仪表系统"
+      "aviationMeaning": "n. 电子飞行仪表系统（Electronic Flight Instrument System，EFIS）",
+      "generalMeaning": "n. 利用电子显示器呈现主要飞行参数和导航信息的系统"
     },
     {
       "word": "egpws",
-      "ipa": "/ˌiː dʒiː piː dʌbəljuː ˈes/",
-      "aviationMeaning": "n. 增强型近地警告系统（缩写）",
-      "generalMeaning": "n. 航电告警系统缩写"
+      "ipa": "/ˌiː dʒiː piː dʌbəljuː ˈɛs/",
+      "aviationMeaning": "n. 增强型近地警告系统（Enhanced Ground Proximity Warning System，EGPWS）",
+      "generalMeaning": "n. 利用飞机位置和地形数据库等信息提前识别撞地危险的警告系统"
     },
     {
       "word": "egt",
       "ipa": "/ˌiː dʒiː ˈtiː/",
-      "aviationMeaning": "n. 排气温度（缩写）",
-      "generalMeaning": "n. 排气温度缩写"
+      "aviationMeaning": "n. 排气温度（Exhaust Gas Temperature，EGT）",
+      "generalMeaning": "n. 发动机排出气体的温度，用于监测发动机工作状态"
     },
     {
       "word": "egypt",
@@ -519,9 +519,9 @@
     },
     {
       "word": "eicas",
-      "ipa": "/ˈiːkæs/",
-      "aviationMeaning": "n. 发动机指示与机组告警系统（缩写）",
-      "generalMeaning": "n. 航电告警系统缩写"
+      "ipa": "/ˈaɪkæs/",
+      "aviationMeaning": "n. 发动机指示与机组告警系统（Engine Indication and Crew Alerting System，EICAS）",
+      "generalMeaning": "n. 集中显示发动机参数、飞机系统信息及告警的设备"
     },
     {
       "word": "eight",

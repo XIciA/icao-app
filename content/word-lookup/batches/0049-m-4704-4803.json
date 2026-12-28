@@ -28,8 +28,8 @@
     {
       "word": "map",
       "ipa": "/mæp/",
-      "aviationMeaning": "n. 地图；航图；v. 绘制航路或区域",
-      "generalMeaning": "n. 地图；v. 绘制"
+      "aviationMeaning": "n. 复飞点（Missed Approach Point，MAP），也指导航地图或航图",
+      "generalMeaning": "n. 地图，图示，也可指绘制地图"
     },
     {
       "word": "maps",
@@ -39,9 +39,9 @@
     },
     {
       "word": "mapt",
-      "ipa": "/mæpt/",
-      "aviationMeaning": "n. 题库原文中 mapped 的疑似拼写错误",
-      "generalMeaning": "n. 疑似拼写错误；请结合原文"
+      "ipa": "/ˌɛm eɪ piː ˈtiː/",
+      "aviationMeaning": "n. 复飞点（Missed Approach Point，MAPt）",
+      "generalMeaning": "n. 仪表进近程序中标明最迟开始规定复飞程序的位置"
     },
     {
       "word": "mar",
@@ -267,9 +267,9 @@
     },
     {
       "word": "mb",
-      "ipa": "/ˌem ˈbiː/",
-      "aviationMeaning": "n. 毫巴或兆字节缩写；气压或数据语境",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛm ˈbiː/",
+      "aviationMeaning": "n. 航路题中与 PB 一起标明受影响航段的端点，地面通话中也可标识滑行道 MB",
+      "generalMeaning": "n. 题中标记具体位置的两字母代码"
     },
     {
       "word": "mccarran",
@@ -291,9 +291,9 @@
     },
     {
       "word": "mea",
-      "ipa": "/ˌem iː ˈeɪ/",
-      "aviationMeaning": "n. 最低航路高度（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛm iː ˈeɪ/",
+      "aviationMeaning": "n. 最低航路高度（Minimum En Route Altitude，MEA）",
+      "generalMeaning": "n. 规定航段上满足越障和相关导航信号覆盖要求的最低海拔高度"
     },
     {
       "word": "meal",
@@ -430,8 +430,8 @@
     {
       "word": "medilink",
       "ipa": "/ˈmedilɪŋk/",
-      "aviationMeaning": "n. 医疗联络服务或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中机组为处理机上医疗事件而联系的地面医疗支援方 Medilink",
+      "generalMeaning": "n. 向在途人员提供远程医疗咨询的服务名称"
     },
     {
       "word": "medium",
@@ -465,9 +465,9 @@
     },
     {
       "word": "meh",
-      "ipa": "/me/",
-      "aviationMeaning": "int. 嗯；不确定或无所谓的非标准表达",
-      "generalMeaning": "int. 嗯；一般般"
+      "ipa": "/mɛ/",
+      "aviationMeaning": "n. 题中 MEH 4169 是 Mehr Airways 运营的航班，MEH 为航班标识的字母部分",
+      "generalMeaning": "n. 口语感叹词，表示觉得一般或不感兴趣"
     },
     {
       "word": "mehr",
@@ -489,9 +489,9 @@
     },
     {
       "word": "mel",
-      "ipa": "/ˌem iː ˈel/",
-      "aviationMeaning": "n. 最低设备清单（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛm iː ˈɛl/",
+      "aviationMeaning": "n. 最低设备清单（Minimum Equipment List，MEL）",
+      "generalMeaning": "n. 规定哪些设备不工作时仍可在特定条件和期限内放行的文件"
     }
   ]
 }

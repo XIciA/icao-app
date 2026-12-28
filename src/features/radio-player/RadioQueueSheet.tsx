@@ -1,7 +1,7 @@
 import { useSentenceBrowseMode } from '@/features/question-bank/lib/use-sentence-browse-mode';
 import { SENTENCE_SCENARIOS, sentenceScenario } from '@/features/question-bank/lib/sentence-scenarios';
 import { QuestionBankCategoryIcon } from '@/features/question-bank/components/QuestionBankCategoryIcon';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText, BottomSheet, Button } from '@/components/ui';
 import { Check, ChevronDown, ChevronRight, Headphones, Highlighter, NotebookPen, Play, Funnel, SlidersHorizontal, Tag, X } from '@/components/ui/icons';
@@ -10,6 +10,8 @@ import { useQuestionAnnotations } from '@/features/question-bank/annotations/use
 import { annotationToneColors } from '@/features/question-bank/annotations/colors';
 import { formatAudioTime } from '@/features/question-bank/components/AudioTimeline';
 import { Artwork } from '@/components/visual/Artwork';
+import { findLine, readerUnits } from '../discovery-next/timeline';
+import { RadioArtwork } from './RadioArtwork';
 import { playbackModes, radioPresentation } from './presentation';
 import { colors, radii, spacing } from '@/theme';
 import { emptyRadioQueueFilter, hasRadioQueueFilter, radioDirectory, radioTrackIdentity, type RadioQueueFilter } from './queue-filter';
@@ -23,7 +25,139 @@ const quickFilters = [
 ] as const;
 
 type Row = { key: string; title: string; depth: number; tracks: RadioTrack[]; expandable?: boolean; count?: string; sceneId?: string };
-export function RadioQueueSheet({ radio, visible, onClose }: { radio: RadioPlayerContextValue; visible: boolean; onClose: () => void }) {
+type Props = { radio: RadioPlayerContextValue; visible: boolean; onClose: () => void };
+export function RadioQueueSheet(props: Props) {
+  if (props.radio.currentCatalog?.seriesKind) return props.visible
+    ? <SeriesQueue key={props.radio.currentCatalog.bankId} {...props}/> : null;
+  return <BankQueue {...props}/>;
+}
+
+type SeriesRow = { key: string; track: RadioTrack; start?: number; title: string };
+function SeriesQueue({ radio, onClose }: Props) {
+  const { height } = useAppViewportDimensions();
+  const catalog = radio.currentCatalog!;
+  const read = catalog.seriesKind === 'read';
+  const [expanded, setExpanded] = useState<string>();
+  const [failed, setFailed] = useState<string>();
+  const selected = useMemo(() => expanded ? catalog.tracks.find(item => item.id === expanded) : undefined, [catalog, expanded]);
+  const selectedLines = selected?.series?.lines;
+  const units = useMemo(() => selectedLines ? readerUnits(selectedLines, read).units : [], [selectedLines, read]);
+  const current = radio.currentTrack?.id;
+  const currentUnit = current && current === expanded && units.length
+    ? current + ':' + units[findLine(units, radio.position)].first : undefined;
+  const resolve = radio.resolveSeriesTrack;
+  useEffect(() => {
+    if (!selected || selected.series?.lines || !resolve) return;
+    let active = true;
+    setFailed(undefined);
+    void resolve(selected).catch(() => { if (active) setFailed(selected.id); });
+    return () => { active = false; };
+  }, [resolve, selected]);
+  const rows = useMemo(() => {
+    const result: SeriesRow[] = [];
+    for (const track of catalog.tracks) {
+      result.push({ key: track.id, track, title: track.title });
+      const lines = track.series?.lines;
+      if (!lines || expanded !== track.id) continue;
+      units.forEach(({ first, start }, i) => {
+        const lead = lines[first];
+        const title = read ? lead.heading || lead.en : [lead.who, lead.en].filter(Boolean).join(' · ');
+        result.push({ key: track.id + ':' + first, track, start,
+          title: `第 ${i + 1} ${read ? '段' : '句'} · ${title}` });
+      });
+    }
+    return result;
+  }, [catalog, expanded, read, units]);
+  const actions = useRef({ radio, onClose });
+  actions.current = { radio, onClose };
+  const play = useCallback((track: RadioTrack, start = 0) => {
+    const { radio, onClose } = actions.current;
+    if (track.id === radio.currentTrack?.id && radio.playing && !radio.waitingForNext && !radio.loading && !radio.error) {
+      void radio.seek(start);
+    } else radio.selectTrack(track.id, true, start);
+    onClose();
+  }, []);
+  return <BottomSheet accessibilityLabel="播放队列" visible onClose={onClose} scrollable={false}>
+    <View style={{ height: Math.min(height * 0.78, 650) }}>
+      <View style={styles.header}><AppText variant="sectionTitle">播放队列</AppText></View>
+      <View style={styles.overview}><AppText style={styles.summary}>{catalog.title} · {catalog.tracks.length} {read ? '篇' : '条'} · {playbackModes[radio.mode]}</AppText></View>
+      <SeriesDirectory rows={rows} current={current} currentUnit={currentUnit} expanded={expanded}
+        setExpanded={setExpanded} failed={failed} play={play}/>
+    </View>
+  </BottomSheet>;
+}
+
+// Keep the virtualized directory independent of 250 ms transport ticks. On
+// opening, locate the playing item. Expanding it locates its current unit once,
+// so that users may then browse elsewhere without getting pulled back.
+const SeriesDirectory = memo(function SeriesDirectory({ rows, current, currentUnit, expanded, setExpanded, failed, play }: {
+  rows: SeriesRow[]; current?: string; currentUnit?: string; expanded?: string; failed?: string;
+  setExpanded: (id?: string) => void; play: (track: RadioTrack, start?: number) => void;
+}) {
+  const list = useRef<FlatList<SeriesRow>>(null);
+  const canLocate = !!current && (!expanded || (expanded === current && !!currentUnit));
+  const focus = useRef(0);
+  focus.current = canLocate ? rows.findIndex(item => item.key === (currentUnit ?? current)) : -1;
+  const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const target = useRef<{ index: number; attempts: number } | undefined>(undefined);
+  const cancel = useCallback(() => {
+    target.current = undefined;
+    clearTimeout(retry.current);
+  }, []);
+  const jump = useCallback(() => {
+    const pending = target.current;
+    if (pending) list.current?.scrollToIndex({ index: pending.index, animated: false, viewPosition: 0.33 });
+  }, []);
+  useEffect(() => {
+    const index = focus.current;
+    if (index < 2) return;
+    target.current = { index, attempts: 0 };
+    const frame = requestAnimationFrame(jump);
+    return () => { cancelAnimationFrame(frame); cancel(); };
+  }, [current, expanded, canLocate, jump, cancel]);
+  return <FlatList<SeriesRow> ref={list} data={rows} keyExtractor={item => item.key}
+        style={[styles.list, styles.directory]} initialNumToRender={12}
+        onScrollBeginDrag={cancel}
+        onScrollToIndexFailed={({ index, averageItemLength }) => {
+          const pending = target.current;
+          if (!pending || pending.index !== index || pending.attempts++ >= 3) return;
+          // Titles can wrap. Estimate first, then refine once offscreen rows are measured.
+          list.current?.scrollToOffset({ offset: Math.max(0, index - 2) * (averageItemLength || 72), animated: false });
+          retry.current = setTimeout(jump, 90);
+        }}
+        renderItem={({ item, index }) => {
+          const { track, title, start } = item;
+          const open = track.id === expanded;
+          const selected = item.key === current || item.key === currentUnit;
+          return <View style={[styles.row, selected && styles.current]}>
+            {index > 0 && <View style={styles.divider}/>}
+            {start === undefined ? <>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${open ? '收起' : '展开'}${title}`}
+                accessibilityState={{ expanded: open, selected }} style={[styles.rowMain, { paddingLeft: 14 }]}
+                onPress={() => setExpanded(open ? undefined : track.id)}>
+                <RadioArtwork track={track} radius={11} style={styles.thumb}/>
+                <View style={styles.grow}>
+                  <AppText variant="cardTitle" numberOfLines={2} color={selected ? colors.primary : colors.foreground}>{title}</AppText>
+                  {open && failed === track.id ? <AppText variant="caption">加载失败，收起后重试</AppText>
+                    : open && !track.series?.lines ? <ActivityIndicator color={colors.primary}/>
+                    : <AppText variant="caption">{track.durationSeconds > 0 ? formatAudioTime(track.durationSeconds) : track.bankTitle}</AppText>}
+                </View>
+                {open ? <ChevronDown size={18} color={colors.mutedForeground}/> : <ChevronRight size={18} color={colors.mutedForeground}/>}
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`从${title}开始播放`} style={styles.iconButton} onPress={() => play(track)}>
+                <Play size={19} color={colors.primary}/>
+              </Pressable>
+            </> : <Pressable accessibilityRole="button" accessibilityLabel={`播放 ${title}`} accessibilityState={{ selected }}
+              onPress={() => play(track, start)} style={[styles.rowMain, { paddingLeft: 16 }]}>
+              <AppText variant="caption">{formatAudioTime(start)}</AppText>
+              <AppText style={styles.grow} numberOfLines={2} color={selected ? colors.primary : colors.foreground}>{title}</AppText>
+              {selected && <Headphones size={17} color={colors.primary}/>}
+            </Pressable>}
+          </View>;
+        }}/>;
+});
+
+function BankQueue({ radio, visible, onClose }: Props) {
   const { height } = useAppViewportDimensions();
   const annotations = useQuestionAnnotations();
   const [filterOpen, setFilterOpen] = useState(false);

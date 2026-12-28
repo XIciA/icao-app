@@ -21,9 +21,9 @@
     },
     {
       "word": "pou",
-      "ipa": "/puː/",
-      "aviationMeaning": "n. 航空资料缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː oʊ ˈjuː/",
+      "aviationMeaning": "n. 位置报告中飞机已经通过、随后飞往 MLT 的定位点 POU",
+      "generalMeaning": "n. 标明飞行路线中某处位置的代码"
     },
     {
       "word": "pounds",
@@ -142,8 +142,8 @@
     {
       "word": "prayed",
       "ipa": "/preɪd/",
-      "aviationMeaning": "v. 祈祷；需结合原文",
-      "generalMeaning": "v. 祈祷"
+      "aviationMeaning": "v. 叙事中指某人跪下祈祷，pray 的过去式",
+      "generalMeaning": "v. 祈祷了，曾恳求"
     },
     {
       "word": "pre",
@@ -484,14 +484,14 @@
     {
       "word": "pretence",
       "ipa": "/prɪˈtens/",
-      "aviationMeaning": "n. 假象；需结合原文",
-      "generalMeaning": "n. 假装；借口"
+      "aviationMeaning": "n. 题中旅客假装听不懂英语的做法",
+      "generalMeaning": "n. 假装，借口，英式拼写，美式常写作 pretense"
     },
     {
       "word": "pretending",
       "ipa": "/prɪˈtendɪŋ/",
-      "aviationMeaning": "v. 假装；需结合原文",
-      "generalMeaning": "v. 假装；佯装"
+      "aviationMeaning": "v. 旅客装作不会说或听不懂英语，pretend 的现在分词",
+      "generalMeaning": "v. 假装，装作"
     }
   ]
 }

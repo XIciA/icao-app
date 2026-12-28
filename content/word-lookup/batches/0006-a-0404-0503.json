@@ -154,8 +154,8 @@
     {
       "word": "app",
       "ipa": "/æp/",
-      "aviationMeaning": "n. 航空运行、导航或服务应用程序",
-      "generalMeaning": "n. 应用程序"
+      "aviationMeaning": "n. 进近（Approach，APP），FINAL APP 是最后进近制导模式，也可指应用程序",
+      "generalMeaning": "n. 应用程序，技术资料中还可表示进近"
     },
     {
       "word": "apparent",
@@ -297,9 +297,9 @@
     },
     {
       "word": "apr",
-      "ipa": "/ˌeɪ piː ˈɑːr/",
-      "aviationMeaning": "n. 进近雷达或其他航空缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˈeɪprəl/",
+      "aviationMeaning": "n. 四月（April，Apr.），用于事件日期、报告或文件的发布日期",
+      "generalMeaning": "n. 公历一年的第四个月"
     },
     {
       "word": "april",
@@ -322,8 +322,8 @@
     {
       "word": "apu",
       "ipa": "/ˌeɪ piː ˈjuː/",
-      "aviationMeaning": "n. 辅助动力装置（缩写）",
-      "generalMeaning": "n. 辅助动力装置"
+      "aviationMeaning": "n. 辅助动力装置（Auxiliary Power Unit，APU）",
+      "generalMeaning": "n. 独立于主发动机，按机型为飞机提供电力或压缩空气等的设备"
     },
     {
       "word": "arab",

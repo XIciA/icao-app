@@ -33,9 +33,9 @@
     },
     {
       "word": "ntsb",
-      "ipa": "/ˌen tiː es ˈbiː/",
-      "aviationMeaning": "n. 美国国家运输安全委员会（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛn tiː ɛs ˈbiː/",
+      "aviationMeaning": "n. 美国国家运输安全委员会（National Transportation Safety Board，NTSB）",
+      "generalMeaning": "n. 美国调查重大运输事故并提出安全建议的独立机构"
     },
     {
       "word": "number",
@@ -63,9 +63,9 @@
     },
     {
       "word": "nwa",
-      "ipa": "/ˌen dʌbəljuː ˈeɪ/",
-      "aviationMeaning": "n. 西北航空（缩写）或航空资料缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛn dʌbəljuː ˈeɪ/",
+      "aviationMeaning": "n. 美国西北航空的历史三字代码 NWA，题中与航班号合用",
+      "generalMeaning": "n. 原西北航空（Northwest Airlines）的航班标识前缀"
     },
     {
       "word": "o",
@@ -112,14 +112,14 @@
     {
       "word": "oat",
       "ipa": "/oʊt/",
-      "aviationMeaning": "n. 燕麦；机上餐食或货物描述",
-      "generalMeaning": "n. 燕麦"
+      "aviationMeaning": "n. 外界大气温度（Outside Air Temperature，OAT），用于结冰判断和性能计算",
+      "generalMeaning": "n. 飞机外部空气的温度，普通名词 oat 指燕麦"
     },
     {
       "word": "obc",
       "ipa": "/ˌoʊ biː ˈsiː/",
-      "aviationMeaning": "n. 机载计算机或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. CSN 303 位置报告中已通过的定位点 OBC",
+      "generalMeaning": "n. 机组用来说明所在位置的地点代号"
     },
     {
       "word": "object",
@@ -148,8 +148,8 @@
     {
       "word": "oblik",
       "ipa": "/ˈɑːblɪk/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 多道位置报告题中提到的航路点 OBLIK",
+      "generalMeaning": "n. 用于报告飞越时刻或飞行位置的点名"
     },
     {
       "word": "obnoxious",
@@ -160,8 +160,8 @@
     {
       "word": "obo",
       "ipa": "/ˌoʊ biː ˈoʊ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 通话中发生着陆延误的机场代号 OBO",
+      "generalMeaning": "n. 题中用来指明机场的三字母代码"
     },
     {
       "word": "obscure",
@@ -268,8 +268,8 @@
     {
       "word": "oca",
       "ipa": "/ˌoʊ siː ˈeɪ/",
-      "aviationMeaning": "n. 障碍物净空高度（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 超障高度（Obstacle Clearance Altitude，OCA）",
+      "generalMeaning": "n. 按规定超障准则确定、以平均海平面为基准的最低高度"
     },
     {
       "word": "occasion",
@@ -363,15 +363,15 @@
     },
     {
       "word": "och",
-      "ipa": "/ɑːk/",
-      "aviationMeaning": "n. 航空资料缩写或航路点；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌoʊ siː ˈeɪtʃ/",
+      "aviationMeaning": "n. 超障高（Obstacle Clearance Height，OCH）",
+      "generalMeaning": "n. 按规定超障准则确定、以相关跑道入口或机场标高为基准的最低高"
     },
     {
       "word": "ocq",
       "ipa": "/ˌoʊ siː ˈkjuː/",
-      "aviationMeaning": "n. 航空资料缩写或机场代码；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 题中收到起飞时隙和自行开车许可的航空器呼号 OCQ",
+      "generalMeaning": "n. 地面通话中用来辨认收话方的代号"
     },
     {
       "word": "oct",

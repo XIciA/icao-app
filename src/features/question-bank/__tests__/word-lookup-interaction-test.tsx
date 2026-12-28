@@ -1,12 +1,12 @@
-jest.mock('@/features/vocabulary/speech', () => jest.requireActual('@/features/vocabulary/speech.ts'));
-// These regression cases target the frozen generic/Web implementation.
-jest.mock('../components/QuestionBankStudyScreen', () => jest.requireActual('../components/QuestionBankStudyScreen.tsx'));
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 import { QuestionBankStudyScreen } from '../components/QuestionBankStudyScreen';
 import type { QuestionBankCategory, QuestionBankDataset, QuestionBankTopic } from '../types';
 
+jest.mock('@/features/vocabulary/speech', () => ({ speakVocabulary: jest.fn(async () => true), stopVocabularySpeech: jest.fn() }));
+// These regression cases target the frozen generic/Web implementation.
+jest.mock('../components/QuestionBankStudyScreen', () => jest.requireActual('../components/QuestionBankStudyScreen.tsx'));
 const mockFindStaticWordLookup = jest.fn((word: string) => word === 'deviation' ? {
   word: 'deviation', ipa: '/ˌdiːviˈeɪʃən/', aviationMeaning: 'n. 偏离预定航向', generalMeaning: 'n. 偏差；背离',
 } : undefined);
@@ -21,7 +21,7 @@ jest.mock('react-native-safe-area-context', () => {
 jest.mock('lucide-react-native', () => {
   const { View } = jest.requireActual('react-native');
   const Icon = () => <View />;
-  return { Check: Icon, ChevronLeft: Icon, ChevronRight: Icon, Flag: Icon, Grid3X3: Icon, Highlighter: Icon, Languages: Icon, Plus: Icon, Search: Icon, Star: Icon, Tags: Icon, WifiOff: Icon, X: Icon };
+  return { BookOpen: Icon, Volume2: Icon, Plane: Icon, Check: Icon, ChevronLeft: Icon, ChevronRight: Icon, Flag: Icon, Grid3X3: Icon, Highlighter: Icon, Languages: Icon, Plus: Icon, Search: Icon, Star: Icon, Tags: Icon, WifiOff: Icon, X: Icon };
 });
 jest.mock('@/components/states/CenteredState', () => ({ CenteredState: () => null }));
 jest.mock('@/components/ui', () => {
@@ -34,6 +34,7 @@ jest.mock('@/components/ui', () => {
 });
 jest.mock('../static-word-lookup/repository', () => ({
   findStaticWordLookup: (word: string) => mockFindStaticWordLookup(word),
+  getStaticWordLookupEntries: () => [],
   hasStaticWordLookup: (word: string) => word === 'deviation',
 }));
 jest.mock('../hooks/useQuestionBankAsset', () => ({ useQuestionBankAsset: () => ({ resolving: false, retry: jest.fn() }) }));
@@ -63,6 +64,7 @@ jest.mock('@/features/vocabulary/progress-store', () => ({
     const { useState } = jest.requireActual('react');
     const [favorite, setFavorite] = useState(false);
     return {
+      ready: true,
       isFavorite: () => favorite,
       toggleFavorite: async (reference: { word: string }) => {
         mockToggleFavorite(reference);
@@ -110,15 +112,15 @@ describe('study word lookup interaction', () => {
 
     await waitFor(() => expect(mockFindStaticWordLookup).toHaveBeenCalledWith('deviation'));
     expect(screen.getByText('/ˌdiːviˈeɪʃən/')).toBeTruthy();
-    expect(screen.getByText('航空释义：n. 偏离预定航向')).toBeTruthy();
-    expect(screen.getByText('常用释义：n. 偏差；背离')).toBeTruthy();
+    expect(screen.getByText('n. 偏离预定航向')).toBeTruthy();
+    expect(screen.getByText('n. 偏差；背离')).toBeTruthy();
     expect(screen.queryByText('AI 查词')).toBeNull();
     expect(screen.queryByText('本句理解')).toBeNull();
     expect(screen.queryByText('重新查询')).toBeNull();
 
     fireEvent.press(screen.getByLabelText('收藏'));
     await waitFor(() => expect(screen.getByLabelText('取消收藏')).toBeTruthy());
-    expect(mockToggleFavorite).toHaveBeenCalledWith({ word: 'deviation' });
+    expect(mockToggleFavorite).toHaveBeenCalledWith({ word: 'deviation', source: 'bank' });
   });
 
   it('does not expose the listening legacy answer key as reference content', async () => {

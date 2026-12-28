@@ -1,0 +1,7139 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "word": "abc",
+      "ipa": "/ˌeɪ biː ˈsiː/",
+      "aviationMeaning": "n. 英语字母表或基础知识，见 learn ABC",
+      "generalMeaning": "n. 字母表；入门知识"
+    },
+    {
+      "word": "abdominal",
+      "ipa": "/æbˈdɑːmənəl/",
+      "aviationMeaning": "adj. 腹部的，常用于描述旅客的疼痛部位",
+      "generalMeaning": "adj. 腹部的"
+    },
+    {
+      "word": "absent",
+      "ipa": "/ˈæbsənt/",
+      "aviationMeaning": "adj. 人员缺席的；应有的信号未出现的",
+      "generalMeaning": "adj. 缺席的；不存在的"
+    },
+    {
+      "word": "absolutely",
+      "ipa": "/ˈæbsəˌluːtli/",
+      "aviationMeaning": "adv. 完全地，用于强调判断的确定性",
+      "generalMeaning": "adv. 完全地，绝对地"
+    },
+    {
+      "word": "academy",
+      "ipa": "/əˈkædəmi/",
+      "aviationMeaning": "n. 航空学院；培训机构",
+      "generalMeaning": "n. 学院；研究院"
+    },
+    {
+      "word": "acars",
+      "ipa": "/ˈeɪkɑrz/",
+      "aviationMeaning": "n. 飞机通信寻址与报告系统（Aircraft Communications Addressing and Reporting System，ACARS）",
+      "generalMeaning": "n. 机地数据通信系统"
+    },
+    {
+      "word": "acas",
+      "ipa": "/ˈeɪkæs/",
+      "aviationMeaning": "n. 机载防撞系统（Airborne Collision Avoidance System，ACAS）",
+      "generalMeaning": "n. 机载防撞系统的英文缩写"
+    },
+    {
+      "word": "accents",
+      "ipa": "/ˈæksents/",
+      "aviationMeaning": "n. 通话口音；重音（复数）",
+      "generalMeaning": "n. 口音；重音（复数）"
+    },
+    {
+      "word": "accompany",
+      "ipa": "/əˈkʌmpəni/",
+      "aviationMeaning": "v. 陪同旅客；伴随某种飞行现象发生",
+      "generalMeaning": "v. 陪同；伴随"
+    },
+    {
+      "word": "accompanying",
+      "ipa": "/əˈkʌmpəniɪŋ/",
+      "aviationMeaning": "adj. 随行的；与某种现象同时出现的",
+      "generalMeaning": "adj. 伴随的；所附的"
+    },
+    {
+      "word": "accomplished",
+      "ipa": "/əˈkɑmplɪʃt/",
+      "aviationMeaning": "v. 完成了规定的任务或操作",
+      "generalMeaning": "v. 完成，实现"
+    },
+    {
+      "word": "account",
+      "ipa": "/əˈkaʊnt/",
+      "aviationMeaning": "n. 在 take into account 中表示将某项运行因素纳入考虑",
+      "generalMeaning": "n. 考虑，说明，账户"
+    },
+    {
+      "word": "accumulates",
+      "ipa": "/əˈkjuːmjəleɪts/",
+      "aviationMeaning": "v. 冰雪等逐渐积聚",
+      "generalMeaning": "v. 积累；聚集"
+    },
+    {
+      "word": "acquainted",
+      "ipa": "/əˈkweɪntɪd/",
+      "aviationMeaning": "adj. 熟悉的，如熟悉航线或机型",
+      "generalMeaning": "adj. 相识的；熟悉的"
+    },
+    {
+      "word": "acquire",
+      "ipa": "/əˈkwaɪɚ/",
+      "aviationMeaning": "v. 获得技能；捕获或目视发现目标",
+      "generalMeaning": "v. 获得；学到"
+    },
+    {
+      "word": "acquired",
+      "ipa": "/əˈkwaɪrd/",
+      "aviationMeaning": "v. 接收机捕获了导航信号",
+      "generalMeaning": "v. 取得，获得"
+    },
+    {
+      "word": "activating",
+      "ipa": "/ˈæktəˌveɪtɪŋ/",
+      "aviationMeaning": "v. 启动设备或使某项功能生效",
+      "generalMeaning": "v. 启用，激活"
+    },
+    {
+      "word": "actively",
+      "ipa": "/ˈæktɪvli/",
+      "aviationMeaning": "adv. 主动地，指积极推动安全改进",
+      "generalMeaning": "adv. 积极地，主动地"
+    },
+    {
+      "word": "actuate",
+      "ipa": "/ˈæktʃueɪt/",
+      "aviationMeaning": "v. 使机械装置动作；驱动",
+      "generalMeaning": "v. 开动；使动作"
+    },
+    {
+      "word": "actuating",
+      "ipa": "/ˈæktʃueɪtɪŋ/",
+      "aviationMeaning": "adj. 起驱动作用的，如作动机构",
+      "generalMeaning": "adj. 驱动的；促动的"
+    },
+    {
+      "word": "adam",
+      "ipa": "/ˈædəm/",
+      "aviationMeaning": "n. 亚当，题中指亚当航空（Adam Air）",
+      "generalMeaning": "n. 亚当，人名"
+    },
+    {
+      "word": "additionally",
+      "ipa": "/əˈdɪʃənəli/",
+      "aviationMeaning": "adv. 此外，用于补充运行条件或说明",
+      "generalMeaning": "adv. 另外，此外"
+    },
+    {
+      "word": "adfs",
+      "ipa": "/ˌeɪ diː ˈefz/",
+      "aviationMeaning": "n. 自动定向仪（Automatic Direction Finder，ADF）的复数写法",
+      "generalMeaning": "n. 自动定向仪的复数"
+    },
+    {
+      "word": "adhere",
+      "ipa": "/ədˈhɪr/",
+      "aviationMeaning": "v. 严格遵循维修手册等的要求",
+      "generalMeaning": "v. 遵守，黏附"
+    },
+    {
+      "word": "adhering",
+      "ipa": "/ədˈhɪrɪŋ/",
+      "aviationMeaning": "v. 正在遵守程序、航迹或限制",
+      "generalMeaning": "v. 坚持；遵守；附着"
+    },
+    {
+      "word": "adi",
+      "ipa": "/ˌeɪ diː ˈaɪ/",
+      "aviationMeaning": "n. 姿态指引仪（Attitude Director Indicator，ADI）",
+      "generalMeaning": "n. 姿态指引仪的英文缩写"
+    },
+    {
+      "word": "advocate",
+      "ipa": "/ˈædvəkeɪt/",
+      "aviationMeaning": "v. 提倡某项安全措施或做法",
+      "generalMeaning": "v. 倡导；支持"
+    },
+    {
+      "word": "aed",
+      "ipa": "/ˌeɪ iː ˈdiː/",
+      "aviationMeaning": "n. 自动体外除颤器（Automated External Defibrillator，AED）",
+      "generalMeaning": "n. 自动体外除颤器的缩写"
+    },
+    {
+      "word": "aerial",
+      "ipa": "/ˈeriəl/",
+      "aviationMeaning": "adj. 航空的；在空中进行的",
+      "generalMeaning": "adj. 空中的；从空中进行的"
+    },
+    {
+      "word": "aeromedicine",
+      "ipa": "/ˌeroʊˈmedɪsɪn/",
+      "aviationMeaning": "n. 航空医学，研究飞行环境对人体的影响",
+      "generalMeaning": "n. 航空医学"
+    },
+    {
+      "word": "affairs",
+      "ipa": "/əˈferz/",
+      "aviationMeaning": "n. 事务，如民航事务",
+      "generalMeaning": "n. 事务；事态"
+    },
+    {
+      "word": "afm",
+      "ipa": "/ˌeɪ ɛf ˈɛm/",
+      "aviationMeaning": "n. 飞机飞行手册（Airplane Flight Manual，AFM）",
+      "generalMeaning": "n. 规定飞机使用限制和性能等内容的手册"
+    },
+    {
+      "word": "aft-apartment",
+      "ipa": "/æft əˈpɑːrtmənt/",
+      "aviationMeaning": "n. 原句疑指后舱，规范用语为 aft compartment",
+      "generalMeaning": "n. 原文写法有误，apartment 单指公寓"
+    },
+    {
+      "word": "after-landing",
+      "ipa": "/ˌæftɚˈlændɪŋ/",
+      "aviationMeaning": "adj. 着陆后的，如着陆后检查单",
+      "generalMeaning": "adj. 降落后的"
+    },
+    {
+      "word": "after-work",
+      "ipa": "/ˌæftɚˈwɝːk/",
+      "aviationMeaning": "adj. 值勤结束后的",
+      "generalMeaning": "adj. 下班后的"
+    },
+    {
+      "word": "agency",
+      "ipa": "/ˈeɪdʒənsi/",
+      "aviationMeaning": "n. 管理机构或代理机构，如民航监管机构",
+      "generalMeaning": "n. 机构；代理处"
+    },
+    {
+      "word": "agriculture",
+      "ipa": "/ˈæɡrɪkʌltʃɚ/",
+      "aviationMeaning": "n. 农业，可用于描述农林航空作业领域",
+      "generalMeaning": "n. 农业"
+    },
+    {
+      "word": "aii",
+      "ipa": "/ˌeɪ aɪ ˈaɪ/",
+      "aviationMeaning": "n. 原句将 AIi 与激光雷达并列，可能多写了 i，所指为人工智能（Artificial Intelligence，AI）",
+      "generalMeaning": "n. AIi 为题面写法，人工智能的常用缩写是 AI"
+    },
+    {
+      "word": "aimed",
+      "ipa": "/eɪmd/",
+      "aviationMeaning": "v. 旨在，如以降低碰撞风险为目标",
+      "generalMeaning": "v. 针对；瞄准"
+    },
+    {
+      "word": "air-miss",
+      "ipa": "/ˈer mɪs/",
+      "aviationMeaning": "n. 航空器在空中险些相撞的事件",
+      "generalMeaning": "n. 空中险情"
+    },
+    {
+      "word": "airbuses",
+      "ipa": "/ˈerbʌsɪz/",
+      "aviationMeaning": "n. 多架空客飞机",
+      "generalMeaning": "n. 空客飞机，Airbus 的复数"
+    },
+    {
+      "word": "airway's",
+      "ipa": "/ˈerweɪz/",
+      "aviationMeaning": "n. 航路的，airway 的所有格",
+      "generalMeaning": "n. 通道的"
+    },
+    {
+      "word": "alleviate",
+      "ipa": "/əˈliːvieɪt/",
+      "aviationMeaning": "v. 减轻不适；缓解拥堵或风险",
+      "generalMeaning": "v. 减轻；缓和"
+    },
+    {
+      "word": "almighty",
+      "ipa": "/ɔːlˈmaɪti/",
+      "aviationMeaning": "adj. 形容把机长视为无所不能的",
+      "generalMeaning": "adj. 全能的"
+    },
+    {
+      "word": "alphabetical",
+      "ipa": "/ˌælfəˈbetɪkəl/",
+      "aviationMeaning": "adj. 按字母顺序排列的",
+      "generalMeaning": "adj. 依字母顺序的"
+    },
+    {
+      "word": "alphabets",
+      "ipa": "/ˈælfəbets/",
+      "aviationMeaning": "n. 多套字母表或字母拼读体系",
+      "generalMeaning": "n. 字母表"
+    },
+    {
+      "word": "als",
+      "ipa": "/ˌeɪ el ˈes/",
+      "aviationMeaning": "n. 进近灯光系统（Approach Lighting System，ALS）",
+      "generalMeaning": "n. 进近灯光系统的英文缩写"
+    },
+    {
+      "word": "altering",
+      "ipa": "/ˈɔːltərɪŋ/",
+      "aviationMeaning": "v. 改变航向、高度或计划",
+      "generalMeaning": "v. 改变；调整"
+    },
+    {
+      "word": "alternation",
+      "ipa": "/ˌɔːltɚˈneɪʃən/",
+      "aviationMeaning": "n. 状态或动作的交替",
+      "generalMeaning": "n. 交替；轮换"
+    },
+    {
+      "word": "altimetry",
+      "ipa": "/ælˈtɪmətri/",
+      "aviationMeaning": "n. 高度测量；高度测量学",
+      "generalMeaning": "n. 高度测量"
+    },
+    {
+      "word": "ambiguity",
+      "ipa": "/ˌæmbɪˈɡjuːəti/",
+      "aviationMeaning": "n. 通话、程序或指令中的歧义",
+      "generalMeaning": "n. 含糊不清；歧义"
+    },
+    {
+      "word": "ambitions",
+      "ipa": "/æmˈbɪʃənz/",
+      "aviationMeaning": "n. 飞行职业方面的志向",
+      "generalMeaning": "n. 抱负；志向"
+    },
+    {
+      "word": "amounts",
+      "ipa": "/əˈmaʊnts/",
+      "aviationMeaning": "n. 数量或用量，如燃油量",
+      "generalMeaning": "n. 数量；金额"
+    },
+    {
+      "word": "angels",
+      "ipa": "/ˈeɪndʒəlz/",
+      "aviationMeaning": "n. 原句 Los Angels 疑指洛杉矶（Los Angeles）",
+      "generalMeaning": "n. 天使，angel 的复数"
+    },
+    {
+      "word": "animals",
+      "ipa": "/ˈænəməlz/",
+      "aviationMeaning": "n. 动物，包括可能进入机场活动区的动物",
+      "generalMeaning": "n. 动物"
+    },
+    {
+      "word": "annual",
+      "ipa": "/ˈænjuəl/",
+      "aviationMeaning": "adj. 每年的，如年度检查或训练",
+      "generalMeaning": "adj. 每年的；年度的"
+    },
+    {
+      "word": "anoxia",
+      "ipa": "/ænˈɑːksiə/",
+      "aviationMeaning": "n. 无氧状态，指组织严重缺氧乃至无氧",
+      "generalMeaning": "n. 无氧症"
+    },
+    {
+      "word": "anti-collision",
+      "ipa": "/ˌænti kəˈlɪʒən/",
+      "aviationMeaning": "adj. 防撞的，如飞机防撞灯",
+      "generalMeaning": "adj. 防止碰撞的"
+    },
+    {
+      "word": "anti-reflective",
+      "ipa": "/ˌænti rɪˈflektɪv/",
+      "aviationMeaning": "adj. 减少风挡等表面反光的",
+      "generalMeaning": "adj. 防反射的"
+    },
+    {
+      "word": "anticipated",
+      "ipa": "/ænˈtɪsəˌpeɪtɪd/",
+      "aviationMeaning": "v. 预见运行中可能出现的问题",
+      "generalMeaning": "v. 预料到，预期"
+    },
+    {
+      "word": "anvil-shaped",
+      "ipa": "/ˈænvɪl ʃeɪpt/",
+      "aviationMeaning": "adj. 砧状的，常形容积雨云顶部",
+      "generalMeaning": "adj. 形状像铁砧的"
+    },
+    {
+      "word": "approvals",
+      "ipa": "/əˈpruːvəlz/",
+      "aviationMeaning": "n. 飞行、维修或运行批准（复数）",
+      "generalMeaning": "n. 批准；认可（复数）"
+    },
+    {
+      "word": "approximate",
+      "ipa": "/əˈprɑːksəmət/",
+      "aviationMeaning": "adj. 估计的，如大致位置或时间",
+      "generalMeaning": "adj. 近似的；大约的"
+    },
+    {
+      "word": "arguments",
+      "ipa": "/ˈɑːrɡjəmənts/",
+      "aviationMeaning": "n. 争执；论据",
+      "generalMeaning": "n. 争论；理由"
+    },
+    {
+      "word": "arrangements",
+      "ipa": "/əˈreɪndʒmənts/",
+      "aviationMeaning": "n. 航班、服务或运行协调安排（复数）",
+      "generalMeaning": "n. 安排；布置（复数）"
+    },
+    {
+      "word": "arson",
+      "ipa": "/ˈɑːrsən/",
+      "aviationMeaning": "n. 纵火，指故意引发火灾的行为",
+      "generalMeaning": "n. 纵火罪"
+    },
+    {
+      "word": "ascending",
+      "ipa": "/əˈsendɪŋ/",
+      "aviationMeaning": "v. 飞机或气流向上运动",
+      "generalMeaning": "v. 上升；升高"
+    },
+    {
+      "word": "ashes",
+      "ipa": "/ˈæʃɪz/",
+      "aviationMeaning": "n. 题中指火山灰，规范用法为 volcanic ash",
+      "generalMeaning": "n. 灰烬"
+    },
+    {
+      "word": "asi",
+      "ipa": "/ˌeɪ es ˈaɪ/",
+      "aviationMeaning": "n. 空速表（Airspeed Indicator，ASI）",
+      "generalMeaning": "n. 空速表的英文缩写"
+    },
+    {
+      "word": "aside",
+      "ipa": "/əˈsaɪd/",
+      "aviationMeaning": "adv. 到一旁；暂且搁置",
+      "generalMeaning": "adv. 在旁边；撇开"
+    },
+    {
+      "word": "assistant",
+      "ipa": "/əˈsɪstənt/",
+      "aviationMeaning": "n. 协助客舱灭火等处置的人员",
+      "generalMeaning": "n. 助手，助理"
+    },
+    {
+      "word": "assisting",
+      "ipa": "/əˈsɪstɪŋ/",
+      "aviationMeaning": "v. 协助机组完成处置工作",
+      "generalMeaning": "v. 协助，帮助"
+    },
+    {
+      "word": "association",
+      "ipa": "/əˌsoʊsiˈeɪʃən/",
+      "aviationMeaning": "n. 协会；关联关系",
+      "generalMeaning": "n. 协会；联系"
+    },
+    {
+      "word": "assumption",
+      "ipa": "/əˈsʌmpʃən/",
+      "aviationMeaning": "n. 运行计划、性能计算中的假设",
+      "generalMeaning": "n. 假设；设想"
+    },
+    {
+      "word": "atcs",
+      "ipa": "/ˌeɪ tiː ˈsiːz/",
+      "aviationMeaning": "n. 原句用来指多名空中交通管制员",
+      "generalMeaning": "n. 题中指管制人员"
+    },
+    {
+      "word": "atmospheres",
+      "ipa": "/ˈætməsfɪrz/",
+      "aviationMeaning": "n. 环境、气氛；计量语境中指大气压",
+      "generalMeaning": "n. 气氛；大气层"
+    },
+    {
+      "word": "attacking",
+      "ipa": "/əˈtækɪŋ/",
+      "aviationMeaning": "v. 发起攻击，或着手应对某问题",
+      "generalMeaning": "v. 攻击"
+    },
+    {
+      "word": "attractive",
+      "ipa": "/əˈtræktɪv/",
+      "aviationMeaning": "adj. 有吸引力的，如航线或职业机会",
+      "generalMeaning": "adj. 有吸引力的"
+    },
+    {
+      "word": "augment",
+      "ipa": "/ɔːɡˈment/",
+      "aviationMeaning": "v. 增配机组人员；增强系统能力",
+      "generalMeaning": "v. 增加；增强"
+    },
+    {
+      "word": "aurally",
+      "ipa": "/ˈɔːrəli/",
+      "aviationMeaning": "adv. 通过听觉，如以声音发出警告",
+      "generalMeaning": "adv. 听觉上；用耳朵"
+    },
+    {
+      "word": "auspicious",
+      "ipa": "/ɔːˈspɪʃəs/",
+      "aviationMeaning": "adj. 预示顺利的；吉祥的",
+      "generalMeaning": "adj. 吉利的；有利的"
+    },
+    {
+      "word": "auto-throttle",
+      "ipa": "/ˈɔːtoʊˌθrɑːtəl/",
+      "aviationMeaning": "n. 自动油门，用于自动调节发动机推力",
+      "generalMeaning": "n. 自动油门装置"
+    },
+    {
+      "word": "autobrake",
+      "ipa": "/ˈɔtoʊˌbreɪk/",
+      "aviationMeaning": "n. 自动刹车系统或自动刹车功能",
+      "generalMeaning": "n. 自动制动装置"
+    },
+    {
+      "word": "autonomously",
+      "ipa": "/ɔːˈtɑːnəməsli/",
+      "aviationMeaning": "adv. 自主地运行或飞行",
+      "generalMeaning": "adv. 自主地；独立地"
+    },
+    {
+      "word": "ave",
+      "ipa": "/ˌeɪ viː ˈiː/",
+      "aviationMeaning": "n. 题中直飞指令所用的导航点标识 AVE",
+      "generalMeaning": "n. 字母标识，具体含义取决于语境"
+    },
+    {
+      "word": "aviate",
+      "ipa": "/ˈeɪvieɪt/",
+      "aviationMeaning": "v. 操纵飞机，保持对飞机的控制",
+      "generalMeaning": "v. 驾驶航空器"
+    },
+    {
+      "word": "awkward",
+      "ipa": "/ˈɔːkwɚd/",
+      "aviationMeaning": "adj. 难以处置的；令人尴尬的",
+      "generalMeaning": "adj. 棘手的；笨拙的"
+    },
+    {
+      "word": "axe",
+      "ipa": "/æks/",
+      "aviationMeaning": "n. 斧头，如机载应急斧",
+      "generalMeaning": "n. 斧头"
+    },
+    {
+      "word": "axes",
+      "ipa": "/ˈæksiːz/",
+      "aviationMeaning": "n. 飞机的运动轴（复数）",
+      "generalMeaning": "n. 轴；坐标轴（复数）"
+    },
+    {
+      "word": "back-seat",
+      "ipa": "/ˈbæk siːt/",
+      "aviationMeaning": "adj. 位于后座的",
+      "generalMeaning": "adj. 后排座位的"
+    },
+    {
+      "word": "backgrounds",
+      "ipa": "/ˈbækɡraʊndz/",
+      "aviationMeaning": "n. 背景资料或经历（复数）",
+      "generalMeaning": "n. 背景（复数）"
+    },
+    {
+      "word": "balancing",
+      "ipa": "/ˈbælənsɪŋ/",
+      "aviationMeaning": "v. 使平衡；协调不同任务",
+      "generalMeaning": "v. 使平衡；权衡"
+    },
+    {
+      "word": "bargains",
+      "ipa": "/ˈbɑːrɡənz/",
+      "aviationMeaning": "n. 便宜货；划算的交易",
+      "generalMeaning": "n. 特价品；交易"
+    },
+    {
+      "word": "basically",
+      "ipa": "/ˈbeɪsɪkli/",
+      "aviationMeaning": "adv. 用于概括主要情况，基本上",
+      "generalMeaning": "adv. 大体上；基本上"
+    },
+    {
+      "word": "bav",
+      "ipa": "/ˌbiː eɪ ˈviː/",
+      "aviationMeaning": "n. 定位报告中的导航点标识 BAV",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "bbjs",
+      "ipa": "/ˌbiː biː ˈdʒeɪz/",
+      "aviationMeaning": "n. 波音公务机（Boeing Business Jets，BBJs）",
+      "generalMeaning": "n. 波音公务机的复数简称"
+    },
+    {
+      "word": "bds",
+      "ipa": "/ˌbiː diː ˈes/",
+      "aviationMeaning": "n. 北斗卫星导航系统（BeiDou Navigation Satellite System，BDS）",
+      "generalMeaning": "n. 北斗系统的英文缩写"
+    },
+    {
+      "word": "bear",
+      "ipa": "/ber/",
+      "aviationMeaning": "v. 承受载荷；负担责任；朝某方向行进",
+      "generalMeaning": "v. 承受；承担；带有"
+    },
+    {
+      "word": "bears",
+      "ipa": "/berz/",
+      "aviationMeaning": "v. 承受；承担，bear 的第三人称单数",
+      "generalMeaning": "v. 承受；带有"
+    },
+    {
+      "word": "beating",
+      "ipa": "/ˈbiːtɪŋ/",
+      "aviationMeaning": "n. 搏动，如心跳",
+      "generalMeaning": "n. 跳动；敲击"
+    },
+    {
+      "word": "beforehand",
+      "ipa": "/bɪˈfɔːrhænd/",
+      "aviationMeaning": "adv. 在操作或飞行前预先完成",
+      "generalMeaning": "adv. 事先；预先"
+    },
+    {
+      "word": "beihang",
+      "ipa": "/ˌbeɪˈhɑːŋ/",
+      "aviationMeaning": "n. 北航，北京航空航天大学的简称",
+      "generalMeaning": "n. 北航，学校名称"
+    },
+    {
+      "word": "beiing",
+      "ipa": "/beɪˈdʒɪŋ/",
+      "aviationMeaning": "n. 原文疑为北京（Beijing）的误写",
+      "generalMeaning": "n. 北京的非标准拼写"
+    },
+    {
+      "word": "belonged",
+      "ipa": "/bɪˈlɔːŋd/",
+      "aviationMeaning": "v. 属于某人或某单位",
+      "generalMeaning": "v. 属于"
+    },
+    {
+      "word": "belonging",
+      "ipa": "/bɪˈlɔːŋɪŋ/",
+      "aviationMeaning": "v. 属于；belongings 可指随身物品",
+      "generalMeaning": "v. 属于"
+    },
+    {
+      "word": "best-known",
+      "ipa": "/ˌbestˈnoʊn/",
+      "aviationMeaning": "adj. 最著名的；最为人所知的",
+      "generalMeaning": "adj. 最知名的"
+    },
+    {
+      "word": "bicycle",
+      "ipa": "/ˈbaɪsɪkəl/",
+      "aviationMeaning": "n. 自行车",
+      "generalMeaning": "n. 自行车"
+    },
+    {
+      "word": "bidog",
+      "ipa": "/ˈbaɪdɑːɡ/",
+      "aviationMeaning": "n. 题中航路点名 BIDOG",
+      "generalMeaning": "n. 专名，航路点标识"
+    },
+    {
+      "word": "bike",
+      "ipa": "/baɪk/",
+      "aviationMeaning": "n. 自行车；摩托车",
+      "generalMeaning": "n. 自行车；摩托车"
+    },
+    {
+      "word": "bird-scaring",
+      "ipa": "/ˈbɝːdˌskerɪŋ/",
+      "aviationMeaning": "adj. 机场驱鸟用的",
+      "generalMeaning": "adj. 用于惊吓、驱离鸟类的"
+    },
+    {
+      "word": "blank",
+      "ipa": "/bleɪŋk/",
+      "aviationMeaning": "adj. 显示器无显示的；空白的",
+      "generalMeaning": "adj. 空白的；无内容的"
+    },
+    {
+      "word": "blatant",
+      "ipa": "/ˈbleɪtənt/",
+      "aviationMeaning": "adj. 明显的，如公然违反规定的",
+      "generalMeaning": "adj. 公然的；显眼的"
+    },
+    {
+      "word": "blindly",
+      "ipa": "/ˈblaɪndli/",
+      "aviationMeaning": "adv. 未加核实就盲目地执行或依赖",
+      "generalMeaning": "adv. 盲目地"
+    },
+    {
+      "word": "blindness",
+      "ipa": "/ˈblaɪndnəs/",
+      "aviationMeaning": "n. 失明；暂时丧失视觉能力",
+      "generalMeaning": "n. 失明；视而不见"
+    },
+    {
+      "word": "blizzard",
+      "ipa": "/ˈblɪzɚd/",
+      "aviationMeaning": "n. 暴风雪，强风卷雪使能见度降低",
+      "generalMeaning": "n. 暴风雪"
+    },
+    {
+      "word": "blow",
+      "ipa": "/bloʊ/",
+      "aviationMeaning": "v. 风吹；吹动；爆裂",
+      "generalMeaning": "v. 吹；刮；爆裂"
+    },
+    {
+      "word": "boats",
+      "ipa": "/boʊts/",
+      "aviationMeaning": "n. 船只，可指水上搜救船只",
+      "generalMeaning": "n. 小船，boat 的复数"
+    },
+    {
+      "word": "bodies",
+      "ipa": "/ˈbɑːdiz/",
+      "aviationMeaning": "n. 身体；机构；物体",
+      "generalMeaning": "n. 身体；团体"
+    },
+    {
+      "word": "boeings",
+      "ipa": "/ˈboʊɪŋz/",
+      "aviationMeaning": "n. 多架波音飞机",
+      "generalMeaning": "n. 波音飞机的复数"
+    },
+    {
+      "word": "bogro",
+      "ipa": "/ˈbɑːɡroʊ/",
+      "aviationMeaning": "n. 题中直飞指令所用的航路点名 BOGRO",
+      "generalMeaning": "n. 专名，航路点标识"
+    },
+    {
+      "word": "bonus",
+      "ipa": "/ˈboʊnəs/",
+      "aviationMeaning": "n. 奖金；额外收益",
+      "generalMeaning": "n. 奖金；意外收获"
+    },
+    {
+      "word": "boosted",
+      "ipa": "/ˈbuːstɪd/",
+      "aviationMeaning": "v. 提高推力、压力或能力",
+      "generalMeaning": "v. 提高；增强"
+    },
+    {
+      "word": "bounces",
+      "ipa": "/ˈbaʊnsɪz/",
+      "aviationMeaning": "n. 着陆时的弹跳，亦可作动词",
+      "generalMeaning": "n. 弹跳；反弹"
+    },
+    {
+      "word": "branch",
+      "ipa": "/bræntʃ/",
+      "aviationMeaning": "n. 航空公司分支机构；支路",
+      "generalMeaning": "n. 分支；树枝"
+    },
+    {
+      "word": "branches",
+      "ipa": "/ˈbræntʃɪz/",
+      "aviationMeaning": "n. 分支机构；分支管路",
+      "generalMeaning": "n. 分支；树枝"
+    },
+    {
+      "word": "brave",
+      "ipa": "/breɪv/",
+      "aviationMeaning": "adj. 勇敢的",
+      "generalMeaning": "adj. 勇敢的"
+    },
+    {
+      "word": "broad",
+      "ipa": "/brɔːd/",
+      "aviationMeaning": "adj. 宽的；范围广的，如宽体或广泛区域",
+      "generalMeaning": "adj. 宽的；广泛的"
+    },
+    {
+      "word": "broadcasting",
+      "ipa": "/ˈbrɔːdkæstɪŋ/",
+      "aviationMeaning": "v. 正在广播或播发信息",
+      "generalMeaning": "v. 广播；播送"
+    },
+    {
+      "word": "broadly",
+      "ipa": "/ˈbrɔːdli/",
+      "aviationMeaning": "adv. 从总体上描述分类或情况",
+      "generalMeaning": "adv. 大体上；广泛地"
+    },
+    {
+      "word": "bto",
+      "ipa": "/ˌbiː tiː ˈoʊ/",
+      "aviationMeaning": "n. 题中索取最新天气时使用的地点标识 BTO",
+      "generalMeaning": "n. 地点代号"
+    },
+    {
+      "word": "buaa",
+      "ipa": "/ˌbiː juː eɪ ˈeɪ/",
+      "aviationMeaning": "n. 北京航空航天大学（Beijing University of Aeronautics and Astronautics，BUAA）",
+      "generalMeaning": "n. 北京航空航天大学的英文缩写"
+    },
+    {
+      "word": "bubda",
+      "ipa": "/ˈbʌbdə/",
+      "aviationMeaning": "n. 位置报告中的航路点名 BUBDA",
+      "generalMeaning": "n. 专名，航路点标识"
+    },
+    {
+      "word": "build-ups",
+      "ipa": "/ˈbɪldʌps/",
+      "aviationMeaning": "n. 积聚或发展，如云团发展",
+      "generalMeaning": "n. 积累；增强"
+    },
+    {
+      "word": "bundle",
+      "ipa": "/ˈbʌndəl/",
+      "aviationMeaning": "n. 一束，如一束线缆",
+      "generalMeaning": "n. 捆；束；包"
+    },
+    {
+      "word": "busyness",
+      "ipa": "/ˈbɪzinəs/",
+      "aviationMeaning": "n. 空域、机场或人员的繁忙程度",
+      "generalMeaning": "n. 忙碌；繁忙"
+    },
+    {
+      "word": "bx",
+      "ipa": "/ˌbiː ˈeks/",
+      "aviationMeaning": "n. 题中直飞指令所指的导航点标识 BX",
+      "generalMeaning": "n. 字母代号"
+    },
+    {
+      "word": "cadet",
+      "ipa": "/kəˈdet/",
+      "aviationMeaning": "n. 飞行学员，尤指参加航司培养计划的学员",
+      "generalMeaning": "n. 受训学员；军校学员"
+    },
+    {
+      "word": "cafuc",
+      "ipa": "/ˈkæfʌk/",
+      "aviationMeaning": "n. 中国民用航空飞行学院（Civil Aviation Flight University of China，CAFUC）",
+      "generalMeaning": "n. 中国民用航空飞行学院的简称"
+    },
+    {
+      "word": "call-out",
+      "ipa": "/ˈkɔːlaʊt/",
+      "aviationMeaning": "n. 机组按程序报出的提示或参数",
+      "generalMeaning": "n. 喊话；提示语"
+    },
+    {
+      "word": "call-outs",
+      "ipa": "/ˈkɔːlaʊts/",
+      "aviationMeaning": "n. 机组标准喊话，call-out 的复数",
+      "generalMeaning": "n. 喊话；提示语"
+    },
+    {
+      "word": "call-sign",
+      "ipa": "/ˈkɔːlsaɪn/",
+      "aviationMeaning": "n. 无线电通话中识别航空器或台站的呼号",
+      "generalMeaning": "n. 无线电呼号"
+    },
+    {
+      "word": "callsigns",
+      "ipa": "/ˈkɔːlsaɪnz/",
+      "aviationMeaning": "n. 通话中用于识别航空器或台站的呼号",
+      "generalMeaning": "n. 呼号"
+    },
+    {
+      "word": "campus",
+      "ipa": "/ˈkæmpəs/",
+      "aviationMeaning": "n. 航校或大学校园",
+      "generalMeaning": "n. 校园"
+    },
+    {
+      "word": "canceling",
+      "ipa": "/ˈkænsəlɪŋ/",
+      "aviationMeaning": "v. 取消许可、航班或计划",
+      "generalMeaning": "v. 取消"
+    },
+    {
+      "word": "cancellations",
+      "ipa": "/ˌkænsəˈleɪʃənz/",
+      "aviationMeaning": "n. 航班或计划的取消",
+      "generalMeaning": "n. 取消事项"
+    },
+    {
+      "word": "canopy",
+      "ipa": "/ˈkænəpi/",
+      "aviationMeaning": "n. 飞机座舱盖",
+      "generalMeaning": "n. 罩盖；顶篷"
+    },
+    {
+      "word": "capable",
+      "ipa": "/ˈkeɪpəbəl/",
+      "aviationMeaning": "adj. 具备规定性能或探测能力的",
+      "generalMeaning": "adj. 有能力的，能够胜任的"
+    },
+    {
+      "word": "careless",
+      "ipa": "/ˈkerləs/",
+      "aviationMeaning": "adj. 粗心的；可能导致运行风险的",
+      "generalMeaning": "adj. 粗心的；疏忽的"
+    },
+    {
+      "word": "caring",
+      "ipa": "/ˈkerɪŋ/",
+      "aviationMeaning": "adj. 体贴的，形容关怀旅客的服务",
+      "generalMeaning": "adj. 关心他人的"
+    },
+    {
+      "word": "carriers",
+      "ipa": "/ˈkeriɚz/",
+      "aviationMeaning": "n. 航空承运人或航空公司",
+      "generalMeaning": "n. 承运人；载体"
+    },
+    {
+      "word": "cauc",
+      "ipa": "/ˌsiː eɪ juː ˈsiː/",
+      "aviationMeaning": "n. 中国民航大学（Civil Aviation University of China，CAUC）",
+      "generalMeaning": "n. 中国民航大学的英文缩写"
+    },
+    {
+      "word": "cbt",
+      "ipa": "/ˌsiː biː ˈtiː/",
+      "aviationMeaning": "n. 基于计算机的培训（Computer-Based Training，CBT）",
+      "generalMeaning": "n. 计算机辅助培训"
+    },
+    {
+      "word": "ccar",
+      "ipa": "/ˌsiː siː eɪ ˈɑːr/",
+      "aviationMeaning": "n. 中国民用航空规章（China Civil Aviation Regulations，CCAR）",
+      "generalMeaning": "n. 中国民航规章的缩写"
+    },
+    {
+      "word": "cconfirm",
+      "ipa": "/kənˈfɝːm/",
+      "aviationMeaning": "v. 原文多写了一个 c，应为 confirm，证实或确认",
+      "generalMeaning": "v. 确认，原文有拼写错误"
+    },
+    {
+      "word": "cctv",
+      "ipa": "/ˌsiː siː tiː ˈviː/",
+      "aviationMeaning": "n. 闭路电视监控系统（Closed-Circuit Television，CCTV）",
+      "generalMeaning": "n. 闭路电视"
+    },
+    {
+      "word": "cdls",
+      "ipa": "/ˌsiː diː el ˈes/",
+      "aviationMeaning": "n. 驾驶舱门锁定系统（Cockpit Door Locking System，CDLS）",
+      "generalMeaning": "n. 驾驶舱门锁定系统的缩写"
+    },
+    {
+      "word": "cellphone",
+      "ipa": "/ˈselfoʊn/",
+      "aviationMeaning": "n. 手机，旅客携带的便携式电子设备之一",
+      "generalMeaning": "n. 移动电话"
+    },
+    {
+      "word": "celsius",
+      "ipa": "/ˈselsiəs/",
+      "aviationMeaning": "n. 摄氏温标，气温等常用单位",
+      "generalMeaning": "n. 摄氏温度"
+    },
+    {
+      "word": "cereals",
+      "ipa": "/ˈsɪriəlz/",
+      "aviationMeaning": "n. 谷类食物，如机上早餐麦片",
+      "generalMeaning": "n. 谷物；谷类早餐食品"
+    },
+    {
+      "word": "chan",
+      "ipa": "/tʃæn/",
+      "aviationMeaning": "n. 人名中的姓氏陈，见 Eason Chan",
+      "generalMeaning": "n. 陈，姓氏的一种英文写法"
+    },
+    {
+      "word": "changchun",
+      "ipa": "/ˌtʃɑːŋˈtʃʊn/",
+      "aviationMeaning": "n. 长春，城市名",
+      "generalMeaning": "n. 长春"
+    },
+    {
+      "word": "changjiang",
+      "ipa": "/ˌtʃɑːŋˈdʒjɑːŋ/",
+      "aviationMeaning": "n. 长江，地理名称",
+      "generalMeaning": "n. 长江"
+    },
+    {
+      "word": "changshui",
+      "ipa": "/ˌtʃɑːŋˈʃweɪ/",
+      "aviationMeaning": "n. 长水，见昆明长水国际机场",
+      "generalMeaning": "n. 长水，地名"
+    },
+    {
+      "word": "character",
+      "ipa": "/ˈkerəktɚ/",
+      "aviationMeaning": "n. 一个人的性格；文字或代码中的字符",
+      "generalMeaning": "n. 性格；角色；字符"
+    },
+    {
+      "word": "charges",
+      "ipa": "/ˈtʃɑːrdʒɪz/",
+      "aviationMeaning": "n. 指控，如 criminal charges 刑事指控；也可指收费",
+      "generalMeaning": "n. 费用；指控"
+    },
+    {
+      "word": "cheapest",
+      "ipa": "/ˈtʃiːpɪst/",
+      "aviationMeaning": "adj. 费用最低的，如最便宜的机票",
+      "generalMeaning": "adj. 最便宜的"
+    },
+    {
+      "word": "cherish",
+      "ipa": "/ˈtʃerɪʃ/",
+      "aviationMeaning": "v. 珍惜机会或经历",
+      "generalMeaning": "v. 珍爱；珍惜"
+    },
+    {
+      "word": "cheyenne",
+      "ipa": "/ʃaɪˈæn/",
+      "aviationMeaning": "n. 题中指派珀夏延系列涡桨飞机",
+      "generalMeaning": "n. 夏延，专名"
+    },
+    {
+      "word": "cheyennes",
+      "ipa": "/ʃaɪˈænz/",
+      "aviationMeaning": "n. 夏延系列飞机，Cheyenne 的复数",
+      "generalMeaning": "n. 夏延的复数形式"
+    },
+    {
+      "word": "chg",
+      "ipa": "/ˌsiː eɪtʃ ˈdʒiː/",
+      "aviationMeaning": "n. 原句中直飞指令的导航点标识 CHG",
+      "generalMeaning": "n. 字母代号"
+    },
+    {
+      "word": "childhood",
+      "ipa": "/ˈtʃaɪldhʊd/",
+      "aviationMeaning": "n. 童年，如儿时的飞行梦想",
+      "generalMeaning": "n. 童年；幼年"
+    },
+    {
+      "word": "choke",
+      "ipa": "/tʃoʊk/",
+      "aviationMeaning": "v. 因异物或烟雾呛住，呼吸困难",
+      "generalMeaning": "v. 哽住；窒息"
+    },
+    {
+      "word": "choking",
+      "ipa": "/ˈtʃoʊkɪŋ/",
+      "aviationMeaning": "n. 异物阻塞气道造成的窒息",
+      "generalMeaning": "n. 哽噎；窒息"
+    },
+    {
+      "word": "cigarette",
+      "ipa": "/ˌsɪɡəˈret/",
+      "aviationMeaning": "n. 香烟",
+      "generalMeaning": "n. 卷烟；香烟"
+    },
+    {
+      "word": "cil",
+      "ipa": "/ˌsiː aɪ ˈel/",
+      "aviationMeaning": "n. 题中冒号前的通话角色标记，后接管制员话语",
+      "generalMeaning": "n. 字母标记，含义依上下文而定"
+    },
+    {
+      "word": "circumstance",
+      "ipa": "/ˈsɜːrkəmstæns/",
+      "aviationMeaning": "n. 情况；运行事件条件",
+      "generalMeaning": "n. 情况；环境"
+    },
+    {
+      "word": "civilized",
+      "ipa": "/ˈsɪvəlaɪzd/",
+      "aviationMeaning": "adj. 文明的，如文明乘机",
+      "generalMeaning": "adj. 有礼貌的；文明的"
+    },
+    {
+      "word": "claiming",
+      "ipa": "/ˈkleɪmɪŋ/",
+      "aviationMeaning": "v. 申领、索取或声称",
+      "generalMeaning": "v. 要求；声称"
+    },
+    {
+      "word": "clam",
+      "ipa": "/klæm/",
+      "aviationMeaning": "n. 本义为蛤，原句 keep clam 疑应为 keep calm，保持冷静",
+      "generalMeaning": "n. 蛤；蛤蜊"
+    },
+    {
+      "word": "classification",
+      "ipa": "/ˌklæsəfəˈkeɪʃən/",
+      "aviationMeaning": "n. 按重量等标准对航空器进行分类",
+      "generalMeaning": "n. 分类，分级"
+    },
+    {
+      "word": "classmates",
+      "ipa": "/ˈklæsmeɪts/",
+      "aviationMeaning": "n. 同学，如同期飞行学员",
+      "generalMeaning": "n. 同班同学"
+    },
+    {
+      "word": "clean-up",
+      "ipa": "/ˈkliːnʌp/",
+      "aviationMeaning": "n. 清理工作；按语境也可指收回增升装置等构型整理",
+      "generalMeaning": "n. 清理；整顿"
+    },
+    {
+      "word": "clinging",
+      "ipa": "/ˈklɪŋɪŋ/",
+      "aviationMeaning": "v. 紧贴、附着在表面",
+      "generalMeaning": "v. 紧贴；抓紧"
+    },
+    {
+      "word": "clockwise",
+      "ipa": "/ˈklɑkˌwaɪz/",
+      "aviationMeaning": "adv. 尾涡等按顺时针方向旋转",
+      "generalMeaning": "adv. 顺时针地"
+    },
+    {
+      "word": "clogging",
+      "ipa": "/ˈklɑːɡɪŋ/",
+      "aviationMeaning": "n. 滤芯或管路的堵塞",
+      "generalMeaning": "n. 阻塞；堵塞"
+    },
+    {
+      "word": "cloud-cloud",
+      "ipa": "/ˈklaʊd klaʊd/",
+      "aviationMeaning": "adj. 云与云之间的，如云间闪电",
+      "generalMeaning": "adj. 云间的"
+    },
+    {
+      "word": "cloud-ground",
+      "ipa": "/ˈklaʊd ɡraʊnd/",
+      "aviationMeaning": "adj. 云与地面之间的，如云地闪电",
+      "generalMeaning": "adj. 云地之间的"
+    },
+    {
+      "word": "clutter",
+      "ipa": "/ˈklʌtər/",
+      "aviationMeaning": "n. 杂波；雷达回波干扰",
+      "generalMeaning": "n. 杂乱物；凌乱"
+    },
+    {
+      "word": "coating",
+      "ipa": "/ˈkoʊtɪŋ/",
+      "aviationMeaning": "n. 表面涂层，如风挡的防反射涂层",
+      "generalMeaning": "n. 涂层；覆盖层"
+    },
+    {
+      "word": "coin",
+      "ipa": "/kɔɪn/",
+      "aviationMeaning": "n. 硬币",
+      "generalMeaning": "n. 硬币"
+    },
+    {
+      "word": "col",
+      "ipa": "/ˌsiː oʊ ˈel/",
+      "aviationMeaning": "n. 题中改航经过的导航点标识 COL",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "cold-weather",
+      "ipa": "/ˈkoʊld weðɚ/",
+      "aviationMeaning": "adj. 低温天气条件下的，如寒冷天气运行",
+      "generalMeaning": "adj. 寒冷天气的"
+    },
+    {
+      "word": "colder",
+      "ipa": "/ˈkoʊldər/",
+      "aviationMeaning": "adj. 更冷的；低温更严重的",
+      "generalMeaning": "adj. 更冷的"
+    },
+    {
+      "word": "collaborate",
+      "ipa": "/kəˈlæbəreɪt/",
+      "aviationMeaning": "v. 各岗位之间协作",
+      "generalMeaning": "v. 合作；共同完成"
+    },
+    {
+      "word": "collaboration",
+      "ipa": "/kəˌlæbəˈreɪʃən/",
+      "aviationMeaning": "n. 航空业各方共同开展的合作",
+      "generalMeaning": "n. 协作，合作"
+    },
+    {
+      "word": "collected",
+      "ipa": "/kəˈlɛktɪd/",
+      "aviationMeaning": "v. 采集了运行或试验数据",
+      "generalMeaning": "v. 收集，汇集"
+    },
+    {
+      "word": "college",
+      "ipa": "/ˈkɑːlɪdʒ/",
+      "aviationMeaning": "n. 学院，如飞行学院",
+      "generalMeaning": "n. 大学；学院"
+    },
+    {
+      "word": "colorful",
+      "ipa": "/ˈkʌlɚfəl/",
+      "aviationMeaning": "adj. 色彩丰富的；丰富多彩的",
+      "generalMeaning": "adj. 多彩的；生动的"
+    },
+    {
+      "word": "combust",
+      "ipa": "/kəmˈbʌst/",
+      "aviationMeaning": "v. 燃料等物质发生燃烧",
+      "generalMeaning": "v. 燃烧"
+    },
+    {
+      "word": "comment",
+      "ipa": "/ˈkɑːment/",
+      "aviationMeaning": "n. 对事件或做法的评论",
+      "generalMeaning": "n. 评论；意见"
+    },
+    {
+      "word": "committing",
+      "ipa": "/kəˈmɪtɪŋ/",
+      "aviationMeaning": "v. 作出或犯下，如犯错",
+      "generalMeaning": "v. 犯下；承诺"
+    },
+    {
+      "word": "communicates",
+      "ipa": "/kəˈmjuːnɪkeɪts/",
+      "aviationMeaning": "v. 通信；传达指令、意图或信息",
+      "generalMeaning": "v. 沟通；传达"
+    },
+    {
+      "word": "compact",
+      "ipa": "/kəmˈpækt/",
+      "aviationMeaning": "adj. 结构紧凑的",
+      "generalMeaning": "adj. 紧凑的；小巧的"
+    },
+    {
+      "word": "comparably",
+      "ipa": "/ˈkɑːmpərəbli/",
+      "aviationMeaning": "adv. 达到相近程度地",
+      "generalMeaning": "adv. 类似地；相当程度地"
+    },
+    {
+      "word": "comparatively",
+      "ipa": "/kəmˈpærətɪvli/",
+      "aviationMeaning": "adv. 相比之下；相对而言",
+      "generalMeaning": "adv. 相对地；比较而言"
+    },
+    {
+      "word": "comparing",
+      "ipa": "/kəmˈpɛrɪŋ/",
+      "aviationMeaning": "v. 对比飞机实际状态和参考数据",
+      "generalMeaning": "v. 比较，对照"
+    },
+    {
+      "word": "comparison",
+      "ipa": "/kəmˈpærɪsən/",
+      "aviationMeaning": "n. 对进近方式等进行的比较",
+      "generalMeaning": "n. 比较，对照"
+    },
+    {
+      "word": "compasses",
+      "ipa": "/ˈkʌmpəsɪz/",
+      "aviationMeaning": "n. 罗盘，如磁罗盘",
+      "generalMeaning": "n. 指南针；罗盘"
+    },
+    {
+      "word": "compensatory",
+      "ipa": "/kəmˈpensətɔːri/",
+      "aviationMeaning": "adj. 用于弥补损失或抵消偏差的",
+      "generalMeaning": "adj. 补偿性的"
+    },
+    {
+      "word": "competence",
+      "ipa": "/ˈkɑmpətəns/",
+      "aviationMeaning": "n. 机组胜任特定任务的能力",
+      "generalMeaning": "n. 能力，胜任程度"
+    },
+    {
+      "word": "complement",
+      "ipa": "/ˈkɑːmpləmənt/",
+      "aviationMeaning": "n. 配备的全体人员或全套设备",
+      "generalMeaning": "n. 补充物；定员"
+    },
+    {
+      "word": "composition",
+      "ipa": "/ˌkɑːmpəˈzɪʃən/",
+      "aviationMeaning": "n. 成分或组成，如空气成分、机组构成",
+      "generalMeaning": "n. 构成；成分；作品"
+    },
+    {
+      "word": "compressors",
+      "ipa": "/kəmˈpresərz/",
+      "aviationMeaning": "n. 压气机；发动机部件（复数）",
+      "generalMeaning": "n. 压缩机（复数）"
+    },
+    {
+      "word": "computer-based",
+      "ipa": "/kəmˈpjuːtɚ beɪst/",
+      "aviationMeaning": "adj. 以计算机为基础的，如计算机辅助培训",
+      "generalMeaning": "adj. 基于计算机的"
+    },
+    {
+      "word": "computerized",
+      "ipa": "/kəmˈpjuːtəraɪzd/",
+      "aviationMeaning": "adj. 由计算机控制或处理的",
+      "generalMeaning": "adj. 计算机化的"
+    },
+    {
+      "word": "con",
+      "ipa": "/kɑːn/",
+      "aviationMeaning": "n. 转向和爬升指令中要求直飞并通过的定位点 CON",
+      "generalMeaning": "n. 位置代号，作普通名词时也指不利因素或反对意见"
+    },
+    {
+      "word": "conceived",
+      "ipa": "/kənˈsiːvd/",
+      "aviationMeaning": "v. 构想出或设计出",
+      "generalMeaning": "v. 构想；设想"
+    },
+    {
+      "word": "conclude",
+      "ipa": "/kənˈkluːd/",
+      "aviationMeaning": "v. 评估后得出运行判断",
+      "generalMeaning": "v. 得出结论，结束"
+    },
+    {
+      "word": "concorde",
+      "ipa": "/ˈkɑːnkɔːrd/",
+      "aviationMeaning": "n. 协和式超声速客机",
+      "generalMeaning": "n. 协和式飞机的名称"
+    },
+    {
+      "word": "conflicted",
+      "ipa": "/kənˈflɪktɪd/",
+      "aviationMeaning": "adj. 构成飞行冲突的，原句指有冲突的航空器",
+      "generalMeaning": "adj. 有冲突的；矛盾的"
+    },
+    {
+      "word": "confliction",
+      "ipa": "/kənˈflɪkʃən/",
+      "aviationMeaning": "n. 航空器间潜在的飞行冲突，常用 conflict",
+      "generalMeaning": "n. 冲突；矛盾"
+    },
+    {
+      "word": "confronted",
+      "ipa": "/kənˈfrʌntɪd/",
+      "aviationMeaning": "v. 面临突发情况或困难",
+      "generalMeaning": "v. 面对；遭遇"
+    },
+    {
+      "word": "confucian",
+      "ipa": "/kənˈfjuːʃən/",
+      "aviationMeaning": "adj. 儒家的，常用于讨论文化因素",
+      "generalMeaning": "adj. 儒家的"
+    },
+    {
+      "word": "conjunction",
+      "ipa": "/kənˈdʒʌŋkʃən/",
+      "aviationMeaning": "n. 联合，in conjunction with 表示与其他设备或措施配合使用",
+      "generalMeaning": "n. 结合；连词"
+    },
+    {
+      "word": "consist",
+      "ipa": "/kənˈsɪst/",
+      "aviationMeaning": "v. 检查或程序由若干步骤构成",
+      "generalMeaning": "v. 组成，构成"
+    },
+    {
+      "word": "constructions",
+      "ipa": "/kənˈstrʌkʃənz/",
+      "aviationMeaning": "n. 施工项目或建筑物",
+      "generalMeaning": "n. 建筑物；结构"
+    },
+    {
+      "word": "consume",
+      "ipa": "/kənˈsuːm/",
+      "aviationMeaning": "v. 消耗燃油、氧气或电力",
+      "generalMeaning": "v. 消耗；消费"
+    },
+    {
+      "word": "consumes",
+      "ipa": "/kənˈsuːmz/",
+      "aviationMeaning": "v. 消耗燃油、电力等",
+      "generalMeaning": "v. 消耗"
+    },
+    {
+      "word": "containing",
+      "ipa": "/kənˈteɪnɪŋ/",
+      "aviationMeaning": "v. 内有某件设备或装有某种物质",
+      "generalMeaning": "v. 包含，容纳"
+    },
+    {
+      "word": "continuation",
+      "ipa": "/kənˌtɪnjuˈeɪʃən/",
+      "aviationMeaning": "n. 继续；程序或飞行的延续",
+      "generalMeaning": "n. 继续；延续"
+    },
+    {
+      "word": "control's",
+      "ipa": "/kənˈtroʊlz/",
+      "aviationMeaning": "n. 管制单位或控制装置的",
+      "generalMeaning": "n. 控制的，control 的所有格"
+    },
+    {
+      "word": "conversely",
+      "ipa": "/kənˈvɝsli/",
+      "aviationMeaning": "adv. 反过来，用于说明相反的系统表现",
+      "generalMeaning": "adv. 相反地，反过来"
+    },
+    {
+      "word": "conveyed",
+      "ipa": "/kənˈveɪd/",
+      "aviationMeaning": "v. 已传递的信息或意图",
+      "generalMeaning": "v. 传达；输送"
+    },
+    {
+      "word": "conveying",
+      "ipa": "/kənˈveɪɪŋ/",
+      "aviationMeaning": "v. 传递信息或运送人员物品",
+      "generalMeaning": "v. 传达；输送"
+    },
+    {
+      "word": "convince",
+      "ipa": "/kənˈvɪns/",
+      "aviationMeaning": "v. 说服他人；使确信",
+      "generalMeaning": "v. 说服；使信服"
+    },
+    {
+      "word": "cookers",
+      "ipa": "/ˈkʊkɚz/",
+      "aviationMeaning": "n. 烹饪器具",
+      "generalMeaning": "n. 炊具，cooker 的复数"
+    },
+    {
+      "word": "correctness",
+      "ipa": "/kəˈrektnəs/",
+      "aviationMeaning": "n. 信息、读回或动作的正确性",
+      "generalMeaning": "n. 正确性"
+    },
+    {
+      "word": "cough",
+      "ipa": "/kɔːf/",
+      "aviationMeaning": "n. 咳嗽，旅客可能报告的症状",
+      "generalMeaning": "n. 咳嗽"
+    },
+    {
+      "word": "coughs",
+      "ipa": "/kɔːfs/",
+      "aviationMeaning": "v. 咳嗽，cough 的第三人称单数",
+      "generalMeaning": "v. 咳嗽"
+    },
+    {
+      "word": "counteracted",
+      "ipa": "/ˌkaʊntərˈæktɪd/",
+      "aviationMeaning": "v. 抵消了某种力或不利影响",
+      "generalMeaning": "v. 抵消；抵制"
+    },
+    {
+      "word": "countries",
+      "ipa": "/ˈkʌntriz/",
+      "aviationMeaning": "n. 适用不同航空规章的各个国家",
+      "generalMeaning": "n. 国家"
+    },
+    {
+      "word": "country's",
+      "ipa": "/ˈkʌntriz/",
+      "aviationMeaning": "n. 某国的，如该国的航空法规",
+      "generalMeaning": "n. 国家的"
+    },
+    {
+      "word": "countryside",
+      "ipa": "/ˈkʌntrisaɪd/",
+      "aviationMeaning": "n. 乡村地区",
+      "generalMeaning": "n. 乡村；农村"
+    },
+    {
+      "word": "courageous",
+      "ipa": "/kəˈreɪdʒəs/",
+      "aviationMeaning": "adj. 遇到困难仍然勇敢的",
+      "generalMeaning": "adj. 有勇气的"
+    },
+    {
+      "word": "cpl",
+      "ipa": "/ˌsiː piː ˈel/",
+      "aviationMeaning": "n. 商用驾驶员执照（Commercial Pilot Licence，CPL）",
+      "generalMeaning": "n. 商用驾驶员执照的缩写"
+    },
+    {
+      "word": "cranes",
+      "ipa": "/kreɪnz/",
+      "aviationMeaning": "n. 起重机，可构成机场附近的障碍物",
+      "generalMeaning": "n. 起重机；鹤"
+    },
+    {
+      "word": "crashes",
+      "ipa": "/ˈkræʃɪz/",
+      "aviationMeaning": "n. 坠机或撞击事故",
+      "generalMeaning": "n. 撞击；碰撞"
+    },
+    {
+      "word": "crashing",
+      "ipa": "/ˈkræʃɪŋ/",
+      "aviationMeaning": "v. 航空器坠毁或撞上物体",
+      "generalMeaning": "v. 撞击；坠毁"
+    },
+    {
+      "word": "crazed",
+      "ipa": "/kreɪzd/",
+      "aviationMeaning": "adj. 风挡表面有细密裂纹的",
+      "generalMeaning": "adj. 有龟裂纹的；疯狂的"
+    },
+    {
+      "word": "crew-members",
+      "ipa": "/ˈkruː membɚz/",
+      "aviationMeaning": "n. 机组成员，通常分写为 crew members",
+      "generalMeaning": "n. 乘务或操作人员"
+    },
+    {
+      "word": "crime",
+      "ipa": "/kraɪm/",
+      "aviationMeaning": "n. 犯罪行为，如非法干扰事件涉及的犯罪",
+      "generalMeaning": "n. 罪行；犯罪"
+    },
+    {
+      "word": "cristiano",
+      "ipa": "/ˌkrɪstiˈɑːnoʊ/",
+      "aviationMeaning": "n. 克里斯蒂亚诺，人名",
+      "generalMeaning": "n. 克里斯蒂亚诺"
+    },
+    {
+      "word": "criterion",
+      "ipa": "/kraɪˈtɪriən/",
+      "aviationMeaning": "n. 标准；运行、性能或资格标准",
+      "generalMeaning": "n. 标准；准则"
+    },
+    {
+      "word": "crop",
+      "ipa": "/krɑːp/",
+      "aviationMeaning": "n. 农作物，如农用飞机喷洒作业的对象",
+      "generalMeaning": "n. 作物；收成"
+    },
+    {
+      "word": "cross-bleed",
+      "ipa": "/ˈkrɔːs bliːd/",
+      "aviationMeaning": "n. 交输引气，一侧气源向另一侧供气",
+      "generalMeaning": "n. 交叉供气"
+    },
+    {
+      "word": "crossbleed",
+      "ipa": "/ˈkrɔːs bliːd/",
+      "aviationMeaning": "n. 交输引气，亦写作 cross-bleed",
+      "generalMeaning": "n. 交叉供气"
+    },
+    {
+      "word": "crossfeed",
+      "ipa": "/ˈkrɔːsfiːd/",
+      "aviationMeaning": "n. 交叉供油；燃油系统交输",
+      "generalMeaning": "n. 交叉供给"
+    },
+    {
+      "word": "cultivate",
+      "ipa": "/ˈkʌltɪveɪt/",
+      "aviationMeaning": "v. 培养飞行技能或良好习惯",
+      "generalMeaning": "v. 培养；耕作"
+    },
+    {
+      "word": "cumulous",
+      "ipa": "/ˈkjuːmjələs/",
+      "aviationMeaning": "adj. 积聚成团的，题中 cumulous cloud 疑指积云（cumulus cloud）",
+      "generalMeaning": "adj. 成堆的"
+    },
+    {
+      "word": "custom",
+      "ipa": "/ˈkʌstəm/",
+      "aviationMeaning": "n. 惯例或习俗，复数 customs 还可指海关",
+      "generalMeaning": "n. 习俗；惯例"
+    },
+    {
+      "word": "cutter",
+      "ipa": "/ˈkʌtɚ/",
+      "aviationMeaning": "n. 切割工具，ditch cutter 指开沟机",
+      "generalMeaning": "n. 切割器；切割机"
+    },
+    {
+      "word": "cutting-edge",
+      "ipa": "/ˌkʌtɪŋ ˈedʒ/",
+      "aviationMeaning": "adj. 最先进的，如前沿航空技术",
+      "generalMeaning": "adj. 尖端的；前沿的"
+    },
+    {
+      "word": "dabro",
+      "ipa": "/ˈdæbroʊ/",
+      "aviationMeaning": "n. 航路点标识 DABRO",
+      "generalMeaning": "n. 专名，航路点名"
+    },
+    {
+      "word": "daocheng",
+      "ipa": "/ˌdaʊˈtʃəŋ/",
+      "aviationMeaning": "n. 稻城，机场所在地区名",
+      "generalMeaning": "n. 稻城，地名"
+    },
+    {
+      "word": "dare",
+      "ipa": "/der/",
+      "aviationMeaning": "v. 敢于提出异议或采取行动",
+      "generalMeaning": "v. 敢于；胆敢"
+    },
+    {
+      "word": "darpo",
+      "ipa": "/ˈdɑːrpoʊ/",
+      "aviationMeaning": "n. 航路点标识 DARPO",
+      "generalMeaning": "n. 专名，航路点名"
+    },
+    {
+      "word": "datum",
+      "ipa": "/ˈdeɪtəm/",
+      "aviationMeaning": "n. 用于测量或计算的基准，如重量与平衡计算的基准面",
+      "generalMeaning": "n. 基准；单项数据"
+    },
+    {
+      "word": "decelerating",
+      "ipa": "/diːˈseləreɪtɪŋ/",
+      "aviationMeaning": "v. 减速中，指速度正在降低",
+      "generalMeaning": "v. 减速"
+    },
+    {
+      "word": "decelerator",
+      "ipa": "/diːˈseləreɪtɚ/",
+      "aviationMeaning": "n. 用于降低速度的装置",
+      "generalMeaning": "n. 减速器；减速装置"
+    },
+    {
+      "word": "decisive",
+      "ipa": "/dɪˈsaɪsɪv/",
+      "aviationMeaning": "adj. 果断的；对结果起决定作用的",
+      "generalMeaning": "adj. 决定性的；果断的"
+    },
+    {
+      "word": "deckers",
+      "ipa": "/ˈdekɚz/",
+      "aviationMeaning": "n. 见 double deckers，指双层客舱的飞机",
+      "generalMeaning": "n. 有特定层数的交通工具"
+    },
+    {
+      "word": "decline",
+      "ipa": "/dɪˈklaɪn/",
+      "aviationMeaning": "v. 拒绝许可或服务；n. 下降、衰退",
+      "generalMeaning": "v. 拒绝；n. 下降"
+    },
+    {
+      "word": "deeply",
+      "ipa": "/ˈdiːpli/",
+      "aviationMeaning": "adv. 深深地，表示感受或影响的程度",
+      "generalMeaning": "adv. 深深地；很"
+    },
+    {
+      "word": "deficiency",
+      "ipa": "/dɪˈfɪʃənsi/",
+      "aviationMeaning": "n. 运行或设备中存在的缺陷；不足",
+      "generalMeaning": "n. 缺陷；不足"
+    },
+    {
+      "word": "deflecting",
+      "ipa": "/dɪˈflektɪŋ/",
+      "aviationMeaning": "v. 使气流转向；使舵面偏转",
+      "generalMeaning": "v. 使偏离方向"
+    },
+    {
+      "word": "deliberately",
+      "ipa": "/dɪˈlɪbərətli/",
+      "aviationMeaning": "adv. 有意地；谨慎计划地",
+      "generalMeaning": "adv. 故意地；审慎地"
+    },
+    {
+      "word": "delicious",
+      "ipa": "/dɪˈlɪʃəs/",
+      "aviationMeaning": "adj. 可口的，形容餐食",
+      "generalMeaning": "adj. 美味的"
+    },
+    {
+      "word": "demonstration",
+      "ipa": "/ˌdɛmənˈstreɪʃən/",
+      "aviationMeaning": "n. 客舱安全演示或技术验证",
+      "generalMeaning": "n. 示范，演示"
+    },
+    {
+      "word": "denser",
+      "ipa": "/ˈdensər/",
+      "aviationMeaning": "adj. 更稠密的；空气密度更大的",
+      "generalMeaning": "adj. 更稠密的"
+    },
+    {
+      "word": "department's",
+      "ipa": "/dɪˈpɑːrtmənts/",
+      "aviationMeaning": "n. 某个部门的",
+      "generalMeaning": "n. 部门的"
+    },
+    {
+      "word": "deplete",
+      "ipa": "/dɪˈpliːt/",
+      "aviationMeaning": "v. 耗尽或大幅消耗燃油、电量等",
+      "generalMeaning": "v. 消耗；用尽"
+    },
+    {
+      "word": "depress",
+      "ipa": "/dɪˈpres/",
+      "aviationMeaning": "v. 按下按钮或压下操作手柄",
+      "generalMeaning": "v. 压下；使沮丧"
+    },
+    {
+      "word": "depressing",
+      "ipa": "/dɪˈpresɪŋ/",
+      "aviationMeaning": "adj. 有抑制作用的，如降低身体机能的物质",
+      "generalMeaning": "adj. 令人沮丧的；抑制性的"
+    },
+    {
+      "word": "destroy",
+      "ipa": "/dɪˈstrɔɪ/",
+      "aviationMeaning": "v. 毁坏飞机或设备",
+      "generalMeaning": "v. 毁坏；摧毁"
+    },
+    {
+      "word": "destruction",
+      "ipa": "/dɪˈstrʌkʃən/",
+      "aviationMeaning": "n. 损毁；事故造成的毁坏",
+      "generalMeaning": "n. 破坏；毁灭"
+    },
+    {
+      "word": "detached",
+      "ipa": "/dɪˈtætʃt/",
+      "aviationMeaning": "v. 表面部件等从原位置脱开",
+      "generalMeaning": "v. 分离，脱落"
+    },
+    {
+      "word": "deteriorates",
+      "ipa": "/dɪˈtɪriəreɪts/",
+      "aviationMeaning": "v. 天气或状况恶化",
+      "generalMeaning": "v. 恶化；变差"
+    },
+    {
+      "word": "deterioration",
+      "ipa": "/dɪˌtɪriəˈreɪʃən/",
+      "aviationMeaning": "n. 飞机性能或运行条件的恶化",
+      "generalMeaning": "n. 退化，变坏"
+    },
+    {
+      "word": "dh",
+      "ipa": "/ˌdiː ˈeɪtʃ/",
+      "aviationMeaning": "n. 决断高（Decision Height，DH）",
+      "generalMeaning": "n. 决断高的英文缩写"
+    },
+    {
+      "word": "dialogues",
+      "ipa": "/ˈdaɪəlɔːɡz/",
+      "aviationMeaning": "n. 通话对话或会话",
+      "generalMeaning": "n. 对话"
+    },
+    {
+      "word": "diameter",
+      "ipa": "/daɪˈæmətɚ/",
+      "aviationMeaning": "n. 直径，如发动机风扇直径",
+      "generalMeaning": "n. 直径"
+    },
+    {
+      "word": "dictated",
+      "ipa": "/ˈdɪkteɪtɪd/",
+      "aviationMeaning": "v. 由天气或运行条件决定",
+      "generalMeaning": "v. 决定；支配；口述"
+    },
+    {
+      "word": "dies",
+      "ipa": "/daɪz/",
+      "aviationMeaning": "v. 发动机停止运转；人死亡",
+      "generalMeaning": "v. 死亡；停止工作"
+    },
+    {
+      "word": "dihedral",
+      "ipa": "/daɪˈhiːdrəl/",
+      "aviationMeaning": "n. 机翼上反角",
+      "generalMeaning": "n. 二面角"
+    },
+    {
+      "word": "diligent",
+      "ipa": "/ˈdɪlɪdʒənt/",
+      "aviationMeaning": "adj. 勤勉的，如认真完成训练的",
+      "generalMeaning": "adj. 勤奋的；用功的"
+    },
+    {
+      "word": "diminish",
+      "ipa": "/dɪˈmɪnɪʃ/",
+      "aviationMeaning": "v. 风力或影响逐渐减弱",
+      "generalMeaning": "v. 减少；减弱"
+    },
+    {
+      "word": "direct-current",
+      "ipa": "/dəˈrekt kɝːənt/",
+      "aviationMeaning": "adj. 直流电的",
+      "generalMeaning": "adj. 直流的"
+    },
+    {
+      "word": "disable",
+      "ipa": "/dɪsˈeɪbəl/",
+      "aviationMeaning": "v. 使系统失效、停用功能",
+      "generalMeaning": "v. 使失去能力；停用"
+    },
+    {
+      "word": "disagreement",
+      "ipa": "/ˌdɪsəˈɡriːmənt/",
+      "aviationMeaning": "n. 分歧；机组或空地意见不一致",
+      "generalMeaning": "n. 不同意；争论"
+    },
+    {
+      "word": "disappear",
+      "ipa": "/ˌdɪsəˈpɪr/",
+      "aviationMeaning": "v. 异响或告警等不再出现",
+      "generalMeaning": "v. 消失，不见"
+    },
+    {
+      "word": "discarded",
+      "ipa": "/dɪsˈkɑːrdɪd/",
+      "aviationMeaning": "v. 丢弃；弃用，如丢弃物品",
+      "generalMeaning": "v. 丢弃；放弃"
+    },
+    {
+      "word": "disciplines",
+      "ipa": "/ˈdɪsəplɪnz/",
+      "aviationMeaning": "n. 专业学科；纪律要求",
+      "generalMeaning": "n. 学科；训练"
+    },
+    {
+      "word": "discover",
+      "ipa": "/dɪˈskʌvɚ/",
+      "aviationMeaning": "v. 发现异常或问题",
+      "generalMeaning": "v. 发现；发觉"
+    },
+    {
+      "word": "disorder",
+      "ipa": "/dɪsˈɔːrdɚ/",
+      "aviationMeaning": "n. 生理或心理机能紊乱；秩序混乱",
+      "generalMeaning": "n. 紊乱；疾病；混乱"
+    },
+    {
+      "word": "dispatching",
+      "ipa": "/dɪˈspætʃɪŋ/",
+      "aviationMeaning": "v. 对准备执行航班的飞机进行放行",
+      "generalMeaning": "v. 派遣，发送"
+    },
+    {
+      "word": "disposition",
+      "ipa": "/ˌdɪspəˈzɪʃən/",
+      "aviationMeaning": "n. 对航空器的处置或安排",
+      "generalMeaning": "n. 处置；安排；性情"
+    },
+    {
+      "word": "dissipate",
+      "ipa": "/ˈdɪsəˌpeɪt/",
+      "aviationMeaning": "v. 尾涡等逐渐减弱消散",
+      "generalMeaning": "v. 消散，耗散"
+    },
+    {
+      "word": "dissipates",
+      "ipa": "/ˈdɪsəpeɪts/",
+      "aviationMeaning": "v. 雾、云或尾流逐渐消散",
+      "generalMeaning": "v. 消散；耗散"
+    },
+    {
+      "word": "distinguishing",
+      "ipa": "/dɪˈstɪŋɡwɪʃɪŋ/",
+      "aviationMeaning": "v. 辨别不同信号、标志或目标",
+      "generalMeaning": "v. 区别；辨别"
+    },
+    {
+      "word": "disturbances",
+      "ipa": "/dɪˈstɝbənsɪz/",
+      "aviationMeaning": "n. 发动机气流等受到的多次扰动",
+      "generalMeaning": "n. 干扰，扰动"
+    },
+    {
+      "word": "diverse",
+      "ipa": "/daɪˈvɝːs/",
+      "aviationMeaning": "adj. 多种多样的，如不同运行环境",
+      "generalMeaning": "adj. 多样的；不同的"
+    },
+    {
+      "word": "dives",
+      "ipa": "/daɪvz/",
+      "aviationMeaning": "n. 飞机的俯冲动作",
+      "generalMeaning": "n. 俯冲；潜水"
+    },
+    {
+      "word": "divide",
+      "ipa": "/dɪˈvaɪd/",
+      "aviationMeaning": "v. 分开空域、流量或任务",
+      "generalMeaning": "v. 分开；划分"
+    },
+    {
+      "word": "dko",
+      "ipa": "/ˌdiː keɪ ˈoʊ/",
+      "aviationMeaning": "n. 原题要求飞越时报告的点 DKO",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "dome",
+      "ipa": "/doʊm/",
+      "aviationMeaning": "n. 罩，radar dome 指雷达罩",
+      "generalMeaning": "n. 圆顶；穹顶"
+    },
+    {
+      "word": "dongshan",
+      "ipa": "/ˌdʊŋˈʃɑːn/",
+      "aviationMeaning": "n. 东山，地名",
+      "generalMeaning": "n. 东山"
+    },
+    {
+      "word": "doppler",
+      "ipa": "/ˈdɑplɚ/",
+      "aviationMeaning": "n. 多普勒，如多普勒效应或多普勒雷达",
+      "generalMeaning": "n. 多普勒，姓氏或物理效应名称"
+    },
+    {
+      "word": "dotos",
+      "ipa": "/ˈdoʊtɑːs/",
+      "aviationMeaning": "n. 位置报告中的航路点 DOTOS",
+      "generalMeaning": "n. 航路点名"
+    },
+    {
+      "word": "double-certificate",
+      "ipa": "/ˌdʌbəl sɚˈtɪfɪkət/",
+      "aviationMeaning": "adj. 双证的，题中形容英语考试",
+      "generalMeaning": "adj. 涉及两种证书的"
+    },
+    {
+      "word": "double-engine",
+      "ipa": "/ˌdʌbəlˈendʒɪn/",
+      "aviationMeaning": "adj. 双发的，通常用 twin-engine",
+      "generalMeaning": "adj. 装有两台发动机的"
+    },
+    {
+      "word": "double-wing",
+      "ipa": "/ˌdʌbəlˈwɪŋ/",
+      "aviationMeaning": "adj. 双翼的，形容有上下两层机翼的飞机",
+      "generalMeaning": "adj. 有两层翼的"
+    },
+    {
+      "word": "down-graded",
+      "ipa": "/ˌdaʊnˈɡreɪdɪd/",
+      "aviationMeaning": "v. 降级，指能力或等级降低",
+      "generalMeaning": "v. 下调；降级"
+    },
+    {
+      "word": "downdraught",
+      "ipa": "/ˈdaʊndræft/",
+      "aviationMeaning": "n. 下沉气流，downdraft 的英式拼法",
+      "generalMeaning": "n. 下降气流"
+    },
+    {
+      "word": "drafts",
+      "ipa": "/dræfts/",
+      "aviationMeaning": "n. 气流；文稿草案",
+      "generalMeaning": "n. 穿堂风；草稿"
+    },
+    {
+      "word": "dragger",
+      "ipa": "/ˈdræɡɚ/",
+      "aviationMeaning": "n. tail dragger 指装有尾轮的后三点式飞机",
+      "generalMeaning": "n. 拖曳者；拖曳装置"
+    },
+    {
+      "word": "dream",
+      "ipa": "/driːm/",
+      "aviationMeaning": "n. 成为飞行员等梦想",
+      "generalMeaning": "n. 梦想；梦"
+    },
+    {
+      "word": "dreamliner",
+      "ipa": "/ˈdriːmlaɪnɚ/",
+      "aviationMeaning": "n. 梦想客机，波音 787 系列的商品名",
+      "generalMeaning": "n. 梦想客机"
+    },
+    {
+      "word": "dress",
+      "ipa": "/dres/",
+      "aviationMeaning": "v. 穿着；包扎伤口",
+      "generalMeaning": "v. 穿衣；包扎"
+    },
+    {
+      "word": "dressed",
+      "ipa": "/drest/",
+      "aviationMeaning": "adj. 穿着某种服装的",
+      "generalMeaning": "adj. 穿好衣服的"
+    },
+    {
+      "word": "drier",
+      "ipa": "/ˈdraɪɚ/",
+      "aviationMeaning": "adj. 气候或空气更干燥的",
+      "generalMeaning": "adj. 比较干的"
+    },
+    {
+      "word": "driver's",
+      "ipa": "/ˈdraɪvɚz/",
+      "aviationMeaning": "n. 驾驶员的",
+      "generalMeaning": "n. 司机的"
+    },
+    {
+      "word": "drove",
+      "ipa": "/droʊv/",
+      "aviationMeaning": "v. 驾驶车辆；驱动，drive 的过去式",
+      "generalMeaning": "v. 开车；驱使"
+    },
+    {
+      "word": "drunken",
+      "ipa": "/ˈdrʌŋkən/",
+      "aviationMeaning": "adj. 醉酒的，如醉酒旅客",
+      "generalMeaning": "adj. 喝醉的"
+    },
+    {
+      "word": "dugeb",
+      "ipa": "/ˈduːɡeb/",
+      "aviationMeaning": "n. 航路点标识 DUGEB",
+      "generalMeaning": "n. 航路点名"
+    },
+    {
+      "word": "duplication",
+      "ipa": "/ˌduːplɪˈkeɪʃən/",
+      "aviationMeaning": "n. 设备或流程的重复设置",
+      "generalMeaning": "n. 重复；复制"
+    },
+    {
+      "word": "duty-free",
+      "ipa": "/ˌduːti ˈfriː/",
+      "aviationMeaning": "adj. 免税的；机场免税商品",
+      "generalMeaning": "adj. 免税的"
+    },
+    {
+      "word": "dynamite",
+      "ipa": "/ˈdaɪnəmaɪt/",
+      "aviationMeaning": "n. 炸药，一种爆炸性危险物品",
+      "generalMeaning": "n. 炸药"
+    },
+    {
+      "word": "e-books",
+      "ipa": "/ˈiːbʊks/",
+      "aviationMeaning": "n. 电子书籍",
+      "generalMeaning": "n. 电子书"
+    },
+    {
+      "word": "eager",
+      "ipa": "/ˈiːɡɚ/",
+      "aviationMeaning": "adj. 渴望获得机会或经验的",
+      "generalMeaning": "adj. 热切的"
+    },
+    {
+      "word": "earphone",
+      "ipa": "/ˈɪrfoʊn/",
+      "aviationMeaning": "n. 耳机或耳塞式收听装置",
+      "generalMeaning": "n. 耳机"
+    },
+    {
+      "word": "earrings",
+      "ipa": "/ˈɪrɪŋz/",
+      "aviationMeaning": "n. 耳环",
+      "generalMeaning": "n. 耳饰"
+    },
+    {
+      "word": "eastbound",
+      "ipa": "/ˈiːstbaʊnd/",
+      "aviationMeaning": "adj. 向东飞行或行驶的",
+      "generalMeaning": "adj. 向东的"
+    },
+    {
+      "word": "eco-friendly",
+      "ipa": "/ˌiːkoʊˈfrendli/",
+      "aviationMeaning": "adj. 环保的，如低排放技术",
+      "generalMeaning": "adj. 对环境友好的"
+    },
+    {
+      "word": "economize",
+      "ipa": "/ɪˈkɑːnəmaɪz/",
+      "aviationMeaning": "v. 节约燃油或成本",
+      "generalMeaning": "v. 节省；节约"
+    },
+    {
+      "word": "electromechanical",
+      "ipa": "/ɪˌlektroʊməˈkænɪkəl/",
+      "aviationMeaning": "adj. 机电式的，如机电作动装置",
+      "generalMeaning": "adj. 机电的"
+    },
+    {
+      "word": "electrons",
+      "ipa": "/ɪˈlektrɑːnz/",
+      "aviationMeaning": "n. 电子，带负电的粒子",
+      "generalMeaning": "n. 电子"
+    },
+    {
+      "word": "em",
+      "ipa": "/əm/",
+      "aviationMeaning": "int. 口语中的停顿或犹豫声，嗯",
+      "generalMeaning": "int. 嗯"
+    },
+    {
+      "word": "embrace",
+      "ipa": "/ɪmˈbreɪs/",
+      "aviationMeaning": "v. 接受新技术或理念",
+      "generalMeaning": "v. 接受；拥抱"
+    },
+    {
+      "word": "emotions",
+      "ipa": "/ɪˈmoʊʃənz/",
+      "aviationMeaning": "n. 影响判断和沟通的情绪",
+      "generalMeaning": "n. 情绪；情感"
+    },
+    {
+      "word": "encouraging",
+      "ipa": "/ɪnˈkɝɪdʒɪŋ/",
+      "aviationMeaning": "adj. 安全改进结果令人鼓舞的",
+      "generalMeaning": "adj. 令人振奋的"
+    },
+    {
+      "word": "end-point",
+      "ipa": "/ˈendpɔɪnt/",
+      "aviationMeaning": "n. 航段或路线的终点",
+      "generalMeaning": "n. 终点；端点"
+    },
+    {
+      "word": "ending",
+      "ipa": "/ˈendɪŋ/",
+      "aviationMeaning": "n. 结束部分；结局",
+      "generalMeaning": "n. 结尾"
+    },
+    {
+      "word": "endure",
+      "ipa": "/ɪnˈdʊr/",
+      "aviationMeaning": "v. 经受或忍受不适与压力",
+      "generalMeaning": "v. 忍耐；经受"
+    },
+    {
+      "word": "enforced",
+      "ipa": "/ɪnˈfɔːrst/",
+      "aviationMeaning": "adj. 已执行的；法规或限制强制实施的",
+      "generalMeaning": "adj. 被强制执行的"
+    },
+    {
+      "word": "engine-out",
+      "ipa": "/ˈɛndʒɪn ˌaʊt/",
+      "aviationMeaning": "adj. 一台或多台发动机失效条件下的",
+      "generalMeaning": "adj. 发动机停止工作的"
+    },
+    {
+      "word": "enjoying",
+      "ipa": "/ɪnˈdʒɔɪɪŋ/",
+      "aviationMeaning": "v. 享受某一过程或活动",
+      "generalMeaning": "v. 享受；喜欢"
+    },
+    {
+      "word": "enjoys",
+      "ipa": "/ɪnˈdʒɔɪz/",
+      "aviationMeaning": "v. 喜爱或享受",
+      "generalMeaning": "v. 喜欢；享有"
+    },
+    {
+      "word": "enlarge",
+      "ipa": "/ɪnˈlɑːrdʒ/",
+      "aviationMeaning": "v. 放大显示内容；扩大范围",
+      "generalMeaning": "v. 放大；扩大"
+    },
+    {
+      "word": "enlarges",
+      "ipa": "/ɪnˈlɑːrdʒɪz/",
+      "aviationMeaning": "v. 放大或扩大，enlarge 的第三人称单数",
+      "generalMeaning": "v. 扩大；放大"
+    },
+    {
+      "word": "ensured",
+      "ipa": "/ɪnˈʃʊrd/",
+      "aviationMeaning": "v. 保障了运行安全或系统可用性",
+      "generalMeaning": "v. 确保，保证"
+    },
+    {
+      "word": "enthusiasts",
+      "ipa": "/ɪnˈθuːziæsts/",
+      "aviationMeaning": "n. 爱好者，如航空爱好者",
+      "generalMeaning": "n. 爱好者；热心者"
+    },
+    {
+      "word": "environmentally",
+      "ipa": "/ɪnˌvaɪrənˈmentəli/",
+      "aviationMeaning": "adv. 从环境影响的角度",
+      "generalMeaning": "adv. 在环境方面"
+    },
+    {
+      "word": "eod",
+      "ipa": "/ˌiː oʊ ˈdiː/",
+      "aviationMeaning": "n. 爆炸物处理（Explosive Ordnance Disposal，EOD）",
+      "generalMeaning": "n. 爆炸物处置"
+    },
+    {
+      "word": "epidemic",
+      "ipa": "/ˌepɪˈdemɪk/",
+      "aviationMeaning": "n. 疫情；传染病流行",
+      "generalMeaning": "n. 流行病；大规模流行"
+    },
+    {
+      "word": "equilibrium",
+      "ipa": "/ˌiːkwəˈlɪbriəm/",
+      "aviationMeaning": "n. 推力与阻力等达到的平衡状态",
+      "generalMeaning": "n. 平衡，均衡"
+    },
+    {
+      "word": "erected",
+      "ipa": "/ɪˈrektɪd/",
+      "aviationMeaning": "v. 竖起、架设，如机场附近的障碍物",
+      "generalMeaning": "v. 建造；竖立"
+    },
+    {
+      "word": "essence",
+      "ipa": "/ˈesəns/",
+      "aviationMeaning": "n. 本质，of the essence 表示至关重要",
+      "generalMeaning": "n. 本质；精髓"
+    },
+    {
+      "word": "establishment",
+      "ipa": "/ɪˈstæblɪʃmənt/",
+      "aviationMeaning": "n. 建立，如建立通信或制度",
+      "generalMeaning": "n. 建立；机构"
+    },
+    {
+      "word": "evaluation",
+      "ipa": "/ɪˌvæljuˈeɪʃən/",
+      "aviationMeaning": "n. 对系统或程序的运行适用性评估",
+      "generalMeaning": "n. 评定，考核"
+    },
+    {
+      "word": "everywhere",
+      "ipa": "/ˈevriwer/",
+      "aviationMeaning": "adv. 到处；在所有位置或区域",
+      "generalMeaning": "adv. 到处；各处"
+    },
+    {
+      "word": "exam",
+      "ipa": "/ɪɡˈzæm/",
+      "aviationMeaning": "n. 理论或资格考试",
+      "generalMeaning": "n. 考试"
+    },
+    {
+      "word": "examined",
+      "ipa": "/ɪɡˈzæmɪnd/",
+      "aviationMeaning": "v. 对标本或设备等进行了检查",
+      "generalMeaning": "v. 检查，研究"
+    },
+    {
+      "word": "exams",
+      "ipa": "/ɪɡˈzæmz/",
+      "aviationMeaning": "n. 各项考试",
+      "generalMeaning": "n. 考试，exam 的复数"
+    },
+    {
+      "word": "excesses",
+      "ipa": "/ɪkˈsesɪz/",
+      "aviationMeaning": "n. 超出规定范围的部分或数量",
+      "generalMeaning": "n. 超额；过量"
+    },
+    {
+      "word": "exchanger",
+      "ipa": "/ɪksˈtʃeɪndʒɚ/",
+      "aviationMeaning": "n. 交换装置，heat exchanger 指热交换器",
+      "generalMeaning": "n. 交换器"
+    },
+    {
+      "word": "excreta",
+      "ipa": "/ɪkˈskriːtə/",
+      "aviationMeaning": "n. 排泄物",
+      "generalMeaning": "n. 排泄物"
+    },
+    {
+      "word": "exert",
+      "ipa": "/ɪɡˈzɝːt/",
+      "aviationMeaning": "v. 施加力或影响",
+      "generalMeaning": "v. 施加；运用"
+    },
+    {
+      "word": "exhausting",
+      "ipa": "/ɪɡˈzɔːstɪŋ/",
+      "aviationMeaning": "adj. 令人筋疲力尽的",
+      "generalMeaning": "adj. 令人疲惫的"
+    },
+    {
+      "word": "expecting",
+      "ipa": "/ɪkˈspektɪŋ/",
+      "aviationMeaning": "v. 正在预计或等待某个情况",
+      "generalMeaning": "v. 预期；期待"
+    },
+    {
+      "word": "experiences",
+      "ipa": "/ɪkˈspɪriənsɪz/",
+      "aviationMeaning": "v. 遭遇某种现象或经受某种状况",
+      "generalMeaning": "v. 经历，感受到"
+    },
+    {
+      "word": "extendable",
+      "ipa": "/ɪkˈstendəbəl/",
+      "aviationMeaning": "adj. 可以伸出或延长的",
+      "generalMeaning": "adj. 可伸展的"
+    },
+    {
+      "word": "extra-large",
+      "ipa": "/ˌekstrəˈlɑːrdʒ/",
+      "aviationMeaning": "adj. 特大型的",
+      "generalMeaning": "adj. 超大的"
+    },
+    {
+      "word": "extracted",
+      "ipa": "/ɪkˈstræktɪd/",
+      "aviationMeaning": "v. 从系统抽取气体或提取信息",
+      "generalMeaning": "v. 抽取；提取"
+    },
+    {
+      "word": "extraordinary",
+      "ipa": "/ɪkˈstrɔːrdəneri/",
+      "aviationMeaning": "adj. 非同寻常的；特殊的",
+      "generalMeaning": "adj. 非凡的；异常的"
+    },
+    {
+      "word": "eyesight",
+      "ipa": "/ˈaɪsaɪt/",
+      "aviationMeaning": "n. 视力，航空体检项目之一",
+      "generalMeaning": "n. 视力"
+    },
+    {
+      "word": "fabulous",
+      "ipa": "/ˈfæbjələs/",
+      "aviationMeaning": "adj. 极好的；令人赞叹的",
+      "generalMeaning": "adj. 极好的"
+    },
+    {
+      "word": "face-to-face",
+      "ipa": "/ˌfeɪstəˈfeɪs/",
+      "aviationMeaning": "adj. 面对面的，如当面沟通",
+      "generalMeaning": "adj. 面对面的"
+    },
+    {
+      "word": "facilitated",
+      "ipa": "/fəˈsɪləteɪtɪd/",
+      "aviationMeaning": "v. 使任务更容易完成",
+      "generalMeaning": "v. 促成；使便利"
+    },
+    {
+      "word": "fade",
+      "ipa": "/feɪd/",
+      "aviationMeaning": "v. 衰减；信号、灯光或显示变弱",
+      "generalMeaning": "v. 褪色；逐渐消失"
+    },
+    {
+      "word": "faf",
+      "ipa": "/ˌef eɪ ˈef/",
+      "aviationMeaning": "n. 最后进近定位点（Final Approach Fix，FAF）",
+      "generalMeaning": "n. 最后进近定位点的缩写"
+    },
+    {
+      "word": "falsely",
+      "ipa": "/ˈfɔːlsli/",
+      "aviationMeaning": "adv. 错误地，如设备错误发出警告",
+      "generalMeaning": "adv. 错误地；虚假地"
+    },
+    {
+      "word": "familiarize",
+      "ipa": "/fəˈmɪliəˌraɪz/",
+      "aviationMeaning": "v. 使机组熟悉设备或程序",
+      "generalMeaning": "v. 使熟悉，使了解"
+    },
+    {
+      "word": "famious",
+      "ipa": "/ˈfeɪməs/",
+      "aviationMeaning": "adj. 原文疑为 famous，著名的",
+      "generalMeaning": "adj. 著名的，原文疑有拼写错误"
+    },
+    {
+      "word": "fanatics",
+      "ipa": "/fəˈnætɪks/",
+      "aviationMeaning": "n. 狂热者",
+      "generalMeaning": "n. 狂热者；极端分子"
+    },
+    {
+      "word": "fareast",
+      "ipa": "/ˌfɑːrˈiːst/",
+      "aviationMeaning": "n. 远东，规范拼法为 Far East",
+      "generalMeaning": "n. 远东地区"
+    },
+    {
+      "word": "fat",
+      "ipa": "/fæt/",
+      "aviationMeaning": "n. 脂肪",
+      "generalMeaning": "n. 脂肪；油脂"
+    },
+    {
+      "word": "fatally",
+      "ipa": "/ˈfeɪtəli/",
+      "aviationMeaning": "adv. 致命地，如 fatally injured 表示受致命伤",
+      "generalMeaning": "adv. 致命地"
+    },
+    {
+      "word": "fed",
+      "ipa": "/fed/",
+      "aviationMeaning": "v. 向设备或人员供给，如供氧，feed 的过去分词",
+      "generalMeaning": "v. 供给；喂养"
+    },
+    {
+      "word": "feelings",
+      "ipa": "/ˈfiːlɪŋz/",
+      "aviationMeaning": "n. 飞行或乘机过程中的感受",
+      "generalMeaning": "n. 感受；情感"
+    },
+    {
+      "word": "fees",
+      "ipa": "/fiːz/",
+      "aviationMeaning": "n. 费用，如机场服务费",
+      "generalMeaning": "n. 费用"
+    },
+    {
+      "word": "fever",
+      "ipa": "/ˈfiːvɚ/",
+      "aviationMeaning": "n. 发热，旅客可能出现的症状",
+      "generalMeaning": "n. 发烧；发热"
+    },
+    {
+      "word": "ffs",
+      "ipa": "/ˌɛf ɛf ˈɛs/",
+      "aviationMeaning": "n. 全动飞行模拟机（Full Flight Simulator，FFS）",
+      "generalMeaning": "n. 完整模拟飞行环境的训练设备"
+    },
+    {
+      "word": "fiber",
+      "ipa": "/ˈfaɪbɚ/",
+      "aviationMeaning": "n. 复合材料中起增强作用的纤维",
+      "generalMeaning": "n. 纤维"
+    },
+    {
+      "word": "fields",
+      "ipa": "/fiːldz/",
+      "aviationMeaning": "n. 雷击产生的电磁场等物理场",
+      "generalMeaning": "n. 场，领域"
+    },
+    {
+      "word": "fiercely",
+      "ipa": "/ˈfɪrsli/",
+      "aviationMeaning": "adv. 猛烈地，如风猛烈地吹",
+      "generalMeaning": "adv. 猛烈地；激烈地"
+    },
+    {
+      "word": "fifth",
+      "ipa": "/fɪfθ/",
+      "aviationMeaning": "num. 第五，如第五个出口",
+      "generalMeaning": "num. 第五；五分之一"
+    },
+    {
+      "word": "fill",
+      "ipa": "/fɪl/",
+      "aviationMeaning": "v. 向容器中加注液体等",
+      "generalMeaning": "v. 装满，填充"
+    },
+    {
+      "word": "filling",
+      "ipa": "/ˈfɪlɪŋ/",
+      "aviationMeaning": "n. 向制动系统等加注液体的过程",
+      "generalMeaning": "n. 填充，加注"
+    },
+    {
+      "word": "finder",
+      "ipa": "/ˈfaɪndɚ/",
+      "aviationMeaning": "n. 探测或定位装置，direction finder 指测向仪",
+      "generalMeaning": "n. 寻找者；探测器"
+    },
+    {
+      "word": "fines",
+      "ipa": "/faɪnz/",
+      "aviationMeaning": "n. 因违规而缴纳的罚款",
+      "generalMeaning": "n. 罚金"
+    },
+    {
+      "word": "firecrackers",
+      "ipa": "/ˈfaɪɚkrækɚz/",
+      "aviationMeaning": "n. 鞭炮，爆炸性物品",
+      "generalMeaning": "n. 爆竹；鞭炮"
+    },
+    {
+      "word": "firemen",
+      "ipa": "/ˈfaɪɚmən/",
+      "aviationMeaning": "n. 消防员，可指机场消防人员",
+      "generalMeaning": "n. 消防员"
+    },
+    {
+      "word": "firmly",
+      "ipa": "/ˈfɝːmli/",
+      "aviationMeaning": "adv. 牢牢地；坚定地",
+      "generalMeaning": "adv. 稳固地；坚定地"
+    },
+    {
+      "word": "firstly",
+      "ipa": "/ˈfɝːstli/",
+      "aviationMeaning": "adv. 首先，用于分点回答",
+      "generalMeaning": "adv. 首先"
+    },
+    {
+      "word": "fixing",
+      "ipa": "/ˈfɪksɪŋ/",
+      "aviationMeaning": "v. 修复故障；确定位置",
+      "generalMeaning": "v. 修理；固定"
+    },
+    {
+      "word": "flags",
+      "ipa": "/flæɡz/",
+      "aviationMeaning": "n. 仪表上指示数据失效等情况的警旗",
+      "generalMeaning": "n. 标志，旗帜"
+    },
+    {
+      "word": "flame-out",
+      "ipa": "/ˈfleɪmaʊt/",
+      "aviationMeaning": "n. 发动机熄火",
+      "generalMeaning": "n. 火焰熄灭"
+    },
+    {
+      "word": "flare-out",
+      "ipa": "/ˈfler aʊt/",
+      "aviationMeaning": "n. 着陆前的拉平动作",
+      "generalMeaning": "n. 拉平动作"
+    },
+    {
+      "word": "flaw",
+      "ipa": "/flɔː/",
+      "aviationMeaning": "n. 设备、设计或做法中的缺陷",
+      "generalMeaning": "n. 缺陷；瑕疵"
+    },
+    {
+      "word": "flawless",
+      "ipa": "/ˈflɔːləs/",
+      "aviationMeaning": "adj. 无差错或缺陷的",
+      "generalMeaning": "adj. 完美无瑕的"
+    },
+    {
+      "word": "floodlights",
+      "ipa": "/ˈflʌdlaɪts/",
+      "aviationMeaning": "n. 泛光灯，如机坪照明用灯",
+      "generalMeaning": "n. 泛光灯"
+    },
+    {
+      "word": "flows",
+      "ipa": "/floʊz/",
+      "aviationMeaning": "n. 气流、液流或交通流",
+      "generalMeaning": "n. 流动；流量"
+    },
+    {
+      "word": "fluently",
+      "ipa": "/ˈfluːəntli/",
+      "aviationMeaning": "adv. 流利地进行语言表达",
+      "generalMeaning": "adv. 流利地"
+    },
+    {
+      "word": "fly-by",
+      "ipa": "/ˈflaɪ baɪ/",
+      "aviationMeaning": "n. 飞越；低空通过检查或展示",
+      "generalMeaning": "n. 飞越"
+    },
+    {
+      "word": "fmc",
+      "ipa": "/ˌef em ˈsiː/",
+      "aviationMeaning": "n. 飞行管理计算机（Flight Management Computer，FMC）",
+      "generalMeaning": "n. 飞行管理计算机的缩写"
+    },
+    {
+      "word": "fohe",
+      "ipa": "/ˌef oʊ eɪtʃ ˈiː/",
+      "aviationMeaning": "n. 燃油滑油热交换器（Fuel/Oil Heat Exchanger，FOHE）",
+      "generalMeaning": "n. 燃油滑油热交换器的缩写"
+    },
+    {
+      "word": "follow-me-car",
+      "ipa": "/ˈfɑːloʊ miː kɑːr/",
+      "aviationMeaning": "n. 引导航空器滑行的场面引导车",
+      "generalMeaning": "n. 引导车"
+    },
+    {
+      "word": "fom",
+      "ipa": "/ˌef oʊ ˈem/",
+      "aviationMeaning": "n. 飞行运行手册（Flight Operations Manual，FOM）",
+      "generalMeaning": "n. 飞行运行手册的缩写"
+    },
+    {
+      "word": "foods",
+      "ipa": "/fuːdz/",
+      "aviationMeaning": "n. 各类食品",
+      "generalMeaning": "n. 食物"
+    },
+    {
+      "word": "foot",
+      "ipa": "/fʊt/",
+      "aviationMeaning": "n. 英尺，高度和距离单位，复数为 feet",
+      "generalMeaning": "n. 脚；英尺"
+    },
+    {
+      "word": "forceful",
+      "ipa": "/ˈfɔːrsfəl/",
+      "aviationMeaning": "adj. 有力的，如坚定有力地提出意见",
+      "generalMeaning": "adj. 强有力的"
+    },
+    {
+      "word": "forearmed",
+      "ipa": "/fɔːrˈɑːrmd/",
+      "aviationMeaning": "adj. 事先有所准备的",
+      "generalMeaning": "adj. 预先做好准备的"
+    },
+    {
+      "word": "foreigner",
+      "ipa": "/ˈfɔːrənɚ/",
+      "aviationMeaning": "n. 外籍人士",
+      "generalMeaning": "n. 外国人"
+    },
+    {
+      "word": "foreigners",
+      "ipa": "/ˈfɔːrənɚz/",
+      "aviationMeaning": "n. 外国人",
+      "generalMeaning": "n. 外籍人士"
+    },
+    {
+      "word": "foreseen",
+      "ipa": "/fɔːrˈsiːn/",
+      "aviationMeaning": "v. 预见到，foresee 的过去分词",
+      "generalMeaning": "v. 预见；预料"
+    },
+    {
+      "word": "forever",
+      "ipa": "/fɚˈevɚ/",
+      "aviationMeaning": "adv. 一直；永久地",
+      "generalMeaning": "adv. 永远"
+    },
+    {
+      "word": "forewarned",
+      "ipa": "/fɔːrˈwɔːrnd/",
+      "aviationMeaning": "v. 事先得到警告",
+      "generalMeaning": "v. 预先提醒"
+    },
+    {
+      "word": "fork",
+      "ipa": "/fɔːrk/",
+      "aviationMeaning": "n. 分叉点；餐叉",
+      "generalMeaning": "n. 岔口；叉子"
+    },
+    {
+      "word": "formally",
+      "ipa": "/ˈfɔrməli/",
+      "aviationMeaning": "adv. 正式确认现象或问题时所用的表述",
+      "generalMeaning": "adv. 正式地，明确地"
+    },
+    {
+      "word": "format",
+      "ipa": "/ˈfɔrˌmæt/",
+      "aviationMeaning": "n. 全球跑道状况报告格式等规定形式",
+      "generalMeaning": "n. 格式，形式"
+    },
+    {
+      "word": "foundation",
+      "ipa": "/faʊnˈdeɪʃən/",
+      "aviationMeaning": "n. 训练或技能的基础；基金会",
+      "generalMeaning": "n. 基础；基金会"
+    },
+    {
+      "word": "founded",
+      "ipa": "/ˈfaʊndɪd/",
+      "aviationMeaning": "v. 本义为建立，题中发现泄漏应使用 found",
+      "generalMeaning": "v. 创建；建立"
+    },
+    {
+      "word": "four-engine",
+      "ipa": "/ˌfɔrˈɛndʒɪn/",
+      "aviationMeaning": "adj. 装有四台发动机的",
+      "generalMeaning": "adj. 四发的"
+    },
+    {
+      "word": "four-seat",
+      "ipa": "/ˈfɔːr siːt/",
+      "aviationMeaning": "adj. 四座的，如四座飞机",
+      "generalMeaning": "adj. 设有四个座位的"
+    },
+    {
+      "word": "frame",
+      "ipa": "/freɪm/",
+      "aviationMeaning": "n. 飞机舱门框架或机身隔框",
+      "generalMeaning": "n. 框架，边框"
+    },
+    {
+      "word": "frankly",
+      "ipa": "/ˈfræŋkli/",
+      "aviationMeaning": "adv. 坦率地，如坦诚表达不同意见",
+      "generalMeaning": "adv. 坦率地"
+    },
+    {
+      "word": "friendly",
+      "ipa": "/ˈfrendli/",
+      "aviationMeaning": "adj. 友好的；便于使用的",
+      "generalMeaning": "adj. 友善的；友好的"
+    },
+    {
+      "word": "friends",
+      "ipa": "/frendz/",
+      "aviationMeaning": "n. 朋友（复数）；旅客关系描述",
+      "generalMeaning": "n. 朋友（复数）"
+    },
+    {
+      "word": "fronts",
+      "ipa": "/frʌnts/",
+      "aviationMeaning": "n. 锋面（复数）；天气系统边界",
+      "generalMeaning": "n. 前面；阵线（复数）"
+    },
+    {
+      "word": "fruits",
+      "ipa": "/fruːts/",
+      "aviationMeaning": "n. 各种水果",
+      "generalMeaning": "n. 水果；成果"
+    },
+    {
+      "word": "fulfilled",
+      "ipa": "/fʊlˈfɪld/",
+      "aviationMeaning": "v. 满足了规定条件或要求",
+      "generalMeaning": "v. 履行，达到"
+    },
+    {
+      "word": "fullback",
+      "ipa": "/ˈfʊlbæk/",
+      "aviationMeaning": "n. 后卫，体育用语，注意与推出 pushback 区分",
+      "generalMeaning": "n. 后卫"
+    },
+    {
+      "word": "funny",
+      "ipa": "/ˈfʌni/",
+      "aviationMeaning": "adj. 滑稽的；感觉异常的",
+      "generalMeaning": "adj. 有趣的；奇怪的"
+    },
+    {
+      "word": "furthermore",
+      "ipa": "/ˌfɝðɚˈmɔr/",
+      "aviationMeaning": "adv. 此外，用来补充另一项信息",
+      "generalMeaning": "adv. 而且，此外"
+    },
+    {
+      "word": "fuses",
+      "ipa": "/ˈfjuːzɪz/",
+      "aviationMeaning": "n. 电路保险丝或熔断器",
+      "generalMeaning": "n. 保险丝；引信"
+    },
+    {
+      "word": "game",
+      "ipa": "/ɡeɪm/",
+      "aviationMeaning": "n. 比赛；游戏",
+      "generalMeaning": "n. 游戏；比赛"
+    },
+    {
+      "word": "geese",
+      "ipa": "/ɡiːs/",
+      "aviationMeaning": "n. 鹅或雁，goose 的复数，常见于鸟击描述",
+      "generalMeaning": "n. 鹅；雁"
+    },
+    {
+      "word": "gendarmerie",
+      "ipa": "/ʒɑːnˈdɑːrməri/",
+      "aviationMeaning": "n. 宪兵或国家宪兵队",
+      "generalMeaning": "n. 宪兵队"
+    },
+    {
+      "word": "geo-fencing",
+      "ipa": "/ˈdʒiːoʊˌfensɪŋ/",
+      "aviationMeaning": "n. 地理围栏技术，利用虚拟边界限制或提示无人机活动",
+      "generalMeaning": "n. 电子地理围栏"
+    },
+    {
+      "word": "glasses",
+      "ipa": "/ˈɡlæsɪz/",
+      "aviationMeaning": "n. 旅客佩戴的眼镜",
+      "generalMeaning": "n. 眼镜；玻璃杯"
+    },
+    {
+      "word": "gliding",
+      "ipa": "/ˈɡlaɪdɪŋ/",
+      "aviationMeaning": "n. 无动力滑翔飞行",
+      "generalMeaning": "n. 滑翔"
+    },
+    {
+      "word": "glitches",
+      "ipa": "/ˈɡlɪtʃɪz/",
+      "aviationMeaning": "n. 短时或偶发的设备小故障",
+      "generalMeaning": "n. 小故障"
+    },
+    {
+      "word": "graduation",
+      "ipa": "/ˌɡrædʒuˈeɪʃən/",
+      "aviationMeaning": "n. 完成学校或飞行培训课程后的毕业",
+      "generalMeaning": "n. 毕业；毕业典礼"
+    },
+    {
+      "word": "grammar",
+      "ipa": "/ˈɡræmɚ/",
+      "aviationMeaning": "n. 航空英语的语法",
+      "generalMeaning": "n. 语法"
+    },
+    {
+      "word": "grammatical",
+      "ipa": "/ɡrəˈmætɪkəl/",
+      "aviationMeaning": "adj. 语法方面的；符合语法的",
+      "generalMeaning": "adj. 语法的"
+    },
+    {
+      "word": "grasp",
+      "ipa": "/ɡræsp/",
+      "aviationMeaning": "v. 抓牢；理解或掌握知识",
+      "generalMeaning": "v. 抓住；领会"
+    },
+    {
+      "word": "greatly",
+      "ipa": "/ˈɡreɪtli/",
+      "aviationMeaning": "adv. 大大地；显著地",
+      "generalMeaning": "adv. 大大地；非常"
+    },
+    {
+      "word": "greetings",
+      "ipa": "/ˈɡriːtɪŋz/",
+      "aviationMeaning": "n. 问候语，如通话开头的问候",
+      "generalMeaning": "n. 问候；致意"
+    },
+    {
+      "word": "guiyang",
+      "ipa": "/ˌɡweɪˈjɑːŋ/",
+      "aviationMeaning": "n. 贵阳，城市名",
+      "generalMeaning": "n. 贵阳"
+    },
+    {
+      "word": "gun-launched",
+      "ipa": "/ˈɡʌn lɔːntʃt/",
+      "aviationMeaning": "adj. 火炮发射的，题中描述有射击活动的区域",
+      "generalMeaning": "adj. 由火炮发射的"
+    },
+    {
+      "word": "guns",
+      "ipa": "/ɡʌnz/",
+      "aviationMeaning": "n. 枪炮，机场安保语境可指枪支",
+      "generalMeaning": "n. 枪支；火炮"
+    },
+    {
+      "word": "gyroscope",
+      "ipa": "/ˈdʒaɪrəˌskoʊp/",
+      "aviationMeaning": "n. 陀螺仪；姿态、航向或稳定系统部件",
+      "generalMeaning": "n. 陀螺仪"
+    },
+    {
+      "word": "hailstone",
+      "ipa": "/ˈheɪlstoʊn/",
+      "aviationMeaning": "n. 一颗冰雹",
+      "generalMeaning": "n. 雹粒"
+    },
+    {
+      "word": "hailstones",
+      "ipa": "/ˈheɪlstoʊnz/",
+      "aviationMeaning": "n. 雹粒，可对机体或风挡造成损伤",
+      "generalMeaning": "n. 冰雹，hailstone 的复数"
+    },
+    {
+      "word": "hainan",
+      "ipa": "/ˌhaɪˈnɑːn/",
+      "aviationMeaning": "n. 海南，亦见于海南航空名称",
+      "generalMeaning": "n. 海南"
+    },
+    {
+      "word": "handbag",
+      "ipa": "/ˈhændbæɡ/",
+      "aviationMeaning": "n. 旅客手提包",
+      "generalMeaning": "n. 手提包"
+    },
+    {
+      "word": "handing",
+      "ipa": "/ˈhændɪŋ/",
+      "aviationMeaning": "v. 交给，handing over 可指交接操纵或移交管制",
+      "generalMeaning": "v. 递交；移交"
+    },
+    {
+      "word": "handover",
+      "ipa": "/ˈhændˌoʊvɚ/",
+      "aviationMeaning": "n. 运营人之间的飞机移交或岗位交接",
+      "generalMeaning": "n. 交接，移交"
+    },
+    {
+      "word": "harmony",
+      "ipa": "/ˈhɑːrməni/",
+      "aviationMeaning": "n. 人员协作中的和谐状态",
+      "generalMeaning": "n. 协调；和谐"
+    },
+    {
+      "word": "harnesses",
+      "ipa": "/ˈhɑːrnəsɪz/",
+      "aviationMeaning": "n. 座椅上的身体约束带或肩带",
+      "generalMeaning": "n. 安全带；背带"
+    },
+    {
+      "word": "harsh",
+      "ipa": "/hɑːrʃ/",
+      "aviationMeaning": "adj. 严酷的，如恶劣天气或严苛的环境",
+      "generalMeaning": "adj. 严厉的；苛刻的"
+    },
+    {
+      "word": "hate",
+      "ipa": "/heɪt/",
+      "aviationMeaning": "v. 厌恶；很不喜欢",
+      "generalMeaning": "v. 讨厌"
+    },
+    {
+      "word": "haven’t",
+      "ipa": "/ˈhævənt/",
+      "aviationMeaning": "v. have not 的缩写，表示还没有",
+      "generalMeaning": "v. 尚未；没有"
+    },
+    {
+      "word": "headaches",
+      "ipa": "/ˈhedeɪks/",
+      "aviationMeaning": "n. 头痛，机上人员可能出现的症状",
+      "generalMeaning": "n. 头痛；棘手事"
+    },
+    {
+      "word": "headed",
+      "ipa": "/ˈhedɪd/",
+      "aviationMeaning": "v. 朝某方向行进或飞行",
+      "generalMeaning": "v. 朝向；前往"
+    },
+    {
+      "word": "headphones",
+      "ipa": "/ˈhedfoʊnz/",
+      "aviationMeaning": "n. 头戴式耳机",
+      "generalMeaning": "n. 耳机"
+    },
+    {
+      "word": "heel",
+      "ipa": "/hiːl/",
+      "aviationMeaning": "n. 脚后跟；物体后部",
+      "generalMeaning": "n. 脚跟；鞋跟"
+    },
+    {
+      "word": "hek",
+      "ipa": "/ˌeɪtʃ iː ˈkeɪ/",
+      "aviationMeaning": "n. 预计到达时间报告中的点名 HEK",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "henan",
+      "ipa": "/ˌhɜːˈnɑːn/",
+      "aviationMeaning": "n. 河南，地名",
+      "generalMeaning": "n. 河南"
+    },
+    {
+      "word": "high-demanding",
+      "ipa": "/ˌhaɪ dɪˈmændɪŋ/",
+      "aviationMeaning": "adj. 任务要求高的，更常说 highly demanding",
+      "generalMeaning": "adj. 要求很高的"
+    },
+    {
+      "word": "high-wing",
+      "ipa": "/ˈhaɪ wɪŋ/",
+      "aviationMeaning": "adj. 上单翼布局的",
+      "generalMeaning": "adj. 机翼位于机身上部的"
+    },
+    {
+      "word": "highland",
+      "ipa": "/ˈhaɪlənd/",
+      "aviationMeaning": "n. 高地或高原地区",
+      "generalMeaning": "n. 高地"
+    },
+    {
+      "word": "hinge",
+      "ipa": "/hɪndʒ/",
+      "aviationMeaning": "n. 舵面或舱门的铰链",
+      "generalMeaning": "n. 铰链；合页"
+    },
+    {
+      "word": "hinged",
+      "ipa": "/hɪndʒd/",
+      "aviationMeaning": "adj. 用铰链连接的",
+      "generalMeaning": "adj. 装有铰链的"
+    },
+    {
+      "word": "hired",
+      "ipa": "/haɪɚd/",
+      "aviationMeaning": "v. 受聘；雇用",
+      "generalMeaning": "v. 雇用；租用"
+    },
+    {
+      "word": "hk",
+      "ipa": "/ˌeɪtʃ ˈkeɪ/",
+      "aviationMeaning": "n. 香港（Hong Kong，HK），题中 HK Approach 指香港进近",
+      "generalMeaning": "n. 香港的英文简称"
+    },
+    {
+      "word": "ho",
+      "ipa": "/ˌeɪtʃ ˈoʊ/",
+      "aviationMeaning": "n. 航路报告中的下一导航点 HO",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "hohhot",
+      "ipa": "/ˈhoʊhɑːt/",
+      "aviationMeaning": "n. 呼和浩特，城市名",
+      "generalMeaning": "n. 呼和浩特"
+    },
+    {
+      "word": "hoist",
+      "ipa": "/hɔɪst/",
+      "aviationMeaning": "v. 吊升、绞起，如用绞车吊起人员",
+      "generalMeaning": "v. 吊起；举起"
+    },
+    {
+      "word": "hok",
+      "ipa": "/ˌeɪtʃ oʊ ˈkeɪ/",
+      "aviationMeaning": "n. 上一次位置报告所用的定位点 HOK",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "holiday",
+      "ipa": "/ˈhɑːlədeɪ/",
+      "aviationMeaning": "n. 假日；旅客高峰或排班时期",
+      "generalMeaning": "n. 假日；假期"
+    },
+    {
+      "word": "holidays",
+      "ipa": "/ˈhɑːlədeɪz/",
+      "aviationMeaning": "n. 假期或节假日",
+      "generalMeaning": "n. 假日"
+    },
+    {
+      "word": "honest",
+      "ipa": "/ˈɑnɪst/",
+      "aviationMeaning": "adj. 如实报告运行情况的",
+      "generalMeaning": "adj. 诚实的，坦率的"
+    },
+    {
+      "word": "horrible",
+      "ipa": "/ˈhɔːrəbəl/",
+      "aviationMeaning": "adj. 糟糕或令人恐惧的",
+      "generalMeaning": "adj. 可怕的；极差的"
+    },
+    {
+      "word": "hsi",
+      "ipa": "/ˌeɪtʃ es ˈaɪ/",
+      "aviationMeaning": "n. 水平状态指示器（Horizontal Situation Indicator，HSI）",
+      "generalMeaning": "n. 水平状态指示器的缩写"
+    },
+    {
+      "word": "humorous",
+      "ipa": "/ˈhjuːmərəs/",
+      "aviationMeaning": "adj. 幽默的",
+      "generalMeaning": "adj. 诙谐的"
+    },
+    {
+      "word": "hy",
+      "ipa": "/ˌeɪtʃ ˈwaɪ/",
+      "aviationMeaning": "n. 位置报告中用作参照的导航点 HY",
+      "generalMeaning": "n. 字母代号"
+    },
+    {
+      "word": "hydration",
+      "ipa": "/haɪˈdreɪʃən/",
+      "aviationMeaning": "n. 补水；机组和旅客水分状态",
+      "generalMeaning": "n. 水合；补水"
+    },
+    {
+      "word": "hypobaric",
+      "ipa": "/ˌhaɪpoʊˈbærɪk/",
+      "aviationMeaning": "adj. 低气压的，如低压舱训练",
+      "generalMeaning": "adj. 气压低于正常值的"
+    },
+    {
+      "word": "hypoxic",
+      "ipa": "/haɪˈpɑːksɪk/",
+      "aviationMeaning": "adj. 缺氧的，形容人体或组织的缺氧状态",
+      "generalMeaning": "adj. 缺氧的"
+    },
+    {
+      "word": "i'd",
+      "ipa": "/aɪd/",
+      "aviationMeaning": "v. I would 或 I had 的缩写，依后续动词判断",
+      "generalMeaning": "v. 我会；我曾"
+    },
+    {
+      "word": "i'm",
+      "ipa": "/aɪm/",
+      "aviationMeaning": "v. I am 的口语缩写",
+      "generalMeaning": "v. 我是；我正在"
+    },
+    {
+      "word": "iaf",
+      "ipa": "/ˌaɪ eɪ ˈef/",
+      "aviationMeaning": "n. 起始进近定位点（Initial Approach Fix，IAF）",
+      "generalMeaning": "n. 起始进近定位点的缩写"
+    },
+    {
+      "word": "icao's",
+      "ipa": "/ˌaɪ keɪ ˈoʊz/",
+      "aviationMeaning": "n. ICAO 的所有格形式；国际民航组织相关",
+      "generalMeaning": "n. 专有缩写的所有格形式"
+    },
+    {
+      "word": "ignites",
+      "ipa": "/ɪɡˈnaɪts/",
+      "aviationMeaning": "v. 点燃或起火",
+      "generalMeaning": "v. 燃烧；点燃"
+    },
+    {
+      "word": "illumination",
+      "ipa": "/ɪˌluːməˈneɪʃən/",
+      "aviationMeaning": "n. 照明；指示灯点亮",
+      "generalMeaning": "n. 照明；照亮"
+    },
+    {
+      "word": "imagination",
+      "ipa": "/ɪˌmædʒəˈneɪʃən/",
+      "aviationMeaning": "n. 想象力",
+      "generalMeaning": "n. 想象；想象力"
+    },
+    {
+      "word": "imagine",
+      "ipa": "/ɪˈmædʒɪn/",
+      "aviationMeaning": "v. 设想某种情况",
+      "generalMeaning": "v. 想象；设想"
+    },
+    {
+      "word": "immerse",
+      "ipa": "/ɪˈmɝs/",
+      "aviationMeaning": "v. 将物品浸入液体中",
+      "generalMeaning": "v. 浸入，使沉浸"
+    },
+    {
+      "word": "implementation",
+      "ipa": "/ˌɪmpləmɛnˈteɪʃən/",
+      "aviationMeaning": "n. 运行程序或预防措施的落实",
+      "generalMeaning": "n. 实施，执行"
+    },
+    {
+      "word": "importantly",
+      "ipa": "/ɪmˈpɔːrtəntli/",
+      "aviationMeaning": "adv. 用来引出重要的一点",
+      "generalMeaning": "adv. 重要的是"
+    },
+    {
+      "word": "impose",
+      "ipa": "/ɪmˈpoʊz/",
+      "aviationMeaning": "v. 强加；施加限制、要求或工作负荷",
+      "generalMeaning": "v. 强加；施加"
+    },
+    {
+      "word": "imposed",
+      "ipa": "/ɪmˈpoʊzd/",
+      "aviationMeaning": "v. 对运行或飞行施加限制",
+      "generalMeaning": "v. 施加；强制实行"
+    },
+    {
+      "word": "impressed",
+      "ipa": "/ɪmˈprest/",
+      "aviationMeaning": "adj. 印象深刻的",
+      "generalMeaning": "adj. 受到打动的"
+    },
+    {
+      "word": "impressing",
+      "ipa": "/ɪmˈpresɪŋ/",
+      "aviationMeaning": "v. 给人留下深刻印象",
+      "generalMeaning": "v. 使印象深刻"
+    },
+    {
+      "word": "improvise",
+      "ipa": "/ˈɪmprəvaɪz/",
+      "aviationMeaning": "v. 即兴处置；在标准资源不足时临时应对",
+      "generalMeaning": "v. 即兴创作；临时应变"
+    },
+    {
+      "word": "inaccuracies",
+      "ipa": "/ɪnˈækjərəsiz/",
+      "aviationMeaning": "n. 数据或读数中的误差",
+      "generalMeaning": "n. 不准确之处"
+    },
+    {
+      "word": "incapacity",
+      "ipa": "/ˌɪnkəˈpæsəti/",
+      "aviationMeaning": "n. 失去履职或操纵能力",
+      "generalMeaning": "n. 无能力；丧失能力"
+    },
+    {
+      "word": "incidence",
+      "ipa": "/ˈɪnsɪdəns/",
+      "aviationMeaning": "n. 发生率；angle of incidence 可指机翼安装角",
+      "generalMeaning": "n. 发生率；入射"
+    },
+    {
+      "word": "income",
+      "ipa": "/ˈɪnkʌm/",
+      "aviationMeaning": "n. 收入，如工资收入",
+      "generalMeaning": "n. 收入；收益"
+    },
+    {
+      "word": "incompatible",
+      "ipa": "/ˌɪnkəmˈpætəbəl/",
+      "aviationMeaning": "adj. 系统不兼容的；条件不相容的",
+      "generalMeaning": "adj. 不相容的"
+    },
+    {
+      "word": "individually",
+      "ipa": "/ˌɪndəˈvɪdʒuəli/",
+      "aviationMeaning": "adv. 各自地，如逐个检查设备",
+      "generalMeaning": "adv. 单独地；分别地"
+    },
+    {
+      "word": "individuals",
+      "ipa": "/ˌɪndəˈvɪdʒuəlz/",
+      "aviationMeaning": "n. 参与运行或某次事件的个人",
+      "generalMeaning": "n. 个人，个体"
+    },
+    {
+      "word": "indoors",
+      "ipa": "/ˌɪnˈdɔːrz/",
+      "aviationMeaning": "adv. 在室内",
+      "generalMeaning": "adv. 在屋内"
+    },
+    {
+      "word": "induce",
+      "ipa": "/ɪnˈduːs/",
+      "aviationMeaning": "v. 引起飞机滚转等运动",
+      "generalMeaning": "v. 引起，诱发"
+    },
+    {
+      "word": "inducing",
+      "ipa": "/ɪnˈduːsɪŋ/",
+      "aviationMeaning": "v. 引起某种反应或变化",
+      "generalMeaning": "v. 诱发；引起"
+    },
+    {
+      "word": "inevitable",
+      "ipa": "/ɪnˈɛvətəbəl/",
+      "aviationMeaning": "adj. 机件正常磨损等无法避免的",
+      "generalMeaning": "adj. 不可避免的"
+    },
+    {
+      "word": "inflammable",
+      "ipa": "/ɪnˈflæməbəl/",
+      "aviationMeaning": "adj. 易燃的，含义与 flammable 相同",
+      "generalMeaning": "adj. 容易燃烧的"
+    },
+    {
+      "word": "inflatable",
+      "ipa": "/ɪnˈfleɪtəbəl/",
+      "aviationMeaning": "adj. 可充气的，如充气式救生筏",
+      "generalMeaning": "adj. 充气式的"
+    },
+    {
+      "word": "influences",
+      "ipa": "/ˈɪnfluənsɪz/",
+      "aviationMeaning": "v. 影响飞行或决策",
+      "generalMeaning": "v. 影响；对…起作用"
+    },
+    {
+      "word": "ingest",
+      "ipa": "/ɪnˈdʒest/",
+      "aviationMeaning": "v. 吸入或吞入；发动机吸入异物的风险",
+      "generalMeaning": "v. 摄入；吞咽"
+    },
+    {
+      "word": "inhaling",
+      "ipa": "/ɪnˈheɪlɪŋ/",
+      "aviationMeaning": "v. 吸入烟雾或气体",
+      "generalMeaning": "v. 吸入；吸气"
+    },
+    {
+      "word": "initial-call",
+      "ipa": "/ɪˈnɪʃəl kɔːl/",
+      "aviationMeaning": "n. 首次呼叫，通常分写为 initial call",
+      "generalMeaning": "n. 第一次呼叫"
+    },
+    {
+      "word": "injestion",
+      "ipa": "/ɪnˈdʒestʃən/",
+      "aviationMeaning": "n. 疑为 ingestion 的拼写错误，发动机语境指吸入异物",
+      "generalMeaning": "n. 摄入；吸入"
+    },
+    {
+      "word": "inoperable",
+      "ipa": "/ɪnˈɑːpərəbəl/",
+      "aviationMeaning": "adj. 设备不能正常工作的",
+      "generalMeaning": "adj. 不能使用的"
+    },
+    {
+      "word": "inputting",
+      "ipa": "/ˈɪnpʊtɪŋ/",
+      "aviationMeaning": "v. 将数据输入系统",
+      "generalMeaning": "v. 输入；录入"
+    },
+    {
+      "word": "insidious",
+      "ipa": "/ɪnˈsɪdiəs/",
+      "aviationMeaning": "adj. 隐蔽且逐渐造成危害的",
+      "generalMeaning": "adj. 潜伏的；隐蔽有害的"
+    },
+    {
+      "word": "insist",
+      "ipa": "/ɪnˈsɪst/",
+      "aviationMeaning": "v. 坚持自己的意见或要求",
+      "generalMeaning": "v. 坚持；坚决要求"
+    },
+    {
+      "word": "insists",
+      "ipa": "/ɪnˈsɪsts/",
+      "aviationMeaning": "v. 坚持，insist 的第三人称单数",
+      "generalMeaning": "v. 坚持要求"
+    },
+    {
+      "word": "instability",
+      "ipa": "/ˌɪnstəˈbɪləti/",
+      "aviationMeaning": "n. 飞行或大气状态的不稳定性",
+      "generalMeaning": "n. 不稳定性"
+    },
+    {
+      "word": "instances",
+      "ipa": "/ˈɪnstənsɪz/",
+      "aviationMeaning": "n. 具体事例或情况",
+      "generalMeaning": "n. 例子；实例"
+    },
+    {
+      "word": "instantly",
+      "ipa": "/ˈɪnstəntli/",
+      "aviationMeaning": "adv. 操作后立即产生响应",
+      "generalMeaning": "adv. 立刻，瞬间"
+    },
+    {
+      "word": "intentionally",
+      "ipa": "/ɪnˈtɛnʃənəli/",
+      "aviationMeaning": "adv. 出于明确意图而进行干扰或操作",
+      "generalMeaning": "adv. 故意地，有意地"
+    },
+    {
+      "word": "internet",
+      "ipa": "/ˈɪntɚˌnɛt/",
+      "aviationMeaning": "n. 获取在线航空资料的互联网",
+      "generalMeaning": "n. 互联网"
+    },
+    {
+      "word": "intik",
+      "ipa": "/ˈɪntɪk/",
+      "aviationMeaning": "n. 管制员询问能否按时飞越的点 INTIK",
+      "generalMeaning": "n. 航路点名"
+    },
+    {
+      "word": "intrusion",
+      "ipa": "/ɪnˈtruːʒən/",
+      "aviationMeaning": "n. 侵入；未经许可进入空域、跑道或区域",
+      "generalMeaning": "n. 侵入；闯入"
+    },
+    {
+      "word": "invest",
+      "ipa": "/ɪnˈvest/",
+      "aviationMeaning": "v. 投入资金、时间或精力",
+      "generalMeaning": "v. 投资；投入"
+    },
+    {
+      "word": "invisible",
+      "ipa": "/ɪnˈvɪzəbəl/",
+      "aviationMeaning": "adj. 肉眼看不到的",
+      "generalMeaning": "adj. 不可见的"
+    },
+    {
+      "word": "ionization",
+      "ipa": "/ˌaɪənəˈzeɪʃən/",
+      "aviationMeaning": "n. 气体等物质的电离",
+      "generalMeaning": "n. 电离；离子化"
+    },
+    {
+      "word": "jacket",
+      "ipa": "/ˈdʒækɪt/",
+      "aviationMeaning": "n. 夹克，life jacket 指救生衣",
+      "generalMeaning": "n. 短外套；护套"
+    },
+    {
+      "word": "jade",
+      "ipa": "/dʒeɪd/",
+      "aviationMeaning": "n. 玉，Jade Dragon Snow Mountain 指玉龙雪山",
+      "generalMeaning": "n. 玉；翡翠"
+    },
+    {
+      "word": "jamming",
+      "ipa": "/ˈdʒæmɪŋ/",
+      "aviationMeaning": "n. 使卫星导航信号难以接收的压制式干扰",
+      "generalMeaning": "n. 信号干扰，卡住"
+    },
+    {
+      "word": "jet-lag",
+      "ipa": "/ˈdʒet læɡ/",
+      "aviationMeaning": "n. 跨时区飞行引起的时差反应",
+      "generalMeaning": "n. 时差不适"
+    },
+    {
+      "word": "jetway",
+      "ipa": "/ˈdʒetweɪ/",
+      "aviationMeaning": "n. 连接航站楼与飞机舱门的登机廊桥",
+      "generalMeaning": "n. 登机桥"
+    },
+    {
+      "word": "jetways",
+      "ipa": "/ˈdʒetweɪz/",
+      "aviationMeaning": "n. 登机廊桥，jetway 的复数",
+      "generalMeaning": "n. 登机桥"
+    },
+    {
+      "word": "jiangsu",
+      "ipa": "/ˌdʒjɑːŋˈsuː/",
+      "aviationMeaning": "n. 江苏，地名",
+      "generalMeaning": "n. 江苏"
+    },
+    {
+      "word": "jobs",
+      "ipa": "/dʒɑːbz/",
+      "aviationMeaning": "n. 工作（复数）；机组、地勤或维护任务",
+      "generalMeaning": "n. 工作；职业（复数）"
+    },
+    {
+      "word": "joy",
+      "ipa": "/dʒɔɪ/",
+      "aviationMeaning": "n. 乐趣，如飞行带来的喜悦",
+      "generalMeaning": "n. 欢乐；乐趣"
+    },
+    {
+      "word": "kansai",
+      "ipa": "/kɑːnˈsaɪ/",
+      "aviationMeaning": "n. 关西，见日本关西国际机场",
+      "generalMeaning": "n. 日本关西地区"
+    },
+    {
+      "word": "keen",
+      "ipa": "/kiːn/",
+      "aviationMeaning": "adj. 热衷的；敏锐的",
+      "generalMeaning": "adj. 热切的；敏锐的"
+    },
+    {
+      "word": "keening",
+      "ipa": "/ˈkiːnɪŋ/",
+      "aviationMeaning": "v. 此处疑为 keying，即按下发射键使发射机工作",
+      "generalMeaning": "v. 哀号；恸哭"
+    },
+    {
+      "word": "kindly",
+      "ipa": "/ˈkaɪndli/",
+      "aviationMeaning": "adv. 用于礼貌请求，请",
+      "generalMeaning": "adv. 友善地；请"
+    },
+    {
+      "word": "kite",
+      "ipa": "/kaɪt/",
+      "aviationMeaning": "n. 风筝，机场附近的潜在空中障碍物",
+      "generalMeaning": "n. 风筝"
+    },
+    {
+      "word": "kle",
+      "ipa": "/ˌkeɪ el ˈiː/",
+      "aviationMeaning": "n. 题中的航路报告点 KLE",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "knifes",
+      "ipa": "/naɪfs/",
+      "aviationMeaning": "v. 用刀刺，若表示多把刀应拼为 knives",
+      "generalMeaning": "v. 用刀刺"
+    },
+    {
+      "word": "knives",
+      "ipa": "/naɪvz/",
+      "aviationMeaning": "n. 刀具，knife 的复数",
+      "generalMeaning": "n. 刀子"
+    },
+    {
+      "word": "knows",
+      "ipa": "/noʊz/",
+      "aviationMeaning": "v. 知道；了解程序、状态或信息",
+      "generalMeaning": "v. 知道；了解"
+    },
+    {
+      "word": "kye",
+      "ipa": "/ˌkeɪ waɪ ˈiː/",
+      "aviationMeaning": "n. 题中受飞越高度限制的点 KYE",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "label",
+      "ipa": "/ˈleɪbəl/",
+      "aviationMeaning": "n. 标签；危险品、设备或面板标识；v. 标注",
+      "generalMeaning": "n. 标签；v. 标注"
+    },
+    {
+      "word": "lacking",
+      "ipa": "/ˈlækɪŋ/",
+      "aviationMeaning": "v. 缺少必要的经验、条件等",
+      "generalMeaning": "v. 缺乏"
+    },
+    {
+      "word": "lanzhou",
+      "ipa": "/ˌlɑːnˈdʒoʊ/",
+      "aviationMeaning": "n. 兰州，常见于兰州区调的名称",
+      "generalMeaning": "n. 兰州"
+    },
+    {
+      "word": "large-scale",
+      "ipa": "/lɑːrdʒ skeɪl/",
+      "aviationMeaning": "adj. 大规模的；大范围运行、演练或事件",
+      "generalMeaning": "adj. 大规模的"
+    },
+    {
+      "word": "largely",
+      "ipa": "/ˈlɑːrdʒli/",
+      "aviationMeaning": "adv. 在很大程度上",
+      "generalMeaning": "adv. 主要地；大体上"
+    },
+    {
+      "word": "lasa",
+      "ipa": "/ˈlɑːsə/",
+      "aviationMeaning": "n. 题中指拉萨，通常拼作 Lhasa",
+      "generalMeaning": "n. 拉萨，地名"
+    },
+    {
+      "word": "lastly",
+      "ipa": "/ˈlæstli/",
+      "aviationMeaning": "adv. 最后，用于引出最后一点",
+      "generalMeaning": "adv. 最后"
+    },
+    {
+      "word": "lavatories",
+      "ipa": "/ˈlævətɔːriz/",
+      "aviationMeaning": "n. 洗手间（复数）；客舱卫生间",
+      "generalMeaning": "n. 洗手间（复数）"
+    },
+    {
+      "word": "laws",
+      "ipa": "/lɔz/",
+      "aviationMeaning": "n. 飞控系统确定操纵响应的一组控制法则",
+      "generalMeaning": "n. 规律，法则，法律"
+    },
+    {
+      "word": "laying",
+      "ipa": "/ˈleɪɪŋ/",
+      "aviationMeaning": "v. 铺设或放置",
+      "generalMeaning": "v. 铺设；放下"
+    },
+    {
+      "word": "lcc",
+      "ipa": "/ˌel siː ˈsiː/",
+      "aviationMeaning": "n. 低成本航空公司（Low-Cost Carrier，LCC）",
+      "generalMeaning": "n. 低成本航司"
+    },
+    {
+      "word": "leader",
+      "ipa": "/ˈliːdɚ/",
+      "aviationMeaning": "n. 尾流间隔中的前机",
+      "generalMeaning": "n. 领先者，带领者"
+    },
+    {
+      "word": "learnt",
+      "ipa": "/lɝnt/",
+      "aviationMeaning": "v. 从飞行事件中吸取了经验教训",
+      "generalMeaning": "v. 学到，了解到"
+    },
+    {
+      "word": "lecture",
+      "ipa": "/ˈlektʃɚ/",
+      "aviationMeaning": "n. 理论课或专题讲座",
+      "generalMeaning": "n. 讲座；讲课"
+    },
+    {
+      "word": "leh",
+      "ipa": "/ˌel iː ˈeɪtʃ/",
+      "aviationMeaning": "n. 位置报告中的下一航路点 LEH",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "lengthen",
+      "ipa": "/ˈleŋθən/",
+      "aviationMeaning": "v. 延长；延长跑道、航路或等待时间",
+      "generalMeaning": "v. 延长"
+    },
+    {
+      "word": "lesser",
+      "ipa": "/ˈlesɚ/",
+      "aviationMeaning": "adj. 程度较小的",
+      "generalMeaning": "adj. 较小的；较次的"
+    },
+    {
+      "word": "letting",
+      "ipa": "/ˈletɪŋ/",
+      "aviationMeaning": "v. 允许；让某事发生",
+      "generalMeaning": "v. 让；允许"
+    },
+    {
+      "word": "levee",
+      "ipa": "/ˈlevi/",
+      "aviationMeaning": "n. 堤坝，原句描述机场外迫降地点",
+      "generalMeaning": "n. 防洪堤"
+    },
+    {
+      "word": "liability",
+      "ipa": "/ˌlaɪəˈbɪləti/",
+      "aviationMeaning": "n. 需承担的责任，如承运人的赔偿责任",
+      "generalMeaning": "n. 责任；负债"
+    },
+    {
+      "word": "lidar",
+      "ipa": "/ˈlaɪdɑːr/",
+      "aviationMeaning": "n. 激光雷达（Light Detection and Ranging，LiDAR）",
+      "generalMeaning": "n. 激光探测与测距"
+    },
+    {
+      "word": "lidars",
+      "ipa": "/ˈlaɪdɑːrz/",
+      "aviationMeaning": "n. 多部激光雷达",
+      "generalMeaning": "n. 激光雷达的复数"
+    },
+    {
+      "word": "lijiang",
+      "ipa": "/ˌliːˈdʒjɑːŋ/",
+      "aviationMeaning": "n. 丽江，城市名",
+      "generalMeaning": "n. 丽江"
+    },
+    {
+      "word": "literacy",
+      "ipa": "/ˈlɪtərəsi/",
+      "aviationMeaning": "n. 读写能力；某方面的素养",
+      "generalMeaning": "n. 识字能力；素养"
+    },
+    {
+      "word": "literally",
+      "ipa": "/ˈlɪtərəli/",
+      "aviationMeaning": "adv. 字面地；确实地；用于强调说明",
+      "generalMeaning": "adv. 照字面地；确实地"
+    },
+    {
+      "word": "lithium-ion",
+      "ipa": "/ˌlɪθiəm ˈaɪɑn/",
+      "aviationMeaning": "adj. 采用锂离子技术的，如锂离子电池",
+      "generalMeaning": "adj. 锂离子的"
+    },
+    {
+      "word": "llc",
+      "ipa": "/ˌel el ˈsiː/",
+      "aviationMeaning": "n. 有限责任公司（Limited Liability Company，LLC）",
+      "generalMeaning": "n. 有限责任公司"
+    },
+    {
+      "word": "loaders",
+      "ipa": "/ˈloʊdɚz/",
+      "aviationMeaning": "n. 装载设备或装载人员",
+      "generalMeaning": "n. 装载机；装货人员"
+    },
+    {
+      "word": "locates",
+      "ipa": "/ˈloʊkeɪts/",
+      "aviationMeaning": "v. 找到或确定目标的位置",
+      "generalMeaning": "v. 定位；查找"
+    },
+    {
+      "word": "locations",
+      "ipa": "/loʊˈkeɪʃənz/",
+      "aviationMeaning": "n. 机场或受干扰影响的地点",
+      "generalMeaning": "n. 地点，位置"
+    },
+    {
+      "word": "locks",
+      "ipa": "/lɑːks/",
+      "aviationMeaning": "n. 锁（复数）；v. 锁定舱门、控制或目标",
+      "generalMeaning": "n. 锁（复数）；v. 锁住"
+    },
+    {
+      "word": "logistics",
+      "ipa": "/ləˈdʒɪstɪks/",
+      "aviationMeaning": "n. 后勤；航空运输、物资和地面保障组织",
+      "generalMeaning": "n. 后勤；物流"
+    },
+    {
+      "word": "loosed",
+      "ipa": "/luːst/",
+      "aviationMeaning": "v. 松开，题中 loosed screws 疑指 loose screws 松动的螺钉",
+      "generalMeaning": "v. 解开；释放"
+    },
+    {
+      "word": "loudly",
+      "ipa": "/ˈlaʊdli/",
+      "aviationMeaning": "adv. 大声地",
+      "generalMeaning": "adv. 响亮地"
+    },
+    {
+      "word": "low-pressure",
+      "ipa": "/ˌloʊˈprɛʃɚ/",
+      "aviationMeaning": "adj. 处于较低压力的，如低压系统",
+      "generalMeaning": "adj. 低压的"
+    },
+    {
+      "word": "low-wing",
+      "ipa": "/ˈloʊ wɪŋ/",
+      "aviationMeaning": "adj. 下单翼布局的",
+      "generalMeaning": "adj. 机翼位于机身下部的"
+    },
+    {
+      "word": "luck",
+      "ipa": "/lʌk/",
+      "aviationMeaning": "n. 运气",
+      "generalMeaning": "n. 运气；机遇"
+    },
+    {
+      "word": "lunch",
+      "ipa": "/lʌntʃ/",
+      "aviationMeaning": "n. 午餐；机组或旅客餐食",
+      "generalMeaning": "n. 午餐"
+    },
+    {
+      "word": "luoyang",
+      "ipa": "/ˌluoʊˈjɑːŋ/",
+      "aviationMeaning": "n. 洛阳，城市名",
+      "generalMeaning": "n. 洛阳"
+    },
+    {
+      "word": "luxury",
+      "ipa": "/ˈlʌkʃəri/",
+      "aviationMeaning": "n. 奢华；高端客舱或服务描述",
+      "generalMeaning": "n. 奢侈；奢华"
+    },
+    {
+      "word": "magneto",
+      "ipa": "/mæɡˈniːtoʊ/",
+      "aviationMeaning": "n. 活塞发动机点火用的磁电机",
+      "generalMeaning": "n. 磁电机"
+    },
+    {
+      "word": "maintainers",
+      "ipa": "/meɪnˈteɪnɚz/",
+      "aviationMeaning": "n. 航空维修人员",
+      "generalMeaning": "n. 维护人员"
+    },
+    {
+      "word": "majority",
+      "ipa": "/məˈdʒɔrəti/",
+      "aviationMeaning": "n. 占事故或运行事件总数的大多数",
+      "generalMeaning": "n. 大多数，多数部分"
+    },
+    {
+      "word": "maker",
+      "ipa": "/ˈmeɪkɚ/",
+      "aviationMeaning": "n. 制造商，如飞机制造商",
+      "generalMeaning": "n. 制造者"
+    },
+    {
+      "word": "manpower",
+      "ipa": "/ˈmænpaʊɚ/",
+      "aviationMeaning": "n. 可供调配的人力资源",
+      "generalMeaning": "n. 人力；劳动力"
+    },
+    {
+      "word": "mansfield",
+      "ipa": "/ˈmænsfiːld/",
+      "aviationMeaning": "n. 曼斯菲尔德，专名",
+      "generalMeaning": "n. 曼斯菲尔德"
+    },
+    {
+      "word": "mapping",
+      "ipa": "/ˈmæpɪŋ/",
+      "aviationMeaning": "n. 测绘；建立对应关系",
+      "generalMeaning": "n. 制图；映射"
+    },
+    {
+      "word": "marketing",
+      "ipa": "/ˈmɑːrkətɪŋ/",
+      "aviationMeaning": "n. 市场营销，如航线推广",
+      "generalMeaning": "n. 营销；市场推广"
+    },
+    {
+      "word": "markets",
+      "ipa": "/ˈmɑːrkɪts/",
+      "aviationMeaning": "n. 市场（复数）；航空运输需求和商业环境",
+      "generalMeaning": "n. 市场（复数）"
+    },
+    {
+      "word": "marking",
+      "ipa": "/ˈmɑːrkɪŋ/",
+      "aviationMeaning": "n. 标记；跑道、滑行道、图表或设备标识",
+      "generalMeaning": "n. 标记；评分"
+    },
+    {
+      "word": "mausoleum",
+      "ipa": "/ˌmɔːsəˈliːəm/",
+      "aviationMeaning": "n. 陵墓，地标或景点描述用词",
+      "generalMeaning": "n. 陵墓"
+    },
+    {
+      "word": "md",
+      "ipa": "/ˌɛm ˈdiː/",
+      "aviationMeaning": "n. 设计俯冲马赫数（Design Diving Mach Number，MD）",
+      "generalMeaning": "n. 表示俯冲设计马赫数的符号"
+    },
+    {
+      "word": "meaningful",
+      "ipa": "/ˈmiːnɪŋfəl/",
+      "aviationMeaning": "adj. 有意义的；对安全或运行有实际作用的",
+      "generalMeaning": "adj. 有意义的"
+    },
+    {
+      "word": "medicine",
+      "ipa": "/ˈmedɪsɪn/",
+      "aviationMeaning": "n. 药物；医疗；机上医疗用品",
+      "generalMeaning": "n. 药；医学"
+    },
+    {
+      "word": "meizhou",
+      "ipa": "/ˌmeɪˈdʒoʊ/",
+      "aviationMeaning": "n. 梅州，城市名",
+      "generalMeaning": "n. 梅州"
+    },
+    {
+      "word": "memorable",
+      "ipa": "/ˈmemərəbəl/",
+      "aviationMeaning": "adj. 值得记住的；非技术性事件描述",
+      "generalMeaning": "adj. 难忘的"
+    },
+    {
+      "word": "memorized",
+      "ipa": "/ˈmeməraɪzd/",
+      "aviationMeaning": "adj. 已记住的；检查单、程序或通话已熟记",
+      "generalMeaning": "adj. 已记住的"
+    },
+    {
+      "word": "mentally",
+      "ipa": "/ˈmɛntəli/",
+      "aviationMeaning": "adv. 在心中回想应急步骤等",
+      "generalMeaning": "adv. 在脑海中，精神上"
+    },
+    {
+      "word": "mention",
+      "ipa": "/ˈmɛnʃən/",
+      "aviationMeaning": "v. 飞行报告提及某项数据或现象",
+      "generalMeaning": "v. 提到，说起"
+    },
+    {
+      "word": "menus",
+      "ipa": "/ˈmenjuːz/",
+      "aviationMeaning": "n. 菜单，可指航电界面的选项列表",
+      "generalMeaning": "n. 菜单"
+    },
+    {
+      "word": "metropolitan",
+      "ipa": "/ˌmetrəˈpɑːlɪtən/",
+      "aviationMeaning": "adj. 大都市地区的，常用于机场名称",
+      "generalMeaning": "adj. 大都市的"
+    },
+    {
+      "word": "mexican",
+      "ipa": "/ˈmeksɪkən/",
+      "aviationMeaning": "adj. 墨西哥的",
+      "generalMeaning": "adj. 墨西哥的；墨西哥人的"
+    },
+    {
+      "word": "micro",
+      "ipa": "/ˈmaɪkroʊ/",
+      "aviationMeaning": "adj. 微小的，micro burst 通常连写作 microburst",
+      "generalMeaning": "adj. 微小的"
+    },
+    {
+      "word": "micro-burst",
+      "ipa": "/ˈmaɪkroʊbɝːst/",
+      "aviationMeaning": "n. 微下击暴流，范围较小的强下沉气流",
+      "generalMeaning": "n. 微下击暴流"
+    },
+    {
+      "word": "micro-bursts",
+      "ipa": "/ˈmaɪkroʊbɝːsts/",
+      "aviationMeaning": "n. 微下击暴流，microburst 的复数",
+      "generalMeaning": "n. 微下击暴流"
+    },
+    {
+      "word": "mid-section",
+      "ipa": "/ˈmɪdsekʃən/",
+      "aviationMeaning": "n. 机身等结构的中段",
+      "generalMeaning": "n. 中部；中段"
+    },
+    {
+      "word": "midnight",
+      "ipa": "/ˈmɪdnaɪt/",
+      "aviationMeaning": "n. 午夜；夜间运行时间描述",
+      "generalMeaning": "n. 午夜"
+    },
+    {
+      "word": "milder",
+      "ipa": "/ˈmaɪldɚ/",
+      "aviationMeaning": "adj. 程度较轻的；气候较温和的",
+      "generalMeaning": "adj. 较温和的"
+    },
+    {
+      "word": "mildest",
+      "ipa": "/ˈmaɪldɪst/",
+      "aviationMeaning": "adj. 程度最轻的",
+      "generalMeaning": "adj. 最温和的"
+    },
+    {
+      "word": "mins",
+      "ipa": "/mɪnz/",
+      "aviationMeaning": "n. 分钟，minutes 的简写",
+      "generalMeaning": "n. 分钟"
+    },
+    {
+      "word": "miscalculation",
+      "ipa": "/ˌmɪskælkjəˈleɪʃən/",
+      "aviationMeaning": "n. 计算或判断失误",
+      "generalMeaning": "n. 误算；误判"
+    },
+    {
+      "word": "mishandling",
+      "ipa": "/ˌmɪsˈhændlɪŋ/",
+      "aviationMeaning": "n. 飞机操纵或设备操作不当",
+      "generalMeaning": "n. 处理不当"
+    },
+    {
+      "word": "misjudge",
+      "ipa": "/ˌmɪsˈdʒʌdʒ/",
+      "aviationMeaning": "v. 误判；错误评估高度、距离、速度或风险",
+      "generalMeaning": "v. 误判"
+    },
+    {
+      "word": "missions",
+      "ipa": "/ˈmɪʃənz/",
+      "aviationMeaning": "n. 飞行任务",
+      "generalMeaning": "n. 任务；使命"
+    },
+    {
+      "word": "models",
+      "ipa": "/ˈmɑdəlz/",
+      "aviationMeaning": "n. 同一飞机系列的不同型号",
+      "generalMeaning": "n. 型号，模型"
+    },
+    {
+      "word": "moire",
+      "ipa": "/mwɑːr/",
+      "aviationMeaning": "n. 本义为波纹，原文 What's moire 疑为 What's more，意为此外",
+      "generalMeaning": "n. 波纹；波纹织物"
+    },
+    {
+      "word": "mote",
+      "ipa": "/moʊt/",
+      "aviationMeaning": "n. 本义为微粒，原句讨论动作反应迟缓，疑有转写错误",
+      "generalMeaning": "n. 微小颗粒"
+    },
+    {
+      "word": "mother",
+      "ipa": "/ˈmʌðɚ/",
+      "aviationMeaning": "n. 母亲",
+      "generalMeaning": "n. 母亲"
+    },
+    {
+      "word": "mouth",
+      "ipa": "/maʊθ/",
+      "aviationMeaning": "n. 口部；开口处",
+      "generalMeaning": "n. 嘴；入口"
+    },
+    {
+      "word": "moveable",
+      "ipa": "/ˈmuːvəbəl/",
+      "aviationMeaning": "adj. 设备或部件位置可移动的",
+      "generalMeaning": "adj. 可移动的"
+    },
+    {
+      "word": "mowing",
+      "ipa": "/ˈmoʊɪŋ/",
+      "aviationMeaning": "n. 机场草地的割草作业",
+      "generalMeaning": "n. 割草"
+    },
+    {
+      "word": "mrt",
+      "ipa": "/ˌem ɑːr ˈtiː/",
+      "aviationMeaning": "n. 题中报告天气现象时所用的点名 MRT",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "muddy",
+      "ipa": "/ˈmʌdi/",
+      "aviationMeaning": "adj. 地面泥泞的",
+      "generalMeaning": "adj. 泥泞的；浑浊的"
+    },
+    {
+      "word": "multiple-engine",
+      "ipa": "/ˌmʌltɪpəlˈendʒɪn/",
+      "aviationMeaning": "adj. 有多台发动机的，通常称 multi-engine",
+      "generalMeaning": "adj. 多发动机的"
+    },
+    {
+      "word": "naked",
+      "ipa": "/ˈneɪkɪd/",
+      "aviationMeaning": "adj. 未借助仪器的，the naked eye 指肉眼",
+      "generalMeaning": "adj. 裸露的；无遮蔽的"
+    },
+    {
+      "word": "naturally",
+      "ipa": "/ˈnætʃərəli/",
+      "aviationMeaning": "adv. 在无外部干预的情况下自然发生地",
+      "generalMeaning": "adv. 自然地，当然"
+    },
+    {
+      "word": "nauseated",
+      "ipa": "/ˈnɔːzieɪtɪd/",
+      "aviationMeaning": "adj. 感到恶心的，如晕机旅客的感受",
+      "generalMeaning": "adj. 恶心的；想吐的"
+    },
+    {
+      "word": "nauseous",
+      "ipa": "/ˈnɔːʃəs/",
+      "aviationMeaning": "adj. 感到恶心不适的",
+      "generalMeaning": "adj. 恶心的；令人作呕的"
+    },
+    {
+      "word": "nba",
+      "ipa": "/ˌen biː ˈeɪ/",
+      "aviationMeaning": "n. 美国职业篮球联赛（National Basketball Association，NBA），口试话题用词",
+      "generalMeaning": "n. 美国职业篮球联赛"
+    },
+    {
+      "word": "nd",
+      "ipa": "/ˌɛn ˈdiː/",
+      "aviationMeaning": "n. 导航显示器（Navigation Display，ND）",
+      "generalMeaning": "n. 显示导航信息的设备"
+    },
+    {
+      "word": "neatest",
+      "ipa": "/ˈniːtɪst/",
+      "aviationMeaning": "adj. 最整洁的",
+      "generalMeaning": "adj. 最整齐的"
+    },
+    {
+      "word": "needn't",
+      "ipa": "/ˈniːdənt/",
+      "aviationMeaning": "v. need not 的缩写，表示没有必要",
+      "generalMeaning": "v. 不必"
+    },
+    {
+      "word": "negotiate",
+      "ipa": "/nɪˈɡoʊʃieɪt/",
+      "aviationMeaning": "v. 协商解决；设法通过困难路段",
+      "generalMeaning": "v. 谈判；设法通过"
+    },
+    {
+      "word": "negotiator",
+      "ipa": "/nɪˈɡoʊʃieɪtɚ/",
+      "aviationMeaning": "n. 处理劫持等事件的谈判人员",
+      "generalMeaning": "n. 谈判者"
+    },
+    {
+      "word": "nervousness",
+      "ipa": "/ˈnɝːvəsnəs/",
+      "aviationMeaning": "n. 紧张或焦虑情绪",
+      "generalMeaning": "n. 紧张；不安"
+    },
+    {
+      "word": "newest",
+      "ipa": "/ˈnuːɪst/",
+      "aviationMeaning": "adj. 最新的",
+      "generalMeaning": "adj. 最新的"
+    },
+    {
+      "word": "newspapers",
+      "ipa": "/ˈnuːzpeɪpɚz/",
+      "aviationMeaning": "n. 报纸，可指机上读物",
+      "generalMeaning": "n. 报纸"
+    },
+    {
+      "word": "ni-cd",
+      "ipa": "/ˈnaɪ kæd/",
+      "aviationMeaning": "n. 镍镉电池（Nickel-Cadmium Battery，Ni-Cd）",
+      "generalMeaning": "n. 镍镉"
+    },
+    {
+      "word": "nixal",
+      "ipa": "/ˈnɪksæl/",
+      "aviationMeaning": "n. 位置报告中的航路点 NIXAL",
+      "generalMeaning": "n. 航路点名称"
+    },
+    {
+      "word": "nkg",
+      "ipa": "/ˌen keɪ ˈdʒiː/",
+      "aviationMeaning": "n. 南京禄口国际机场三字代码 NKG",
+      "generalMeaning": "n. 南京禄口机场代码"
+    },
+    {
+      "word": "no-fly",
+      "ipa": "/ˈnoʊ flaɪ/",
+      "aviationMeaning": "adj. 禁飞的，如 no-fly zone 禁飞区",
+      "generalMeaning": "adj. 禁止飞行的"
+    },
+    {
+      "word": "non-compulsory",
+      "ipa": "/ˌnɑːnkəmˈpʌlsəri/",
+      "aviationMeaning": "adj. 非强制执行的",
+      "generalMeaning": "adj. 非强制性的"
+    },
+    {
+      "word": "non-control",
+      "ipa": "/nɑːn kənˈtroʊl/",
+      "aviationMeaning": "adj. 非管制指令性质的，如机场自动终端情报服务播报的机场和天气信息",
+      "generalMeaning": "adj. 不涉及直接控制或指挥的"
+    },
+    {
+      "word": "non-critical",
+      "ipa": "/ˌnɑːnˈkrɪtɪkəl/",
+      "aviationMeaning": "adj. 非关键的，如非关键设备",
+      "generalMeaning": "adj. 非关键的"
+    },
+    {
+      "word": "nonessential",
+      "ipa": "/ˌnɑːnɪˈsenʃəl/",
+      "aviationMeaning": "adj. 非必要的；不影响基本安全或运行的",
+      "generalMeaning": "adj. 非必要的"
+    },
+    {
+      "word": "nonprecision",
+      "ipa": "/ˌnɑːnprɪˈsɪʒən/",
+      "aviationMeaning": "adj. 非精密的，如非精密进近",
+      "generalMeaning": "adj. 非精密的"
+    },
+    {
+      "word": "nonretracted",
+      "ipa": "/ˌnɑːnrɪˈtræktɪd/",
+      "aviationMeaning": "adj. 未收回的，如未收上的起落架",
+      "generalMeaning": "adj. 未缩回的"
+    },
+    {
+      "word": "notion",
+      "ipa": "/ˈnoʊʃən/",
+      "aviationMeaning": "n. 对某件事的看法或概念",
+      "generalMeaning": "n. 概念；想法"
+    },
+    {
+      "word": "novels",
+      "ipa": "/ˈnɑːvəlz/",
+      "aviationMeaning": "n. 长篇小说，口试阅读话题用词",
+      "generalMeaning": "n. 小说"
+    },
+    {
+      "word": "nowadays",
+      "ipa": "/ˈnaʊədeɪz/",
+      "aviationMeaning": "adv. 如今，常用于比较今昔",
+      "generalMeaning": "adv. 现今"
+    },
+    {
+      "word": "nurse",
+      "ipa": "/nɝːs/",
+      "aviationMeaning": "n. 护士，可指机上能提供医疗帮助的人员",
+      "generalMeaning": "n. 护士"
+    },
+    {
+      "word": "obese",
+      "ipa": "/oʊˈbiːs/",
+      "aviationMeaning": "adj. 肥胖的",
+      "generalMeaning": "adj. 肥胖的"
+    },
+    {
+      "word": "obey",
+      "ipa": "/oʊˈbeɪ/",
+      "aviationMeaning": "v. 遵守规定或服从指令",
+      "generalMeaning": "v. 服从；遵守"
+    },
+    {
+      "word": "obscuring",
+      "ipa": "/əbˈskjʊrɪŋ/",
+      "aviationMeaning": "v. 正遮蔽；云雾、降水或物体遮挡视线",
+      "generalMeaning": "v. 正遮蔽"
+    },
+    {
+      "word": "occasional",
+      "ipa": "/əˈkeɪʒənəl/",
+      "aviationMeaning": "adj. 偶尔的；不经常出现的故障或天气",
+      "generalMeaning": "adj. 偶尔的"
+    },
+    {
+      "word": "occupy",
+      "ipa": "/ˈɑːkjəpaɪ/",
+      "aviationMeaning": "v. 占用；使用跑道、滑行道、座位或空域",
+      "generalMeaning": "v. 占用；居住"
+    },
+    {
+      "word": "odd",
+      "ipa": "/ɑːd/",
+      "aviationMeaning": "adj. 奇数的，如单数飞行高度层；异常的",
+      "generalMeaning": "adj. 奇数的；奇怪的"
+    },
+    {
+      "word": "off-airport",
+      "ipa": "/ˌɔːfˈerpɔːrt/",
+      "aviationMeaning": "adj. 机场以外的，如场外着陆",
+      "generalMeaning": "adj. 机场外的"
+    },
+    {
+      "word": "off-load",
+      "ipa": "/ˌɔːfˈloʊd/",
+      "aviationMeaning": "v. 卸下行李、货物或安排旅客下机",
+      "generalMeaning": "v. 卸下；卸载"
+    },
+    {
+      "word": "offices",
+      "ipa": "/ˈɔːfɪsɪz/",
+      "aviationMeaning": "n. 办公室或办事处",
+      "generalMeaning": "n. 办公室；机构"
+    },
+    {
+      "word": "olympic",
+      "ipa": "/əˈlɪmpɪk/",
+      "aviationMeaning": "adj. 奥林匹克运动会的",
+      "generalMeaning": "adj. 奥运会的"
+    },
+    {
+      "word": "omnidirectional",
+      "ipa": "/ˌɑːmnɪdəˈrekʃənəl/",
+      "aviationMeaning": "adj. 全向的，如全向无线电信标",
+      "generalMeaning": "adj. 各个方向的"
+    },
+    {
+      "word": "on-top",
+      "ipa": "/ˌɑːnˈtɑːp/",
+      "aviationMeaning": "adj. 在云层上方飞行的",
+      "generalMeaning": "adj. 在顶部的"
+    },
+    {
+      "word": "one's",
+      "ipa": "/wʌnz/",
+      "aviationMeaning": "pron. 某人自己的",
+      "generalMeaning": "pron. 某人的"
+    },
+    {
+      "word": "operable",
+      "ipa": "/ˈɑːpərəbəl/",
+      "aviationMeaning": "adj. 设备可正常工作的",
+      "generalMeaning": "adj. 可操作的；可用的"
+    },
+    {
+      "word": "oppositely",
+      "ipa": "/ˈɑːpəzɪtli/",
+      "aviationMeaning": "adv. 方向相反地",
+      "generalMeaning": "adv. 相反地"
+    },
+    {
+      "word": "optical",
+      "ipa": "/ˈɑːptɪkəl/",
+      "aviationMeaning": "adj. 光学的；与视觉有关的",
+      "generalMeaning": "adj. 光学的；视觉的"
+    },
+    {
+      "word": "oral",
+      "ipa": "/ˈɔːrəl/",
+      "aviationMeaning": "adj. 口头的，如口试或口头指令",
+      "generalMeaning": "adj. 口头的；口腔的"
+    },
+    {
+      "word": "ordnance",
+      "ipa": "/ˈɔːrdnəns/",
+      "aviationMeaning": "n. 军械弹药，explosive ordnance disposal 指爆炸物处置",
+      "generalMeaning": "n. 军械；弹药"
+    },
+    {
+      "word": "osaka",
+      "ipa": "/oʊˈsɑːkə/",
+      "aviationMeaning": "n. 大阪，城市名",
+      "generalMeaning": "n. 大阪"
+    },
+    {
+      "word": "ought",
+      "ipa": "/ɔːt/",
+      "aviationMeaning": "v. ought to 表示应当",
+      "generalMeaning": "v. 应该"
+    },
+    {
+      "word": "ourselves",
+      "ipa": "/ɑːrˈselvz/",
+      "aviationMeaning": "pron. 我们自己",
+      "generalMeaning": "pron. 我们自己"
+    },
+    {
+      "word": "out-of-date",
+      "ipa": "/ˌaʊtəvˈdeɪt/",
+      "aviationMeaning": "adj. 已过有效期或不再现行的，如过期航图",
+      "generalMeaning": "adj. 过时的；过期的"
+    },
+    {
+      "word": "outbreak",
+      "ipa": "/ˈaʊtbreɪk/",
+      "aviationMeaning": "n. 疫情或火灾等的突然发生",
+      "generalMeaning": "n. 暴发；爆发"
+    },
+    {
+      "word": "outdoors",
+      "ipa": "/ˌaʊtˈdɔːrz/",
+      "aviationMeaning": "adv. 在室外",
+      "generalMeaning": "adv. 在户外"
+    },
+    {
+      "word": "outlets",
+      "ipa": "/ˈaʊtlets/",
+      "aviationMeaning": "n. 出口或排出口；电源插座",
+      "generalMeaning": "n. 出口；插座"
+    },
+    {
+      "word": "outlook",
+      "ipa": "/ˈaʊtlʊk/",
+      "aviationMeaning": "n. 展望；天气、运行或业务的预期",
+      "generalMeaning": "n. 展望；观点"
+    },
+    {
+      "word": "overcrowded",
+      "ipa": "/ˌoʊvɚˈkraʊdɪd/",
+      "aviationMeaning": "adj. 候机区等过于拥挤的",
+      "generalMeaning": "adj. 过度拥挤的"
+    },
+    {
+      "word": "overflown",
+      "ipa": "/ˌoʊvɚˈfloʊn/",
+      "aviationMeaning": "v. 已从跑道端等地点的上空飞过",
+      "generalMeaning": "v. 飞越"
+    },
+    {
+      "word": "overreliance",
+      "ipa": "/ˌoʊvər rɪˈlaɪəns/",
+      "aviationMeaning": "n. 过度依赖；对自动化、设备或单一信息源的过分依赖",
+      "generalMeaning": "n. 过度依赖"
+    },
+    {
+      "word": "overs",
+      "ipa": "/ˈoʊvɚz/",
+      "aviationMeaning": "prep. 原文 flying overs water 疑为 flying over water，在水面上空飞行",
+      "generalMeaning": "prep. 此处疑为 over 的误写"
+    },
+    {
+      "word": "owing",
+      "ipa": "/ˈoʊɪŋ/",
+      "aviationMeaning": "prep. owing to 表示由于某种原因",
+      "generalMeaning": "prep. 由于，常与 to 连用"
+    },
+    {
+      "word": "owns",
+      "ipa": "/oʊnz/",
+      "aviationMeaning": "v. 拥有某物，如拥有飞机",
+      "generalMeaning": "v. 拥有"
+    },
+    {
+      "word": "packages",
+      "ipa": "/ˈpækɪdʒɪz/",
+      "aviationMeaning": "n. 配套提供的模拟机数据包等",
+      "generalMeaning": "n. 成套资料，包裹"
+    },
+    {
+      "word": "packing",
+      "ipa": "/ˈpækɪŋ/",
+      "aviationMeaning": "n. 行李或货物的包装；密封填料",
+      "generalMeaning": "n. 打包；包装材料"
+    },
+    {
+      "word": "packs-off",
+      "ipa": "/ˈpæks ɔːf/",
+      "aviationMeaning": "adj. 空调组件关闭的，如关闭空调组件起飞",
+      "generalMeaning": "adj. 组件关闭的"
+    },
+    {
+      "word": "pale",
+      "ipa": "/peɪl/",
+      "aviationMeaning": "adj. 面色苍白的",
+      "generalMeaning": "adj. 苍白的；浅色的"
+    },
+    {
+      "word": "pandemic",
+      "ipa": "/pænˈdɛmɪk/",
+      "aviationMeaning": "n. 波及航空业的大流行病",
+      "generalMeaning": "n. 全球性流行病"
+    },
+    {
+      "word": "par",
+      "ipa": "/ˌpiː eɪ ˈɑːr/",
+      "aviationMeaning": "n. 精密进近雷达（Precision Approach Radar，PAR）",
+      "generalMeaning": "n. 基准；标准水平"
+    },
+    {
+      "word": "parade",
+      "ipa": "/pəˈreɪd/",
+      "aviationMeaning": "n. 游行或检阅活动",
+      "generalMeaning": "n. 游行；阅兵"
+    },
+    {
+      "word": "partner",
+      "ipa": "/ˈpɑːrtnər/",
+      "aviationMeaning": "n. 合作方；与航空公司、机场或服务商协作的单位",
+      "generalMeaning": "n. 伙伴；搭档"
+    },
+    {
+      "word": "partners",
+      "ipa": "/ˈpɑːrtnɚz/",
+      "aviationMeaning": "n. 合作人员或合作单位",
+      "generalMeaning": "n. 搭档；伙伴"
+    },
+    {
+      "word": "patiently",
+      "ipa": "/ˈpeɪʃəntli/",
+      "aviationMeaning": "adv. 耐心地等待或解释",
+      "generalMeaning": "adv. 耐心地"
+    },
+    {
+      "word": "patrolling",
+      "ipa": "/pəˈtroʊlɪŋ/",
+      "aviationMeaning": "v. 在机场或指定区域巡逻",
+      "generalMeaning": "v. 巡视；巡逻"
+    },
+    {
+      "word": "pavtu",
+      "ipa": "/ˈpævtuː/",
+      "aviationMeaning": "n. 航路点标识 PAVTU",
+      "generalMeaning": "n. 航路点名称"
+    },
+    {
+      "word": "payment",
+      "ipa": "/ˈpeɪmənt/",
+      "aviationMeaning": "n. 费用支付或款项",
+      "generalMeaning": "n. 付款；款项"
+    },
+    {
+      "word": "pays",
+      "ipa": "/peɪz/",
+      "aviationMeaning": "v. 支付；pays attention to 表示注意",
+      "generalMeaning": "v. 支付；付出"
+    },
+    {
+      "word": "pbe",
+      "ipa": "/ˌpiː biː ˈiː/",
+      "aviationMeaning": "n. 防护式呼吸设备（Protective Breathing Equipment，PBE）",
+      "generalMeaning": "n. 呼吸防护装备"
+    },
+    {
+      "word": "peculiar",
+      "ipa": "/pɪˈkjuːljɚ/",
+      "aviationMeaning": "adj. 异常的；特有的",
+      "generalMeaning": "adj. 奇特的；特有的"
+    },
+    {
+      "word": "pedal's",
+      "ipa": "/ˈpedəlz/",
+      "aviationMeaning": "n. 脚蹬的，如方向舵脚蹬的",
+      "generalMeaning": "n. 踏板的"
+    },
+    {
+      "word": "penalties",
+      "ipa": "/ˈpenəltiz/",
+      "aviationMeaning": "n. 处罚（复数）；违反运行规则或合同的后果",
+      "generalMeaning": "n. 处罚；罚金（复数）"
+    },
+    {
+      "word": "penetrates",
+      "ipa": "/ˈpenətreɪts/",
+      "aviationMeaning": "v. 穿入或穿透某区域或物体",
+      "generalMeaning": "v. 穿透；进入"
+    },
+    {
+      "word": "penetrating",
+      "ipa": "/ˈpenətreɪtɪŋ/",
+      "aviationMeaning": "v. 穿入某片空域或某种天气区域",
+      "generalMeaning": "v. 进入；穿透"
+    },
+    {
+      "word": "penetration",
+      "ipa": "/ˌpɛnəˈtreɪʃən/",
+      "aviationMeaning": "n. 飞机穿越颠簸区等空域的过程",
+      "generalMeaning": "n. 穿透，进入"
+    },
+    {
+      "word": "pepec",
+      "ipa": "/ˈpepek/",
+      "aviationMeaning": "n. 航路点标识 PEPEC",
+      "generalMeaning": "n. 航路点名"
+    },
+    {
+      "word": "periodic",
+      "ipa": "/ˌpɪriˈɑːdɪk/",
+      "aviationMeaning": "adj. 定期进行的，如周期性检查",
+      "generalMeaning": "adj. 周期性的；定期的"
+    },
+    {
+      "word": "persists",
+      "ipa": "/pɚˈsɪsts/",
+      "aviationMeaning": "v. 故障、警告或天气现象持续存在",
+      "generalMeaning": "v. 持续；坚持"
+    },
+    {
+      "word": "personality",
+      "ipa": "/ˌpɜːrsəˈnæləti/",
+      "aviationMeaning": "n. 个性；人员特质与团队协作相关",
+      "generalMeaning": "n. 个性；人格"
+    },
+    {
+      "word": "petrol",
+      "ipa": "/ˈpetrəl/",
+      "aviationMeaning": "n. 汽油，英式英语用词",
+      "generalMeaning": "n. 汽油"
+    },
+    {
+      "word": "photographing",
+      "ipa": "/ˈfoʊtəɡræfɪŋ/",
+      "aviationMeaning": "v. 拍照或进行航空摄影",
+      "generalMeaning": "v. 拍摄照片"
+    },
+    {
+      "word": "photography",
+      "ipa": "/fəˈtɑːɡrəfi/",
+      "aviationMeaning": "n. 摄影；航空摄影或事件图像记录",
+      "generalMeaning": "n. 摄影"
+    },
+    {
+      "word": "phraseologe",
+      "ipa": "/ˌfreɪziˈɑːlədʒi/",
+      "aviationMeaning": "n. 题中疑为 phraseology，指陆空通话用语",
+      "generalMeaning": "n. 措辞，原文疑有拼写错误"
+    },
+    {
+      "word": "pictures",
+      "ipa": "/ˈpɪktʃɚz/",
+      "aviationMeaning": "n. 图片或画面，如看图描述的图片",
+      "generalMeaning": "n. 图画；照片"
+    },
+    {
+      "word": "pierces",
+      "ipa": "/ˈpɪrsɪz/",
+      "aviationMeaning": "v. 刺穿、穿透某物",
+      "generalMeaning": "v. 刺穿"
+    },
+    {
+      "word": "pil",
+      "ipa": "/ˌpiː aɪ ˈel/",
+      "aviationMeaning": "n. 通话转写中表示飞行员的标签（Pilot，PIL）",
+      "generalMeaning": "n. 飞行员的简写"
+    },
+    {
+      "word": "pilotage",
+      "ipa": "/ˈpaɪlətɪdʒ/",
+      "aviationMeaning": "n. 依靠目视地标确定位置和航向的领航方法",
+      "generalMeaning": "n. 领航；引航"
+    },
+    {
+      "word": "pilots'ability",
+      "ipa": "/ˈpaɪləts əˈbɪləti/",
+      "aviationMeaning": "n. 飞行员的能力，原文 pilots’ ability 之间缺空格",
+      "generalMeaning": "n. 飞行员的能力"
+    },
+    {
+      "word": "pipelines",
+      "ipa": "/ˈpaɪplaɪnz/",
+      "aviationMeaning": "n. 输送燃油等介质的管线",
+      "generalMeaning": "n. 管道；管线"
+    },
+    {
+      "word": "pistonpowered",
+      "ipa": "/ˈpɪstən paʊɚd/",
+      "aviationMeaning": "adj. 由活塞发动机提供动力的，通常写作 piston-powered",
+      "generalMeaning": "adj. 活塞发动机驱动的"
+    },
+    {
+      "word": "pitches",
+      "ipa": "/ˈpɪtʃɪz/",
+      "aviationMeaning": "v. 飞机产生俯仰运动",
+      "generalMeaning": "v. 倾斜；俯仰"
+    },
+    {
+      "word": "pity",
+      "ipa": "/ˈpɪti/",
+      "aviationMeaning": "n. 可惜的事；遗憾",
+      "generalMeaning": "n. 同情；遗憾"
+    },
+    {
+      "word": "planed",
+      "ipa": "/pleɪnd/",
+      "aviationMeaning": "v. 题中疑为 planned，指计划中的航路",
+      "generalMeaning": "v. 刨平；原文疑有拼写错误"
+    },
+    {
+      "word": "planing",
+      "ipa": "/ˈpleɪnɪŋ/",
+      "aviationMeaning": "n. 题中 pre-flight planing 疑为 pre-flight planning，飞行前计划",
+      "generalMeaning": "n. 刨削；原文疑有拼写错误"
+    },
+    {
+      "word": "plastic",
+      "ipa": "/ˈplæstɪk/",
+      "aviationMeaning": "n. 塑料；作形容词可指塑料制的",
+      "generalMeaning": "n. 塑料"
+    },
+    {
+      "word": "plastics",
+      "ipa": "/ˈplæstɪks/",
+      "aviationMeaning": "n. 各类塑料材料",
+      "generalMeaning": "n. 塑料制品"
+    },
+    {
+      "word": "plateau",
+      "ipa": "/plæˈtoʊ/",
+      "aviationMeaning": "n. 高原，常见于高原机场运行语境",
+      "generalMeaning": "n. 高原；平台期"
+    },
+    {
+      "word": "pleased",
+      "ipa": "/pliːzd/",
+      "aviationMeaning": "adj. 感到高兴或满意的",
+      "generalMeaning": "adj. 高兴的；满意的"
+    },
+    {
+      "word": "pmf",
+      "ipa": "/ˌpiː ɛm ˈɛf/",
+      "aviationMeaning": "n. 题中负责数据链操作和信息核对的监控飞行员，规范表述为 Pilot Monitoring（PM）",
+      "generalMeaning": "n. 题中用来标明监控一方的记号，常用术语写作 PM"
+    },
+    {
+      "word": "polho",
+      "ipa": "/ˈpɑːlhoʊ/",
+      "aviationMeaning": "n. 位置报告中的航路点 POLHO",
+      "generalMeaning": "n. 航路点名"
+    },
+    {
+      "word": "policeman",
+      "ipa": "/pəˈliːsmən/",
+      "aviationMeaning": "n. 警察，可指在机场执勤的警员",
+      "generalMeaning": "n. 男警察"
+    },
+    {
+      "word": "polish",
+      "ipa": "/ˈpɑːlɪʃ/",
+      "aviationMeaning": "v. 对表面进行抛光；润色表达",
+      "generalMeaning": "v. 磨光；润色"
+    },
+    {
+      "word": "pollute",
+      "ipa": "/pəˈluːt/",
+      "aviationMeaning": "v. 污染空气、水体或环境",
+      "generalMeaning": "v. 污染"
+    },
+    {
+      "word": "pollution",
+      "ipa": "/pəˈluːʃən/",
+      "aviationMeaning": "n. 材料表面受到化学物质等污染",
+      "generalMeaning": "n. 污染"
+    },
+    {
+      "word": "pop",
+      "ipa": "/pɑːp/",
+      "aviationMeaning": "n. 爆裂声；设备、通信或结构发出的短促声响",
+      "generalMeaning": "n. 爆裂声；流行音乐"
+    },
+    {
+      "word": "porridge",
+      "ipa": "/ˈpɔːrɪdʒ/",
+      "aviationMeaning": "n. 粥，餐食用词",
+      "generalMeaning": "n. 粥；麦片粥"
+    },
+    {
+      "word": "porthole",
+      "ipa": "/ˈpɔːrthoʊl/",
+      "aviationMeaning": "n. 舷窗，飞机客舱窗通常称 cabin window",
+      "generalMeaning": "n. 舷窗"
+    },
+    {
+      "word": "powder",
+      "ipa": "/ˈpaʊdɚ/",
+      "aviationMeaning": "n. 粉末，如灭火用干粉",
+      "generalMeaning": "n. 粉末"
+    },
+    {
+      "word": "powerback",
+      "ipa": "/ˈpaʊɚbæk/",
+      "aviationMeaning": "n. 飞机利用自身动力倒出停机位的操作",
+      "generalMeaning": "n. 动力倒退"
+    },
+    {
+      "word": "pre-foaming",
+      "ipa": "/ˌpriːˈfoʊmɪŋ/",
+      "aviationMeaning": "n. 预先铺洒泡沫，题中涉及跑道应急处置",
+      "generalMeaning": "n. 预先喷洒泡沫"
+    },
+    {
+      "word": "pre-taxi",
+      "ipa": "/ˌpriːˈtæksi/",
+      "aviationMeaning": "adj. 开始滑行前的",
+      "generalMeaning": "adj. 滑行前的"
+    },
+    {
+      "word": "precede",
+      "ipa": "/prɪˈsiːd/",
+      "aviationMeaning": "v. 在另一动作或航空器之前",
+      "generalMeaning": "v. 在…之前；先于"
+    },
+    {
+      "word": "precious",
+      "ipa": "/ˈpreʃəs/",
+      "aviationMeaning": "adj. 宝贵的，如可用时间",
+      "generalMeaning": "adj. 珍贵的"
+    },
+    {
+      "word": "premise",
+      "ipa": "/ˈpremɪs/",
+      "aviationMeaning": "n. 作出判断或制定计划的前提",
+      "generalMeaning": "n. 前提；假设"
+    },
+    {
+      "word": "preoccupied",
+      "ipa": "/priˈɑːkjəpaɪd/",
+      "aviationMeaning": "adj. 注意力被其他事情占据的",
+      "generalMeaning": "adj. 全神贯注于某事的；心事重重的"
+    },
+    {
+      "word": "prescription",
+      "ipa": "/prɪˈskrɪpʃən/",
+      "aviationMeaning": "n. 医生开具的处方，如处方药",
+      "generalMeaning": "n. 处方；药方"
+    },
+    {
+      "word": "press-to-test",
+      "ipa": "/ˌpres tə ˈtest/",
+      "aviationMeaning": "adj. 按压测试式的，如按压测试指示灯",
+      "generalMeaning": "adj. 按下进行测试的"
+    },
+    {
+      "word": "presses",
+      "ipa": "/ˈprɛsɪz/",
+      "aviationMeaning": "v. 按下驾驶舱内的按钮",
+      "generalMeaning": "v. 按压，压下"
+    },
+    {
+      "word": "pressured",
+      "ipa": "/ˈpreʃərd/",
+      "aviationMeaning": "adj. 受压的；受到时间、工作负荷或系统压力影响的",
+      "generalMeaning": "adj. 受压的；有压力的"
+    },
+    {
+      "word": "prevalent",
+      "ipa": "/ˈprevələnt/",
+      "aviationMeaning": "adj. 常见的；普遍存在的",
+      "generalMeaning": "adj. 普遍的；盛行的"
+    },
+    {
+      "word": "primate",
+      "ipa": "/ˈpraɪmeɪt/",
+      "aviationMeaning": "n. 本义为灵长类，原文疑指 primary field of vision，主视野",
+      "generalMeaning": "n. 灵长类动物"
+    },
+    {
+      "word": "principle",
+      "ipa": "/ˈprɪnsəpəl/",
+      "aviationMeaning": "n. 设备或程序所依据的工作原理",
+      "generalMeaning": "n. 原理，原则"
+    },
+    {
+      "word": "probability",
+      "ipa": "/ˌprɑbəˈbɪləti/",
+      "aviationMeaning": "n. 发生运行事件的概率",
+      "generalMeaning": "n. 可能性，概率"
+    },
+    {
+      "word": "processor",
+      "ipa": "/ˈprɑːsesɚ/",
+      "aviationMeaning": "n. 航电设备等的处理器",
+      "generalMeaning": "n. 处理器；加工设备"
+    },
+    {
+      "word": "producing",
+      "ipa": "/prəˈduːsɪŋ/",
+      "aviationMeaning": "v. 发动机产生推力等输出",
+      "generalMeaning": "v. 产生，制造"
+    },
+    {
+      "word": "proficiency",
+      "ipa": "/prəˈfɪʃənsi/",
+      "aviationMeaning": "n. 熟练度；飞行、通话或程序执行的熟练水平",
+      "generalMeaning": "n. 熟练；精通"
+    },
+    {
+      "word": "proficient",
+      "ipa": "/prəˈfɪʃənt/",
+      "aviationMeaning": "adj. 熟练掌握飞行技能或语言的",
+      "generalMeaning": "adj. 熟练的；精通的"
+    },
+    {
+      "word": "prohibit",
+      "ipa": "/proʊˈhɪbɪt/",
+      "aviationMeaning": "v. 禁止；法规、限制或程序不允许实施某操作",
+      "generalMeaning": "v. 禁止；阻止"
+    },
+    {
+      "word": "prohibits",
+      "ipa": "/proʊˈhɪbɪts/",
+      "aviationMeaning": "v. 规章或条件禁止某种操作",
+      "generalMeaning": "v. 禁止"
+    },
+    {
+      "word": "promotes",
+      "ipa": "/prəˈmoʊts/",
+      "aviationMeaning": "v. 促进；促进安全文化、培训或正确运行做法",
+      "generalMeaning": "v. 促进；提升"
+    },
+    {
+      "word": "promulgated",
+      "ipa": "/ˈprɑːməlɡeɪtɪd/",
+      "aviationMeaning": "v. 正式公布规定、程序或信息",
+      "generalMeaning": "v. 公布；颁布"
+    },
+    {
+      "word": "pullback",
+      "ipa": "/ˈpʊlbæk/",
+      "aviationMeaning": "n. 向后拉的动作，具体所指依操作语境判断",
+      "generalMeaning": "n. 后拉；撤回"
+    },
+    {
+      "word": "pulls",
+      "ipa": "/pʊlz/",
+      "aviationMeaning": "v. 拉动手柄或操纵装置",
+      "generalMeaning": "v. 拉；拖"
+    },
+    {
+      "word": "pumped",
+      "ipa": "/pʌmpt/",
+      "aviationMeaning": "v. 用泵输送液体或气体",
+      "generalMeaning": "v. 用泵输送"
+    },
+    {
+      "word": "pumping",
+      "ipa": "/ˈpʌmpɪŋ/",
+      "aviationMeaning": "v. 正泵送；正在输送燃油、液压油或空气",
+      "generalMeaning": "v. 正抽送；n. 抽水"
+    },
+    {
+      "word": "punctuality",
+      "ipa": "/ˌpʌŋktʃuˈæləti/",
+      "aviationMeaning": "n. 航班或人员的准时性",
+      "generalMeaning": "n. 守时；准时"
+    },
+    {
+      "word": "puncturing",
+      "ipa": "/ˈpʌŋktʃərɪŋ/",
+      "aviationMeaning": "v. 刺穿轮胎或其他部件",
+      "generalMeaning": "v. 刺破；穿孔"
+    },
+    {
+      "word": "purchase",
+      "ipa": "/ˈpɝːtʃəs/",
+      "aviationMeaning": "v. 购买设备、机票等",
+      "generalMeaning": "v. 购买"
+    },
+    {
+      "word": "purchased",
+      "ipa": "/ˈpɝːtʃəst/",
+      "aviationMeaning": "v. 已经购买",
+      "generalMeaning": "v. 购买，purchase 的过去式"
+    },
+    {
+      "word": "purchasing",
+      "ipa": "/ˈpɝːtʃəsɪŋ/",
+      "aviationMeaning": "v. 购买或采购设备等",
+      "generalMeaning": "v. 购买；采购"
+    },
+    {
+      "word": "pure",
+      "ipa": "/pjʊr/",
+      "aviationMeaning": "adj. 仅使用单一导航源的，如纯惯性导航",
+      "generalMeaning": "adj. 纯粹的，单一的"
+    },
+    {
+      "word": "purple",
+      "ipa": "/ˈpɝːpəl/",
+      "aviationMeaning": "adj. 紫色的，如显示或图像中的颜色",
+      "generalMeaning": "adj. 紫色的"
+    },
+    {
+      "word": "pws",
+      "ipa": "/ˌpiː dʌbəljuː ˈɛs/",
+      "aviationMeaning": "n. 预测式风切变系统（Predictive Windshear System，PWS）",
+      "generalMeaning": "n. 提前探测风切变的系统"
+    },
+    {
+      "word": "qingdao",
+      "ipa": "/ˌtʃɪŋˈdaʊ/",
+      "aviationMeaning": "n. 青岛，城市名",
+      "generalMeaning": "n. 青岛"
+    },
+    {
+      "word": "qualities",
+      "ipa": "/ˈkwɑlətiz/",
+      "aviationMeaning": "n. 飞机的操纵品质或性能特性",
+      "generalMeaning": "n. 特质，品质"
+    },
+    {
+      "word": "quarantine",
+      "ipa": "/ˈkwɔːrəntiːn/",
+      "aviationMeaning": "n. 检疫或隔离，如机场卫生检疫",
+      "generalMeaning": "n. 检疫；隔离"
+    },
+    {
+      "word": "quarreling",
+      "ipa": "/ˈkwɔːrəlɪŋ/",
+      "aviationMeaning": "v. 发生口角或争吵",
+      "generalMeaning": "v. 争吵"
+    },
+    {
+      "word": "quick-using",
+      "ipa": "/ˌkwɪkˈjuːzɪŋ/",
+      "aviationMeaning": "adj. 原文指可迅速使用的设备",
+      "generalMeaning": "adj. 便于快速使用的"
+    },
+    {
+      "word": "quiet",
+      "ipa": "/ˈkwaɪət/",
+      "aviationMeaning": "adj. 管制通话较少或干扰很小的",
+      "generalMeaning": "adj. 安静的，平静的"
+    },
+    {
+      "word": "radar's",
+      "ipa": "/ˈreɪdɑːrz/",
+      "aviationMeaning": "n. 雷达的",
+      "generalMeaning": "n. 雷达的，radar 的所有格"
+    },
+    {
+      "word": "radars",
+      "ipa": "/ˈreɪˌdɑrz/",
+      "aviationMeaning": "n. 机载气象雷达等多部雷达",
+      "generalMeaning": "n. 雷达设备"
+    },
+    {
+      "word": "radio-telephony",
+      "ipa": "/ˌreɪdioʊtəˈlefəni/",
+      "aviationMeaning": "n. 无线电通话，亦作 radiotelephony",
+      "generalMeaning": "n. 无线电话通信"
+    },
+    {
+      "word": "rail's",
+      "ipa": "/reɪlz/",
+      "aviationMeaning": "n. 铁路的，rail 的所有格",
+      "generalMeaning": "n. 轨道或铁路的"
+    },
+    {
+      "word": "railroads",
+      "ipa": "/ˈreɪlroʊdz/",
+      "aviationMeaning": "n. 铁路运输系统",
+      "generalMeaning": "n. 铁路"
+    },
+    {
+      "word": "rainfall",
+      "ipa": "/ˈreɪnˌfɔl/",
+      "aviationMeaning": "n. 影响跑道或能见度的降雨",
+      "generalMeaning": "n. 降雨，降雨量"
+    },
+    {
+      "word": "range's",
+      "ipa": "/reɪndʒɪz/",
+      "aviationMeaning": "n. 范围或距离的",
+      "generalMeaning": "n. 范围的"
+    },
+    {
+      "word": "rare",
+      "ipa": "/rɛr/",
+      "aviationMeaning": "adj. 运行中很少发生的",
+      "generalMeaning": "adj. 罕见的，稀少的"
+    },
+    {
+      "word": "rationally",
+      "ipa": "/ˈræʃənəli/",
+      "aviationMeaning": "adv. 理性地分析和判断",
+      "generalMeaning": "adv. 理性地"
+    },
+    {
+      "word": "re-identify",
+      "ipa": "/ˌriːaɪˈdentɪfaɪ/",
+      "aviationMeaning": "v. 重新识别目标或身份",
+      "generalMeaning": "v. 重新确认身份"
+    },
+    {
+      "word": "readout",
+      "ipa": "/ˈriːdaʊt/",
+      "aviationMeaning": "n. 仪表或显示器上的读数",
+      "generalMeaning": "n. 显示的读数"
+    },
+    {
+      "word": "reallocated",
+      "ipa": "/ˌriːˈæləkeɪtɪd/",
+      "aviationMeaning": "v. 重新分配资源、时隙等",
+      "generalMeaning": "v. 重新分配"
+    },
+    {
+      "word": "reasonably",
+      "ipa": "/ˈriːzənəbli/",
+      "aviationMeaning": "adv. 合理地；在安全和运行条件允许的范围内",
+      "generalMeaning": "adv. 合理地；相当"
+    },
+    {
+      "word": "receiver-transmitter",
+      "ipa": "/rɪˈsiːvɚ trænzˈmɪtɚ/",
+      "aviationMeaning": "n. 无线电收发机",
+      "generalMeaning": "n. 收发信机"
+    },
+    {
+      "word": "recognizing",
+      "ipa": "/ˈrekəɡnaɪzɪŋ/",
+      "aviationMeaning": "v. 正识别；正在辨认航空器、地形或异常状态",
+      "generalMeaning": "v. 正认出；承认"
+    },
+    {
+      "word": "reconfirm",
+      "ipa": "/ˌriːkənˈfɝːm/",
+      "aviationMeaning": "v. 再次确认指令或信息",
+      "generalMeaning": "v. 重新确认"
+    },
+    {
+      "word": "redesign",
+      "ipa": "/ˌriːdɪˈzaɪn/",
+      "aviationMeaning": "v. 重新设计系统或流程",
+      "generalMeaning": "v. 重新设计"
+    },
+    {
+      "word": "reform",
+      "ipa": "/rɪˈfɔːrm/",
+      "aviationMeaning": "n. 规章、制度或流程方面的改革",
+      "generalMeaning": "n. 改革；改进"
+    },
+    {
+      "word": "refraction",
+      "ipa": "/rɪˈfrækʃən/",
+      "aviationMeaning": "n. 光线或无线电波的折射",
+      "generalMeaning": "n. 折射"
+    },
+    {
+      "word": "refreshment",
+      "ipa": "/rɪˈfreʃmənt/",
+      "aviationMeaning": "n. 旅途中提供的饮料或点心",
+      "generalMeaning": "n. 茶点；恢复精神"
+    },
+    {
+      "word": "registered",
+      "ipa": "/ˈredʒɪstərd/",
+      "aviationMeaning": "adj. 已登记的；航空器、设备或人员已在正式记录中注册",
+      "generalMeaning": "adj. 已登记的；已注册的"
+    },
+    {
+      "word": "reignition",
+      "ipa": "/ˌriːɪɡˈnɪʃən/",
+      "aviationMeaning": "n. 再点火；发动机火焰熄灭后重新建立燃烧",
+      "generalMeaning": "n. 再点燃"
+    },
+    {
+      "word": "rejects",
+      "ipa": "/rɪˈdʒekts/",
+      "aviationMeaning": "v. 拒绝；中止起飞或不接受指令、选项",
+      "generalMeaning": "v. 拒绝；排斥"
+    },
+    {
+      "word": "relaying",
+      "ipa": "/ˈriːleɪɪŋ/",
+      "aviationMeaning": "v. 转报信息或转达管制指令",
+      "generalMeaning": "v. 传递；转达"
+    },
+    {
+      "word": "relief",
+      "ipa": "/rɪˈliːf/",
+      "aviationMeaning": "n. 替班或接替；压力缓解",
+      "generalMeaning": "n. 缓解；救济"
+    },
+    {
+      "word": "relieve",
+      "ipa": "/rɪˈliːv/",
+      "aviationMeaning": "v. 接替值勤；缓解工作负荷或不适",
+      "generalMeaning": "v. 减轻；接替"
+    },
+    {
+      "word": "relight",
+      "ipa": "/riːˈlaɪt/",
+      "aviationMeaning": "v. 使熄火的发动机重新点火",
+      "generalMeaning": "v. 重新点燃"
+    },
+    {
+      "word": "remotely",
+      "ipa": "/rɪˈmoʊtli/",
+      "aviationMeaning": "adv. 远程地；通过远程通信或控制系统实施",
+      "generalMeaning": "adv. 远程地；遥远地"
+    },
+    {
+      "word": "repetitive",
+      "ipa": "/rɪˈpɛtətɪv/",
+      "aviationMeaning": "adj. 同一故障或问题反复出现的",
+      "generalMeaning": "adj. 反复的，重复的"
+    },
+    {
+      "word": "report's",
+      "ipa": "/rɪˈpɔːrts/",
+      "aviationMeaning": "n. 报告的，如报告中的结论",
+      "generalMeaning": "n. 报告的"
+    },
+    {
+      "word": "reposition",
+      "ipa": "/ˌriːpəˈzɪʃən/",
+      "aviationMeaning": "v. 重新定位；把飞机调到另一位置",
+      "generalMeaning": "v. 调整位置"
+    },
+    {
+      "word": "reroute",
+      "ipa": "/ˌriːˈruːt/",
+      "aviationMeaning": "v. 改航或重新指定航路",
+      "generalMeaning": "v. 改变路线"
+    },
+    {
+      "word": "rescuing",
+      "ipa": "/ˈreskjuːɪŋ/",
+      "aviationMeaning": "v. 救援遇险人员",
+      "generalMeaning": "v. 营救"
+    },
+    {
+      "word": "reserved",
+      "ipa": "/rɪˈzɜːrvd/",
+      "aviationMeaning": "adj. 已预留的；备用燃油、座位、频率或资源",
+      "generalMeaning": "adj. 已预订的；保留的"
+    },
+    {
+      "word": "resort",
+      "ipa": "/rɪˈzɔːrt/",
+      "aviationMeaning": "v. resort to 表示在需要时诉诸某种办法",
+      "generalMeaning": "v. 求助于；采取"
+    },
+    {
+      "word": "respective",
+      "ipa": "/rɪˈspɛktɪv/",
+      "aviationMeaning": "adj. 各项指令或设备分别对应的",
+      "generalMeaning": "adj. 各自的，相应的"
+    },
+    {
+      "word": "restoration",
+      "ipa": "/ˌrestəˈreɪʃən/",
+      "aviationMeaning": "n. 恢复运行或恢复系统功能",
+      "generalMeaning": "n. 恢复；修复"
+    },
+    {
+      "word": "retell",
+      "ipa": "/ˌriːˈtel/",
+      "aviationMeaning": "v. 复述事件经过",
+      "generalMeaning": "v. 复述"
+    },
+    {
+      "word": "retired",
+      "ipa": "/rɪˈtaɪɚd/",
+      "aviationMeaning": "adj. 退休的；退出运营的",
+      "generalMeaning": "adj. 退休的；退役的"
+    },
+    {
+      "word": "retractable",
+      "ipa": "/rɪˈtræktəbəl/",
+      "aviationMeaning": "adj. 可收放的，如可收放式起落架",
+      "generalMeaning": "adj. 可缩回的"
+    },
+    {
+      "word": "reviews",
+      "ipa": "/rɪˈvjuːz/",
+      "aviationMeaning": "n. 审查（复数）；对飞行计划、事件或程序资料的检查",
+      "generalMeaning": "n. 评论；审查（复数）"
+    },
+    {
+      "word": "rg",
+      "ipa": "/ˌɑːr ˈdʒiː/",
+      "aviationMeaning": "n. 题中用来指代右侧交通的标识 RG，未给出完整呼号",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "rid",
+      "ipa": "/rɪd/",
+      "aviationMeaning": "adj. be rid of 表示摆脱某一问题",
+      "generalMeaning": "adj. 摆脱了的"
+    },
+    {
+      "word": "riding",
+      "ipa": "/ˈraɪdɪŋ/",
+      "aviationMeaning": "v. 乘坐交通工具；骑行",
+      "generalMeaning": "v. 骑；乘坐"
+    },
+    {
+      "word": "ripped",
+      "ipa": "/rɪpt/",
+      "aviationMeaning": "v. 撕裂或扯破",
+      "generalMeaning": "v. 撕开；扯破"
+    },
+    {
+      "word": "riskily",
+      "ipa": "/ˈrɪskɪli/",
+      "aviationMeaning": "adv. 冒险地行事",
+      "generalMeaning": "adv. 冒险地"
+    },
+    {
+      "word": "risking",
+      "ipa": "/ˈrɪskɪŋ/",
+      "aviationMeaning": "v. 冒着某种风险；使处于危险中",
+      "generalMeaning": "v. 冒险；使遭受风险"
+    },
+    {
+      "word": "risky",
+      "ipa": "/ˈrɪski/",
+      "aviationMeaning": "adj. 有风险的；可能危及飞行安全、人员或运行的",
+      "generalMeaning": "adj. 有风险的；危险的"
+    },
+    {
+      "word": "rivers",
+      "ipa": "/ˈrɪvɚz/",
+      "aviationMeaning": "n. 河流，可用作目视地标",
+      "generalMeaning": "n. 河流"
+    },
+    {
+      "word": "roads",
+      "ipa": "/roʊdz/",
+      "aviationMeaning": "n. 道路（复数）；机场陆侧或周边服务道路",
+      "generalMeaning": "n. 道路；公路（复数）"
+    },
+    {
+      "word": "rock",
+      "ipa": "/rɑːk/",
+      "aviationMeaning": "n. 岩石，Rock Approach 中是台站呼号的一部分",
+      "generalMeaning": "n. 岩石；岩块"
+    },
+    {
+      "word": "rod",
+      "ipa": "/rɑːd/",
+      "aviationMeaning": "n. 机械杆件，如操纵拉杆",
+      "generalMeaning": "n. 杆；棒"
+    },
+    {
+      "word": "roll-back",
+      "ipa": "/ˈroʊlbæk/",
+      "aviationMeaning": "n. 发动机推力非指令性回落",
+      "generalMeaning": "n. 回退；降低"
+    },
+    {
+      "word": "rollouts",
+      "ipa": "/ˈroʊlaʊts/",
+      "aviationMeaning": "n. 着陆后的滑跑过程",
+      "generalMeaning": "n. 滑跑；推出"
+    },
+    {
+      "word": "romantic",
+      "ipa": "/roʊˈmæntɪk/",
+      "aviationMeaning": "adj. 浪漫的",
+      "generalMeaning": "adj. 浪漫的"
+    },
+    {
+      "word": "ronaldo",
+      "ipa": "/roʊˈnɑːldoʊ/",
+      "aviationMeaning": "n. 罗纳尔多，人名",
+      "generalMeaning": "n. 罗纳尔多"
+    },
+    {
+      "word": "roster",
+      "ipa": "/ˈrɑːstər/",
+      "aviationMeaning": "n. 排班表；机组、地勤或维护人员的工作安排",
+      "generalMeaning": "n. 名册；值班表"
+    },
+    {
+      "word": "rotors",
+      "ipa": "/ˈroʊtərz/",
+      "aviationMeaning": "n. 旋翼（复数）；直升机或发动机的多个旋转部件",
+      "generalMeaning": "n. 转子；旋翼（复数）"
+    },
+    {
+      "word": "rudders",
+      "ipa": "/ˈrʌdɚz/",
+      "aviationMeaning": "n. 方向舵，控制飞机偏航的舵面",
+      "generalMeaning": "n. 舵；方向舵"
+    },
+    {
+      "word": "runwy",
+      "ipa": "/ˈrʌnweɪ/",
+      "aviationMeaning": "n. 原文疑指 runway，跑道",
+      "generalMeaning": "n. 跑道的非标准写法"
+    },
+    {
+      "word": "rws",
+      "ipa": "/ˌɑːr dʌbəljuː ˈes/",
+      "aviationMeaning": "n. 反应式风切变系统（Reactive Windshear System，RWS）",
+      "generalMeaning": "n. 反应式风切变系统的缩写"
+    },
+    {
+      "word": "saab",
+      "ipa": "/sɑːb/",
+      "aviationMeaning": "n. 萨博，飞机制造商名称",
+      "generalMeaning": "n. 萨博，品牌名称"
+    },
+    {
+      "word": "safety-critical",
+      "ipa": "/ˈseɪfti ˈkrɪtɪkəl/",
+      "aviationMeaning": "adj. 安全关键的；失效可能直接危及飞行安全的",
+      "generalMeaning": "adj. 安全关键的"
+    },
+    {
+      "word": "salary",
+      "ipa": "/ˈsæləri/",
+      "aviationMeaning": "n. 薪资，如飞行员的薪金",
+      "generalMeaning": "n. 薪金"
+    },
+    {
+      "word": "sampling",
+      "ipa": "/ˈsæmplɪŋ/",
+      "aviationMeaning": "n. 取样；采集燃油、油液、材料或数据以供分析",
+      "generalMeaning": "n. 取样；抽样"
+    },
+    {
+      "word": "sandstorms",
+      "ipa": "/ˈsændstɔːrmz/",
+      "aviationMeaning": "n. 沙尘暴，可使能见度降低",
+      "generalMeaning": "n. 沙尘暴"
+    },
+    {
+      "word": "satisfy",
+      "ipa": "/ˈsætɪsfaɪ/",
+      "aviationMeaning": "v. 满足；达到运行、性能、适航或安全要求",
+      "generalMeaning": "v. 满足；使满意"
+    },
+    {
+      "word": "saves",
+      "ipa": "/seɪvz/",
+      "aviationMeaning": "v. 节约燃油或时间；挽救",
+      "generalMeaning": "v. 节省；挽救"
+    },
+    {
+      "word": "scare",
+      "ipa": "/sker/",
+      "aviationMeaning": "n. 惊吓；突发事件造成的安全担忧或恐慌",
+      "generalMeaning": "n. 惊吓；v. 吓唬"
+    },
+    {
+      "word": "sceneries",
+      "ipa": "/ˈsiːnəriz/",
+      "aviationMeaning": "n. 题中指各地景色，通常用不可数名词 scenery",
+      "generalMeaning": "n. 风景"
+    },
+    {
+      "word": "scheduling",
+      "ipa": "/ˈskedʒuːlɪŋ/",
+      "aviationMeaning": "n. 排班；安排航班、机组、维护或资源时间",
+      "generalMeaning": "n. 安排；排程"
+    },
+    {
+      "word": "scientific",
+      "ipa": "/ˌsaɪənˈtɪfɪk/",
+      "aviationMeaning": "adj. 科学的；依据科学方法的",
+      "generalMeaning": "adj. 科学的"
+    },
+    {
+      "word": "scintillometers",
+      "ipa": "/ˌsɪntɪˈlɑːmətɚz/",
+      "aviationMeaning": "n. 闪烁仪，测量光强闪烁的仪器",
+      "generalMeaning": "n. 闪烁测量仪"
+    },
+    {
+      "word": "scissors",
+      "ipa": "/ˈsɪzɚz/",
+      "aviationMeaning": "n. 剪刀，安检物品描述用词",
+      "generalMeaning": "n. 剪刀"
+    },
+    {
+      "word": "scope",
+      "ipa": "/skoʊp/",
+      "aviationMeaning": "n. 规章或最低设备清单的适用范围",
+      "generalMeaning": "n. 范围，界限"
+    },
+    {
+      "word": "screws",
+      "ipa": "/skruːz/",
+      "aviationMeaning": "n. 螺钉等紧固件",
+      "generalMeaning": "n. 螺钉"
+    },
+    {
+      "word": "seafood",
+      "ipa": "/ˈsiːfuːd/",
+      "aviationMeaning": "n. 海鲜，机上饮食话题用词",
+      "generalMeaning": "n. 海产品"
+    },
+    {
+      "word": "search-rescue",
+      "ipa": "/ˌsɝːtʃˈreskjuː/",
+      "aviationMeaning": "adj. 搜寻救援的，通常为 search and rescue",
+      "generalMeaning": "adj. 搜救的"
+    },
+    {
+      "word": "seaside",
+      "ipa": "/ˈsiːsaɪd/",
+      "aviationMeaning": "n. 海滨地区",
+      "generalMeaning": "n. 海边"
+    },
+    {
+      "word": "season-changing",
+      "ipa": "/ˈsiːzən tʃeɪndʒɪŋ/",
+      "aviationMeaning": "adj. 换季的，形容季节更替",
+      "generalMeaning": "adj. 季节转换的"
+    },
+    {
+      "word": "season-wind",
+      "ipa": "/ˈsiːzən wɪnd/",
+      "aviationMeaning": "n. 季节性风，通常用 seasonal wind",
+      "generalMeaning": "n. 随季节变化的风"
+    },
+    {
+      "word": "seatac",
+      "ipa": "/ˈsiːtæk/",
+      "aviationMeaning": "n. 西雅图塔科马国际机场或附近地区的简称 SeaTac",
+      "generalMeaning": "n. 西雅图塔科马地区的简称"
+    },
+    {
+      "word": "sectors",
+      "ipa": "/ˈsɛktɚz/",
+      "aviationMeaning": "n. 此处指航班航段，在管制中也指扇区",
+      "generalMeaning": "n. 区段，区域"
+    },
+    {
+      "word": "securities",
+      "ipa": "/sɪˈkjʊrətiz/",
+      "aviationMeaning": "n. 题中疑指安保人员，常用 security personnel",
+      "generalMeaning": "n. 证券"
+    },
+    {
+      "word": "seeking",
+      "ipa": "/ˈsiːkɪŋ/",
+      "aviationMeaning": "v. 寻求维修支持等协助",
+      "generalMeaning": "v. 寻求，寻找"
+    },
+    {
+      "word": "segregated",
+      "ipa": "/ˈseɡrɪɡeɪtɪd/",
+      "aviationMeaning": "adj. 隔离的，如隔离空域",
+      "generalMeaning": "adj. 分隔的"
+    },
+    {
+      "word": "seldom",
+      "ipa": "/ˈseldəm/",
+      "aviationMeaning": "adv. 很少发生",
+      "generalMeaning": "adv. 很少"
+    },
+    {
+      "word": "self",
+      "ipa": "/self/",
+      "aviationMeaning": "n. 自己，常用于描述自我管理或自我评估",
+      "generalMeaning": "n. 自我；自身"
+    },
+    {
+      "word": "self-briefing",
+      "ipa": "/ˌselfˈbriːfɪŋ/",
+      "aviationMeaning": "n. 飞行员自行查阅资料完成的飞行前准备或简令",
+      "generalMeaning": "n. 自行了解情况"
+    },
+    {
+      "word": "sensed",
+      "ipa": "/senst/",
+      "aviationMeaning": "v. 系统感测到；人员察觉到",
+      "generalMeaning": "v. 察觉；感受到"
+    },
+    {
+      "word": "severer",
+      "ipa": "/səˈvɪrɚ/",
+      "aviationMeaning": "adj. 更严重的，常用 more severe",
+      "generalMeaning": "adj. 更严厉的；更严重的"
+    },
+    {
+      "word": "shaky",
+      "ipa": "/ˈʃeɪki/",
+      "aviationMeaning": "adj. 抖动的；不稳定的",
+      "generalMeaning": "adj. 摇晃的；不牢靠的"
+    },
+    {
+      "word": "shanda",
+      "ipa": "/ˈʃændə/",
+      "aviationMeaning": "n. 题中管制单位呼号 Shanda Control 的地名部分",
+      "generalMeaning": "n. 题中专名"
+    },
+    {
+      "word": "shandong",
+      "ipa": "/ˌʃɑːnˈdʊŋ/",
+      "aviationMeaning": "n. 山东，亦见于山东航空名称",
+      "generalMeaning": "n. 山东"
+    },
+    {
+      "word": "shangri-la",
+      "ipa": "/ˌʃæŋɡriˈlɑː/",
+      "aviationMeaning": "n. 香格里拉，地名",
+      "generalMeaning": "n. 香格里拉"
+    },
+    {
+      "word": "shantou",
+      "ipa": "/ˌʃɑːnˈtoʊ/",
+      "aviationMeaning": "n. 汕头，城市名",
+      "generalMeaning": "n. 汕头"
+    },
+    {
+      "word": "shears",
+      "ipa": "/ʃɪrz/",
+      "aviationMeaning": "n. 切变，风场中风速或风向的变化",
+      "generalMeaning": "n. 切变；剪切"
+    },
+    {
+      "word": "shenyang",
+      "ipa": "/ˌʃenˈjɑːŋ/",
+      "aviationMeaning": "n. 沈阳，见沈阳区调等名称",
+      "generalMeaning": "n. 沈阳"
+    },
+    {
+      "word": "shipment",
+      "ipa": "/ˈʃɪpmənt/",
+      "aviationMeaning": "n. 托运的一批货物；货物运输",
+      "generalMeaning": "n. 装运；一批货物"
+    },
+    {
+      "word": "shivering",
+      "ipa": "/ˈʃɪvərɪŋ/",
+      "aviationMeaning": "n. 发抖或寒战",
+      "generalMeaning": "n. 颤抖"
+    },
+    {
+      "word": "shook",
+      "ipa": "/ʃʊk/",
+      "aviationMeaning": "v. 飞机等发生摇晃，shake 的过去式",
+      "generalMeaning": "v. 摇动；震动"
+    },
+    {
+      "word": "shops",
+      "ipa": "/ʃɑːps/",
+      "aviationMeaning": "n. 维修车间或商店",
+      "generalMeaning": "n. 商店；车间"
+    },
+    {
+      "word": "shortcomings",
+      "ipa": "/ˈʃɔːrtkʌmɪŋz/",
+      "aviationMeaning": "n. 不足之处或缺陷",
+      "generalMeaning": "n. 缺点"
+    },
+    {
+      "word": "shorted",
+      "ipa": "/ˈʃɔːrtɪd/",
+      "aviationMeaning": "v. 电路发生短路",
+      "generalMeaning": "v. 短路"
+    },
+    {
+      "word": "shorten",
+      "ipa": "/ˈʃɔːrtən/",
+      "aviationMeaning": "v. 缩短航迹、时间或距离",
+      "generalMeaning": "v. 缩短"
+    },
+    {
+      "word": "shortening",
+      "ipa": "/ˈʃɔːrtənɪŋ/",
+      "aviationMeaning": "n. 缩短，如航迹截短",
+      "generalMeaning": "n. 缩短；减少"
+    },
+    {
+      "word": "shortest",
+      "ipa": "/ˈʃɔːrtɪst/",
+      "aviationMeaning": "adj. 最短的，如最短航路",
+      "generalMeaning": "adj. 最短的"
+    },
+    {
+      "word": "shouldn't",
+      "ipa": "/ˈʃʊdənt/",
+      "aviationMeaning": "v. should not 的缩写",
+      "generalMeaning": "v. 不应当"
+    },
+    {
+      "word": "shx",
+      "ipa": "/ˌes eɪtʃ ˈeks/",
+      "aviationMeaning": "n. 题中恢复位置报告的点 SHX",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "signpost",
+      "ipa": "/ˈsaɪnpoʊst/",
+      "aviationMeaning": "n. 指示方向的标志牌",
+      "generalMeaning": "n. 路标；指示牌"
+    },
+    {
+      "word": "similarities",
+      "ipa": "/ˌsɪməˈlerətiz/",
+      "aviationMeaning": "n. 相似之处，如不同机型的共同特点",
+      "generalMeaning": "n. 相似点"
+    },
+    {
+      "word": "sincere",
+      "ipa": "/sɪnˈsɪr/",
+      "aviationMeaning": "adj. 真诚的",
+      "generalMeaning": "adj. 诚挚的"
+    },
+    {
+      "word": "sits",
+      "ipa": "/sɪts/",
+      "aviationMeaning": "v. 位于某处；坐在座位上",
+      "generalMeaning": "v. 坐；位于"
+    },
+    {
+      "word": "skillful",
+      "ipa": "/ˈskɪlfəl/",
+      "aviationMeaning": "adj. 操作熟练的；技术娴熟的",
+      "generalMeaning": "adj. 熟练的"
+    },
+    {
+      "word": "slider",
+      "ipa": "/ˈslaɪdɚ/",
+      "aviationMeaning": "n. 原句指供人下滑的装置，飞机撤离滑梯常称 slide",
+      "generalMeaning": "n. 滑块；滑动装置"
+    },
+    {
+      "word": "slipped",
+      "ipa": "/slɪpt/",
+      "aviationMeaning": "v. 滑动或滑倒；不慎漏掉",
+      "generalMeaning": "v. 滑倒；滑脱"
+    },
+    {
+      "word": "sloping",
+      "ipa": "/ˈsloʊpɪŋ/",
+      "aviationMeaning": "adj. 倾斜的；跑道、地形或航径具有坡度的",
+      "generalMeaning": "adj. 倾斜的"
+    },
+    {
+      "word": "sloppiness",
+      "ipa": "/ˈslɑːpinəs/",
+      "aviationMeaning": "n. 执行程序时的马虎或疏忽",
+      "generalMeaning": "n. 粗心；草率"
+    },
+    {
+      "word": "smile",
+      "ipa": "/smaɪl/",
+      "aviationMeaning": "n. 微笑",
+      "generalMeaning": "n. 笑容"
+    },
+    {
+      "word": "smog",
+      "ipa": "/smɑːɡ/",
+      "aviationMeaning": "n. 烟雾污染，可能使能见度下降",
+      "generalMeaning": "n. 烟雾"
+    },
+    {
+      "word": "smokes",
+      "ipa": "/smoʊks/",
+      "aviationMeaning": "v. 冒烟；设备、发动机或区域产生烟雾",
+      "generalMeaning": "v. 吸烟；冒烟"
+    },
+    {
+      "word": "smoother",
+      "ipa": "/ˈsmuːðər/",
+      "aviationMeaning": "adj. 更平稳的；飞行或运行条件颠簸更少的",
+      "generalMeaning": "adj. 更光滑的；更平稳的"
+    },
+    {
+      "word": "snowed",
+      "ipa": "/snoʊd/",
+      "aviationMeaning": "v. 下过雪",
+      "generalMeaning": "v. 下雪，snow 的过去式"
+    },
+    {
+      "word": "snowing",
+      "ipa": "/ˈsnoʊɪŋ/",
+      "aviationMeaning": "v. 正在降雪",
+      "generalMeaning": "v. 下雪"
+    },
+    {
+      "word": "snows",
+      "ipa": "/snoʊz/",
+      "aviationMeaning": "v. 降雪",
+      "generalMeaning": "v. 下雪"
+    },
+    {
+      "word": "sober",
+      "ipa": "/ˈsoʊbɚ/",
+      "aviationMeaning": "adj. 清醒且未醉酒的",
+      "generalMeaning": "adj. 清醒的；冷静的"
+    },
+    {
+      "word": "sodium",
+      "ipa": "/ˈsoʊdiəm/",
+      "aviationMeaning": "n. 钠，化学元素",
+      "generalMeaning": "n. 钠"
+    },
+    {
+      "word": "solid",
+      "ipa": "/ˈsɑlɪd/",
+      "aviationMeaning": "adj. 积冰等呈结实块状的",
+      "generalMeaning": "adj. 固体的，坚固的"
+    },
+    {
+      "word": "solving",
+      "ipa": "/ˈsɑːlvɪŋ/",
+      "aviationMeaning": "v. 正解决；正在处理故障、风险或运行问题",
+      "generalMeaning": "v. 正解决；解答"
+    },
+    {
+      "word": "song",
+      "ipa": "/sɔːŋ/",
+      "aviationMeaning": "n. 歌曲，口试兴趣话题用词",
+      "generalMeaning": "n. 歌曲"
+    },
+    {
+      "word": "songs",
+      "ipa": "/sɔːŋz/",
+      "aviationMeaning": "n. 面试中指用来练习英语听说的英文歌曲",
+      "generalMeaning": "n. 歌曲，song 的复数"
+    },
+    {
+      "word": "spacial",
+      "ipa": "/ˈspeɪʃəl/",
+      "aviationMeaning": "adj. 本义为空间的，原句 pay spacial attention 疑为 special attention，特别注意",
+      "generalMeaning": "adj. 空间的"
+    },
+    {
+      "word": "spacious",
+      "ipa": "/ˈspeɪʃəs/",
+      "aviationMeaning": "adj. 空间宽敞的，如客舱宽敞",
+      "generalMeaning": "adj. 宽敞的"
+    },
+    {
+      "word": "span",
+      "ipa": "/spæn/",
+      "aviationMeaning": "n. 机翼左右翼尖间的距离，即翼展",
+      "generalMeaning": "n. 跨度，间距"
+    },
+    {
+      "word": "species",
+      "ipa": "/ˈspiːʃiːz/",
+      "aviationMeaning": "n. 物种，如机场周边鸟种",
+      "generalMeaning": "n. 种；物种"
+    },
+    {
+      "word": "spells",
+      "ipa": "/spelz/",
+      "aviationMeaning": "v. spells out 表示逐项列明或详细说明",
+      "generalMeaning": "v. 拼写；明确说明"
+    },
+    {
+      "word": "spoofing",
+      "ipa": "/ˈspuːfɪŋ/",
+      "aviationMeaning": "n. 伪造卫星导航信号使接收机得到错误信息的欺骗干扰",
+      "generalMeaning": "n. 伪装，冒用身份"
+    },
+    {
+      "word": "sputtered",
+      "ipa": "/ˈspʌtɚd/",
+      "aviationMeaning": "v. 发动机断续运转并发出噗噗声",
+      "generalMeaning": "v. 断续发声"
+    },
+    {
+      "word": "squaw",
+      "ipa": "/skwɔː/",
+      "aviationMeaning": "n. 原题在应答机编码前，疑为 squawk 误写",
+      "generalMeaning": "n. 此词与 squawk 是不同的词"
+    },
+    {
+      "word": "stab",
+      "ipa": "/stæb/",
+      "aviationMeaning": "v. 题中疑指插入他人的通话，通常用 interrupt",
+      "generalMeaning": "v. 刺；戳"
+    },
+    {
+      "word": "stagger",
+      "ipa": "/ˈstæɡɚ/",
+      "aviationMeaning": "v. 将起降、时隙等错开安排",
+      "generalMeaning": "v. 错开；蹒跚"
+    },
+    {
+      "word": "standardization",
+      "ipa": "/ˌstændɚdəˈzeɪʃən/",
+      "aviationMeaning": "n. 程序、用语或操作的标准化",
+      "generalMeaning": "n. 标准化"
+    },
+    {
+      "word": "stars",
+      "ipa": "/stɑːrz/",
+      "aviationMeaning": "n. 题中指电影明星，另注意大写 STAR 表示标准仪表进场",
+      "generalMeaning": "n. 明星；星星"
+    },
+    {
+      "word": "started-up",
+      "ipa": "/ˌstɑːrtɪdˈʌp/",
+      "aviationMeaning": "v. 已启动，如发动机已起动",
+      "generalMeaning": "v. 启动了"
+    },
+    {
+      "word": "static-related",
+      "ipa": "/ˈstætɪk rɪleɪtɪd/",
+      "aviationMeaning": "adj. 与静电有关的，如静电干扰",
+      "generalMeaning": "adj. 与静电相关的"
+    },
+    {
+      "word": "steerable",
+      "ipa": "/ˈstɪrəbəl/",
+      "aviationMeaning": "adj. 可操纵转向的，如可转向前轮",
+      "generalMeaning": "adj. 可转向的"
+    },
+    {
+      "word": "stems",
+      "ipa": "/stemz/",
+      "aviationMeaning": "v. stems from 表示问题源于某个因素",
+      "generalMeaning": "v. 起源于；源自"
+    },
+    {
+      "word": "sticking",
+      "ipa": "/ˈstɪkɪŋ/",
+      "aviationMeaning": "v. 部件卡滞；附着在表面",
+      "generalMeaning": "v. 黏附；卡住"
+    },
+    {
+      "word": "sticks",
+      "ipa": "/stɪks/",
+      "aviationMeaning": "n. 操纵杆（复数）；驾驶舱多个飞行操纵器",
+      "generalMeaning": "n. 棍；操纵杆（复数）"
+    },
+    {
+      "word": "storing",
+      "ipa": "/ˈstɔrɪŋ/",
+      "aviationMeaning": "v. 对停用飞机进行封存或储存物品",
+      "generalMeaning": "v. 储存，存放"
+    },
+    {
+      "word": "straightforward",
+      "ipa": "/ˌstreɪtˈfɔːrwɚd/",
+      "aviationMeaning": "adj. 简单易懂的，如清楚明确的指令",
+      "generalMeaning": "adj. 直截了当的；简单的"
+    },
+    {
+      "word": "strapped",
+      "ipa": "/stræpt/",
+      "aviationMeaning": "adj. 以安全带或固定带系牢的",
+      "generalMeaning": "adj. 用带子绑好的"
+    },
+    {
+      "word": "strategic",
+      "ipa": "/strəˈtiːdʒɪk/",
+      "aviationMeaning": "adj. 对天气避让等进行较长远总体规划的",
+      "generalMeaning": "adj. 战略性的，全局性的"
+    },
+    {
+      "word": "stream",
+      "ipa": "/striːm/",
+      "aviationMeaning": "v. 以连续数据流传送音视频等内容",
+      "generalMeaning": "v. 流式传输，流动"
+    },
+    {
+      "word": "stresses",
+      "ipa": "/ˈstresɪz/",
+      "aviationMeaning": "n. 作用于机体结构的应力",
+      "generalMeaning": "n. 应力；压力"
+    },
+    {
+      "word": "strictly",
+      "ipa": "/ˈstrɪktli/",
+      "aviationMeaning": "adv. 严格按规定程序或要求执行",
+      "generalMeaning": "adv. 严格地，严谨地"
+    },
+    {
+      "word": "structurally",
+      "ipa": "/ˈstrʌktʃərəli/",
+      "aviationMeaning": "adv. 从结构角度，如机体结构受损",
+      "generalMeaning": "adv. 结构上"
+    },
+    {
+      "word": "struggled",
+      "ipa": "/ˈstrʌɡəld/",
+      "aviationMeaning": "v. 奋力应对困难",
+      "generalMeaning": "v. 努力；挣扎"
+    },
+    {
+      "word": "substitute",
+      "ipa": "/ˈsʌbstɪtuːt/",
+      "aviationMeaning": "n. 替代物；替代机场、部件、人员或程序",
+      "generalMeaning": "n. 替代物；v. 替换"
+    },
+    {
+      "word": "suction",
+      "ipa": "/ˈsʌkʃən/",
+      "aviationMeaning": "n. 吸盘等装置产生的吸力",
+      "generalMeaning": "n. 吸力，抽吸"
+    },
+    {
+      "word": "sunk",
+      "ipa": "/sʌŋk/",
+      "aviationMeaning": "v. 下沉，sink 的过去分词",
+      "generalMeaning": "v. 沉没；下陷"
+    },
+    {
+      "word": "super",
+      "ipa": "/ˈsuːpɚ/",
+      "aviationMeaning": "adj. 超级的，通话中 Super 也可作尾流类别后缀",
+      "generalMeaning": "adj. 超级的；极好的"
+    },
+    {
+      "word": "supercharger",
+      "ipa": "/ˈsuːpɚˌtʃɑːrdʒɚ/",
+      "aviationMeaning": "n. 发动机增压器",
+      "generalMeaning": "n. 增压器"
+    },
+    {
+      "word": "supervisors",
+      "ipa": "/ˈsuːpɚvaɪzɚz/",
+      "aviationMeaning": "n. 值班主管或监督人员",
+      "generalMeaning": "n. 主管；监督者"
+    },
+    {
+      "word": "suppose",
+      "ipa": "/səˈpoʊz/",
+      "aviationMeaning": "v. 假设某种飞行情景",
+      "generalMeaning": "v. 假定；认为"
+    },
+    {
+      "word": "supposing",
+      "ipa": "/səˈpoʊzɪŋ/",
+      "aviationMeaning": "conj. 假如，用于引出假设情景",
+      "generalMeaning": "conj. 假如"
+    },
+    {
+      "word": "surf",
+      "ipa": "/sɝːf/",
+      "aviationMeaning": "v. 冲浪；浏览网络",
+      "generalMeaning": "v. 冲浪；浏览"
+    },
+    {
+      "word": "surfers",
+      "ipa": "/ˈsɝːfɚz/",
+      "aviationMeaning": "n. 冲浪者或上网者",
+      "generalMeaning": "n. 冲浪者"
+    },
+    {
+      "word": "surfing",
+      "ipa": "/ˈsɝːfɪŋ/",
+      "aviationMeaning": "n. 冲浪运动；网上浏览",
+      "generalMeaning": "n. 冲浪；上网"
+    },
+    {
+      "word": "surround",
+      "ipa": "/səˈraʊnd/",
+      "aviationMeaning": "v. 围绕某区域",
+      "generalMeaning": "v. 环绕；包围"
+    },
+    {
+      "word": "surrounded",
+      "ipa": "/səˈraʊndɪd/",
+      "aviationMeaning": "adj. 被地形或其他物体包围的",
+      "generalMeaning": "adj. 被环绕的"
+    },
+    {
+      "word": "surveying",
+      "ipa": "/sɚˈveɪɪŋ/",
+      "aviationMeaning": "v. 勘察、测量或查看现场",
+      "generalMeaning": "v. 调查；测量"
+    },
+    {
+      "word": "sustainment",
+      "ipa": "/səˈsteɪnmənt/",
+      "aviationMeaning": "n. 对运行或保障能力的持续维持",
+      "generalMeaning": "n. 维持；支持"
+    },
+    {
+      "word": "swallow",
+      "ipa": "/ˈswɑːloʊ/",
+      "aviationMeaning": "n. 燕子，题中描述航司标志",
+      "generalMeaning": "n. 燕子；一口"
+    },
+    {
+      "word": "swallows",
+      "ipa": "/ˈswɑːloʊz/",
+      "aviationMeaning": "n. 燕子，swallow 的复数",
+      "generalMeaning": "n. 燕子"
+    },
+    {
+      "word": "swine",
+      "ipa": "/swaɪn/",
+      "aviationMeaning": "n. 猪，swine flu 指猪流感",
+      "generalMeaning": "n. 猪"
+    },
+    {
+      "word": "symbolizing",
+      "ipa": "/ˈsɪmbəlaɪzɪŋ/",
+      "aviationMeaning": "v. 象征，常用于描述标志含义",
+      "generalMeaning": "v. 象征；代表"
+    },
+    {
+      "word": "sz",
+      "ipa": "/ˌes ˈziː/",
+      "aviationMeaning": "n. 位置报告中的点名 SZ",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "taildragger",
+      "ipa": "/ˈteɪlˌdræɡɚ/",
+      "aviationMeaning": "n. 采用尾轮式起落架的飞机",
+      "generalMeaning": "n. 尾轮式飞机"
+    },
+    {
+      "word": "taking-off",
+      "ipa": "/ˌteɪkɪŋˈɔf/",
+      "aviationMeaning": "v. 飞机正在起飞",
+      "generalMeaning": "v. 正在离地，起飞"
+    },
+    {
+      "word": "tan",
+      "ipa": "/ˌtiː eɪ ˈen/",
+      "aviationMeaning": "n. 原题飞向的导航点 TAN",
+      "generalMeaning": "n. 黄褐色"
+    },
+    {
+      "word": "taped",
+      "ipa": "/teɪpt/",
+      "aviationMeaning": "v. 用胶带固定；录下声音或图像",
+      "generalMeaning": "v. 用带子固定；录制"
+    },
+    {
+      "word": "task-sharing",
+      "ipa": "/ˈtæsk ʃerɪŋ/",
+      "aviationMeaning": "n. 机组任务分工",
+      "generalMeaning": "n. 任务分担"
+    },
+    {
+      "word": "tax-free",
+      "ipa": "/ˌtæksˈfriː/",
+      "aviationMeaning": "adj. 免税的，如免税商品",
+      "generalMeaning": "adj. 免税的"
+    },
+    {
+      "word": "teacher",
+      "ipa": "/ˈtiːtʃɚ/",
+      "aviationMeaning": "n. 教师",
+      "generalMeaning": "n. 老师"
+    },
+    {
+      "word": "telephony",
+      "ipa": "/təˈlefəni/",
+      "aviationMeaning": "n. 电话通信，radiotelephony 指无线电通话",
+      "generalMeaning": "n. 电话通信"
+    },
+    {
+      "word": "temperate",
+      "ipa": "/ˈtempərət/",
+      "aviationMeaning": "adj. 温和的；温带的，如温带气候",
+      "generalMeaning": "adj. 温和的；适度的"
+    },
+    {
+      "word": "temple",
+      "ipa": "/ˈtempəl/",
+      "aviationMeaning": "n. 寺庙，地标描述用词",
+      "generalMeaning": "n. 寺庙；太阳穴"
+    },
+    {
+      "word": "temporally",
+      "ipa": "/ˈtempərəli/",
+      "aviationMeaning": "adv. 在时间上，注意区别 temporarily 暂时地",
+      "generalMeaning": "adv. 时间上"
+    },
+    {
+      "word": "tempt",
+      "ipa": "/tempt/",
+      "aviationMeaning": "v. 诱使某人采取行动",
+      "generalMeaning": "v. 引诱；吸引"
+    },
+    {
+      "word": "terrains",
+      "ipa": "/təˈreɪnz/",
+      "aviationMeaning": "n. 各种地形",
+      "generalMeaning": "n. 地形；地势"
+    },
+    {
+      "word": "terrorism",
+      "ipa": "/ˈterərɪzəm/",
+      "aviationMeaning": "n. 恐怖主义，航空安保话题用词",
+      "generalMeaning": "n. 恐怖主义"
+    },
+    {
+      "word": "tester",
+      "ipa": "/ˈtestɚ/",
+      "aviationMeaning": "n. 检测仪或测试设备",
+      "generalMeaning": "n. 测试仪；测试人员"
+    },
+    {
+      "word": "theoretic",
+      "ipa": "/ˌθiːəˈretɪk/",
+      "aviationMeaning": "adj. 理论上的",
+      "generalMeaning": "adj. 理论的"
+    },
+    {
+      "word": "theoretical",
+      "ipa": "/ˌθiːəˈrɛtɪkəl/",
+      "aviationMeaning": "adj. 按航空理论分析或划分的",
+      "generalMeaning": "adj. 理论上的"
+    },
+    {
+      "word": "theories",
+      "ipa": "/ˈθɪriz/",
+      "aviationMeaning": "n. 理论或推测，theory 的复数",
+      "generalMeaning": "n. 理论；学说"
+    },
+    {
+      "word": "therein",
+      "ipa": "/ðerˈɪn/",
+      "aviationMeaning": "adv. 在所述文件、程序或情形中",
+      "generalMeaning": "adv. 在其中"
+    },
+    {
+      "word": "thirdly",
+      "ipa": "/ˈθɝːdli/",
+      "aviationMeaning": "adv. 第三，用于分点作答",
+      "generalMeaning": "adv. 第三"
+    },
+    {
+      "word": "throw",
+      "ipa": "/θroʊ/",
+      "aviationMeaning": "v. 抛；使设备状态突然改变",
+      "generalMeaning": "v. 扔；投；抛"
+    },
+    {
+      "word": "thud",
+      "ipa": "/θʌd/",
+      "aviationMeaning": "n. 沉闷的撞击声",
+      "generalMeaning": "n. 砰的一声"
+    },
+    {
+      "word": "thump",
+      "ipa": "/θʌmp/",
+      "aviationMeaning": "n. 重击声或砰砰声",
+      "generalMeaning": "n. 重击；沉重的响声"
+    },
+    {
+      "word": "thunderbolt",
+      "ipa": "/ˈθʌndɚboʊlt/",
+      "aviationMeaning": "n. 雷电或霹雳",
+      "generalMeaning": "n. 霹雳；雷电"
+    },
+    {
+      "word": "tie-down",
+      "ipa": "/ˈtaɪdaʊn/",
+      "aviationMeaning": "n. 固定飞机或货物的系留装置",
+      "generalMeaning": "n. 系固装置"
+    },
+    {
+      "word": "tied",
+      "ipa": "/taɪd/",
+      "aviationMeaning": "v. 系牢、捆扎",
+      "generalMeaning": "v. 绑住；连接"
+    },
+    {
+      "word": "time-saving",
+      "ipa": "/ˈtaɪm seɪvɪŋ/",
+      "aviationMeaning": "adj. 能节省时间的",
+      "generalMeaning": "adj. 省时的"
+    },
+    {
+      "word": "timer",
+      "ipa": "/ˈtaɪmɚ/",
+      "aviationMeaning": "n. 计时器或定时器",
+      "generalMeaning": "n. 计时器"
+    },
+    {
+      "word": "tiring",
+      "ipa": "/ˈtaɪərɪŋ/",
+      "aviationMeaning": "adj. 令人疲劳的",
+      "generalMeaning": "adj. 累人的"
+    },
+    {
+      "word": "tissues",
+      "ipa": "/ˈtɪʃuːz/",
+      "aviationMeaning": "n. 人体组织；也可指纸巾",
+      "generalMeaning": "n. 组织；纸巾"
+    },
+    {
+      "word": "todom",
+      "ipa": "/ˈtoʊdəm/",
+      "aviationMeaning": "n. 航路点标识 TODOM",
+      "generalMeaning": "n. 航路点名"
+    },
+    {
+      "word": "tomorrow",
+      "ipa": "/təˈmɑːroʊ/",
+      "aviationMeaning": "adv. 明天",
+      "generalMeaning": "adv. 明天"
+    },
+    {
+      "word": "tongue",
+      "ipa": "/tʌŋ/",
+      "aviationMeaning": "n. 舌头；语言",
+      "generalMeaning": "n. 舌；语言"
+    },
+    {
+      "word": "torn",
+      "ipa": "/tɔːrn/",
+      "aviationMeaning": "adj. 撕裂或破损的",
+      "generalMeaning": "adj. 被撕破的"
+    },
+    {
+      "word": "torn-off",
+      "ipa": "/ˈtɔːrn ɔːf/",
+      "aviationMeaning": "adj. 被扯掉或撕脱的",
+      "generalMeaning": "adj. 被撕掉的"
+    },
+    {
+      "word": "torque",
+      "ipa": "/tɔːrk/",
+      "aviationMeaning": "n. 扭矩，如涡桨发动机输出的扭矩",
+      "generalMeaning": "n. 转矩；扭矩"
+    },
+    {
+      "word": "totally",
+      "ipa": "/ˈtoʊtəli/",
+      "aviationMeaning": "adv. 完全地，如空速管完全堵塞",
+      "generalMeaning": "adv. 完全地，彻底地"
+    },
+    {
+      "word": "tourist",
+      "ipa": "/ˈtʊrɪst/",
+      "aviationMeaning": "n. 游客，可指旅游出行的旅客",
+      "generalMeaning": "n. 游客"
+    },
+    {
+      "word": "towering",
+      "ipa": "/ˈtaʊərɪŋ/",
+      "aviationMeaning": "adj. 高耸的，towering cumulus 指浓积云",
+      "generalMeaning": "adj. 高耸的"
+    },
+    {
+      "word": "tracks",
+      "ipa": "/træks/",
+      "aviationMeaning": "n. 航迹（复数）；v. 跟踪",
+      "generalMeaning": "n. 轨道；踪迹（复数）"
+    },
+    {
+      "word": "traffic's",
+      "ipa": "/ˈtræfɪks/",
+      "aviationMeaning": "n. 相关航空器的；交通流的",
+      "generalMeaning": "n. 交通的"
+    },
+    {
+      "word": "trainer",
+      "ipa": "/ˈtreɪnər/",
+      "aviationMeaning": "n. 教员；训练设备；飞行教练机",
+      "generalMeaning": "n. 教练；训练者"
+    },
+    {
+      "word": "trans",
+      "ipa": "/trænz/",
+      "aviationMeaning": "n. 通话中航空器呼号 Trans 351 的前缀",
+      "generalMeaning": "n. 题中呼号的一部分"
+    },
+    {
+      "word": "transceiver",
+      "ipa": "/trænˈsiːvɚ/",
+      "aviationMeaning": "n. 无线电收发机",
+      "generalMeaning": "n. 兼有发射和接收功能的设备"
+    },
+    {
+      "word": "transcript",
+      "ipa": "/ˈtrænskrɪpt/",
+      "aviationMeaning": "n. 通话、录音的文字记录",
+      "generalMeaning": "n. 文字记录；成绩单"
+    },
+    {
+      "word": "transferring",
+      "ipa": "/trænsˈfɝːɪŋ/",
+      "aviationMeaning": "v. 移交管制或转送信息；旅客中转",
+      "generalMeaning": "v. 转移；转交"
+    },
+    {
+      "word": "transportations",
+      "ipa": "/ˌtrænspɚˈteɪʃənz/",
+      "aviationMeaning": "n. 运输方式或运输活动，通常用不可数形式 transportation",
+      "generalMeaning": "n. 交通运输"
+    },
+    {
+      "word": "transporting",
+      "ipa": "/trænˈspɔːrtɪŋ/",
+      "aviationMeaning": "v. 运送人员或货物",
+      "generalMeaning": "v. 运输；运送"
+    },
+    {
+      "word": "transports",
+      "ipa": "/trænˈspɔːrts/",
+      "aviationMeaning": "v. 运送；作名词时可指运输机",
+      "generalMeaning": "v. 运输；运送"
+    },
+    {
+      "word": "trapped",
+      "ipa": "/træpt/",
+      "aviationMeaning": "adj. 设备等被卡在座椅机构内的",
+      "generalMeaning": "adj. 被困住的，被夹住的"
+    },
+    {
+      "word": "travelers",
+      "ipa": "/ˈtrævəlɚz/",
+      "aviationMeaning": "n. 出行旅客",
+      "generalMeaning": "n. 旅行者"
+    },
+    {
+      "word": "travelling",
+      "ipa": "/ˈtrævəlɪŋ/",
+      "aviationMeaning": "adj. 正在出行的，如 travelling public 指出行旅客",
+      "generalMeaning": "adj. 旅行中的"
+    },
+    {
+      "word": "trembling",
+      "ipa": "/ˈtremblɪŋ/",
+      "aviationMeaning": "v. 发抖；颤动",
+      "generalMeaning": "v. 颤抖"
+    },
+    {
+      "word": "trends",
+      "ipa": "/trɛndz/",
+      "aviationMeaning": "n. 运行数据反映出的变化趋势",
+      "generalMeaning": "n. 趋势，走向"
+    },
+    {
+      "word": "tricycle",
+      "ipa": "/ˈtraɪsɪkəl/",
+      "aviationMeaning": "adj. 前三点式的，如 tricycle landing gear",
+      "generalMeaning": "adj. 三轮式的"
+    },
+    {
+      "word": "troubles",
+      "ipa": "/ˈtrʌbəlz/",
+      "aviationMeaning": "n. 故障或困难",
+      "generalMeaning": "n. 麻烦；问题"
+    },
+    {
+      "word": "trust",
+      "ipa": "/trʌst/",
+      "aviationMeaning": "n. 对机载系统或信息的信任程度",
+      "generalMeaning": "n. 信任，信赖"
+    },
+    {
+      "word": "turbo",
+      "ipa": "/ˈtɝːboʊ/",
+      "aviationMeaning": "adj. 涡轮的；涡轮增压的",
+      "generalMeaning": "adj. 涡轮增压的"
+    },
+    {
+      "word": "turn-off",
+      "ipa": "/ˈtɝːnɔːf/",
+      "aviationMeaning": "n. 跑道脱离口或转出道口",
+      "generalMeaning": "n. 岔道出口"
+    },
+    {
+      "word": "two-engine",
+      "ipa": "/ˌtuːˈendʒɪn/",
+      "aviationMeaning": "adj. 双发的，如双发飞机",
+      "generalMeaning": "adj. 装有两台发动机的"
+    },
+    {
+      "word": "ua",
+      "ipa": "/ˌjuː ˈeɪ/",
+      "aviationMeaning": "n. 题中与航班号连用，表示美国联合航空（UA）",
+      "generalMeaning": "n. 字母代码"
+    },
+    {
+      "word": "uav",
+      "ipa": "/ˌjuː eɪ ˈviː/",
+      "aviationMeaning": "n. 无人驾驶航空器（Unmanned Aerial Vehicle，UAV）",
+      "generalMeaning": "n. 无人机"
+    },
+    {
+      "word": "uavs",
+      "ipa": "/ˌjuː eɪ ˈviːz/",
+      "aviationMeaning": "n. 无人驾驶航空器，UAV 的复数",
+      "generalMeaning": "n. 无人机的复数"
+    },
+    {
+      "word": "unarmed",
+      "ipa": "/ˌʌnˈɑːrmd/",
+      "aviationMeaning": "adj. 未携带武器的；装置未预位的",
+      "generalMeaning": "adj. 未武装的"
+    },
+    {
+      "word": "understandable",
+      "ipa": "/ˌʌndɚˈstændəbəl/",
+      "aviationMeaning": "adj. 清楚可理解的，如通话内容易于理解",
+      "generalMeaning": "adj. 可以理解的"
+    },
+    {
+      "word": "underway",
+      "ipa": "/ˌʌndɚˈweɪ/",
+      "aviationMeaning": "adv. 正在进行中",
+      "generalMeaning": "adv. 已经开始；正在进行"
+    },
+    {
+      "word": "unfavorable",
+      "ipa": "/ʌnˈfeɪvərəbəl/",
+      "aviationMeaning": "adj. 不利的，如不利天气",
+      "generalMeaning": "adj. 不利的"
+    },
+    {
+      "word": "unfortunate",
+      "ipa": "/ʌnˈfɔːrtʃənət/",
+      "aviationMeaning": "adj. 不幸的；令人遗憾的",
+      "generalMeaning": "adj. 不幸的"
+    },
+    {
+      "word": "unhappy",
+      "ipa": "/ʌnˈhæpi/",
+      "aviationMeaning": "adj. 不高兴或对某事不满意的",
+      "generalMeaning": "adj. 不快乐的"
+    },
+    {
+      "word": "unhooking",
+      "ipa": "/ʌnˈhʊkɪŋ/",
+      "aviationMeaning": "v. 解开挂钩或脱开牵引连接",
+      "generalMeaning": "v. 脱钩；解开"
+    },
+    {
+      "word": "university",
+      "ipa": "/ˌjuːnɪˈvɝːsəti/",
+      "aviationMeaning": "n. 大学，如航空类院校",
+      "generalMeaning": "n. 大学"
+    },
+    {
+      "word": "unlikely",
+      "ipa": "/ʌnˈlaɪkli/",
+      "aviationMeaning": "adj. 不太可能发生的",
+      "generalMeaning": "adj. 不大可能的"
+    },
+    {
+      "word": "unlinking",
+      "ipa": "/ʌnˈlɪŋkɪŋ/",
+      "aviationMeaning": "v. 解除连接或关联",
+      "generalMeaning": "v. 断开；解除关联"
+    },
+    {
+      "word": "unmanageable",
+      "ipa": "/ʌnˈmænɪdʒəbəl/",
+      "aviationMeaning": "adj. 难以控制或处理的",
+      "generalMeaning": "adj. 无法管理的"
+    },
+    {
+      "word": "unplanned",
+      "ipa": "/ʌnˈplænd/",
+      "aviationMeaning": "adj. 未经计划的，如非计划着陆",
+      "generalMeaning": "adj. 计划之外的"
+    },
+    {
+      "word": "unscheduled",
+      "ipa": "/ʌnˈskedʒuːld/",
+      "aviationMeaning": "adj. 非定期的；未列入计划的，如非计划维修",
+      "generalMeaning": "adj. 未按计划安排的"
+    },
+    {
+      "word": "unserviceability",
+      "ipa": "/ˌʌnsɝːvɪsəˈbɪləti/",
+      "aviationMeaning": "n. 设施或设备的不可用状态",
+      "generalMeaning": "n. 不能使用的状态"
+    },
+    {
+      "word": "unsmooth",
+      "ipa": "/ʌnˈsmuːð/",
+      "aviationMeaning": "adj. 不平整的；不平稳的",
+      "generalMeaning": "adj. 不光滑的；不顺畅的"
+    },
+    {
+      "word": "unsolved",
+      "ipa": "/ʌnˈsɑːlvd/",
+      "aviationMeaning": "adj. 尚未解决的",
+      "generalMeaning": "adj. 未解决的"
+    },
+    {
+      "word": "unstabilized",
+      "ipa": "/ˌʌnˈsteɪbəlaɪzd/",
+      "aviationMeaning": "adj. 未达到稳定条件的，如不稳定进近",
+      "generalMeaning": "adj. 未稳定的"
+    },
+    {
+      "word": "unverified",
+      "ipa": "/ʌnˈverɪfaɪd/",
+      "aviationMeaning": "adj. 尚未核实的信息或数据",
+      "generalMeaning": "adj. 未证实的"
+    },
+    {
+      "word": "up-to-date",
+      "ipa": "/ˌʌp tə ˈdeɪt/",
+      "aviationMeaning": "adj. 机场资料或机载数据库保持最新的",
+      "generalMeaning": "adj. 最新的，及时更新的"
+    },
+    {
+      "word": "updraught",
+      "ipa": "/ˈʌpdræft/",
+      "aviationMeaning": "n. 上升气流，updraft 的英式拼法",
+      "generalMeaning": "n. 向上气流"
+    },
+    {
+      "word": "urumqi",
+      "ipa": "/ʊˈrʊmtʃi/",
+      "aviationMeaning": "n. 乌鲁木齐，城市名",
+      "generalMeaning": "n. 乌鲁木齐"
+    },
+    {
+      "word": "vacation",
+      "ipa": "/veɪˈkeɪʃən/",
+      "aviationMeaning": "n. 休假或度假",
+      "generalMeaning": "n. 假期"
+    },
+    {
+      "word": "validity",
+      "ipa": "/vəˈlɪdəti/",
+      "aviationMeaning": "n. 着陆性能计算等结果的有效性",
+      "generalMeaning": "n. 有效性，可靠性"
+    },
+    {
+      "word": "vasis",
+      "ipa": "/ˈveɪsɪs/",
+      "aviationMeaning": "n. 目视进近坡度指示系统（Visual Approach Slope Indicator System，VASIS）",
+      "generalMeaning": "n. 目视进近坡度指示系统"
+    },
+    {
+      "word": "vegetables",
+      "ipa": "/ˈvedʒtəbəlz/",
+      "aviationMeaning": "n. 餐食中的蔬菜",
+      "generalMeaning": "n. 蔬菜"
+    },
+    {
+      "word": "venon",
+      "ipa": "/ˈvenɑːn/",
+      "aviationMeaning": "n. 预计过点时间报告中的航路点 VENON",
+      "generalMeaning": "n. 航路点名"
+    },
+    {
+      "word": "verification",
+      "ipa": "/ˌvɛrəfəˈkeɪʃən/",
+      "aviationMeaning": "n. 核实设备状态或确认操作结果的过程",
+      "generalMeaning": "n. 核实，验证"
+    },
+    {
+      "word": "very-high-frequency",
+      "ipa": "/ˌveri haɪ ˈfriːkwənsi/",
+      "aviationMeaning": "adj. 甚高频的，即 VHF",
+      "generalMeaning": "adj. 频率很高的"
+    },
+    {
+      "word": "villages",
+      "ipa": "/ˈvɪlɪdʒɪz/",
+      "aviationMeaning": "n. 村庄，可用于描述地面环境",
+      "generalMeaning": "n. 村落"
+    },
+    {
+      "word": "vinie",
+      "ipa": "/ˈvɪni/",
+      "aviationMeaning": "n. 航路点标识 VINIE",
+      "generalMeaning": "n. 航路点名"
+    },
+    {
+      "word": "violate",
+      "ipa": "/ˈvaɪəleɪt/",
+      "aviationMeaning": "v. 违反规定、限制或许可条件",
+      "generalMeaning": "v. 违反；侵犯"
+    },
+    {
+      "word": "vis",
+      "ipa": "/ˌviː aɪ ˈes/",
+      "aviationMeaning": "n. 能见度（Visibility，VIS）",
+      "generalMeaning": "n. 能见度的简写"
+    },
+    {
+      "word": "visited",
+      "ipa": "/ˈvɪzɪtɪd/",
+      "aviationMeaning": "v. 到访某地或参观某处",
+      "generalMeaning": "v. 访问；参观"
+    },
+    {
+      "word": "vividly",
+      "ipa": "/ˈvɪvɪdli/",
+      "aviationMeaning": "adv. 生动清楚地描述情景",
+      "generalMeaning": "adv. 生动地；鲜明地"
+    },
+    {
+      "word": "vm",
+      "ipa": "/ˌviː ˈem/",
+      "aviationMeaning": "n. 题中紧急下降区域的界限点 VM",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "vocabulary",
+      "ipa": "/voʊˈkæbjələri/",
+      "aviationMeaning": "n. 词汇；航空英语词汇",
+      "generalMeaning": "n. 词汇；词汇量"
+    },
+    {
+      "word": "vocalic",
+      "ipa": "/voʊˈkælɪk/",
+      "aviationMeaning": "adj. 元音的，涉及语音和发音",
+      "generalMeaning": "adj. 元音的；元音性的"
+    },
+    {
+      "word": "vocally",
+      "ipa": "/ˈvoʊkəli/",
+      "aviationMeaning": "adv. 用声音或口头表达",
+      "generalMeaning": "adv. 口头上；出声地"
+    },
+    {
+      "word": "volt",
+      "ipa": "/voʊlt/",
+      "aviationMeaning": "n. 伏特，电压单位",
+      "generalMeaning": "n. 伏特"
+    },
+    {
+      "word": "vomit",
+      "ipa": "/ˈvɑːmɪt/",
+      "aviationMeaning": "v. 晕机或身体不适时呕吐",
+      "generalMeaning": "v. 呕吐"
+    },
+    {
+      "word": "vw",
+      "ipa": "/ˌviː ˈdʌbəljuː/",
+      "aviationMeaning": "n. 预计过点报告中的点 VW",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "warm-up",
+      "ipa": "/ˈwɔrmˌʌp/",
+      "aviationMeaning": "n. 发动机暖机过程",
+      "generalMeaning": "n. 预热，热身"
+    },
+    {
+      "word": "water-drops",
+      "ipa": "/ˈwɔːtɚ drɑːps/",
+      "aviationMeaning": "n. 水滴",
+      "generalMeaning": "n. 水滴"
+    },
+    {
+      "word": "wavelike",
+      "ipa": "/ˈweɪvlaɪk/",
+      "aviationMeaning": "adj. 波状的；形似波浪的",
+      "generalMeaning": "adj. 波浪状的"
+    },
+    {
+      "word": "way-point",
+      "ipa": "/ˈweɪ pɔɪnt/",
+      "aviationMeaning": "n. 航路点，常写作 waypoint",
+      "generalMeaning": "n. 沿途的定位点"
+    },
+    {
+      "word": "weakness",
+      "ipa": "/ˈwiːknəs/",
+      "aviationMeaning": "n. 薄弱环节；身体虚弱",
+      "generalMeaning": "n. 弱点；虚弱"
+    },
+    {
+      "word": "weaknesses",
+      "ipa": "/ˈwiknəsɪz/",
+      "aviationMeaning": "n. 弱点（复数）；系统或程序薄弱环节",
+      "generalMeaning": "n. 弱点（复数）"
+    },
+    {
+      "word": "weekend",
+      "ipa": "/ˈwiːkend/",
+      "aviationMeaning": "n. 周末",
+      "generalMeaning": "n. 周末"
+    },
+    {
+      "word": "weeks",
+      "ipa": "/wiːks/",
+      "aviationMeaning": "n. 表示事件频率或间隔的周数",
+      "generalMeaning": "n. 多个星期"
+    },
+    {
+      "word": "westerly",
+      "ipa": "/ˈwestɚli/",
+      "aviationMeaning": "adj. 西风的，指风从西边吹来；向西的",
+      "generalMeaning": "adj. 西面的；向西的"
+    },
+    {
+      "word": "wf",
+      "ipa": "/ˌdʌbəljuː ˈef/",
+      "aviationMeaning": "n. 题中紧急下降区域的界限点 WF",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "whereafter",
+      "ipa": "/werˈæftɚ/",
+      "aviationMeaning": "adv. 在此之后",
+      "generalMeaning": "adv. 随后"
+    },
+    {
+      "word": "wherein",
+      "ipa": "/werˈɪn/",
+      "aviationMeaning": "adv. 在其中；在所述情况下",
+      "generalMeaning": "adv. 其中；在某方面"
+    },
+    {
+      "word": "whiling",
+      "ipa": "/ˈwaɪlɪŋ/",
+      "aviationMeaning": "v. 原文 whiling taxing 疑为 while taxiing，在滑行期间",
+      "generalMeaning": "v. 消磨，原文疑有拼写错误"
+    },
+    {
+      "word": "who's",
+      "ipa": "/huːz/",
+      "aviationMeaning": "pron. who is 或 who has 的缩写",
+      "generalMeaning": "pron. 谁是；谁已经"
+    },
+    {
+      "word": "wholly",
+      "ipa": "/ˈhoʊli/",
+      "aviationMeaning": "adv. 完全地",
+      "generalMeaning": "adv. 完全；全部"
+    },
+    {
+      "word": "wicks",
+      "ipa": "/wɪks/",
+      "aviationMeaning": "n. static wicks 指机体上的静电放电刷",
+      "generalMeaning": "n. 灯芯；导液芯"
+    },
+    {
+      "word": "widespread",
+      "ipa": "/ˈwaɪdspred/",
+      "aviationMeaning": "adj. 大范围的，如大面积低能见度",
+      "generalMeaning": "adj. 广泛的；普遍的"
+    },
+    {
+      "word": "wind-screen",
+      "ipa": "/ˈwɪndskriːn/",
+      "aviationMeaning": "n. 驾驶舱风挡，通常拼为 windscreen",
+      "generalMeaning": "n. 挡风玻璃"
+    },
+    {
+      "word": "wing-tip",
+      "ipa": "/ˈwɪŋ tɪp/",
+      "aviationMeaning": "n. 机翼翼尖，通常拼为 wingtip",
+      "generalMeaning": "n. 机翼末端"
+    },
+    {
+      "word": "winged",
+      "ipa": "/wɪŋd/",
+      "aviationMeaning": "adj. 带翼的，如固定翼构型",
+      "generalMeaning": "adj. 有翼的"
+    },
+    {
+      "word": "winton",
+      "ipa": "/ˈwɪntən/",
+      "aviationMeaning": "n. 题中 Winton Control 的台站名称",
+      "generalMeaning": "n. 温顿，专名"
+    },
+    {
+      "word": "wires",
+      "ipa": "/ˈwaɪɚz/",
+      "aviationMeaning": "n. 电线、导线或钢索",
+      "generalMeaning": "n. 电线；金属丝"
+    },
+    {
+      "word": "wooden",
+      "ipa": "/ˈwʊdən/",
+      "aviationMeaning": "adj. 木制的",
+      "generalMeaning": "adj. 木制的"
+    },
+    {
+      "word": "workers",
+      "ipa": "/ˈwɝːkɚz/",
+      "aviationMeaning": "n. 作业人员，如地面工作人员",
+      "generalMeaning": "n. 工人；工作人员"
+    },
+    {
+      "word": "worksheet",
+      "ipa": "/ˈwɝːkʃiːt/",
+      "aviationMeaning": "n. 工作单或记录表",
+      "generalMeaning": "n. 工作表；练习纸"
+    },
+    {
+      "word": "worsen",
+      "ipa": "/ˈwɜrsən/",
+      "aviationMeaning": "v. 恶化；天气或故障加重",
+      "generalMeaning": "v. 恶化；变坏"
+    },
+    {
+      "word": "wrap",
+      "ipa": "/ræp/",
+      "aviationMeaning": "v. 包裹物品或覆盖表面",
+      "generalMeaning": "v. 包住；缠绕"
+    },
+    {
+      "word": "wrapped",
+      "ipa": "/ræpt/",
+      "aviationMeaning": "v. 已包裹或缠绕",
+      "generalMeaning": "v. 包裹；包扎"
+    },
+    {
+      "word": "wrongly",
+      "ipa": "/ˈrɔŋli/",
+      "aviationMeaning": "adv. 错误地确认信息或执行操作",
+      "generalMeaning": "adv. 错误地"
+    },
+    {
+      "word": "wuhandelivery",
+      "ipa": "/wuːˈhɑːn dɪˈlɪvəri/",
+      "aviationMeaning": "n. 武汉放行，通话中的 Wuhan Delivery 被连写",
+      "generalMeaning": "n. 台站呼号的连写"
+    },
+    {
+      "word": "wx",
+      "ipa": "/ˌdʌbəljuː ˈeks/",
+      "aviationMeaning": "n. 天气（Weather，WX），常见于气象信息或航图",
+      "generalMeaning": "n. 天气的缩写"
+    },
+    {
+      "word": "xinzheng",
+      "ipa": "/ˌʃɪnˈdʒəŋ/",
+      "aviationMeaning": "n. 新郑，见郑州新郑国际机场",
+      "generalMeaning": "n. 新郑，地名"
+    },
+    {
+      "word": "yading",
+      "ipa": "/ˌjɑːˈdɪŋ/",
+      "aviationMeaning": "n. 亚丁，见稻城亚丁机场",
+      "generalMeaning": "n. 亚丁，地名"
+    },
+    {
+      "word": "yak",
+      "ipa": "/jæk/",
+      "aviationMeaning": "n. 雅克，题中指雅克系列飞机",
+      "generalMeaning": "n. 牦牛；雅克飞机"
+    },
+    {
+      "word": "yangw",
+      "ipa": "/ˈjæŋ dʌbəljuː/",
+      "aviationMeaning": "n. 等待指令所用的点名 YANGW",
+      "generalMeaning": "n. 航路点标识"
+    },
+    {
+      "word": "yaoming",
+      "ipa": "/ˌjaʊˈmɪŋ/",
+      "aviationMeaning": "n. 姚明，人名，通常分写为 Yao Ming",
+      "generalMeaning": "n. 姚明"
+    },
+    {
+      "word": "yard",
+      "ipa": "/jɑːrd/",
+      "aviationMeaning": "n. 码，长度单位；院子",
+      "generalMeaning": "n. 院子；码"
+    },
+    {
+      "word": "yat-sen",
+      "ipa": "/ˌjɑːtˈsen/",
+      "aviationMeaning": "n. 逸仙，见 Sun Yat-sen 孙中山",
+      "generalMeaning": "n. 人名的一部分"
+    },
+    {
+      "word": "yesterday",
+      "ipa": "/ˈjestɚdeɪ/",
+      "aviationMeaning": "n. 昨天",
+      "generalMeaning": "n. 昨日"
+    },
+    {
+      "word": "yhu",
+      "ipa": "/ˌwaɪ eɪtʃ ˈjuː/",
+      "aviationMeaning": "n. 题中用于报告相对位置的点 YHU",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "yin",
+      "ipa": "/ˌwaɪ aɪ ˈen/",
+      "aviationMeaning": "n. 题中直飞及飞越高度限制所指的点 YIN",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "yki",
+      "ipa": "/ˌwaɪ keɪ ˈaɪ/",
+      "aviationMeaning": "n. 题中指令要求直飞的导航点 YKI",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "yo",
+      "ipa": "/juː/",
+      "aviationMeaning": "pron. 题中 Do yo have 疑为 Do you have，你有…吗",
+      "generalMeaning": "pron. 原文疑为 you 的误写"
+    },
+    {
+      "word": "ytr",
+      "ipa": "/ˌwaɪ tiː ˈɑːr/",
+      "aviationMeaning": "n. 题中位置报告所参照的点 YTR",
+      "generalMeaning": "n. 字母标识"
+    },
+    {
+      "word": "yunnan",
+      "ipa": "/ˌjuːˈnɑːn/",
+      "aviationMeaning": "n. 云南，地名",
+      "generalMeaning": "n. 云南"
+    },
+    {
+      "word": "yw",
+      "ipa": "/ˌwaɪ ˈdʌbəljuː/",
+      "aviationMeaning": "n. 穿越航路许可所涉及的点 YW",
+      "generalMeaning": "n. 字母标识"
+    }
+  ],
+  "retainedCoverage": [
+    {
+      "bankId": "listening",
+      "sourceChecksum": "86a2f25692d8134dee03d4819bf6b7587ee6d2826bf631c883b7d58437cdfd95",
+      "wordsByCard": {
+        "listening-main-106": [
+          "aircraft’s",
+          "waning"
+        ],
+        "listening-main-443": [
+          "airplane’s"
+        ],
+        "listening-main-207": [
+          "alphabetic"
+        ],
+        "listening-main-307": [
+          "beam"
+        ],
+        "listening-main-043": [
+          "can’t",
+          "drips"
+        ],
+        "listening-main-042": [
+          "captain’s",
+          "what’s"
+        ],
+        "listening-main-266": [
+          "carbon-fiber",
+          "lighter-weight"
+        ],
+        "listening-main-572": [
+          "chairs"
+        ],
+        "listening-main-348": [
+          "china’s"
+        ],
+        "listening-main-109": [
+          "clutters"
+        ],
+        "listening-main-052": [
+          "controller’s"
+        ],
+        "listening-main-1103": [
+          "dah"
+        ],
+        "listening-main-045": [
+          "didn’t"
+        ],
+        "listening-main-101": [
+          "doesn’t",
+          "other’s"
+        ],
+        "listening-main-078": [
+          "don’t"
+        ],
+        "listening-main-328": [
+          "endpoint"
+        ],
+        "listening-main-326": [
+          "fasten-seat-belt",
+          "transworld"
+        ],
+        "listening-main-687": [
+          "five-month"
+        ],
+        "listening-main-146": [
+          "hawaii",
+          "scary",
+          "throttled"
+        ],
+        "listening-main-366": [
+          "high-power"
+        ],
+        "listening-main-116": [
+          "it’s"
+        ],
+        "listening-main-058": [
+          "i’d"
+        ],
+        "listening-main-072": [
+          "i’ll"
+        ],
+        "listening-main-060": [
+          "i’ve"
+        ],
+        "listening-main-287": [
+          "keying"
+        ],
+        "listening-main-403": [
+          "lengths"
+        ],
+        "listening-main-779": [
+          "linked",
+          "unified"
+        ],
+        "listening-main-312": [
+          "lookout"
+        ],
+        "listening-main-241": [
+          "mid-night"
+        ],
+        "listening-main-398": [
+          "miscarrying"
+        ],
+        "listening-main-182": [
+          "nicad"
+        ],
+        "listening-main-316": [
+          "no-ice"
+        ],
+        "listening-main-334": [
+          "northfield",
+          "southfield"
+        ],
+        "listening-main-409": [
+          "nowhere"
+        ],
+        "listening-main-070": [
+          "o’clock"
+        ],
+        "listening-main-063": [
+          "pilot’s"
+        ],
+        "listening-main-047": [
+          "plane’s"
+        ],
+        "listening-main-077": [
+          "pulse",
+          "purse"
+        ],
+        "listening-main-829": [
+          "strongest"
+        ],
+        "listening-main-685": [
+          "supersede"
+        ],
+        "listening-main-592": [
+          "tax"
+        ],
+        "listening-main-076": [
+          "there’s"
+        ],
+        "listening-main-209": [
+          "three-sixty"
+        ],
+        "listening-main-353": [
+          "turnoff"
+        ],
+        "listening-main-189": [
+          "vini"
+        ],
+        "listening-main-571": [
+          "wasn’t"
+        ],
+        "listening-main-099": [
+          "we’d"
+        ],
+        "listening-main-044": [
+          "we’ll"
+        ],
+        "listening-main-037": [
+          "we’re"
+        ],
+        "listening-main-065": [
+          "we’ve"
+        ],
+        "listening-main-118": [
+          "which’s"
+        ],
+        "listening-main-039": [
+          "you’re"
+        ]
+      }
+    },
+    {
+      "bankId": "opi",
+      "sourceChecksum": "86a2f25692d8134dee03d4819bf6b7587ee6d2826bf631c883b7d58437cdfd95",
+      "wordsByCard": {
+        "opi-core-558": [
+          "airline’s"
+        ],
+        "opi-core-749": [
+          "behaviours",
+          "hasty"
+        ],
+        "opi-core-869": [
+          "bleed-air",
+          "outflow-valve"
+        ],
+        "opi-core-161": [
+          "disembarkation"
+        ],
+        "opi-core-718": [
+          "exchanges"
+        ],
+        "opi-core-793": [
+          "high-frequency"
+        ],
+        "opi-core-537": [
+          "member’s"
+        ]
+      }
+    },
+    {
+      "bankId": "radiotelephony",
+      "sourceChecksum": "86a2f25692d8134dee03d4819bf6b7587ee6d2826bf631c883b7d58437cdfd95",
+      "wordsByCard": {
+        "atc-scenario-0102-card-main-1767": [
+          "company’s"
+        ],
+        "atc-scenario-0065-card-main-1116": [
+          "saben"
+        ],
+        "atc-scenario-0107-card-main-1842": [
+          "you’ll"
+        ],
+        "atc-scenario-0104-card-main-1783": [
+          "you’ve"
+        ]
+      }
+    },
+    {
+      "bankId": "sentences900",
+      "sourceChecksum": "86a2f25692d8134dee03d4819bf6b7587ee6d2826bf631c883b7d58437cdfd95",
+      "wordsByCard": {
+        "sentence900-main-821": [
+          "forty-year"
+        ],
+        "sentence900-main-876": [
+          "he’ll"
+        ],
+        "sentence900-main-792": [
+          "i’m"
+        ],
+        "sentence900-main-794": [
+          "one’s"
+        ],
+        "sentence900-main-816": [
+          "passenger’s"
+        ],
+        "sentence900-main-505": [
+          "that’s"
+        ],
+        "sentence900-main-859": [
+          "weren’t"
+        ],
+        "sentence900-main-719": [
+          "won’t"
+        ],
+        "sentence900-main-887": [
+          "you’d"
+        ]
+      }
+    },
+    {
+      "bankId": "storytelling",
+      "sourceChecksum": "86a2f25692d8134dee03d4819bf6b7587ee6d2826bf631c883b7d58437cdfd95",
+      "wordsByCard": {
+        "story-koala-003": [
+          "long-distance"
+        ],
+        "story-koala-047": [
+          "ona"
+        ],
+        "story-wing-057": [
+          "ve"
+        ]
+      }
+    }
+  ]
+}

@@ -106,8 +106,8 @@ describe('WordFavoritesScreen', () => {
     expect(screen.getByText('/ˌdiːviˈeɪʃən/')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('播放deviation发音'));
     expect(mockSpeak).toHaveBeenCalledWith('deviation');
-    expect(screen.getByText(/收录于：.*学习词书/)).toBeTruthy();
-    expect(screen.getAllByText(/收录于：.*查词词典/)).toHaveLength(2);
+    expect(screen.getAllByText('历史收藏')).toHaveLength(2);
+    expect(screen.getByLabelText('查词：deviation')).toBeTruthy();
     expect(mockMigrateFavorites).toHaveBeenCalledWith([book]);
 
     await fireEvent.press(screen.getByLabelText('取消收藏 deviation'));
@@ -163,8 +163,8 @@ describe('WordFavoritesScreen', () => {
 
     await waitFor(() => expect(mockMigrateFavorites).toHaveBeenCalledWith([book]));
     await fireEvent.press(screen.getByLabelText('查看 deviation 释义'));
-    expect(screen.getByText(/收录于：.*学习词书/)).toBeTruthy();
-    expect(screen.getAllByText(/收录于：.*查词词典/)).toHaveLength(2);
+    expect(screen.getAllByText('历史收藏')).toHaveLength(2);
+    expect(screen.getByLabelText('查词：deviation')).toBeTruthy();
   });
 });
 

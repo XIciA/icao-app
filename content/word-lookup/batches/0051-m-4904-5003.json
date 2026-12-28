@@ -4,14 +4,14 @@
     {
       "word": "miscarried",
       "ipa": "/ˌmɪsˈkærid/",
-      "aviationMeaning": "v. 未能成功实施；也指流产，需结合原文",
-      "generalMeaning": "v. 流产；失败"
+      "aviationMeaning": "v. 机上医疗通报中指孕妇已经发生自然流产，miscarry 的过去式或过去分词",
+      "generalMeaning": "v. 自然流产了，也可指计划或行动失败了"
     },
     {
       "word": "miscarrying",
       "ipa": "/ˌmɪsˈkæriɪŋ/",
-      "aviationMeaning": "v. 未能成功实施；也指流产过程，需结合原文",
-      "generalMeaning": "v. 流产；失败"
+      "aviationMeaning": "v. 机上医疗语境中指孕妇正在发生自然流产，miscarry 的现在分词",
+      "generalMeaning": "v. 发生自然流产，也可指计划未能顺利进行"
     },
     {
       "word": "miscommunication",
@@ -195,15 +195,15 @@
     },
     {
       "word": "ml",
-      "ipa": "/ˌem ˈel/",
-      "aviationMeaning": "n. 毫升（milliliter 缩写）；容量单位",
-      "generalMeaning": "n. 毫升缩写"
+      "ipa": "/ˌɛm ˈɛl/",
+      "aviationMeaning": "n. 机组预计两分钟后飞越的定位点 ML，也用作退出等待后的直飞点",
+      "generalMeaning": "n. 题中的两字母地点代码，容量单位 mL 则表示毫升"
     },
     {
       "word": "mlt",
-      "ipa": "/ˌem el ˈtiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌɛm ɛl ˈtiː/",
+      "aviationMeaning": "n. 位置报告中 POU 之后、NLD 之前的定位点 MLT",
+      "generalMeaning": "n. 机组预报通过时间的位置代号"
     },
     {
       "word": "mobile",

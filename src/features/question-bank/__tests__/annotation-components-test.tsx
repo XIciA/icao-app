@@ -100,7 +100,7 @@ describe('annotation study controls', () => {
     );
 
     fireEvent(screen.getByLabelText('长按查词：deviation'), 'longPress');
-    expect(onLookup).toHaveBeenCalledWith('deviation');
+    expect(onLookup).toHaveBeenCalledWith('deviation', expect.objectContaining({ sentence: expect.any(String), offset: expect.any(Number) }));
   });
 
   it('uses a single tap only while web dictionary mode is active', async () => {
@@ -127,7 +127,7 @@ describe('annotation study controls', () => {
     expect(StyleSheet.flatten(lookupTarget.props.style).cursor).toBe('pointer');
     expect(StyleSheet.flatten(lookupTarget.props.style).borderRadius).toBeUndefined();
     fireEvent.press(lookupTarget);
-    expect(onLookup).toHaveBeenCalledWith('deviation');
+    expect(onLookup).toHaveBeenCalledWith('deviation', expect.objectContaining({ sentence: expect.any(String), offset: expect.any(Number) }));
     fireEvent(lookupTarget, 'longPress');
     expect(onLookup).toHaveBeenCalledTimes(1);
   });

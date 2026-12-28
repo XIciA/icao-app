@@ -76,8 +76,8 @@
     {
       "word": "ad",
       "ipa": "/ˌeɪ ˈdiː/",
-      "aviationMeaning": "n. 民航文本中的字母缩写",
-      "generalMeaning": "n. 广告；字母缩写"
+      "aviationMeaning": "n. 适航指令（Airworthiness Directive，AD），如紧急适航指令 Emergency AD",
+      "generalMeaning": "n. 适航当局要求纠正不安全状况的强制性文件，日常用语 ad 也可指广告"
     },
     {
       "word": "adapt",
@@ -87,9 +87,9 @@
     },
     {
       "word": "adcs",
-      "ipa": "/ˌeɪ diː siː ˈes/",
-      "aviationMeaning": "n. 空气数据计算系统（缩写）",
-      "generalMeaning": "n. 系统名称缩写"
+      "ipa": "/ˌeɪ diː ˈsiːz/",
+      "aviationMeaning": "n. 模数转换器的复数形式（Analog-to-Digital Converters，ADCs），本题指数字飞行系统中处理模拟信号的器件",
+      "generalMeaning": "n. 把连续的模拟信号转换成数字数据的电子器件"
     },
     {
       "word": "add",
@@ -153,9 +153,9 @@
     },
     {
       "word": "adf",
-      "ipa": "/ˌeɪ diː ˈef/",
-      "aviationMeaning": "n. 自动定向仪（缩写）",
-      "generalMeaning": "n. 设备名称缩写"
+      "ipa": "/ˌeɪ diː ˈɛf/",
+      "aviationMeaning": "n. 自动定向仪（Automatic Direction Finder，ADF）",
+      "generalMeaning": "n. 根据地面无线电信号测定发射台相对方位的机载设备"
     },
     {
       "word": "adherence",
@@ -214,8 +214,8 @@
     {
       "word": "ads-b",
       "ipa": "/ˌeɪ diː ɛs ˈbiː/",
-      "aviationMeaning": "n. 广播式自动相关监视（缩写）",
-      "generalMeaning": "n. 航空监视系统缩写"
+      "aviationMeaning": "n. 广播式自动相关监视（Automatic Dependent Surveillance–Broadcast，ADS-B）",
+      "generalMeaning": "n. 航空器等自动广播自身位置、速度和识别信息的监视方式"
     },
     {
       "word": "adult",
@@ -448,8 +448,8 @@
     {
       "word": "afr",
       "ipa": "/ˌeɪ ɛf ˈɑːr/",
-      "aviationMeaning": "n. 法国航空呼号缩写",
-      "generalMeaning": "n. 字母缩写"
+      "aviationMeaning": "n. 法国航空的三字代码 AFR，通话呼号 Airfrans",
+      "generalMeaning": "n. 法国航空（Air France）的航班标识前缀"
     },
     {
       "word": "afraid",

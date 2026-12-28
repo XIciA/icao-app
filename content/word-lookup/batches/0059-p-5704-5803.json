@@ -4,8 +4,8 @@
     {
       "word": "pireps",
       "ipa": "/ˈpaɪreps/",
-      "aviationMeaning": "n. 飞行员报告（复数）；关于实际天气或飞行状况的报告",
-      "generalMeaning": "n. 缩写复数；请结合原文"
+      "aviationMeaning": "n. 多份飞行员报告（Pilot Reports，PIREPs）",
+      "generalMeaning": "n. 飞行员报告的复数形式，常指不同时间或地点的实况报告"
     },
     {
       "word": "pisa",
@@ -52,8 +52,8 @@
     {
       "word": "pitot",
       "ipa": "/ˈpiːtoʊ/",
-      "aviationMeaning": "n. 皮托管；测量空速所需动压的探头",
-      "generalMeaning": "n. 皮托管"
+      "aviationMeaning": "n. 皮托管，感受气流总压，与静压测量配合用于计算空速",
+      "generalMeaning": "n. 测量流体总压、用于求流速的探管"
     },
     {
       "word": "pitot-system",
@@ -154,8 +154,8 @@
     {
       "word": "planted",
       "ipa": "/ˈplæntɪd/",
-      "aviationMeaning": "v. 已种植；或已固定放置；需结合原文",
-      "generalMeaning": "v. 已种植；已放置"
+      "aviationMeaning": "v. 题中指有人在货舱内暗中放置炸弹，是 plant 的过去分词",
+      "generalMeaning": "v. 种植，安放，或暗中埋设"
     },
     {
       "word": "plate",
@@ -207,9 +207,9 @@
     },
     {
       "word": "plt",
-      "ipa": "/ˌpiː el ˈtiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː ɛl ˈtiː/",
+      "aviationMeaning": "n. 题中通话记录里标明飞行员发言的记号（Pilot，PLT）",
+      "generalMeaning": "n. 驾驶航空器的人员，在对话中用作角色标记"
     },
     {
       "word": "plugged",
@@ -231,9 +231,9 @@
     },
     {
       "word": "pm",
-      "ipa": "/ˌpiː ˈem/",
-      "aviationMeaning": "n. 监控飞行员；或下午时间标记，需结合原文",
-      "generalMeaning": "n. 下午；缩写"
+      "ipa": "/ˌpiː ˈɛm/",
+      "aviationMeaning": "n. 监控飞行员（Pilot Monitoring，PM）",
+      "generalMeaning": "n. 监视飞行状态、配合操纵飞行员并承担指定任务的机组成员"
     },
     {
       "word": "pneumatic",
@@ -243,21 +243,21 @@
     },
     {
       "word": "pnf",
-      "ipa": "/ˌpiː en ˈef/",
-      "aviationMeaning": "n. 非操纵飞行员；旧称，指负责监控和通信的飞行员",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː ɛn ˈɛf/",
+      "aviationMeaning": "n. 非操纵飞行员（Pilot Not Flying，PNF），现常称监控飞行员（PM）",
+      "generalMeaning": "n. 当前不直接操纵飞机、承担监控和协作职责的飞行员"
     },
     {
       "word": "pno",
-      "ipa": "/ˌpiː en ˈoʊ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː ɛn ˈoʊ/",
+      "aviationMeaning": "n. 位置报告中位于 OBC 和 WFT 之间的下一报告点 PNO",
+      "generalMeaning": "n. 机组预报通过时刻的位置代号"
     },
     {
       "word": "pob",
       "ipa": "/ˌpiː oʊ ˈbiː/",
-      "aviationMeaning": "n. 机上人数；航空器上所有人员的数量",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 机上总人数（Persons on Board，POB）",
+      "generalMeaning": "n. 包括机组和旅客在内的所有在机人员数量"
     },
     {
       "word": "pohang",
@@ -412,8 +412,8 @@
     {
       "word": "ports",
       "ipa": "/pɔːrts/",
-      "aviationMeaning": "n. 接口（复数）；设备连接口、左舷或港口；需结合原文",
-      "generalMeaning": "n. 港口；端口；左舷（复数）"
+      "aviationMeaning": "n. 静压孔等机身开口或接口，static ports 指感受外界静压的开孔",
+      "generalMeaning": "n. 端口、开口或港口，port 的复数"
     },
     {
       "word": "portugal",
@@ -430,8 +430,8 @@
     {
       "word": "portugalia",
       "ipa": "/pɔːrˈtuːɡəliə/",
-      "aviationMeaning": "n. 葡航；航空公司名称或呼号相关",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中代葡萄牙航空执飞航班的葡萄牙地区航空公司 Portugália",
+      "generalMeaning": "n. 一家葡萄牙航空运营商的名称"
     },
     {
       "word": "pose",

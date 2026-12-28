@@ -255,15 +255,15 @@
     },
     {
       "word": "pfd",
-      "ipa": "/ˌpiː ef ˈdiː/",
-      "aviationMeaning": "n. 主飞行显示器；驾驶舱显示姿态、速度、高度等信息的屏幕",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌpiː ɛf ˈdiː/",
+      "aviationMeaning": "n. 主飞行显示器（Primary Flight Display，PFD）",
+      "generalMeaning": "n. 集中显示飞行姿态、空速、高度和航向等信息的仪表屏幕"
     },
     {
       "word": "pfds",
-      "ipa": "/ˌpiː ef ˈdiːz/",
-      "aviationMeaning": "n. 主飞行显示器（复数）；多个驾驶舱飞行显示屏",
-      "generalMeaning": "n. 缩写复数；请结合原文"
+      "ipa": "/ˌpiː ɛf ˈdiːz/",
+      "aviationMeaning": "n. 主飞行显示器的复数形式（Primary Flight Displays，PFDs）",
+      "generalMeaning": "n. 驾驶舱内多块显示核心飞行参数的屏幕"
     },
     {
       "word": "phase",
@@ -502,8 +502,8 @@
     {
       "word": "pirep",
       "ipa": "/ˈpaɪrep/",
-      "aviationMeaning": "n. 飞行员报告；飞行员对实际天气或飞行状况的报告",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 飞行员报告（Pilot Report，PIREP），涉及实遇天气、跑道状况或机组观察到的异常",
+      "generalMeaning": "n. 飞行员根据亲身经历提供的情况报告"
     }
   ]
 }

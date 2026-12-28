@@ -27,21 +27,21 @@
     },
     {
       "word": "hpa",
-      "ipa": "/ˌeɪtʃ piː ˈeɪ/",
-      "aviationMeaning": "n. 百帕（hectopascal 缩写）；气压单位",
-      "generalMeaning": "n. 百帕缩写"
+      "ipa": "/ˌhɛktoʊˈpæskəl/",
+      "aviationMeaning": "n. 百帕（hectopascal，hPa），气象报告和高度表气压设定的常用单位",
+      "generalMeaning": "n. 气压单位，一百帕等于一毫巴"
     },
     {
       "word": "hrb",
       "ipa": "/ˌeɪtʃ ɑːr ˈbiː/",
-      "aviationMeaning": "n. 哈尔滨机场代码或航空资料缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 位置报告中飞机距其 15 海里的定位点 HRB",
+      "generalMeaning": "n. 用于说明航路位置的三字母代号"
     },
     {
       "word": "hsh",
-      "ipa": "/ˌeɪtʃ es ˈeɪtʃ/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌeɪtʃ ɛs ˈeɪtʃ/",
+      "aviationMeaning": "n. 飞往浦东机场时获准直飞的定位点 HSH",
+      "generalMeaning": "n. 航线上用作导航参照的位置代号"
     },
     {
       "word": "huanglong",
@@ -64,14 +64,14 @@
     {
       "word": "hud",
       "ipa": "/hʌd/",
-      "aviationMeaning": "n. 平视显示器（缩写）",
-      "generalMeaning": "n. 平视显示器缩写"
+      "aviationMeaning": "n. 平视显示器（Head-Up Display，HUD）",
+      "generalMeaning": "n. 飞行员平视前方时即可看到关键飞行和引导信息的显示设备"
     },
     {
       "word": "huds",
       "ipa": "/hʌdz/",
-      "aviationMeaning": "n. 平视显示器（复数，缩写）",
-      "generalMeaning": "n. 平视显示器缩写"
+      "aviationMeaning": "n. 平视显示器的复数形式（Head-Up Displays，HUDs）",
+      "generalMeaning": "n. 多套在视线前方显示关键信息的设备"
     },
     {
       "word": "huge",
@@ -141,9 +141,9 @@
     },
     {
       "word": "hur",
-      "ipa": "/hɜːr/",
-      "aviationMeaning": "n. 航空资料缩写或地名组成部分；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌeɪtʃ juː ˈɑːr/",
+      "aviationMeaning": "n. 题中航路上位于 KM 和 LADIX 之间的定位点 HUR",
+      "generalMeaning": "n. 按航线顺序列出的位置代码"
     },
     {
       "word": "hurghada",
@@ -225,9 +225,9 @@
     },
     {
       "word": "hz",
-      "ipa": "/hɜːrts/",
-      "aviationMeaning": "n. 赫兹（Hertz 缩写）；频率单位",
-      "generalMeaning": "n. 赫兹缩写"
+      "ipa": "/ˌeɪtʃ ˈziː/",
+      "aviationMeaning": "n. 紧急下降通报中用来划定受影响区域的定位点 HZ，单位 Hz 表示赫兹",
+      "generalMeaning": "n. 题中的位置代号，赫兹则是每秒一次的频率单位"
     },
     {
       "word": "i",
@@ -238,38 +238,38 @@
     {
       "word": "i’d",
       "ipa": "/aɪd/",
-      "aviationMeaning": "v. 我会或我已；口语缩写，需结合原文",
-      "generalMeaning": "v. 我会；我已"
+      "aviationMeaning": "v. I would 或 I had 的缩写，可用于礼貌请求或回顾先前的经历",
+      "generalMeaning": "v. 我会，我想，或我此前已经"
     },
     {
       "word": "i'll",
       "ipa": "/aɪl/",
-      "aviationMeaning": "v. 我将；口语缩写，需结合原文",
-      "generalMeaning": "v. 我将"
+      "aviationMeaning": "v. I will 的缩写，通话中常表示将采取某项行动或稍后回话",
+      "generalMeaning": "v. 我将，我会"
     },
     {
       "word": "i’ll",
       "ipa": "/aɪl/",
-      "aviationMeaning": "v. 我将；口语缩写，需结合原文",
-      "generalMeaning": "v. 我将"
+      "aviationMeaning": "v. I will 的缩写，通话中常表示将采取某项行动或稍后回话",
+      "generalMeaning": "v. 我将，我会"
     },
     {
       "word": "i’m",
       "ipa": "/aɪm/",
-      "aviationMeaning": "v. 我是；口语缩写，需结合原文",
-      "generalMeaning": "v. 我是"
+      "aviationMeaning": "v. I am 的缩写，常用于报告本人状态或正在执行的动作",
+      "generalMeaning": "v. 我是，我正处于，我正在"
     },
     {
       "word": "i've",
       "ipa": "/aɪv/",
-      "aviationMeaning": "v. 我已；口语缩写，需结合原文",
-      "generalMeaning": "v. 我已"
+      "aviationMeaning": "v. I have 的缩写，常用于报告已完成的操作或已经掌握的信息",
+      "generalMeaning": "v. 我已经，我有"
     },
     {
       "word": "i’ve",
       "ipa": "/aɪv/",
-      "aviationMeaning": "v. 我已；口语缩写，需结合原文",
-      "generalMeaning": "v. 我已"
+      "aviationMeaning": "v. I have 的缩写，常用于报告已完成的操作或已经掌握的信息",
+      "generalMeaning": "v. 我已经，我有"
     },
     {
       "word": "iberia",
@@ -279,9 +279,9 @@
     },
     {
       "word": "icao",
-      "ipa": "/ˌaɪ keɪ ˈoʊ/",
-      "aviationMeaning": "n. 国际民用航空组织（缩写）",
-      "generalMeaning": "n. 国际民用航空组织"
+      "ipa": "/aɪˈkeɪoʊ/",
+      "aviationMeaning": "n. 国际民用航空组织（International Civil Aviation Organization，ICAO）",
+      "generalMeaning": "n. 负责制定国际民用航空标准和建议措施的联合国专门机构"
     },
     {
       "word": "ice",
@@ -388,8 +388,8 @@
     {
       "word": "idg",
       "ipa": "/ˌaɪ diː ˈdʒiː/",
-      "aviationMeaning": "n. 一体化驱动发电机（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 整体驱动发电机（Integrated Drive Generator，IDG）",
+      "generalMeaning": "n. 将恒速传动装置与发电机组合在一起的机载供电设备"
     },
     {
       "word": "idle",
@@ -411,9 +411,9 @@
     },
     {
       "word": "ifr",
-      "ipa": "/ˌaɪ ef ˈɑːr/",
-      "aviationMeaning": "n. 仪表飞行规则（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌaɪ ɛf ˈɑːr/",
+      "aviationMeaning": "n. 仪表飞行规则（Instrument Flight Rules，IFR）",
+      "generalMeaning": "n. 规定按仪表飞行时应遵循的规则，与描述天气条件的 IMC 含义不同"
     },
     {
       "word": "ignite",
@@ -459,9 +459,9 @@
     },
     {
       "word": "igs",
-      "ipa": "/ˌaɪ dʒiː ˈes/",
-      "aviationMeaning": "n. 仪表引导系统或航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌaɪ dʒiː ˈɛs/",
+      "aviationMeaning": "n. 仪表引导系统（Instrument Guidance System，IGS），题中用于指明获准的进近方式",
+      "generalMeaning": "n. 为航空器进近提供仪表引导的系统"
     },
     {
       "word": "ii",
@@ -477,15 +477,15 @@
     },
     {
       "word": "iiia",
-      "ipa": "/θriː eɪ/",
-      "aviationMeaning": "n. IIIA；类别 IIIA，需结合航空运行原文",
-      "generalMeaning": "n. 类别标记；请结合原文"
+      "ipa": "/ˌθriː ˈeɪ/",
+      "aviationMeaning": "n. ⅢA 类仪表进近和着陆运行，写作 CAT IIIA",
+      "generalMeaning": "n. 按运行最低标准细分的第三级 A 类，罗马数字 III 读作 three"
     },
     {
       "word": "iiib",
-      "ipa": "/θriː biː/",
-      "aviationMeaning": "n. IIIB；类别 IIIB，需结合航空运行原文",
-      "generalMeaning": "n. 类别标记；请结合原文"
+      "ipa": "/ˌθriː ˈbiː/",
+      "aviationMeaning": "n. ⅢB 类仪表进近和着陆运行，写作 CAT IIIB",
+      "generalMeaning": "n. 用于低能见度运行的第三级 B 类，通常对应低于 IIIA 的跑道视程标准"
     }
   ]
 }

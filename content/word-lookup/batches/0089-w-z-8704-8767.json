@@ -3,27 +3,27 @@
   "entries": [
     {
       "word": "wxa",
-      "ipa": "/ˌdʌbəljuː eks ˈeɪ/",
-      "aviationMeaning": "n. 气象相关缩略语；需依原题语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌdʌbəljuː ɛks ˈeɪ/",
+      "aviationMeaning": "n. 指令中指定下次报告位置的定位点 WXA",
+      "generalMeaning": "n. 题中报告点的三字母识别码"
     },
     {
       "word": "wxi",
-      "ipa": "/ˌdʌbəljuː eks ˈaɪ/",
-      "aviationMeaning": "n. 气象相关缩略语；需依原题语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌdʌbəljuː ɛks ˈaɪ/",
+      "aviationMeaning": "n. 题中由 VYK 沿 A461 航路飞往的定位点 WXI",
+      "generalMeaning": "n. 航路上的三字母位置代号"
     },
     {
       "word": "wxj",
-      "ipa": "/ˌdʌbəljuː eks ˈdʒeɪ/",
-      "aviationMeaning": "n. 气象相关缩略语；需依原题语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌdʌbəljuː ɛks ˈdʒeɪ/",
+      "aviationMeaning": "n. 机组报告保持飞行高度层 90 时正在飞越的定位点 WXJ",
+      "generalMeaning": "n. 位置报告中的三字母地点代码"
     },
     {
       "word": "wzf",
-      "ipa": "/ˌdʌbəljuː ziː ˈef/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌdʌbəljuː ziː ˈɛf/",
+      "aviationMeaning": "n. 机组报告高度为 4800 米时正在经过的定位点 WZF",
+      "generalMeaning": "n. 飞行路线中的地点代号"
     },
     {
       "word": "x",
@@ -45,9 +45,9 @@
     },
     {
       "word": "xia",
-      "ipa": "/ʃiˈɑ/",
-      "aviationMeaning": "n. 疑似西安名称截断或缩略；需依语境解释",
-      "generalMeaning": "n. 专有名称"
+      "ipa": "/ˌɛks aɪ ˈeɪ/",
+      "aviationMeaning": "n. 机组联系武汉管制时报告正在飞越的定位点 XIA",
+      "generalMeaning": "n. 用来说明飞机所在位置的代码"
     },
     {
       "word": "xiamen",
@@ -63,9 +63,9 @@
     },
     {
       "word": "xsh",
-      "ipa": "/ˌeks es ˈeɪtʃ/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌɛks ɛs ˈeɪtʃ/",
+      "aviationMeaning": "n. 位置报告中 HM 之后、HG 之前的定位点 XSH",
+      "generalMeaning": "n. 机组预报通过时间的位置代码"
     },
     {
       "word": "xuebao",
@@ -100,8 +100,8 @@
     {
       "word": "yb",
       "ipa": "/ˌwaɪ ˈbiː/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "aviationMeaning": "n. 题中标明标准离场程序出口的航路点 YB",
+      "generalMeaning": "n. 用于指明离场航迹出口的位置代码"
     },
     {
       "word": "yeah",
@@ -160,8 +160,8 @@
     {
       "word": "yih",
       "ipa": "/ˌwaɪ aɪ ˈeɪtʃ/",
-      "aviationMeaning": "n. 宜昌三峡机场代码；YIH",
-      "generalMeaning": "n. 机场代码"
+      "aviationMeaning": "n. 机组用来报告飞越时间和相对距离的定位点 YIH，YIH 也是宜昌三峡机场的三字代码",
+      "generalMeaning": "n. 报告位置时使用的地点代码"
     },
     {
       "word": "yoke",
@@ -261,15 +261,15 @@
     },
     {
       "word": "yu",
-      "ipa": "/ju/",
-      "aviationMeaning": "n. 于；余；专名或姓名成分",
-      "generalMeaning": "n. 于；余；姓氏"
+      "ipa": "/ˌwaɪ ˈjuː/",
+      "aviationMeaning": "n. 下降指令中指定飞行高度层限制的定位点 YU",
+      "generalMeaning": "n. 题中的位置代号，也可用于汉语姓氏的拼音"
     },
     {
       "word": "yv",
       "ipa": "/ˌwaɪ ˈviː/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "aviationMeaning": "n. 放油通报中用来标明受影响空域位置的定位点 YV",
+      "generalMeaning": "n. 用作空域位置参照的两字母代号"
     },
     {
       "word": "z",
@@ -279,9 +279,9 @@
     },
     {
       "word": "zam",
-      "ipa": "/zæm/",
-      "aviationMeaning": "n. 疑似缩略语或专名；需依语境解释",
-      "generalMeaning": "n. 专有名称"
+      "ipa": "/ˌziː eɪ ˈɛm/",
+      "aviationMeaning": "n. 航路许可中指定途经的定位点 ZAM",
+      "generalMeaning": "n. 标明飞行路线的地点代号"
     },
     {
       "word": "zaragoza",
@@ -309,9 +309,9 @@
     },
     {
       "word": "zf",
-      "ipa": "/ˌziː ˈef/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌziː ˈɛf/",
+      "aviationMeaning": "n. 武汉进近通话中用作等待基准的定位点 ZF，也用于进场程序命名",
+      "generalMeaning": "n. 题中位置或程序名称的两字母标识"
     },
     {
       "word": "zhengzhou",
@@ -321,9 +321,9 @@
     },
     {
       "word": "zho",
-      "ipa": "/dʒoʊ/",
-      "aviationMeaning": "n. 疑似郑州名称截断；需依语境解释",
-      "generalMeaning": "n. 专有名称"
+      "ipa": "/ˌziː eɪtʃ ˈoʊ/",
+      "aviationMeaning": "n. 颠簸通报中用作位置参照的定位点 ZHO",
+      "generalMeaning": "n. 用来说明遭遇颠簸地点的代码"
     },
     {
       "word": "zhuhai",
@@ -333,9 +333,9 @@
     },
     {
       "word": "zmk",
-      "ipa": "/ˌziː em ˈkeɪ/",
-      "aviationMeaning": "n. 疑似缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌziː ɛm ˈkeɪ/",
+      "aviationMeaning": "n. 通话中指定在其上空等待的甚高频全向信标台 ZMK",
+      "generalMeaning": "n. 题中导航台的三字母识别码"
     },
     {
       "word": "zone",

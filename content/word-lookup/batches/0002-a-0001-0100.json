@@ -10,20 +10,20 @@
     {
       "word": "aaib",
       "ipa": "/ˌeɪ eɪ aɪ ˈbiː/",
-      "aviationMeaning": "n. 航空事故调查机构（缩写）",
-      "generalMeaning": "n. 机构名称缩写"
+      "aviationMeaning": "n. 英国航空事故调查局（Air Accidents Investigation Branch，AAIB），负责民航安全调查",
+      "generalMeaning": "n. 题中指英国调查飞机事故和严重事故征候的机构"
     },
     {
       "word": "aaid",
       "ipa": "/ˌeɪ eɪ aɪ ˈdiː/",
-      "aviationMeaning": "n. 航空事故调查部门（缩写）",
-      "generalMeaning": "n. 机构名称缩写"
+      "aviationMeaning": "n. 题中指埃及负责航空事故和事故征候调查的部门 AAID",
+      "generalMeaning": "n. 调查某起民航安全事件的专业部门"
     },
     {
       "word": "ab",
       "ipa": "/ˌeɪ ˈbiː/",
-      "aviationMeaning": "n. 民航文本中的字母缩写",
-      "generalMeaning": "n. 字母组合；缩写"
+      "aviationMeaning": "n. 题中要求机组直飞并按公布程序等待的定位点 AB",
+      "generalMeaning": "n. 用于指定航路或等待位置的字母代号"
     },
     {
       "word": "abandoned",
@@ -141,9 +141,9 @@
     },
     {
       "word": "abs",
-      "ipa": "/ˌeɪ biː ˈes/",
-      "aviationMeaning": "n. 防抱死制动系统（缩写）",
-      "generalMeaning": "n. 腹肌；防抱死制动系统"
+      "ipa": "/ˌeɪ biː ˈɛs/",
+      "aviationMeaning": "n. 防抱死制动系统（Anti-lock Braking System，ABS）",
+      "generalMeaning": "n. 制动时防止车轮锁死、保持轮胎抓地力的系统，口语 abs 也可指腹肌"
     },
     {
       "word": "absence",
@@ -184,20 +184,20 @@
     {
       "word": "ac",
       "ipa": "/ˌeɪ ˈsiː/",
-      "aviationMeaning": "n. 交流电；空调（缩写）",
-      "generalMeaning": "n. 交流电；空调"
+      "aviationMeaning": "n. 交流电（Alternating Current，AC），FAA 文件编号中的 AC 指咨询通告（Advisory Circular）",
+      "generalMeaning": "n. 方向随时间周期性变化的电流，也可指空调或技术指导文件"
     },
     {
       "word": "aca",
       "ipa": "/ˌeɪ siː ˈeɪ/",
-      "aviationMeaning": "n. 民航机构或程序缩写",
-      "generalMeaning": "n. 机构名称缩写"
+      "aviationMeaning": "n. 加拿大航空的三字代码 ACA，通话呼号 Air Canada",
+      "generalMeaning": "n. 加拿大航空（Air Canada）的航班标识前缀"
     },
     {
       "word": "acc",
       "ipa": "/ˌeɪ siː ˈsiː/",
-      "aviationMeaning": "n. 区域管制中心（缩写）",
-      "generalMeaning": "n. 机构或技术缩写"
+      "aviationMeaning": "n. 区域管制中心（Area Control Centre，ACC）",
+      "generalMeaning": "n. 负责在指定管制区内向受管制飞行提供空中交通管制服务的单位"
     },
     {
       "word": "accelerate",

@@ -13,6 +13,7 @@ import { readAnnotationStore, subscribeAnnotationStore } from '@/features/questi
 import { readVocabularyState, subscribeVocabularyState } from '@/features/vocabulary/persistence';
 import { currentVocabularyRelease } from '@/features/vocabulary/live-catalog';
 import { getStaticWordLookupEntries } from '@/features/question-bank/static-word-lookup/repository';
+import { readFavoriteOrigins, subscribeFavoriteOrigins } from '@/features/vocabulary/favorite-origin';
 import { buildWordFavoriteItems } from '@/features/vocabulary/favorites';
 import { TodayWidget, useStudyStatistics } from './StudyStatistics.native';
 
@@ -32,11 +33,11 @@ function useAssetCounts(owner: string, showFavorites: boolean) {
       const [annotations, favorites] = await Promise.allSettled([
         readAnnotationStore().then(store => Object.values(store.entries).filter(entry =>
           entry.tagIds.length || entry.highlights.length || entry.note.trim()).length),
-        showFavorites ? readVocabularyState().then(state => {
-          if (!Object.values(state.words).some(item => item.favorite)) return 0;
+        showFavorites ? Promise.all([readVocabularyState(), readFavoriteOrigins(owner).catch(() => undefined)]).then(([state, origins]) => {
+          if (!Object.keys(origins?.local ?? {}).length && !Object.values(state.words).some(item => item.favorite)) return 0;
           const books = currentVocabularyRelease()?.dataset.books;
           if (!books) return undefined;
-          return buildWordFavoriteItems({books, lookupEntries:getStaticWordLookupEntries(), state}).length;
+          return buildWordFavoriteItems({books, lookupEntries:getStaticWordLookupEntries(), state, local:origins?.local}).length;
         }) : undefined,
       ]);
       if (active && request === seq) setResult({owner, annotations:annotations.status === 'fulfilled' ? annotations.value : undefined,
@@ -44,7 +45,8 @@ function useAssetCounts(owner: string, showFavorites: boolean) {
     };
     void refresh();
     const a = subscribeAnnotationStore(refresh), b = subscribeVocabularyState(refresh);
-    return () => { active = false; a(); b(); };
+    const c = subscribeFavoriteOrigins(refresh);
+    return () => { active = false; a(); b(); c(); };
   }, [owner, showFavorites]));
   return result?.owner === owner ? result : undefined;
 }

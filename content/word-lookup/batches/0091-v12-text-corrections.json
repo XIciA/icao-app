@@ -923,9 +923,9 @@
     },
     {
       "word": "fcom",
-      "ipa": "/ˈef kɒm/",
-      "aviationMeaning": "abbr. 飞行机组操作手册（Flight Crew Operating Manual）",
-      "generalMeaning": "abbr. 飞行机组操作手册"
+      "ipa": "/ˈɛf kɑːm/",
+      "aviationMeaning": "n. 飞行机组操作手册（Flight Crew Operating Manual，FCOM）",
+      "generalMeaning": "n. 机组查阅飞机系统说明、操作限制和程序的主要手册"
     },
     {
       "word": "findings",
@@ -1288,10 +1288,10 @@
       "generalMeaning": "adj. 信息的；介绍情况的"
     },
   {
-    "word": "init",
-    "ipa": "/'aɪnɪt/",
-    "aviationMeaning": "abbr. 飞行管理系统初始化（INIT）页面",
-    "generalMeaning": "abbr. [计]初始化（=initialization）"
+      "word": "init",
+      "ipa": "/ɪˈnɪt/",
+      "aviationMeaning": "n. 初始化（Initialization，INIT），如飞行管理系统中输入初始数据的页面",
+      "generalMeaning": "n. 在开始使用前设定初始值或工作状态"
     },
     {
       "word": "institutions",

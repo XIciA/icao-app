@@ -381,9 +381,9 @@
     },
     {
       "word": "chl",
-      "ipa": "/ˌsiː eɪtʃ ˈel/",
-      "aviationMeaning": "n. 航空资料中的缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌsiː eɪtʃ ˈɛl/",
+      "aviationMeaning": "n. 管制员询问能否调整速度以按时通过的定位点 CHL",
+      "generalMeaning": "n. 题中用来核对通过时间的位置代号"
     },
     {
       "word": "chock",
@@ -478,14 +478,14 @@
     {
       "word": "ci",
       "ipa": "/ˌsiː ˈaɪ/",
-      "aviationMeaning": "n. 卷云（Ci）缩写",
-      "generalMeaning": "n. 卷云缩写"
+      "aviationMeaning": "n. 成本指数（Cost Index，CI），飞行管理系统用它权衡时间成本和燃油成本，气象符号 Ci 指卷云",
+      "generalMeaning": "n. 反映时间与燃油成本关系的参数"
     },
     {
       "word": "ciaiac",
-      "ipa": "/ˌsiː aɪ eɪ ˈsiː/",
-      "aviationMeaning": "n. 航空事故调查机构缩写；需结合原文",
-      "generalMeaning": "n. 机构缩写；请结合原文"
+      "ipa": "/ˌsiː aɪ eɪ aɪ eɪ ˈsiː/",
+      "aviationMeaning": "n. 西班牙民航事故和事故征候调查委员会（CIAIAC）",
+      "generalMeaning": "n. 西班牙调查民航事故的专业机构"
     },
     {
       "word": "cincinnati",

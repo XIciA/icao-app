@@ -1,0 +1,2060 @@
+{
+  "schemaVersion": 1,
+  "supplementalCoverage": {
+    "kind": "discovery",
+    "sources": [
+      {
+        "id": "atc-4cffe51c7079a6a4",
+        "kind": "listen",
+        "lines": 67,
+        "sourceChecksum": "7e3f1bddfad0830850a28581b39aa091b995727a968e2029afd7bcd9b55daeb8"
+      },
+      {
+        "id": "atc-a9dfb1208b5731a2",
+        "kind": "listen",
+        "lines": 62,
+        "sourceChecksum": "8e2496b9256e10e8117431448e2fb5125561bacc2b2e0738f8d3511772a36859"
+      },
+      {
+        "id": "atc-f058edf5ea7b362d",
+        "kind": "listen",
+        "lines": 95,
+        "sourceChecksum": "c4fa1a446bee711b7133e7d5b7a18d9d298f801f19c51fa15dd903c12117ac5b"
+      },
+      {
+        "id": "atc-0c9c979c70503c7e",
+        "kind": "listen",
+        "lines": 61,
+        "sourceChecksum": "13e1cbe55918744ef6c9417de92d9ddab2363252923a7b6fe86f297eda1c7de9"
+      },
+      {
+        "id": "atc-d86f521da5099a47",
+        "kind": "listen",
+        "lines": 33,
+        "sourceChecksum": "86d3589dab84fe2a3a29c93087bdff04be72b5aed0fd918503df3a4bef75b8ca"
+      },
+      {
+        "id": "atc-70d964ab16e608fb",
+        "kind": "listen",
+        "lines": 38,
+        "sourceChecksum": "85df6d19d616a87730be3469ed34ef70366d2062e9540f047ae74405cb3e1bf6"
+      },
+      {
+        "id": "atc-984772ee3f85baa0",
+        "kind": "listen",
+        "lines": 69,
+        "sourceChecksum": "fe884e484d31d25184b8c7d3babac6593bbc81255aab2940673b0cd349c0b2d0"
+      },
+      {
+        "id": "atc-81bbf38e4fd40d28",
+        "kind": "listen",
+        "lines": 38,
+        "sourceChecksum": "37501d037140d929d85e8c74c235f9cc748f6191fddc354e45654f683b1a1bf1"
+      },
+      {
+        "id": "atc-7441aa05e1b734d6",
+        "kind": "listen",
+        "lines": 76,
+        "sourceChecksum": "5fc411a8139a06cfe98f9b9cbbc5637f679dab5d9f723e1e209c7140b70b7b40"
+      },
+      {
+        "id": "atc-8748d2a7d4041e6a",
+        "kind": "listen",
+        "lines": 66,
+        "sourceChecksum": "f76da673143fc905adf9cc4d9991a8d6c15f7da148e3f4b7696c97215a161a82"
+      },
+      {
+        "id": "atc-3194c919cf7ada99",
+        "kind": "listen",
+        "lines": 41,
+        "sourceChecksum": "bf896881ac58e3811bbaf163184860eb00b44e0dfda68011be4e43a3263321a8"
+      },
+      {
+        "id": "atc-644452e09fb9a27f",
+        "kind": "listen",
+        "lines": 62,
+        "sourceChecksum": "cbc028736c5f4b4a80b6d38b75882fa864359ae8d9df180742634458b9922d4b"
+      },
+      {
+        "id": "atc-34c7bc4e333abdeb",
+        "kind": "listen",
+        "lines": 29,
+        "sourceChecksum": "6ff3c7b4b60081237b52e227c683522528cd5aae761fc96a5367763ffb68f890"
+      },
+      {
+        "id": "atc-3abaa7cdb511b5de",
+        "kind": "listen",
+        "lines": 47,
+        "sourceChecksum": "4dcab60460f50b866261dedce23d138d06886116ae4c1d54bd418e0757c9f9f0"
+      },
+      {
+        "id": "atc-edeb658c1562b4df",
+        "kind": "listen",
+        "lines": 40,
+        "sourceChecksum": "6abdf49800238777d0c3c4076190f66adba997d4c434c1338fec4300d81a00ef"
+      },
+      {
+        "id": "atc-6e89750bb866daa4",
+        "kind": "listen",
+        "lines": 38,
+        "sourceChecksum": "2a4d97a8e962cb3a0d2745789b63f2d01d139ae6dccfca1a180ab6c3484ff819"
+      },
+      {
+        "id": "atc-e789daf93824f668",
+        "kind": "listen",
+        "lines": 40,
+        "sourceChecksum": "73e4fbcb428376f5404cb20658cccdf2c15eae21ebb6bf1401b1e08e8b67a402"
+      },
+      {
+        "id": "atc-781cd652e57fe344",
+        "kind": "listen",
+        "lines": 60,
+        "sourceChecksum": "1e128f2dd38c4b092f3812efedbb688a760fc8c2b81911a964264c3f38c10e12"
+      },
+      {
+        "id": "atc-18c2d2be1f36da72",
+        "kind": "listen",
+        "lines": 90,
+        "sourceChecksum": "cf441d021542f41a23c514e4ce2c70d3116b58ca20fe76334ddd89daac6071cc"
+      },
+      {
+        "id": "atc-3f8fdfd6e412b400",
+        "kind": "listen",
+        "lines": 60,
+        "sourceChecksum": "c0cf20d0833d6ad055ed5068cff757183ff3ae57dd00eabc3fc134456efdbde4"
+      },
+      {
+        "id": "atc-34c9d0f018593925",
+        "kind": "listen",
+        "lines": 35,
+        "sourceChecksum": "9993e29c41c78f19e25b87c684e82a17d957c35f753c90894b261f9108bf448a"
+      },
+      {
+        "id": "atc-5080ff4d45917ac1",
+        "kind": "listen",
+        "lines": 53,
+        "sourceChecksum": "70bd1726932865a63905bfa3f29ad24e97648b48fac22f75f6b1cfeaeaf259bb"
+      },
+      {
+        "id": "atc-ec5713d86afb6a79",
+        "kind": "listen",
+        "lines": 28,
+        "sourceChecksum": "64e84f92428261e3bbbf74ef47061d0f20531c3bcff7bf870190d6856ec23fec"
+      },
+      {
+        "id": "atc-34c6bc7a4271ba0a",
+        "kind": "listen",
+        "lines": 69,
+        "sourceChecksum": "908438f5b96dabe04c3c62ce3a94131a2ddf4cc89143861e5fb2e851422c1c67"
+      },
+      {
+        "id": "atc-2f9c068cf10b17ea",
+        "kind": "listen",
+        "lines": 67,
+        "sourceChecksum": "115c5cd1a09a8789cacfa2e30aff17126be79762746f2672944f2eb31ed5f208"
+      },
+      {
+        "id": "atc-7ad290fb7f1928fd",
+        "kind": "listen",
+        "lines": 60,
+        "sourceChecksum": "491bd31e46370db7280e517d3f57ee7852cbba7f753ccf9c7319390996473e99"
+      },
+      {
+        "id": "atc-d8ee96cc9dff368b",
+        "kind": "listen",
+        "lines": 35,
+        "sourceChecksum": "5db4b148e835b2598ca9363a5b4606dbb425601120c8713caadabf99b8dd58d1"
+      },
+      {
+        "id": "atc-6f5a88ac7e3a261f",
+        "kind": "listen",
+        "lines": 50,
+        "sourceChecksum": "e16906adb1a38429624f358c96c59ddb6ba9d4ba944a0d7b75cf5d62b0c08df8"
+      },
+      {
+        "id": "atc-f9cea249d04a72af",
+        "kind": "listen",
+        "lines": 46,
+        "sourceChecksum": "626e323667242c72901cc29d975d8b4dba8da76efbc00d064887976819953082"
+      },
+      {
+        "id": "atc-54ab681572385174",
+        "kind": "listen",
+        "lines": 90,
+        "sourceChecksum": "b858c719ec6de3d417b84485b19e38e8797dd3e4b4b0650d04147b46bbe3b247"
+      },
+      {
+        "id": "atc-a2755ef81da6d9f5",
+        "kind": "listen",
+        "lines": 42,
+        "sourceChecksum": "f8eb8d714e2a8b72966881229aec9302419bd6e2898dfbee75d8106e150fdf98"
+      },
+      {
+        "id": "atc-fb23265e1d61a1e4",
+        "kind": "listen",
+        "lines": 70,
+        "sourceChecksum": "ec9aad338d2cf0926745861ee5877c36ea22e2fcbffd05101d16ae8565ef763a"
+      },
+      {
+        "id": "atc-fabfafe2268ef527",
+        "kind": "listen",
+        "lines": 42,
+        "sourceChecksum": "84b6c586c2f266bcf226b6bc975ce0515324ef7bd9d41bcc1c798f34a0920d6c"
+      },
+      {
+        "id": "atc-27f34c2f580356c4",
+        "kind": "listen",
+        "lines": 36,
+        "sourceChecksum": "54b843e135aafb0af20d9bcc6add5688a1c6d1bb70ba7430d3625400e2fcece1"
+      },
+      {
+        "id": "atc-44680e9c2c60efc0",
+        "kind": "listen",
+        "lines": 30,
+        "sourceChecksum": "133be8204cd38c6fca9f15fbe9278f3960d80321361480d10d06a2687f364d5d"
+      },
+      {
+        "id": "atc-96c6d7e5d2f1ad29",
+        "kind": "listen",
+        "lines": 32,
+        "sourceChecksum": "5133c2181b4ecf7df90368c2163bc1c25bc6279603a5d2277f21840f9e493224"
+      },
+      {
+        "id": "atc-542b0dfe2cd9c631",
+        "kind": "listen",
+        "lines": 40,
+        "sourceChecksum": "e79d7d22c4c96515783d064a8d3dbcc11e03f0ff212916864e0940cc5c4b4bbb"
+      },
+      {
+        "id": "atc-bc25f9282b9ad23f",
+        "kind": "listen",
+        "lines": 79,
+        "sourceChecksum": "754161ddaee4ec3eb568da43e666cf334162557830c10c4099a9952ecda8e4bc"
+      },
+      {
+        "id": "atc-12300cb8c82a7616",
+        "kind": "listen",
+        "lines": 79,
+        "sourceChecksum": "29518fc0245b638236d369cfe831ce25c4a625ef7757815bacf86d40d39f113c"
+      },
+      {
+        "id": "atc-bd17a3619e408d8a",
+        "kind": "listen",
+        "lines": 27,
+        "sourceChecksum": "0064652ba629a5bec0a4675f73ee17b6ee871404449aec7c0f7a5832302b1652"
+      },
+      {
+        "id": "atc-346766bfb9c02648",
+        "kind": "listen",
+        "lines": 81,
+        "sourceChecksum": "56f2f62c71506b88d5f5a1bbc4de1424bbf9ae73f0531070ea1a27dbc92aa46d"
+      },
+      {
+        "id": "atc-d60a7ee860df5ca8",
+        "kind": "listen",
+        "lines": 40,
+        "sourceChecksum": "a9df2ec40a3bb52b5de4538b0bd8787fb4e96c421e563a5a995a1bfead1a2f9e"
+      },
+      {
+        "id": "atc-a25adfa02326f01a",
+        "kind": "listen",
+        "lines": 49,
+        "sourceChecksum": "61d20dbe817f228ff445585202322d4ad746c042b1cb396cc2d89f4c9f9faecb"
+      },
+      {
+        "id": "atc-2391bef2460a1d74",
+        "kind": "listen",
+        "lines": 34,
+        "sourceChecksum": "c472a1f0fc071bb87a57dd517b5c2bf7de856fbfe3fbe77d81bd54f1e4e81d81"
+      }
+    ],
+    "locations": {
+      "ahead's": [
+        [
+          29,
+          12
+        ]
+      ],
+      "alrighty": [
+        [
+          25,
+          19
+        ]
+      ],
+      "altimeter's": [
+        [
+          2,
+          63
+        ],
+        [
+          6,
+          19
+        ],
+        [
+          31,
+          2
+        ]
+      ],
+      "anybody": [
+        [
+          19,
+          10
+        ]
+      ],
+      "anyways": [
+        [
+          7,
+          13
+        ]
+      ],
+      "backfire": [
+        [
+          18,
+          71
+        ]
+      ],
+      "baron": [
+        [
+          31,
+          6
+        ],
+        [
+          42,
+          35
+        ]
+      ],
+      "behooving": [
+        [
+          43,
+          22
+        ]
+      ],
+      "bet": [
+        [
+          21,
+          53
+        ]
+      ],
+      "blackhawk": [
+        [
+          16,
+          29
+        ]
+      ],
+      "bonanza": [
+        [
+          21,
+          25
+        ],
+        [
+          42,
+          1
+        ],
+        [
+          42,
+          4
+        ]
+      ],
+      "buddy": [
+        [
+          5,
+          15
+        ]
+      ],
+      "caps": [
+        [
+          32,
+          22
+        ]
+      ],
+      "chancellor": [
+        [
+          36,
+          1
+        ],
+        [
+          36,
+          2
+        ],
+        [
+          36,
+          15
+        ]
+      ],
+      "cherokee": [
+        [
+          22,
+          8
+        ],
+        [
+          38,
+          24
+        ],
+        [
+          38,
+          34
+        ]
+      ],
+      "cirrus": [
+        [
+          17,
+          1
+        ],
+        [
+          17,
+          2
+        ],
+        [
+          17,
+          4
+        ]
+      ],
+      "cirruses": [
+        [
+          17,
+          6
+        ]
+      ],
+      "coliseum": [
+        [
+          25,
+          13
+        ],
+        [
+          25,
+          15
+        ],
+        [
+          25,
+          39
+        ]
+      ],
+      "comm": [
+        [
+          39,
+          11
+        ]
+      ],
+      "comms": [
+        [
+          39,
+          10
+        ]
+      ],
+      "confuse": [
+        [
+          16,
+          14
+        ]
+      ],
+      "copter": [
+        [
+          38,
+          54
+        ]
+      ],
+      "crazy": [
+        [
+          28,
+          45
+        ]
+      ],
+      "cursing": [
+        [
+          43,
+          11
+        ],
+        [
+          43,
+          20
+        ]
+      ],
+      "dakota": [
+        [
+          22,
+          5
+        ]
+      ],
+      "delete": [
+        [
+          11,
+          40
+        ],
+        [
+          11,
+          41
+        ],
+        [
+          40,
+          4
+        ]
+      ],
+      "departure's": [
+        [
+          24,
+          14
+        ],
+        [
+          24,
+          49
+        ],
+        [
+          24,
+          56
+        ]
+      ],
+      "diamond": [
+        [
+          25,
+          37
+        ],
+        [
+          25,
+          39
+        ],
+        [
+          25,
+          49
+        ]
+      ],
+      "disastrous": [
+        [
+          28,
+          44
+        ]
+      ],
+      "dislodge": [
+        [
+          38,
+          43
+        ],
+        [
+          38,
+          56
+        ]
+      ],
+      "downfield": [
+        [
+          1,
+          10
+        ]
+      ],
+      "ems": [
+        [
+          43,
+          12
+        ]
+      ],
+      "enforcement": [
+        [
+          20,
+          17
+        ],
+        [
+          20,
+          18
+        ],
+        [
+          20,
+          22
+        ]
+      ],
+      "everybody's": [
+        [
+          27,
+          35
+        ]
+      ],
+      "feds": [
+        [
+          9,
+          1
+        ],
+        [
+          9,
+          3
+        ],
+        [
+          9,
+          64
+        ]
+      ],
+      "field's": [
+        [
+          11,
+          30
+        ]
+      ],
+      "final's": [
+        [
+          4,
+          29
+        ]
+      ],
+      "fired": [
+        [
+          14,
+          40
+        ]
+      ],
+      "freq": [
+        [
+          15,
+          31
+        ]
+      ],
+      "fuzzy": [
+        [
+          23,
+          57
+        ]
+      ],
+      "garbled": [
+        [
+          24,
+          40
+        ]
+      ],
+      "gate's": [
+        [
+          5,
+          13
+        ],
+        [
+          11,
+          52
+        ]
+      ],
+      "glad": [
+        [
+          28,
+          44
+        ]
+      ],
+      "gotcha": [
+        [
+          35,
+          28
+        ]
+      ],
+      "gotten": [
+        [
+          43,
+          21
+        ]
+      ],
+      "grand": [
+        [
+          31,
+          2
+        ],
+        [
+          31,
+          22
+        ],
+        [
+          31,
+          28
+        ]
+      ],
+      "gulfstream": [
+        [
+          24,
+          60
+        ]
+      ],
+      "hazmat": [
+        [
+          41,
+          36
+        ]
+      ],
+      "heads-up": [
+        [
+          10,
+          29
+        ]
+      ],
+      "hover": [
+        [
+          39,
+          10
+        ]
+      ],
+      "how'd": [
+        [
+          8,
+          51
+        ]
+      ],
+      "ils-z": [
+        [
+          19,
+          13
+        ]
+      ],
+      "incredible": [
+        [
+          28,
+          22
+        ],
+        [
+          28,
+          42
+        ]
+      ],
+      "info": [
+        [
+          18,
+          8
+        ]
+      ],
+      "inop": [
+        [
+          37,
+          5
+        ]
+      ],
+      "king": [
+        [
+          31,
+          27
+        ],
+        [
+          31,
+          28
+        ]
+      ],
+      "lakes": [
+        [
+          31,
+          2
+        ],
+        [
+          31,
+          22
+        ],
+        [
+          31,
+          25
+        ]
+      ],
+      "landline": [
+        [
+          9,
+          60
+        ]
+      ],
+      "laughing": [
+        [
+          28,
+          46
+        ]
+      ],
+      "laughs": [
+        [
+          9,
+          2
+        ]
+      ],
+      "loiter": [
+        [
+          39,
+          25
+        ]
+      ],
+      "lovely": [
+        [
+          9,
+          39
+        ]
+      ],
+      "merge": [
+        [
+          28,
+          42
+        ]
+      ],
+      "meridian": [
+        [
+          37,
+          13
+        ],
+        [
+          37,
+          17
+        ]
+      ],
+      "messed": [
+        [
+          23,
+          68
+        ]
+      ],
+      "messing": [
+        [
+          43,
+          28
+        ]
+      ],
+      "mine": [
+        [
+          34,
+          28
+        ]
+      ],
+      "misdirect": [
+        [
+          9,
+          22
+        ]
+      ],
+      "mor": [
+        [
+          28,
+          41
+        ]
+      ],
+      "negotiable": [
+        [
+          8,
+          9
+        ],
+        [
+          8,
+          10
+        ]
+      ],
+      "nope": [
+        [
+          29,
+          41
+        ]
+      ],
+      "norad": [
+        [
+          35,
+          27
+        ]
+      ],
+      "northeastbound": [
+        [
+          14,
+          28
+        ],
+        [
+          30,
+          31
+        ],
+        [
+          35,
+          2
+        ]
+      ],
+      "northwestbound": [
+        [
+          35,
+          12
+        ]
+      ],
+      "oops": [
+        [
+          5,
+          18
+        ]
+      ],
+      "orbiting": [
+        [
+          8,
+          35
+        ]
+      ],
+      "overcautious": [
+        [
+          41,
+          15
+        ]
+      ],
+      "paperwork": [
+        [
+          9,
+          62
+        ],
+        [
+          18,
+          72
+        ]
+      ],
+      "pier": [
+        [
+          8,
+          76
+        ]
+      ],
+      "piers": [
+        [
+          8,
+          14
+        ],
+        [
+          8,
+          15
+        ],
+        [
+          8,
+          54
+        ]
+      ],
+      "pond": [
+        [
+          37,
+          56
+        ],
+        [
+          37,
+          57
+        ]
+      ],
+      "precip": [
+        [
+          2,
+          58
+        ],
+        [
+          2,
+          70
+        ],
+        [
+          2,
+          71
+        ]
+      ],
+      "punked": [
+        [
+          24,
+          45
+        ]
+      ],
+      "quicker": [
+        [
+          25,
+          11
+        ],
+        [
+          43,
+          28
+        ]
+      ],
+      "rain's": [
+        [
+          0,
+          5
+        ]
+      ],
+      "rapids": [
+        [
+          31,
+          2
+        ],
+        [
+          31,
+          22
+        ],
+        [
+          31,
+          28
+        ]
+      ],
+      "refusing": [
+        [
+          9,
+          61
+        ],
+        [
+          43,
+          16
+        ]
+      ],
+      "rnav-y": [
+        [
+          18,
+          9
+        ]
+      ],
+      "rnav-z": [
+        [
+          12,
+          21
+        ],
+        [
+          16,
+          2
+        ],
+        [
+          16,
+          20
+        ]
+      ],
+      "roughness": [
+        [
+          32,
+          1
+        ]
+      ],
+      "rv": [
+        [
+          16,
+          6
+        ]
+      ],
+      "scrambled": [
+        [
+          35,
+          32
+        ]
+      ],
+      "selfies": [
+        [
+          21,
+          49
+        ]
+      ],
+      "she's": [
+        [
+          17,
+          18
+        ],
+        [
+          43,
+          20
+        ],
+        [
+          43,
+          21
+        ]
+      ],
+      "shortcut": [
+        [
+          3,
+          31
+        ]
+      ],
+      "shudder": [
+        [
+          15,
+          7
+        ]
+      ],
+      "sidestep": [
+        [
+          36,
+          19
+        ]
+      ],
+      "situate": [
+        [
+          13,
+          26
+        ]
+      ],
+      "sizable": [
+        [
+          37,
+          56
+        ],
+        [
+          37,
+          67
+        ]
+      ],
+      "skyhawk": [
+        [
+          31,
+          64
+        ]
+      ],
+      "skyvan": [
+        [
+          36,
+          10
+        ],
+        [
+          36,
+          11
+        ],
+        [
+          36,
+          12
+        ]
+      ],
+      "sling": [
+        [
+          38,
+          7
+        ]
+      ],
+      "someone's": [
+        [
+          21,
+          16
+        ]
+      ],
+      "southeastbound": [
+        [
+          26,
+          11
+        ]
+      ],
+      "southwestbound": [
+        [
+          25,
+          9
+        ]
+      ],
+      "squares": [
+        [
+          9,
+          48
+        ]
+      ],
+      "straight's": [
+        [
+          2,
+          17
+        ]
+      ],
+      "sun's": [
+        [
+          9,
+          49
+        ]
+      ],
+      "sweaty": [
+        [
+          33,
+          6
+        ]
+      ],
+      "tag": [
+        [
+          21,
+          15
+        ]
+      ],
+      "that'd": [
+        [
+          20,
+          22
+        ],
+        [
+          37,
+          49
+        ],
+        [
+          42,
+          27
+        ]
+      ],
+      "toi": [
+        [
+          35,
+          9
+        ],
+        [
+          35,
+          12
+        ],
+        [
+          35,
+          16
+        ]
+      ],
+      "tois": [
+        [
+          35,
+          25
+        ]
+      ],
+      "tower's": [
+        [
+          9,
+          48
+        ],
+        [
+          11,
+          25
+        ],
+        [
+          19,
+          15
+        ]
+      ],
+      "tracon": [
+        [
+          25,
+          58
+        ]
+      ],
+      "ts": [
+        [
+          17,
+          1
+        ],
+        [
+          17,
+          2
+        ],
+        [
+          17,
+          3
+        ]
+      ],
+      "twenty-four": [
+        [
+          37,
+          72
+        ]
+      ],
+      "unanswered": [
+        [
+          14,
+          34
+        ]
+      ],
+      "uncooperative": [
+        [
+          43,
+          11
+        ]
+      ],
+      "unstuck": [
+        [
+          38,
+          44
+        ]
+      ],
+      "urinated": [
+        [
+          33,
+          6
+        ]
+      ],
+      "violator": [
+        [
+          14,
+          24
+        ]
+      ],
+      "visibly": [
+        [
+          32,
+          33
+        ]
+      ],
+      "wanting": [
+        [
+          38,
+          24
+        ]
+      ],
+      "wind's": [
+        [
+          34,
+          26
+        ]
+      ],
+      "windscreen's": [
+        [
+          21,
+          43
+        ]
+      ],
+      "windshield's": [
+        [
+          21,
+          8
+        ]
+      ],
+      "yup": [
+        [
+          6,
+          44
+        ],
+        [
+          23,
+          69
+        ]
+      ]
+    }
+  },
+  "entries": [
+    {
+      "word": "ahead's",
+      "ipa": "/əˈhɛdz/",
+      "aviationMeaning": "adv. 前方的飞机正……，此处是 ahead 后接 is 的缩略形式",
+      "generalMeaning": "adv. 在前面，后接缩写的 is 或 has"
+    },
+    {
+      "word": "alrighty",
+      "ipa": "/ɔlˈraɪti/",
+      "aviationMeaning": "int. 好的，口语中表示已听懂对方的话",
+      "generalMeaning": "int. 好嘞；行"
+    },
+    {
+      "word": "altimeter's",
+      "ipa": "/ælˈtɪmətərz/",
+      "aviationMeaning": "n. 高度表拨正值为，altimeter is 的缩略形式",
+      "generalMeaning": "n. 高度表的；高度表是"
+    },
+    {
+      "word": "anybody",
+      "ipa": "/ˈɛniˌbɑdi/",
+      "aviationMeaning": "pron. 频率上任何能听到呼叫的人",
+      "generalMeaning": "pron. 任何人；有人"
+    },
+    {
+      "word": "anyways",
+      "ipa": "/ˈɛniˌweɪz/",
+      "aviationMeaning": "adv. 还是，通话中指尽管有先前指令仍继续行动",
+      "generalMeaning": "adv. 无论如何；不管怎样"
+    },
+    {
+      "word": "backfire",
+      "ipa": "/ˈbækˌfaɪər/",
+      "aviationMeaning": "n. 发动机回火或异常爆响",
+      "generalMeaning": "n. 回火；逆火"
+    },
+    {
+      "word": "baron",
+      "ipa": "/ˈbærən/",
+      "aviationMeaning": "n. 比奇男爵系列双发飞机，通话中用于表明机型",
+      "generalMeaning": "n. 男爵"
+    },
+    {
+      "word": "behooving",
+      "ipa": "/bɪˈhuːvɪŋ/",
+      "aviationMeaning": "v. 对现场处置有利，通话中指安排人员到场较为妥当",
+      "generalMeaning": "v. 对……有必要或有益"
+    },
+    {
+      "word": "bet",
+      "ipa": "/bɛt/",
+      "aviationMeaning": "v. 用于口语 you bet，表示当然或不客气",
+      "generalMeaning": "v. 打赌；确信"
+    },
+    {
+      "word": "blackhawk",
+      "ipa": "/ˈblækˌhɔk/",
+      "aviationMeaning": "n. 黑鹰直升机，通话中用于识别目视发现的机型",
+      "generalMeaning": "n. 黑鹰"
+    },
+    {
+      "word": "bonanza",
+      "ipa": "/bəˈnænzə/",
+      "aviationMeaning": "n. 比奇富豪系列飞机，通话中用于表明机型",
+      "generalMeaning": "n. 意外的好运或丰厚收益"
+    },
+    {
+      "word": "buddy",
+      "ipa": "/ˈbʌdi/",
+      "aviationMeaning": "n. 朋友，机组对管制员的非正式称呼",
+      "generalMeaning": "n. 伙伴；老兄"
+    },
+    {
+      "word": "caps",
+      "ipa": "/kæps/",
+      "aviationMeaning": "n. 西锐整机降落伞系统（Cirrus Airframe Parachute System，CAPS）",
+      "generalMeaning": "n. 帽子；盖子"
+    },
+    {
+      "word": "chancellor",
+      "ipa": "/ˈtʃænsələr/",
+      "aviationMeaning": "n. 塞斯纳 Chancellor 系列双发飞机，通话中用于表明机型",
+      "generalMeaning": "n. 总理；大学校长"
+    },
+    {
+      "word": "cherokee",
+      "ipa": "/ˈtʃɛrəˌkiː/",
+      "aviationMeaning": "n. 派珀切诺基系列飞机，通话中用作机型标识",
+      "generalMeaning": "n. 切诺基人；切诺基语"
+    },
+    {
+      "word": "cirrus",
+      "ipa": "/ˈsɪrəs/",
+      "aviationMeaning": "n. 西锐飞机，通话中标明机型或品牌",
+      "generalMeaning": "n. 卷云"
+    },
+    {
+      "word": "cirruses",
+      "ipa": "/ˈsɪrəsɪz/",
+      "aviationMeaning": "n. 多架西锐飞机",
+      "generalMeaning": "n. 多片卷云"
+    },
+    {
+      "word": "coliseum",
+      "ipa": "/ˌkɑləˈsiːəm/",
+      "aviationMeaning": "n. 大型体育场，在此作为目视转向的地标",
+      "generalMeaning": "n. 大型体育场或竞技场"
+    },
+    {
+      "word": "comm",
+      "ipa": "/kɑm/",
+      "aviationMeaning": "n. 无线电通信，two-way comm 指双向通信",
+      "generalMeaning": "n. 通信；联络"
+    },
+    {
+      "word": "comms",
+      "ipa": "/kɑmz/",
+      "aviationMeaning": "n. 无线电通信或联络，two-way comms 指双向通信",
+      "generalMeaning": "n. 通信；联络"
+    },
+    {
+      "word": "confuse",
+      "ipa": "/kənˈfjuːz/",
+      "aviationMeaning": "v. 把两处机场或两项信息弄混",
+      "generalMeaning": "v. 使困惑；混淆"
+    },
+    {
+      "word": "copter",
+      "ipa": "/ˈkɑptər/",
+      "aviationMeaning": "n. 通话中与 gyro 连用，指自转旋翼机",
+      "generalMeaning": "n. 直升机的口语简称"
+    },
+    {
+      "word": "crazy",
+      "ipa": "/ˈkreɪzi/",
+      "aviationMeaning": "adj. 令人难以置信的，形容刚发生的异常情况",
+      "generalMeaning": "adj. 荒唐的；疯狂的"
+    },
+    {
+      "word": "cursing",
+      "ipa": "/ˈkɝsɪŋ/",
+      "aviationMeaning": "v. 正在辱骂他人或说脏话，描述旅客的不当行为",
+      "generalMeaning": "v. 咒骂；说粗话"
+    },
+    {
+      "word": "dakota",
+      "ipa": "/dəˈkoʊtə/",
+      "aviationMeaning": "n. 派珀 Dakota 型飞机，通话中用作机型标识",
+      "generalMeaning": "n. 达科他，地名或族名"
+    },
+    {
+      "word": "delete",
+      "ipa": "/dɪˈliːt/",
+      "aviationMeaning": "v. 取消原有限制，通话中指解除进场程序的速度限制",
+      "generalMeaning": "v. 删除；去掉"
+    },
+    {
+      "word": "departure's",
+      "ipa": "/dɪˈpɑrtʃərz/",
+      "aviationMeaning": "n. 离场管制频率为，Departure is 的缩略形式",
+      "generalMeaning": "n. 离开的；出发是"
+    },
+    {
+      "word": "diamond",
+      "ipa": "/ˈdaɪəmənd/",
+      "aviationMeaning": "n. 钻石飞机，通话中用作机型标识",
+      "generalMeaning": "n. 钻石；菱形"
+    },
+    {
+      "word": "disastrous",
+      "ipa": "/dɪˈzæstrəs/",
+      "aviationMeaning": "adj. 可能造成灾难性后果的",
+      "generalMeaning": "adj. 灾难性的；极糟的"
+    },
+    {
+      "word": "dislodge",
+      "ipa": "/dɪsˈlɑdʒ/",
+      "aviationMeaning": "v. 使卡住的部件松脱，通话中指解除起落架卡滞",
+      "generalMeaning": "v. 使松动；移出原位"
+    },
+    {
+      "word": "downfield",
+      "ipa": "/ˈdaʊnˌfiːld/",
+      "aviationMeaning": "adv. 沿跑道往前方较远处，通话中指另一架飞机横穿的位置",
+      "generalMeaning": "adv. 在场地远端；向场地前方"
+    },
+    {
+      "word": "ems",
+      "ipa": "/ˌiː ɛm ˈɛs/",
+      "aviationMeaning": "n. 紧急医疗服务（Emergency Medical Services，EMS），可指地面急救人员",
+      "generalMeaning": "n. 院前急救服务"
+    },
+    {
+      "word": "enforcement",
+      "ipa": "/ɪnˈfɔrsmənt/",
+      "aviationMeaning": "n. 执法，law enforcement 在此指需到场的执法人员",
+      "generalMeaning": "n. 法律或规章的执行"
+    },
+    {
+      "word": "everybody's",
+      "ipa": "/ˈɛvriˌbɑdiz/",
+      "aviationMeaning": "pron. 所有机组都……，此处为 everybody is 的缩略形式",
+      "generalMeaning": "pron. 每个人的；大家都"
+    },
+    {
+      "word": "feds",
+      "ipa": "/fɛdz/",
+      "aviationMeaning": "n. 美国联邦机构或其工作人员，通话中指相关航空主管部门",
+      "generalMeaning": "n. 美国联邦政府人员，尤指执法人员"
+    },
+    {
+      "word": "field's",
+      "ipa": "/fiːldz/",
+      "aviationMeaning": "n. 机场已……，field’s in sight 表示已目视机场",
+      "generalMeaning": "n. 场地的；场地是"
+    },
+    {
+      "word": "final's",
+      "ipa": "/ˈfaɪnəlz/",
+      "aviationMeaning": "n. 此处指最终获准或预期的巡航高度为……，final is 的缩略形式",
+      "generalMeaning": "n. 最后一项是；决赛的"
+    },
+    {
+      "word": "fired",
+      "ipa": "/faɪərd/",
+      "aviationMeaning": "v. 用于 be fired upon，表示遭到射击",
+      "generalMeaning": "v. 开了火；解雇了"
+    },
+    {
+      "word": "freq",
+      "ipa": "/friːk/",
+      "aviationMeaning": "n. 无线电频率，frequency 的口语简称",
+      "generalMeaning": "n. 频率的简称"
+    },
+    {
+      "word": "fuzzy",
+      "ipa": "/ˈfʌzi/",
+      "aviationMeaning": "adj. 用于 warm and fuzzy，表示多确认一下会让人感到安心",
+      "generalMeaning": "adj. 模糊的；毛茸茸的"
+    },
+    {
+      "word": "garbled",
+      "ipa": "/ˈɡɑrbəld/",
+      "aviationMeaning": "adj. 通话声音失真、混杂而难以辨认的",
+      "generalMeaning": "adj. 含混不清的；被弄乱的"
+    },
+    {
+      "word": "gate's",
+      "ipa": "/ɡeɪts/",
+      "aviationMeaning": "n. 指定机位是……；机位正处于……状态，gate is 的缩略形式",
+      "generalMeaning": "n. 门的；门是"
+    },
+    {
+      "word": "glad",
+      "ipa": "/ɡlæd/",
+      "aviationMeaning": "adj. 为险情顺利化解而欣慰的",
+      "generalMeaning": "adj. 高兴的；欣慰的"
+    },
+    {
+      "word": "gotcha",
+      "ipa": "/ˈɡɑtʃə/",
+      "aviationMeaning": "int. 明白了，通话中的非正式回应",
+      "generalMeaning": "int. 懂了；逮到你了"
+    },
+    {
+      "word": "gotten",
+      "ipa": "/ˈɡɑtən/",
+      "aviationMeaning": "v. 已变得，not gotten physical 指尚未发生肢体冲突",
+      "generalMeaning": "v. 已经得到或变得，get 的过去分词"
+    },
+    {
+      "word": "grand",
+      "ipa": "/ɡrænd/",
+      "aviationMeaning": "adj. 用在地名 Grand Rapids 中，指大急流城",
+      "generalMeaning": "adj. 宏伟的；重大的"
+    },
+    {
+      "word": "gulfstream",
+      "ipa": "/ˈɡʌlfˌstriːm/",
+      "aviationMeaning": "n. 湾流公务机，通话中作为机型标识",
+      "generalMeaning": "n. 墨西哥湾流"
+    },
+    {
+      "word": "hazmat",
+      "ipa": "/ˈhæzˌmæt/",
+      "aviationMeaning": "n. 危险物质（Hazardous Materials，HAZMAT），通话中指机上所载危险品",
+      "generalMeaning": "n. 有害或危险物质"
+    },
+    {
+      "word": "heads-up",
+      "ipa": "/ˈhɛdzˌʌp/",
+      "aviationMeaning": "n. 事先通知，便于管制员提前调配其他航空器",
+      "generalMeaning": "n. 提前提醒；预警"
+    },
+    {
+      "word": "hover",
+      "ipa": "/ˈhʌvər/",
+      "aviationMeaning": "v. 悬停，使直升机保持在指定位置上空",
+      "generalMeaning": "v. 在空中停留；徘徊"
+    },
+    {
+      "word": "how'd",
+      "ipa": "/haʊd/",
+      "aviationMeaning": "adv. 用于询问刚才飞行或任务进行得怎样，how did 的缩略形式",
+      "generalMeaning": "adv. 怎样，how did 或 how would 的口语缩写"
+    },
+    {
+      "word": "ils-z",
+      "ipa": "/ˌaɪ ɛl ˈɛs ˈzuːluː/",
+      "aviationMeaning": "n. 标识为 Z 的仪表着陆系统进近程序，Z 读作 Zulu",
+      "generalMeaning": "n. 同一跑道多套仪表着陆系统进近程序中的 Z 程序"
+    },
+    {
+      "word": "incredible",
+      "ipa": "/ɪnˈkrɛdəbəl/",
+      "aviationMeaning": "adj. 令人难以置信的，形容碰到的情况非常罕见",
+      "generalMeaning": "adj. 不可思议的；非同寻常的"
+    },
+    {
+      "word": "info",
+      "ipa": "/ˈɪnfoʊ/",
+      "aviationMeaning": "n. 待补充的航班或应急情况信息",
+      "generalMeaning": "n. 资料；信息"
+    },
+    {
+      "word": "inop",
+      "ipa": "/ɪnˈɑp/",
+      "aviationMeaning": "adj. 设备或系统不工作、不可用，inoperative 的简称",
+      "generalMeaning": "adj. 不能正常运作的"
+    },
+    {
+      "word": "king",
+      "ipa": "/kɪŋ/",
+      "aviationMeaning": "n. 与 Air 连用，指比奇空中国王系列飞机",
+      "generalMeaning": "n. 国王；王者"
+    },
+    {
+      "word": "lakes",
+      "ipa": "/leɪks/",
+      "aviationMeaning": "n. 湖泊，Great Lakes 在此为五大湖进近或离场管制的地名部分",
+      "generalMeaning": "n. 多个湖泊"
+    },
+    {
+      "word": "landline",
+      "ipa": "/ˈlændˌlaɪn/",
+      "aviationMeaning": "n. 地面固定电话线路，用于无线电以外的联系",
+      "generalMeaning": "n. 固定电话；有线电话"
+    },
+    {
+      "word": "laughing",
+      "ipa": "/ˈlæfɪŋ/",
+      "aviationMeaning": "v. 正在笑，方括号中表示通话伴有笑声",
+      "generalMeaning": "v. 正在发笑"
+    },
+    {
+      "word": "laughs",
+      "ipa": "/læfs/",
+      "aviationMeaning": "v. 笑了，方括号中表示说话人发笑",
+      "generalMeaning": "v. 笑；发笑"
+    },
+    {
+      "word": "loiter",
+      "ipa": "/ˈlɔɪtər/",
+      "aviationMeaning": "v. 在指定区域上空逗留等待",
+      "generalMeaning": "v. 徘徊；逗留"
+    },
+    {
+      "word": "lovely",
+      "ipa": "/ˈlʌvli/",
+      "aviationMeaning": "adj. 太好了，口语中表示希望获得所请求的协助",
+      "generalMeaning": "adj. 令人愉快的；可爱的"
+    },
+    {
+      "word": "merge",
+      "ipa": "/mɝdʒ/",
+      "aviationMeaning": "v. 两架飞机的航迹靠拢或汇合",
+      "generalMeaning": "v. 合并；融合"
+    },
+    {
+      "word": "meridian",
+      "ipa": "/məˈrɪdiən/",
+      "aviationMeaning": "n. 派珀 Meridian 型飞机，在通话中作为机型标识",
+      "generalMeaning": "n. 子午线；经线"
+    },
+    {
+      "word": "messed",
+      "ipa": "/mɛst/",
+      "aviationMeaning": "v. 与 up 连用，表示有人出了差错",
+      "generalMeaning": "v. 弄乱了；搞砸了"
+    },
+    {
+      "word": "messing",
+      "ipa": "/ˈmɛsɪŋ/",
+      "aviationMeaning": "v. 与 with 连用，指花时间继续处理眼前的问题",
+      "generalMeaning": "v. 摆弄；胡乱干预"
+    },
+    {
+      "word": "mine",
+      "ipa": "/maɪn/",
+      "aviationMeaning": "pron. 我这边的，通话中指本机一侧的情况",
+      "generalMeaning": "pron. 我的；属于我的东西"
+    },
+    {
+      "word": "misdirect",
+      "ipa": "/ˌmɪsdəˈrɛkt/",
+      "aviationMeaning": "v. 给出错误指引，使对方转向错误地点或联系错误频率",
+      "generalMeaning": "v. 误导；指错方向"
+    },
+    {
+      "word": "mor",
+      "ipa": "/ˌɛm oʊ ˈɑr/",
+      "aviationMeaning": "n. 强制事件报告（Mandatory Occurrence Report，MOR），用于记录须上报的运行事件",
+      "generalMeaning": "n. 按规定必须提交的事件报告"
+    },
+    {
+      "word": "negotiable",
+      "ipa": "/nɪˈɡoʊʃiəbəl/",
+      "aviationMeaning": "adj. 可协商调整的，通话中指飞行作业地点可否更换",
+      "generalMeaning": "adj. 可商量的；可转让的"
+    },
+    {
+      "word": "nope",
+      "ipa": "/noʊp/",
+      "aviationMeaning": "int. 不用了或没有，非正式的否定答复",
+      "generalMeaning": "int. 不；没有"
+    },
+    {
+      "word": "norad",
+      "ipa": "/ˈnɔrˌæd/",
+      "aviationMeaning": "n. 北美防空司令部（North American Aerospace Defense Command，NORAD）",
+      "generalMeaning": "n. 负责北美空天防御的联合司令部"
+    },
+    {
+      "word": "northeastbound",
+      "ipa": "/ˌnɔrθˈiːstbaʊnd/",
+      "aviationMeaning": "adj. 飞往东北方向的",
+      "generalMeaning": "adj. 朝东北方向行进的"
+    },
+    {
+      "word": "northwestbound",
+      "ipa": "/ˌnɔrθˈwɛstbaʊnd/",
+      "aviationMeaning": "adj. 飞往西北方向的",
+      "generalMeaning": "adj. 朝西北方向行进的"
+    },
+    {
+      "word": "oops",
+      "ipa": "/uːps/",
+      "aviationMeaning": "int. 哎呀，通话中表示突然发现异常或失误",
+      "generalMeaning": "int. 哎呀；糟了"
+    },
+    {
+      "word": "orbiting",
+      "ipa": "/ˈɔrbɪtɪŋ/",
+      "aviationMeaning": "v. 正在某处上空盘旋",
+      "generalMeaning": "v. 正在绕行"
+    },
+    {
+      "word": "overcautious",
+      "ipa": "/ˌoʊvərˈkɔʃəs/",
+      "aviationMeaning": "adj. 格外谨慎的，通话中指为稳妥起见采取额外措施",
+      "generalMeaning": "adj. 过于谨慎的"
+    },
+    {
+      "word": "paperwork",
+      "ipa": "/ˈpeɪpərˌwɝk/",
+      "aviationMeaning": "n. 事后需填写的报告、记录等文件",
+      "generalMeaning": "n. 文书工作；表格和文件"
+    },
+    {
+      "word": "pier",
+      "ipa": "/pɪr/",
+      "aviationMeaning": "n. 用于目视定位的码头",
+      "generalMeaning": "n. 码头；桥墩"
+    },
+    {
+      "word": "piers",
+      "ipa": "/pɪrz/",
+      "aviationMeaning": "n. 码头，通话中用作目视飞行的地面参照物",
+      "generalMeaning": "n. 码头；桥墩"
+    },
+    {
+      "word": "pond",
+      "ipa": "/pɑnd/",
+      "aviationMeaning": "n. 水塘，通话中用于描述空中目标所在的位置",
+      "generalMeaning": "n. 池塘；小水池"
+    },
+    {
+      "word": "precip",
+      "ipa": "/ˈpriːsɪp/",
+      "aviationMeaning": "n. 降水，precipitation 的口语简写，雷达通报中可指降水区",
+      "generalMeaning": "n. 雨、雪等降水"
+    },
+    {
+      "word": "punked",
+      "ipa": "/pʌŋkt/",
+      "aviationMeaning": "v. 被捉弄，通话中说话人怀疑有人在恶作剧",
+      "generalMeaning": "v. 被戏弄；被耍"
+    },
+    {
+      "word": "quicker",
+      "ipa": "/ˈkwɪkər/",
+      "aviationMeaning": "adv. 到达或着陆得更快",
+      "generalMeaning": "adv. 更快地；更迅速地"
+    },
+    {
+      "word": "rain's",
+      "ipa": "/reɪnz/",
+      "aviationMeaning": "n. 雨正……，rain is 的缩略形式，通话中形容雨被风吹得横着下",
+      "generalMeaning": "n. 雨的；雨正在"
+    },
+    {
+      "word": "rapids",
+      "ipa": "/ˈræpɪdz/",
+      "aviationMeaning": "n. 与 Grand 合用，指大急流城",
+      "generalMeaning": "n. 河流中的急流；险滩"
+    },
+    {
+      "word": "refusing",
+      "ipa": "/rɪˈfjuːzɪŋ/",
+      "aviationMeaning": "v. 拒绝配合或拒绝执行要求",
+      "generalMeaning": "v. 正在拒绝；不肯接受"
+    },
+    {
+      "word": "rnav-y",
+      "ipa": "/ˈɑrˌnæv ˈjæŋki/",
+      "aviationMeaning": "n. 标识为 Y 的区域导航进近程序，Y 读作 Yankee",
+      "generalMeaning": "n. 同一跑道多套区域导航进近程序中的 Y 程序"
+    },
+    {
+      "word": "rnav-z",
+      "ipa": "/ˈɑrˌnæv ˈzuːluː/",
+      "aviationMeaning": "n. 标识为 Z 的区域导航进近程序，Z 读作 Zulu",
+      "generalMeaning": "n. 同一跑道多套区域导航进近程序中的 Z 程序"
+    },
+    {
+      "word": "roughness",
+      "ipa": "/ˈrʌfnəs/",
+      "aviationMeaning": "n. 发动机运转不平稳，可能表现为异常抖动",
+      "generalMeaning": "n. 粗糙；不平稳"
+    },
+    {
+      "word": "rv",
+      "ipa": "/ˌɑr ˈviː/",
+      "aviationMeaning": "n. 在此指 Van’s RV 系列轻型飞机，用于表明机型",
+      "generalMeaning": "n. 房车（Recreational Vehicle，RV）"
+    },
+    {
+      "word": "scrambled",
+      "ipa": "/ˈskræmbəld/",
+      "aviationMeaning": "v. 紧急出动实施拦截，通话中指可能派机升空拦截对方",
+      "generalMeaning": "v. 匆忙行动；扰乱了顺序"
+    },
+    {
+      "word": "selfies",
+      "ipa": "/ˈsɛlfiz/",
+      "aviationMeaning": "n. 通话中打趣提到的自拍照",
+      "generalMeaning": "n. 自拍照"
+    },
+    {
+      "word": "she's",
+      "ipa": "/ʃiːz/",
+      "aviationMeaning": "pron. 她正……，通话中可指一名女性或所谈论的飞机",
+      "generalMeaning": "pron. 她是、她正在或她已经，she is 或 she has 的缩略形式"
+    },
+    {
+      "word": "shortcut",
+      "ipa": "/ˈʃɔrtˌkʌt/",
+      "aviationMeaning": "n. 能缩短飞行距离或时间的航径",
+      "generalMeaning": "n. 近路；快捷方式"
+    },
+    {
+      "word": "shudder",
+      "ipa": "/ˈʃʌdər/",
+      "aviationMeaning": "n. 突然感觉到的机身震颤",
+      "generalMeaning": "n. 一阵颤抖"
+    },
+    {
+      "word": "sidestep",
+      "ipa": "/ˈsaɪdˌstɛp/",
+      "aviationMeaning": "n. 侧移着陆机动，在进近中目视侧移至相邻平行跑道着陆",
+      "generalMeaning": "n. 向旁边迈出的一步"
+    },
+    {
+      "word": "situate",
+      "ipa": "/ˈsɪtʃuˌeɪt/",
+      "aviationMeaning": "v. 在通话中指就地等待并协调处理这件事",
+      "generalMeaning": "v. 使位于；把……置于特定环境"
+    },
+    {
+      "word": "sizable",
+      "ipa": "/ˈsaɪzəbəl/",
+      "aviationMeaning": "adj. 体积相当大的，形容目视发现的空中物体",
+      "generalMeaning": "adj. 相当大的；可观的"
+    },
+    {
+      "word": "skyhawk",
+      "ipa": "/ˈskaɪˌhɔk/",
+      "aviationMeaning": "n. 塞斯纳天鹰型飞机，通话中用作机型标识",
+      "generalMeaning": "n. 天鹰，飞机名称"
+    },
+    {
+      "word": "skyvan",
+      "ipa": "/ˈskaɪˌvæn/",
+      "aviationMeaning": "n. 肖特 Skyvan 双发运输机，通话中用于表明机型",
+      "generalMeaning": "n. 空中货车，运输机的形象叫法"
+    },
+    {
+      "word": "sling",
+      "ipa": "/slɪŋ/",
+      "aviationMeaning": "n. Sling 系列轻型飞机，通话中用作机型标识",
+      "generalMeaning": "n. 吊带；吊索"
+    },
+    {
+      "word": "someone's",
+      "ipa": "/ˈsʌmwʌnz/",
+      "aviationMeaning": "pron. 有人正……，someone is 的缩略形式",
+      "generalMeaning": "pron. 某人的；有人正在"
+    },
+    {
+      "word": "southeastbound",
+      "ipa": "/ˌsaʊθˈiːstbaʊnd/",
+      "aviationMeaning": "adj. 飞往东南方向的",
+      "generalMeaning": "adj. 朝东南方向行进的"
+    },
+    {
+      "word": "southwestbound",
+      "ipa": "/ˌsaʊθˈwɛstbaʊnd/",
+      "aviationMeaning": "adj. 飞往西南方向的",
+      "generalMeaning": "adj. 朝西南方向行进的"
+    },
+    {
+      "word": "squares",
+      "ipa": "/skwɛrz/",
+      "aviationMeaning": "n. 地面方形标记，通话中用于指示可停放的位置",
+      "generalMeaning": "n. 正方形；广场"
+    },
+    {
+      "word": "straight's",
+      "ipa": "/streɪts/",
+      "aviationMeaning": "adv. 直飞……，straight’s fine 表示继续直飞就可以",
+      "generalMeaning": "adv. 直行，后接缩写的 is"
+    },
+    {
+      "word": "sun's",
+      "ipa": "/sʌnz/",
+      "aviationMeaning": "n. 太阳正……，sun’s in my eyes 表示阳光直射眼睛",
+      "generalMeaning": "n. 太阳的；太阳是"
+    },
+    {
+      "word": "sweaty",
+      "ipa": "/ˈswɛti/",
+      "aviationMeaning": "adj. 出汗的，通话中描述机上患病旅客的症状",
+      "generalMeaning": "adj. 多汗的；汗湿的"
+    },
+    {
+      "word": "tag",
+      "ipa": "/tæɡ/",
+      "aviationMeaning": "n. 雷达目标数据标牌，take your tag 在此指接收该目标的管制移交",
+      "generalMeaning": "n. 标签；标记"
+    },
+    {
+      "word": "that'd",
+      "ipa": "/ˈðætəd/",
+      "aviationMeaning": "pron. 那样会……，用于说明某项协助能起的作用",
+      "generalMeaning": "pron. 那将会或那已经，that would 或 that had 的缩略形式"
+    },
+    {
+      "word": "toi",
+      "ipa": "/ˌtiː oʊ ˈaɪ/",
+      "aviationMeaning": "n. 关注目标（Target of Interest，TOI），通话中指待识别或拦截的空中目标",
+      "generalMeaning": "n. 被重点关注的目标"
+    },
+    {
+      "word": "tois",
+      "ipa": "/ˌtiː oʊ ˈaɪz/",
+      "aviationMeaning": "n. 多个关注目标（Targets of Interest，TOIs），通话中指可能需要拦截的空中目标",
+      "generalMeaning": "n. 多个被重点关注的目标"
+    },
+    {
+      "word": "tower's",
+      "ipa": "/ˈtaʊərz/",
+      "aviationMeaning": "n. 塔台的；也可缩写 tower is，后接频率时表示塔台频率为",
+      "generalMeaning": "n. 塔的；塔是"
+    },
+    {
+      "word": "tracon",
+      "ipa": "/ˈtreɪˌkɑn/",
+      "aviationMeaning": "n. 终端雷达进近管制机构（Terminal Radar Approach Control，TRACON）",
+      "generalMeaning": "n. 负责机场终端区雷达管制的单位"
+    },
+    {
+      "word": "ts",
+      "ipa": "/tiːz/",
+      "aviationMeaning": "n. 在 the new Ts 中指新建的 T 形机库，气象报文中的 TS 则指雷暴",
+      "generalMeaning": "n. 多个字母 T 或呈 T 形的事物"
+    },
+    {
+      "word": "twenty-four",
+      "ipa": "/ˌtwɛnti ˈfɔr/",
+      "aviationMeaning": "num. 二十四，用于成组读出呼号或数字",
+      "generalMeaning": "num. 二十四"
+    },
+    {
+      "word": "unanswered",
+      "ipa": "/ʌnˈænsərd/",
+      "aviationMeaning": "adj. 无人应答的，指刚才呼叫未得到管制答复",
+      "generalMeaning": "adj. 未获回应的；未接听的"
+    },
+    {
+      "word": "uncooperative",
+      "ipa": "/ˌʌnkoʊˈɑpərətɪv/",
+      "aviationMeaning": "adj. 不配合机组指示的",
+      "generalMeaning": "adj. 不合作的"
+    },
+    {
+      "word": "unstuck",
+      "ipa": "/ʌnˈstʌk/",
+      "aviationMeaning": "adj. 不再卡住的，通话中指让机轮摆脱卡滞",
+      "generalMeaning": "adj. 松脱了的；不再受阻的"
+    },
+    {
+      "word": "urinated",
+      "ipa": "/ˈjʊrəˌneɪtɪd/",
+      "aviationMeaning": "v. 排了尿，在 urinated himself 中指发生尿失禁",
+      "generalMeaning": "v. 排尿了"
+    },
+    {
+      "word": "violator",
+      "ipa": "/ˈvaɪəˌleɪtər/",
+      "aviationMeaning": "n. 违规飞行的航空器或飞行员",
+      "generalMeaning": "n. 违规者；违反规定的人"
+    },
+    {
+      "word": "visibly",
+      "ipa": "/ˈvɪzəbli/",
+      "aviationMeaning": "adv. 肉眼可见地，通话中询问能否透过舷窗直接看到",
+      "generalMeaning": "adv. 明显地；看得见地"
+    },
+    {
+      "word": "wanting",
+      "ipa": "/ˈwɑntɪŋ/",
+      "aviationMeaning": "v. 想要，通话中用于询问机组的下一步意图",
+      "generalMeaning": "v. 希望得到；想要"
+    },
+    {
+      "word": "wind's",
+      "ipa": "/wɪndz/",
+      "aviationMeaning": "n. 风向风速为……，wind is 的缩略形式",
+      "generalMeaning": "n. 风的；风是"
+    },
+    {
+      "word": "windscreen's",
+      "ipa": "/ˈwɪndˌskriːnz/",
+      "aviationMeaning": "n. 风挡正处于……状态，windscreen is 的缩略形式",
+      "generalMeaning": "n. 挡风玻璃的；挡风玻璃是"
+    },
+    {
+      "word": "windshield's",
+      "ipa": "/ˈwɪndˌʃiːldz/",
+      "aviationMeaning": "n. 风挡已……，windshield’s broken 指风挡已破损",
+      "generalMeaning": "n. 挡风玻璃的；挡风玻璃是"
+    },
+    {
+      "word": "yup",
+      "ipa": "/jʌp/",
+      "aviationMeaning": "int. 对，非正式的肯定答复",
+      "generalMeaning": "int. 是啊；没错"
+    }
+  ]
+}

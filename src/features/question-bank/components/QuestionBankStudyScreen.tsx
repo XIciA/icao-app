@@ -2,7 +2,7 @@ import { useWordLookupUpdates } from '@/features/question-bank/static-word-looku
 import { OfflineBadge } from './OfflineBadge';
 import { usePreventRemove } from '@react-navigation/native';
 import { type Href, useRouter } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, Flag, Grid3X3, Languages, Star } from '@/components/ui/icons';
+import { Check, ChevronLeft, ChevronRight, Flag, Grid3X3, Languages } from '@/components/ui/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -19,10 +19,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CenteredState } from '@/components/states/CenteredState';
 import { AppContentFrame } from '@/components/platform/AppContentFrame';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
-import { AppText, BottomSheet, Button } from '@/components/ui';
+import { AppText, Button } from '@/components/ui';
 import { isVercelLegacyWeb } from '@/config/web-runtime';
 import { colors, fonts, motion, radii, spacing } from '@/theme';
-import { useWordFavorites } from '@/features/vocabulary/progress-store';
 import {
   LISTENING_EXAM_ITEM_COUNT,
   resolveVercelListeningExamRange,
@@ -37,7 +36,8 @@ import { useQuestionBankAsset } from '../hooks/useQuestionBankAsset';
 import { useQuestionBankAudioPreload } from '../hooks/useQuestionBankAudioPreload';
 import { resolveWordLookupInteraction, showsWordLookupModeToggle } from '../lib/word-lookup-interaction';
 import { getConnectivity, subscribeConnectivity, type Connectivity } from '../platform/network-service';
-import { findStaticWordLookup, hasStaticWordLookup, type StaticWordLookupEntry } from '../static-word-lookup/repository';
+import { hasContextLookup, type SelectedWord, type WordContext } from '../static-word-lookup/context';
+import { WordLookup } from '@/features/discovery-next/WordLookup';
 import type {
   QuestionBankCategory,
   QuestionBankDataset,
@@ -48,7 +48,6 @@ import { wasAnswered } from '../lib/study-review';
 import { boundedHorizontalSwipe } from '../lib/study-gestures';
 import { AnnotationFloatingPanel, AnnotationToolbar } from './AnnotationToolbar';
 import { AnswerCardSheet } from './AnswerCardSheet';
-import { LegacyLookupPronunciation } from './LegacyLookupPronunciation';
 import { InteractiveStudyText } from './InteractiveStudyText';
 import { ImageQuestionCard } from './ImageQuestionCard';
 import { StudyAudioPlayer } from './StudyAudioPlayer';
@@ -94,12 +93,11 @@ export function QuestionBankStudyScreen(props: Props) {
       topic: props.topic,
       initialCardId: props.initialCardId,
     });
-  const wordFavorites = useWordFavorites();
   const [answerCardVisible, setAnswerCardVisible] = useState(false);
   const [connectivity, setConnectivity] = useState<Connectivity>('unknown');
   const [activeHighlightId, setActiveHighlightId] = useState('green');
   const [annotationPanelTop, setAnnotationPanelTop] = useState<number>();
-  const [lookup, setLookup] = useState<StaticWordLookupEntry>();
+  const [lookup, setLookup] = useState<SelectedWord>();
   const [finishing, setFinishing] = useState(false);
   const [leavingStudy, setLeavingStudy] = useState(false);
   const [finishError, setFinishError] = useState<string>();
@@ -497,9 +495,8 @@ export function QuestionBankStudyScreen(props: Props) {
   const annotationPanelWidth = Math.min(viewportWidth - spacing[10], 390);
   const annotationPanelLeft = Math.max(spacing[5], (viewportWidth - annotationPanelWidth) / 2);
 
-  function lookupWord(word: string) {
-    const entry = findStaticWordLookup(word);
-    if (entry) setLookup(entry);
+  function lookupWord(word: string, context?: WordContext) {
+    setLookup({ word, sentence: '', ...context });
   }
 
   function toggleHighlight(value: { blockId: AnnotationTextBlockId; wordIndex: number; quote: string; sentence: string; sourceText: string }) {
@@ -632,13 +629,13 @@ export function QuestionBankStudyScreen(props: Props) {
   const transcript = card.kind === 'image' ? null : (
     <View style={styles.cardContent}>
       <View style={styles.sectionTitle}><Languages color={colors.mutedForeground} size={15} /><AppText variant="button">{session.behavior.transcriptLabel}</AppText></View>
-      <InteractiveStudyText activeHighlightId={activeHighlightId} blockId="question" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.audioText} />
+      <InteractiveStudyText activeHighlightId={activeHighlightId} blockId="question" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasContextLookup} lookupEnabled={dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.audioText} translation={card.audioTextZh} />
       {card.audioTextZh ? <AppText style={styles.translation}>{card.audioTextZh}</AppText> : null}
     </View>
   );
   const referenceContent = card.kind === 'image' || dataset.id === 'listening' || !card.referenceText ? null : (
     <View style={styles.referenceContent}>
-      <InteractiveStudyText activeHighlightId={activeHighlightId} blockId="reference" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasStaticWordLookup} lookupEnabled={dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.referenceText} />
+      <InteractiveStudyText activeHighlightId={activeHighlightId} blockId="reference" definitions={annotations.highlightDefinitions} dictionaryMode={dictionaryMode} highlightMode={session.toolMode === 'highlight'} highlights={entry?.highlights ?? []} isLookupAvailable={hasContextLookup} lookupEnabled={dataset.study.tools.dictionary} lookupInteraction={lookupInteraction} onHighlight={toggleHighlight} onHighlightRange={applyHighlightRange} onLookup={lookupWord} text={card.referenceText} translation={card.referenceTextZh} />
       {card.referenceTextZh ? <AppText style={styles.translation}>{card.referenceTextZh}</AppText> : null}
     </View>
   );
@@ -651,7 +648,7 @@ export function QuestionBankStudyScreen(props: Props) {
       blockedExternalGesture={questionSwipeGesture}
       card={card}
       interactionGesture={recordingInteractionGesture}
-      isLookupAvailable={hasStaticWordLookup}
+      isLookupAvailable={hasContextLookup}
       key={item.id}
       lookupInteraction={lookupInteraction}
       onChoose={(choiceIndex) => session.chooseOption(choiceIndex, !listeningExamActive)}
@@ -794,32 +791,7 @@ export function QuestionBankStudyScreen(props: Props) {
       </AppContentFrame>
 
       <AnswerCardSheet results={answerCardResults} tagColors={answerCardTagColors} current={navigationCurrentIndex} marked={answerCardMarked} markedLabel={answerCardMarkedLabel} onClose={() => setAnswerCardVisible(false)} onSelect={(index) => { void goToCard(navigationStartIndex + index).then((changed) => { if (changed) setAnswerCardVisible(false); }); }} total={navigationItemCount} unmarkedLabel={answerCardUnmarkedLabel} visible={answerCardVisible} />
-      <BottomSheet accessibilityLabel="查词结果" onClose={() => setLookup(undefined)} scrollable={false} visible={Boolean(lookup)}>
-        <View style={styles.sheetContent}>
-          <View style={styles.lookupTitleRow}>
-            <AppText style={styles.lookupTitle} variant="pageTitle">{lookup?.word}</AppText>
-            {lookup ? <LegacyLookupPronunciation key={lookup.word} word={lookup.word} /> : null}
-            {lookup ? (
-              <Pressable
-                accessibilityLabel={wordFavorites.isFavorite({ word: lookup.word }) ? '取消收藏' : '收藏'}
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={() => { void wordFavorites.toggleFavorite({ word: lookup.word }); }}
-                style={({ pressed }) => [styles.lookupFavorite, pressed ? styles.lookupFavoritePressed : null]}
-              >
-                <Star
-                  color={wordFavorites.isFavorite({ word: lookup.word }) ? colors.accent : colors.mutedForeground}
-                  fill={wordFavorites.isFavorite({ word: lookup.word }) ? colors.accent : 'transparent'}
-                  size={22}
-                />
-              </Pressable>
-            ) : null}
-          </View>
-          <AppText color={colors.mutedForeground}>{lookup?.ipa}</AppText>
-          <AppText>{`航空释义：${lookup?.aviationMeaning ?? ''}`}</AppText>
-          <AppText>{`常用释义：${lookup?.generalMeaning ?? ''}`}</AppText>
-        </View>
-      </BottomSheet>
+      {!listeningExamActive && lookup ? <WordLookup {...lookup} source="bank" onClose={() => setLookup(undefined)} /> : null}
     </SafeAreaView>
   );
 }

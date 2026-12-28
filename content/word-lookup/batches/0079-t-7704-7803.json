@@ -46,20 +46,20 @@
     {
       "word": "tb",
       "ipa": "/ˌtiː ˈbiː/",
-      "aviationMeaning": "n. 结核病；机组或旅客健康与适航风险相关",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 偏航获准后要求机组在条件允许时直飞的定位点 TB",
+      "generalMeaning": "n. 指明飞行目标位置的两字母代号"
     },
     {
       "word": "tcas",
       "ipa": "/ˈtiːkæs/",
-      "aviationMeaning": "n. 交通告警与防撞系统；监视附近航空器并提供防撞建议的系统",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 空中交通警戒与防撞系统（Traffic Alert and Collision Avoidance System，TCAS）",
+      "generalMeaning": "n. 监视附近航空器并提示碰撞风险的机载系统，TCAS II 还能给出垂直避让建议"
     },
     {
       "word": "td",
       "ipa": "/ˌtiː ˈdiː/",
-      "aviationMeaning": "n. 航空资料缩写；可能指露点、着陆距离等，需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 题中因交通冲突而改为直飞的定位点 TD",
+      "generalMeaning": "n. 飞行路线中的位置代号"
     },
     {
       "word": "teach",
@@ -172,8 +172,8 @@
     {
       "word": "ted",
       "ipa": "/ted/",
-      "aviationMeaning": "n. 特德；专有名称，需结合原文",
-      "generalMeaning": "n. 特德；男子名"
+      "aviationMeaning": "n. 题中副驾驶的名字特德（Ted）",
+      "generalMeaning": "n. 特德，英语人名"
     },
     {
       "word": "tegel",
@@ -196,8 +196,8 @@
     {
       "word": "tel",
       "ipa": "/tel/",
-      "aviationMeaning": "n. 电话的缩写；地面协调或联系号码相关",
-      "generalMeaning": "n. 电话缩写；请结合原文"
+      "aviationMeaning": "n. 特拉维夫（Tel Aviv）地名的第一个词，题中为航班目的地",
+      "generalMeaning": "n. 地名中的词，另有电话（telephone）的缩写用法"
     },
     {
       "word": "telephone",
@@ -262,8 +262,8 @@
     {
       "word": "ten-ninety",
       "ipa": "/ten ˈnaɪnti/",
-      "aviationMeaning": "n. 一千零九十；数值或频率表达，需结合原文",
-      "generalMeaning": "n. 一千零九十"
+      "aviationMeaning": "n. 数字 1090 的分组读法，题中指 ADS-B 使用的 1090 兆赫频率",
+      "generalMeaning": "n. 把 1090 分成十和九十两组读出的说法"
     },
     {
       "word": "tendency",
@@ -472,8 +472,8 @@
     {
       "word": "thee",
       "ipa": "/ðiː/",
-      "aviationMeaning": "pron. 你；古体用法，需结合原文",
-      "generalMeaning": "pron. 你；古体用法"
+      "aviationMeaning": "pron. 题中 thee aircraft 和 Thee commander 多写了 e，按定冠词 the 理解",
+      "generalMeaning": "pron. 古英语中表示你的宾格形式，现代英语一般用 you"
     },
     {
       "word": "their",

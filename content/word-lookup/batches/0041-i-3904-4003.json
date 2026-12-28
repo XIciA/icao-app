@@ -358,8 +358,8 @@
     {
       "word": "input",
       "ipa": "/ˈɪnpʊt/",
-      "aviationMeaning": "n. 输入；系统、传感器或机组提供的数据",
-      "generalMeaning": "n. 输入；投入"
+      "aviationMeaning": "n. 驾驶员施加的操纵量，如 rudder input 指方向舵操纵，也指输入系统的数据",
+      "generalMeaning": "n. 输入的信息、信号、操作或意见"
     },
     {
       "word": "inputs",
@@ -375,9 +375,9 @@
     },
     {
       "word": "ins",
-      "ipa": "/ˌaɪ en ˈes/",
-      "aviationMeaning": "n. 惯性导航系统（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌaɪ ɛn ˈɛs/",
+      "aviationMeaning": "n. 惯性导航系统（Inertial Navigation System，INS）",
+      "generalMeaning": "n. 用陀螺仪和加速度计等推算姿态、速度和位置的系统"
     },
     {
       "word": "inserted",

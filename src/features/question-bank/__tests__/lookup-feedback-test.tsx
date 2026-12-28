@@ -35,7 +35,7 @@ it.each(['question', 'reference', 'choice-0'] as const)('shows only transient An
   expect(props.onLookup).not.toHaveBeenCalled();
   await fireEvent(word(), 'longPress');
   expect(props.onLookup).toHaveBeenCalledTimes(1);
-  expect(props.onLookup).toHaveBeenCalledWith('alpha');
+  expect(props.onLookup).toHaveBeenCalledWith('alpha', expect.objectContaining({ sentence: expect.any(String), offset: expect.any(Number) }));
   await fireEvent(word(), 'pressOut');
   expect(background()).toBeUndefined();
   // A cancelled press ends with pressOut, without a press/longPress action.
@@ -57,7 +57,7 @@ it('preserves saved highlight colors while lookup remains available', async () =
   await fireEvent(word(), 'longPress');
   await fireEvent(word(), 'pressOut');
   expect(StyleSheet.flatten(word().props.style).backgroundColor).toBe(annotationHighlightBackgrounds.green);
-  expect(props.onLookup).toHaveBeenCalledWith('alpha');
+  expect(props.onLookup).toHaveBeenCalledWith('alpha', expect.objectContaining({ sentence: expect.any(String), offset: expect.any(Number) }));
   expect(props.onHighlight).not.toHaveBeenCalled();
 });
 
@@ -101,5 +101,5 @@ it.each(['ios', 'web'])('does not add Android grey styling on %s', async (platfo
   await fireEvent(screen.getByLabelText('长按查词：Alpha'), 'pressIn');
   expect(StyleSheet.flatten(screen.getByLabelText('长按查词：Alpha').props.style).backgroundColor).toBeUndefined();
   await fireEvent(screen.getByLabelText('长按查词：Alpha'), 'longPress');
-  expect(props.onLookup).toHaveBeenCalledWith('alpha');
+  expect(props.onLookup).toHaveBeenCalledWith('alpha', expect.objectContaining({ sentence: expect.any(String), offset: expect.any(Number) }));
 });

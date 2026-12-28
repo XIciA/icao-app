@@ -99,7 +99,7 @@ async function readWithTimeout<T>(timeoutMs:number, read:(signal:AbortSignal)=>P
 }
 
 const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+export const subscribeDiscoveryCatalog = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 let snapshot = { catalog: fallback, failed:false, loaded:false };
 export const getDiscoverySnapshot = () => snapshot;
 let readingCache = false;
@@ -175,7 +175,7 @@ export function refreshDiscovery() {
 }
 
 export function useDiscoveryCatalog() {
-  const value = useSyncExternalStore(subscribe,getDiscoverySnapshot,getDiscoverySnapshot);
+  const value = useSyncExternalStore(subscribeDiscoveryCatalog,getDiscoverySnapshot,getDiscoverySnapshot);
   const [refreshing, setRefreshing] = useState(false);
   useFocusEffect(useCallback(() => {
     // Suppress only the burst of focus events while pushing list/detail routes.

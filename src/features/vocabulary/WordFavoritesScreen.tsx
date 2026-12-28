@@ -1,10 +1,13 @@
+import { WordLookup } from '@/features/discovery-next/WordLookup';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { favoriteOriginLabel } from './favorite-origin';
 import { useWordLookupUpdates } from '@/features/question-bank/static-word-lookup/use-word-lookup';
 import { RefreshCw, Star, WifiOff } from '@/components/ui/icons';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
-import { AppText, Screen, Tag } from '@/components/ui';
+import { AppText, Screen } from '@/components/ui';
 import { getStaticWordLookupEntries } from '@/features/question-bank/static-word-lookup/repository';
 import { colors, radii, spacing } from '@/theme';
 import { buildWordFavoriteItems, type WordFavoriteItem } from './favorites';
@@ -14,6 +17,10 @@ import { useVocabularyCatalog } from './use-vocabulary-catalog';
 export function WordFavoritesScreen() {
   const lookupRevision = useWordLookupUpdates();
   const favorites = useWordFavorites();
+  const accountId = useAuth().session?.user.id;
+  const origins = favorites.origins;
+  const [opened, setOpened] = useState<WordFavoriteItem>();
+  useEffect(() => setOpened(undefined), [accountId]);
   const { loadResult, loadError, retry } = useVocabularyCatalog();
   const books = useMemo(() => loadResult?.dataset.books ?? [], [loadResult]);
 
@@ -25,8 +32,9 @@ export function WordFavoritesScreen() {
     books,
     lookupEntries: getStaticWordLookupEntries(),
     state: favorites.state,
+    local: origins?.local,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [books, favorites.state, lookupRevision]);
+  }), [books, favorites.state, lookupRevision, origins]);
 
   const loadingVocabulary = !loadResult && !loadError;
 
@@ -64,6 +72,8 @@ export function WordFavoritesScreen() {
           renderItem={({ item }) => (
             <FavoriteWordCard
               item={item}
+              onOpen={() => setOpened(item)}
+              origin={favoriteOriginLabel(origins, { word: item.word, wordId: item.wordIds[0] })}
               onRemove={() => favorites.setFavorite({ word: item.word, wordId: item.wordIds[0] }, false)}
             />
           )}
@@ -79,21 +89,20 @@ export function WordFavoritesScreen() {
           tone="amber"
         />
       )}
+      {opened && <WordLookup word={opened.word} sentence={opened.example ?? ''} translation={opened.exampleTranslation}
+        vocabularyWord={books.flatMap(book => book.words).find(word => word.id === opened.wordIds[0])}
+        onClose={() => setOpened(undefined)} />}
     </Screen>
   );
 }
 
-function FavoriteWordCard({ item, onRemove }: { item: WordFavoriteItem; onRemove: () => Promise<unknown> | unknown }) {
+function FavoriteWordCard({ item, onRemove, onOpen, origin }: { origin: string; onOpen: () => void; item: WordFavoriteItem; onRemove: () => Promise<unknown> | unknown }) {
   return (
     <View style={styles.card}>
       <View style={styles.titleRow}>
         <View style={styles.titleCopy}>
-          <AppText variant="sectionTitle">{item.word}</AppText>
-          <View style={styles.tags}>
-            <AppText variant="micro">收录于</AppText>
-            {item.sources.includes('vocabulary') ? <Tag tone="primary">学习词书</Tag> : null}
-            {item.sources.includes('lookup') ? <Tag tone="accent">查词词典</Tag> : null}
-          </View>
+          <AppText variant="sectionTitle" accessibilityRole="button" onPress={onOpen}>{item.word}</AppText>
+          <AppText variant="micro">{origin}</AppText>
         </View>
         <Pressable accessibilityLabel={`取消收藏${item.word}`} accessibilityRole="button" hitSlop={8} onPress={() => { void onRemove(); }} style={({ pressed }) => [styles.favoriteButton, pressed ? styles.pressed : null]}>
           <Star color={colors.accent} fill={colors.accent} size={20} />

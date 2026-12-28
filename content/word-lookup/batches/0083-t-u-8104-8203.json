@@ -81,9 +81,9 @@
     },
     {
       "word": "tyn",
-      "ipa": "/tɪn/",
-      "aviationMeaning": "n. 疑似缩略语或拼写形式；需依原题解释",
-      "generalMeaning": "n. 缩略语；需依语境解释"
+      "ipa": "/ˌtiː waɪ ˈɛn/",
+      "aviationMeaning": "n. 位置报告中 GUPAD 之后、ISGOD 之前的定位点 TYN",
+      "generalMeaning": "n. 题中按顺序列出的地点代号"
     },
     {
       "word": "type",
@@ -130,8 +130,8 @@
     {
       "word": "tzh",
       "ipa": "/ˌtiː ziː ˈeɪtʃ/",
-      "aviationMeaning": "n. 疑似缩略语；需依原题解释",
-      "generalMeaning": "n. 字母缩略语"
+      "aviationMeaning": "n. 机组在位置报告中提到的定位点 TZH，后续航路点为 KM",
+      "generalMeaning": "n. 飞行路线中的三字母位置代号"
     },
     {
       "word": "u",
@@ -141,9 +141,9 @@
     },
     {
       "word": "ual",
-      "ipa": "/ˌjuː eɪ ˈel/",
-      "aviationMeaning": "n. 联合航空代码或缩略语；需依语境解释",
-      "generalMeaning": "n. 字母缩略语"
+      "ipa": "/ˌjuː eɪ ˈɛl/",
+      "aviationMeaning": "n. 美国联合航空的三字代码 UAL，通话呼号 United",
+      "generalMeaning": "n. 美国联合航空（United Airlines）的航班标识前缀"
     },
     {
       "word": "ufa",
@@ -159,9 +159,9 @@
     },
     {
       "word": "uhf",
-      "ipa": "/ˌjuː eɪtʃ ˈef/",
-      "aviationMeaning": "n. 特高频；300 MHz 至 3 GHz 无线电频段",
-      "generalMeaning": "n. 特高频"
+      "ipa": "/ˌjuː eɪtʃ ˈɛf/",
+      "aviationMeaning": "n. 特高频（Ultra High Frequency，UHF），用于无线电通信和导航等",
+      "generalMeaning": "n. 频率为 300 至 3000 兆赫的无线电频段"
     },
     {
       "word": "uk",

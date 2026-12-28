@@ -154,8 +154,8 @@
     {
       "word": "outs",
       "ipa": "/aʊts/",
-      "aviationMeaning": "n. 退出或外部状态（复数）；需结合原文",
-      "generalMeaning": "n. 退出；外部状态（复数）"
+      "aviationMeaning": "n. 在 call outs 中指机组或系统作出的口头提示，如起落架位置提示",
+      "generalMeaning": "n. 与 call 合用时表示大声报出或提醒，常连写为 callouts"
     },
     {
       "word": "outside",
@@ -178,8 +178,8 @@
     {
       "word": "ovation",
       "ipa": "/oʊˈveɪʃən/",
-      "aviationMeaning": "n. 欢呼；需结合原文",
-      "generalMeaning": "n. 欢呼；喝彩"
+      "aviationMeaning": "n. 客舱叙事中乘客起立热烈鼓掌，见 standing ovation",
+      "generalMeaning": "n. 热烈鼓掌或欢呼，表示赞赏和支持"
     },
     {
       "word": "oven",
@@ -400,14 +400,14 @@
     {
       "word": "p",
       "ipa": "/piː/",
-      "aviationMeaning": "n. 字母 P；可能为航图、程序或缩写组成部分",
-      "generalMeaning": "n. 英文字母 P"
+      "aviationMeaning": "n. 通话记录中 P 常标明飞行员（Pilot）发言，滑行路线中 P 指滑行道 Papa",
+      "generalMeaning": "n. 英语字母 P，国际民航拼读词为 Papa"
     },
     {
       "word": "pa",
-      "ipa": "/piː eɪ/",
-      "aviationMeaning": "n. 机上广播；公共广播系统",
-      "generalMeaning": "n. 公共广播系统；助理"
+      "ipa": "/ˌpiː ˈeɪ/",
+      "aviationMeaning": "n. 机上广播（Passenger Address，PA），也称公共广播（Public Address，PA）",
+      "generalMeaning": "n. 通过扬声系统向旅客或公众传达信息的方式"
     },
     {
       "word": "pace",

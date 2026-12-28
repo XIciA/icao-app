@@ -43,13 +43,13 @@ export function RadioMiniPlayer() {
           <AppText color={colors.primary} numberOfLines={1} variant="micro">{radio.waitingForNext ? `间隔 · ${radio.intervalRemaining}s` : track.bankTitle}</AppText>
           <AppText numberOfLines={1} variant="button">{track.title}</AppText>
         </View>
-        <Pressable accessibilityLabel={radio.playing ? '暂停随身听' : '播放随身听'} hitSlop={6} onPress={(event) => { event.stopPropagation(); void radio.toggle(); }} style={styles.action}>
+        <Pressable accessibilityRole="button" accessibilityLabel={radio.playing ? '暂停随身听' : '播放随身听'} onPress={(event) => { event.stopPropagation(); void radio.toggle(); }} style={styles.action}>
           {radio.playing ? <Pause color={colors.foreground} fill={colors.foreground} size={19} /> : <Play color={colors.foreground} fill={colors.foreground} size={19} />}
         </Pressable>
-        <Pressable accessibilityLabel="下一首" hitSlop={6} onPress={(event) => { event.stopPropagation(); void radio.next(true); }} style={styles.action}>
+        <Pressable accessibilityRole="button" accessibilityLabel="下一首" onPress={(event) => { event.stopPropagation(); void radio.next(true); }} style={styles.action}>
           <SkipForward color={colors.foreground} fill={colors.foreground} size={19} />
         </Pressable>
-        <Pressable accessibilityLabel="关闭随身听" hitSlop={6} onPress={(event) => { event.stopPropagation(); radio.stopAndClear(); }} style={styles.close}>
+        <Pressable accessibilityRole="button" accessibilityLabel="关闭随身听" onPress={(event) => { event.stopPropagation(); radio.stopAndClear(); }} style={styles.close}>
           <X color={colors.mutedForeground} size={15} />
         </Pressable>
       </Pressable>
@@ -58,10 +58,10 @@ export function RadioMiniPlayer() {
 }
 
 const styles = StyleSheet.create({
-  shell: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.primary20, borderRadius: radii.xl, borderWidth: 1, flexDirection: 'row', gap: spacing[2], left: spacing[4], minHeight: 66, paddingHorizontal: spacing[3], paddingVertical: spacing[2], position: 'absolute', right: spacing[4], ...shadows.floating },
+  shell: { alignItems: 'center', backgroundColor: colors.card, borderColor: colors.primary20, borderRadius: radii.xl, borderWidth: 1, flexDirection: 'row', gap: spacing[1], left: spacing[4], minHeight: 66, paddingHorizontal: spacing[3], paddingVertical: spacing[2], position: 'absolute', right: spacing[4], ...shadows.floating },
   pressed: { transform: [{ scale: 0.99 }] },
   icon: { alignItems: 'center', backgroundColor: colors.primary, borderRadius: radii.lg, height: 42, justifyContent: 'center', width: 42 },
   copy: { flex: 1, gap: 1, minWidth: 0 },
-  action: { alignItems: 'center', borderRadius: radii.full, height: 38, justifyContent: 'center', width: 34 },
-  close: { alignItems: 'center', height: 32, justifyContent: 'center', width: 24 },
+  action: { alignItems: 'center', borderRadius: radii.full, height: 44, justifyContent: 'center', width: 44 },
+  close: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
 });

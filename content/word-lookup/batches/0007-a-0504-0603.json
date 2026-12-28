@@ -69,15 +69,15 @@
     },
     {
       "word": "asa",
-      "ipa": "/ˌeɪ es ˈeɪ/",
-      "aviationMeaning": "n. 航空相关组织或程序缩写；需结合原文",
-      "generalMeaning": "n. 不明缩写；请结合原文"
+      "ipa": "/ˌeɪ ɛs ˈeɪ/",
+      "aviationMeaning": "n. 阿拉斯加航空的三字代码 ASA，通话呼号 Alaska",
+      "generalMeaning": "n. 阿拉斯加航空（Alaska Airlines）的航班标识前缀"
     },
     {
       "word": "asava",
       "ipa": "/əˈsɑːvə/",
-      "aviationMeaning": "n. 题库中的专有名称或缩写；需结合原文",
-      "generalMeaning": "n. 不明专有词；请结合原文"
+      "aviationMeaning": "n. 指令中通过 MUDAM 后要直飞的航路点 ASAVA",
+      "generalMeaning": "n. 飞行路线中的指定位置"
     },
     {
       "word": "ascend",
@@ -100,8 +100,8 @@
     {
       "word": "asda",
       "ipa": "/ˈæzdə/",
-      "aviationMeaning": "n. 加速停止距离可用距离（缩写）",
-      "generalMeaning": "n. 运行距离缩写"
+      "aviationMeaning": "n. 可用加速停止距离（Accelerate-Stop Distance Available，ASDA）",
+      "generalMeaning": "n. 可用起飞滑跑距离加上可用停止道的长度"
     },
     {
       "word": "ash",
@@ -304,14 +304,14 @@
     {
       "word": "ataga",
       "ipa": "/əˈtɑːɡə/",
-      "aviationMeaning": "n. 题库中的航路点、呼号或专有名称",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 位置报告中的航路点 ATAGA",
+      "generalMeaning": "n. 用于说明飞机所在位置的点名"
     },
     {
       "word": "atc",
       "ipa": "/ˌeɪ tiː ˈsiː/",
-      "aviationMeaning": "n. 空中交通管制（缩写）",
-      "generalMeaning": "n. 空中交通管制"
+      "aviationMeaning": "n. 空中交通管制（Air Traffic Control，ATC），通话中也可指提供管制服务的单位或人员",
+      "generalMeaning": "n. 为防止航空器相撞、维持有序交通而提供的管制服务"
     },
     {
       "word": "atc's",
@@ -334,8 +334,8 @@
     {
       "word": "atis",
       "ipa": "/ˈeɪtɪs/",
-      "aviationMeaning": "n. 航站自动情报服务（缩写）",
-      "generalMeaning": "n. 自动情报服务"
+      "aviationMeaning": "n. 自动终端情报服务（Automatic Terminal Information Service，ATIS）",
+      "generalMeaning": "n. 自动向进离场航空器提供机场天气、在用跑道和其他运行信息的服务"
     },
     {
       "word": "atlanta",
@@ -370,20 +370,20 @@
     {
       "word": "atr",
       "ipa": "/ˌeɪ tiː ˈɑːr/",
-      "aviationMeaning": "n. ATR 飞机制造商/机型名称",
-      "generalMeaning": "n. 专有名称缩写"
+      "aviationMeaning": "n. ATR 支线飞机制造商及其涡桨客机系列，如 ATR 72",
+      "generalMeaning": "n. 一家制造支线客机的企业名称，也用作其飞机型号的前缀"
     },
     {
       "word": "ats",
-      "ipa": "/ˌeɪ tiː ˈes/",
-      "aviationMeaning": "n. 空中交通服务（缩写）",
-      "generalMeaning": "n. 空中交通服务"
+      "ipa": "/ˌeɪ tiː ˈɛs/",
+      "aviationMeaning": "n. 空中交通服务（Air Traffic Services，ATS）",
+      "generalMeaning": "n. 空中交通管制、飞行情报和告警等服务的统称"
     },
     {
       "word": "atsb",
-      "ipa": "/ˌeɪ tiː es ˈbiː/",
-      "aviationMeaning": "n. 澳大利亚运输安全局（缩写）",
-      "generalMeaning": "n. 机构名称缩写"
+      "ipa": "/ˌeɪ tiː ɛs ˈbiː/",
+      "aviationMeaning": "n. 澳大利亚运输安全局（Australian Transport Safety Bureau，ATSB）",
+      "generalMeaning": "n. 澳大利亚负责航空等运输安全调查的机构"
     },
     {
       "word": "attack",

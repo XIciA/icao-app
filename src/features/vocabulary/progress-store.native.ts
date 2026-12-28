@@ -1,3 +1,6 @@
+import { prepareVoiceCatalog } from './voice-catalog';
+import { vocabularyFavoriteReference } from './discovery-extensions';
+import { captureFavoriteScope, rememberFavoriteOrigin, useFavoriteOrigins } from './favorite-origin';
 import { currentVocabularyPolicy, currentVocabularyRelease, migrateCurrentVocabulary, subscribeVocabularyCatalog } from './live-catalog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -11,6 +14,8 @@ import {
 } from './persistence';
 import {
   favoriteKeyForWord,
+  favoriteProgressFor,
+  normalizeFavoriteWord,
   isWordFavorite,
   type WordFavoriteReference,
 } from './favorites';
@@ -26,13 +31,19 @@ import type {
 
 let mutationQueue = Promise.resolve();
 
-async function mutateVocabularyState(updater: (state: VocabularyState) => VocabularyState) {
+async function mutateVocabularyState(updater: (state: VocabularyState) => VocabularyState, reference?: WordFavoriteReference, targetFavorite?: boolean) {
+  const scope = reference ? captureFavoriteScope() : undefined;
   const context = captureLearningWriteContext();
   let changed = false;
   let result = createEmptyVocabularyState();
   const next = mutationQueue.catch(() => undefined).then(() => mutateVocabularyInCurrentWorkspace(context, async commit => {
     const original = await readVocabularyState({ migrate: false });
     const current = migrateCurrentVocabulary(original);
+    if (reference && scope && normalizeFavoriteWord(reference.word) && !favoriteKeyForWord(reference.word)) {
+      await rememberFavoriteOrigin(reference, false, scope, { favorite: targetFavorite });
+      result = current;
+      return current;
+    }
     const updated = updater(current);
     if (updated === current && current === original) {
       result = current;
@@ -40,6 +51,9 @@ async function mutateVocabularyState(updater: (state: VocabularyState) => Vocabu
     }
     changed = true;
     result = await writeVocabularyState(updated, commit);
+    if (reference && scope && (reference.source || isWordFavorite(reference, current))) {
+      await rememberFavoriteOrigin(reference, isWordFavorite(reference, current), scope).catch(() => undefined);
+    }
     return result;
   }, () => changed));
   mutationQueue = next.then(() => undefined, () => undefined);
@@ -69,6 +83,7 @@ export function statsForBook(book: VocabularyBook, state: VocabularyState): Voca
 }
 
 export function useVocabularyState() {
+  useEffect(() => { void prepareVoiceCatalog(); }, []);
   const [state, setState] = useState<VocabularyState>(createEmptyVocabularyState);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
@@ -109,7 +124,7 @@ export async function setWordFavorite(reference: WordFavoriteReference, favorite
       };
     }
     return { ...current, words, updatedAt };
-  });
+  }, reference, favorite);
 }
 
 export async function toggleWordFavorite(reference: WordFavoriteReference) {
@@ -131,7 +146,7 @@ export async function toggleWordFavorite(reference: WordFavoriteReference) {
       };
     }
     return { ...current, words, updatedAt };
-  });
+  }, reference);
 }
 
 export async function migrateLegacyVocabularyFavorites(books: VocabularyBook[]) {
@@ -158,9 +173,15 @@ export async function migrateLegacyVocabularyFavorites(books: VocabularyBook[]) 
 
 export function useWordFavorites() {
   const { ready, state, error, retry } = useVocabularyState();
-  const toggleFavorite = useCallback((reference: WordFavoriteReference) => setWordFavorite(reference, !isWordFavorite(reference, state)), [state]);
+  const origins = useFavoriteOrigins();
+  const isFavorite = useCallback((reference: WordFavoriteReference) => {
+    const stored = favoriteProgressFor(reference, state);
+    return stored?.favorite ?? Boolean(origins?.local[normalizeFavoriteWord(reference.word)]);
+  }, [state, origins]);
+  const toggleFavorite = useCallback((reference: WordFavoriteReference) =>
+    setWordFavorite(reference, !isFavorite(reference)), [isFavorite]);
   const setFavorite = useCallback((reference: WordFavoriteReference, favorite: boolean) => setWordFavorite(reference, favorite), []);
-  return { ready, state, error, retry, isFavorite: (reference: WordFavoriteReference) => isWordFavorite(reference, state), toggleFavorite, setFavorite };
+  return { ready: ready && Boolean(origins), state, error, retry, origins, isFavorite, toggleFavorite, setFavorite };
 }
 
 export function useVocabularyProgress(books: VocabularyBook[]) {
@@ -193,7 +214,10 @@ export function useVocabularyProgress(books: VocabularyBook[]) {
     });
   }, []);
 
-  const toggleFavorite = useCallback((word: { id: string; word: string }) => setWordFavorite({ word: word.word, wordId: word.id }, !isWordFavorite({ word: word.word, wordId: word.id }, state)), [state]);
+  const toggleFavorite = useCallback((word: { id: string; word: string }) => {
+    const reference = vocabularyFavoriteReference(word);
+    return setWordFavorite({ ...reference, source: 'vocabulary' }, !isWordFavorite(reference, state));
+  }, [state]);
 
   const resetBook = useCallback(async (book: VocabularyBook) => {
     const updatedAt = new Date().toISOString();

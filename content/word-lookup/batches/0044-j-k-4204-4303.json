@@ -51,21 +51,21 @@
     },
     {
       "word": "jst",
-      "ipa": "/ˌdʒeɪ es ˈtiː/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒeɪ ɛs ˈtiː/",
+      "aviationMeaning": "n. 阿根廷交通安全委员会（Junta de Seguridad en el Transporte，JST）",
+      "generalMeaning": "n. 阿根廷负责运输事故调查的机构"
     },
     {
       "word": "jtn",
-      "ipa": "/ˌdʒeɪ tiː ˈen/",
-      "aviationMeaning": "n. 航空资料缩写或机场代码；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒeɪ tiː ˈɛn/",
+      "aviationMeaning": "n. 联系上海管制时报告正在飞越的定位点 JTN",
+      "generalMeaning": "n. 航线中标明所在位置的代码"
     },
     {
       "word": "jtsb",
-      "ipa": "/ˌdʒeɪ tiː es ˈbiː/",
-      "aviationMeaning": "n. 日本运输安全委员会（缩写）",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌdʒeɪ tiː ɛs ˈbiː/",
+      "aviationMeaning": "n. 日本运输安全委员会（Japan Transport Safety Board，JTSB）",
+      "generalMeaning": "n. 日本调查航空、铁路及船舶等运输事故的机构"
     },
     {
       "word": "juan",
@@ -183,15 +183,15 @@
     },
     {
       "word": "ka",
-      "ipa": "/kɑː/",
-      "aviationMeaning": "n. 航空资料缩写或专有名称；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌkeɪ ˈeɪ/",
+      "aviationMeaning": "n. 地面滑行路线中标识滑行道的字母组合 KA",
+      "generalMeaning": "n. 题中区分滑行路线的两字母代码"
     },
     {
       "word": "kaffir",
       "ipa": "/ˈkæfər/",
-      "aviationMeaning": "n. 航路点或历史专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中旅客对另一名旅客使用的严重种族侮辱语",
+      "generalMeaning": "n. 在南非等地针对黑人的侮辱性称呼，应避免使用"
     },
     {
       "word": "kahului",
@@ -208,14 +208,14 @@
     {
       "word": "kakat",
       "ipa": "/ˈkækæt/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 机组恢复自主领航后获准直飞的航路点 KAKAT",
+      "generalMeaning": "n. 飞行路线中的五字母点名"
     },
     {
       "word": "kal",
-      "ipa": "/kæl/",
-      "aviationMeaning": "n. 大韩航空（缩写）",
-      "generalMeaning": "n. 专有缩写"
+      "ipa": "/ˌkeɪ eɪ ˈɛl/",
+      "aviationMeaning": "n. 大韩航空的三字代码 KAL，通话呼号 Koreanair",
+      "generalMeaning": "n. 大韩航空（Korean Air）的航班标识前缀"
     },
     {
       "word": "kathmandu",
@@ -231,9 +231,9 @@
     },
     {
       "word": "kdf",
-      "ipa": "/ˌkeɪ diː ˈef/",
-      "aviationMeaning": "n. 航空资料缩写；需结合原文",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "ipa": "/ˌkeɪ diː ˈɛf/",
+      "aviationMeaning": "n. 叙述中用 KDF 表示达拉斯方向的进近目的地，未写全四字机场代码",
+      "generalMeaning": "n. 原叙述用来表示航班目的地的字母组合"
     },
     {
       "word": "keep",
@@ -405,15 +405,15 @@
     },
     {
       "word": "klm",
-      "ipa": "/ˌkeɪ el ˈem/",
-      "aviationMeaning": "n. 荷兰皇家航空（缩写）",
-      "generalMeaning": "n. 专有缩写"
+      "ipa": "/ˌkeɪ ɛl ˈɛm/",
+      "aviationMeaning": "n. 荷兰皇家航空的三字代码和通话呼号 KLM",
+      "generalMeaning": "n. 荷兰皇家航空（Koninklijke Luchtvaart Maatschappij，KLM）"
     },
     {
       "word": "km",
       "ipa": "/kɪˈlɑːmɪtər/",
-      "aviationMeaning": "n. 千米（kilometer 缩写）；距离单位",
-      "generalMeaning": "n. 千米缩写"
+      "aviationMeaning": "n. 位置报告中 KM 指航路上的定位点，数字后面的 km 表示千米",
+      "generalMeaning": "n. 千米（kilometer，km），即公里，每公里为 1000 米"
     },
     {
       "word": "kneecaps",
@@ -484,8 +484,8 @@
     {
       "word": "kodap",
       "ipa": "/ˈkoʊdæp/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 题中被取消高度限制的 KODAP 01 离场程序名称的一部分",
+      "generalMeaning": "n. 用于标明离场程序的五字母名称"
     },
     {
       "word": "koh",
@@ -496,8 +496,8 @@
     {
       "word": "kolo",
       "ipa": "/ˈkoʊloʊ/",
-      "aviationMeaning": "n. 航路点或专有名称；需结合原文",
-      "generalMeaning": "n. 专有名称；请结合原文"
+      "aviationMeaning": "n. 滑行指令中位于 Y4 和 Q0 之间的滑行道，题中文字 Kolo 疑为 Kilo，即字母 K",
+      "generalMeaning": "n. 题面用作滑行路线标识，标准通话中 K 拼读为 Kilo"
     },
     {
       "word": "kong",
@@ -514,8 +514,8 @@
     {
       "word": "kos",
       "ipa": "/kɔːs/",
-      "aviationMeaning": "n. 科斯岛机场代码或航空资料缩写",
-      "generalMeaning": "n. 缩写；请结合原文"
+      "aviationMeaning": "n. 航班目的地科斯岛（Kos），位于希腊",
+      "generalMeaning": "n. 希腊地名，科斯岛"
     },
     {
       "word": "krasnodar",
@@ -525,9 +525,9 @@
     },
     {
       "word": "kru",
-      "ipa": "/kruː/",
-      "aviationMeaning": "n. 机组（crew 的非标准拼写或缩写）；需结合原文",
-      "generalMeaning": "n. 疑似拼写；请结合原文"
+      "ipa": "/ˌkeɪ ɑːr ˈjuː/",
+      "aviationMeaning": "n. KRU 2633 是题中遇险航班的标识，KRU 为航空公司三字代码",
+      "generalMeaning": "n. 用在航班号前的标识，与表示机组的 crew 拼写不同"
     }
   ]
 }

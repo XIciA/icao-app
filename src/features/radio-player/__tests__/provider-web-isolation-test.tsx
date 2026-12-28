@@ -1,3 +1,22 @@
+
+const mockDiscovery = { catalog: { version: 'radio-test', sections: [
+  { id: 'atc', title: '精听', kind: 'listen', items: ['call-a', 'call-b'].map(id => ({ id, kind: 'listen', title: id, duration: 22 })) },
+  { id: 'eng', title: '精读', kind: 'read', items: [{ id: 'article-a', kind: 'read', title: 'Fuel', duration: 63 }] },
+] }, loaded: true, failed: false };
+const mockDetail = (id: string) => ({ id, title: id, kind: id.startsWith('call') ? 'listen' : 'read',
+  media: 'https://example.test/' + id + '.mp3?token=private',
+  lines: [{ en: 'Turn right', zh: '右转', start: 0, end: 4 }, { en: 'Runway three', zh: '三号跑道', start: 4, end: 10 }] });
+const mockLoadDetail = jest.fn(async (id: string) => mockDetail(id));
+const mockReadDownload = jest.fn(async (_id: string, _owner: string) => undefined);
+const mockBlank = { catalog: { version: 'empty', sections: [] }, loaded: true, failed: false };
+let mockWithDiscovery = false;
+jest.mock('@/features/discovery-next/catalog', () => ({
+  getDiscoverySnapshot: () => mockWithDiscovery ? mockDiscovery : mockBlank, subscribeDiscoveryCatalog: () => () => undefined, refreshDiscovery: jest.fn(),
+  loadResource: (id: string) => mockLoadDetail(id),
+}));
+jest.mock('@/features/question-bank/downloads/discovery-offline', () => ({
+  readDiscoveryDownload: (id: string, owner: string) => mockReadDownload(id, owner),
+}));
 jest.mock('@/components/navigation/useAppRouter', () => ({useAppRouter:()=>({push:jest.fn()})}));
 /* eslint-disable import/first */
 import React from 'react';
@@ -37,10 +56,10 @@ import { RadioPlayerProvider, useRadioPlayer } from '../RadioPlayerProvider.brow
 function Observer() { mockValue = useRadioPlayer(); return null; }
 const tree = () => <RadioPlayerProvider><Observer /></RadioPlayerProvider>;
 async function flush() { await act(async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); }); }
-function account(id?: string) { mockAuth = { restoring: false, session: id ? {user: {id}} : undefined, account: id ? {accountId: id} : undefined }; }
+function account(id?: string) { mockAuth = { restoring: false, session: id ? {user: {id}} : undefined, account: id ? {accountId: id} : undefined, canAccessApp: !!id }; }
 function deferred<T>() { let resolve!: (value:T)=>void; return { promise: new Promise<T>(r=>{resolve=r;}), resolve: (value:T)=>resolve(value) }; }
 beforeEach(() => {
-  jest.clearAllMocks(); mockStorage.clear(); mockRead.mockImplementation(async key => mockStorage.get(key) ?? null); resetCommerceEntitlementEventsForTests(); account('A');
+  mockWithDiscovery = false; jest.clearAllMocks(); mockStorage.clear(); mockRead.mockImplementation(async key => mockStorage.get(key) ?? null); resetCommerceEntitlementEventsForTests(); account('A');
   mockCurrentStatus = emptyStatus();
   mockPlayer.replace.mockImplementation(() => { mockCurrentStatus = emptyStatus(); });
   mockLoad.mockResolvedValue(mockPrivate); mockResolve.mockResolvedValue('https://example.test/audio');
@@ -352,4 +371,124 @@ it('skips redundant browser storage writes while paused, retries on write failur
   } finally {
     jest.useRealTimers();
   }
+});
+
+it('uses one Web audio element per whole discovery item, seeks before play and advances to the next call only after the clip ends', async () => {
+  mockWithDiscovery = true;
+  const view = await render(tree()); await flush();
+  await act(() => mockValue.activateSession()); await flush();
+  await act(() => mockValue.selectBank('series-atc')); await flush();
+  expect(mockValue.currentTrack?.series?.id).toBe('call-a');
+  expect(mockValue.currentCatalog?.tracks).toHaveLength(2);
+  expect(mockValue.currentTrack?.series?.lines).toHaveLength(2);
+  expect(mockPlayer.replace).toHaveBeenLastCalledWith(mockDetail('call-a').media);
+  expect(mockPlayer.play).not.toHaveBeenCalled();
+  await act(() => mockValue.selectTrack('discovery:call-a', true, 4)); await flush();
+  mockCurrentStatus = { ...emptyStatus(), isLoaded: true, duration: 10 };
+  await view.rerender(tree()); await flush();
+  expect(mockPlayer.seekTo).toHaveBeenLastCalledWith(4);
+  expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+  mockCurrentStatus = { ...mockCurrentStatus, currentTime: 10, didJustFinish: true };
+  await view.rerender(tree()); await flush();
+  expect(mockValue.currentTrack?.series?.id).toBe('call-b');
+  expect(mockPlayer.replace).toHaveBeenLastCalledWith(mockDetail('call-b').media);
+  expect(mockLoadDetail).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(mockWrite.mock.calls)).not.toMatch(/token=private|Runway three/);
+  await view.unmount();
+});
+
+it('keeps a large Web directory lazy and retries a failed article without starting a queue preview', async () => {
+  mockWithDiscovery = true;
+  const original = mockDiscovery.catalog.sections;
+  mockDiscovery.catalog.sections = original.map(section => ({ ...section, items: Array.from(
+    { length: section.kind === 'read' ? 93 : 59 },
+    (_, i) => ({ ...section.items[0], id: (section.kind === 'read' ? 'article-' : 'call-') + i }),
+  ) }));
+  const view = await render(tree());
+  try {
+    await flush(); await act(() => mockValue.activateSession()); await flush();
+    expect(mockLoadDetail).not.toHaveBeenCalled();
+    mockLoadDetail.mockRejectedValueOnce(new Error('network-timeout'));
+    await act(() => mockValue.selectBank('series-eng')); await flush();
+    expect(mockValue.currentCatalog?.tracks).toHaveLength(93);
+    expect(mockValue.error).toContain('重试');
+    expect(mockLoadDetail).toHaveBeenCalledTimes(1);
+    await act(() => mockValue.retry()); await flush();
+    expect(mockValue.currentTrack?.series?.lines).toHaveLength(2);
+    expect(mockLoadDetail).toHaveBeenCalledTimes(2);
+    const before = mockPlayer.replace.mock.calls.length;
+    const last = mockValue.currentCatalog!.tracks[92];
+    await act(async () => { await Promise.all([mockValue.resolveSeriesTrack!(last), mockValue.resolveSeriesTrack!(last)]); });
+    expect(mockLoadDetail).toHaveBeenCalledTimes(3);
+    expect(mockPlayer.replace).toHaveBeenCalledTimes(before);
+    expect(mockValue.currentTrack?.id).toBe('discovery:article-0');
+    mockCurrentStatus = { ...emptyStatus(), isLoaded: true, duration: 63 };
+    await view.rerender(tree()); await flush();
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(mockWrite.mock.calls.at(-1)![1])).toMatchObject({ trackId: 'discovery:article-0', playing: true });
+  } finally {
+    await view.unmount();
+    mockDiscovery.catalog.sections = original;
+  }
+});
+
+it('starts the Web media timeout after the signed URL arrives and preserves the pending seek during a slow detail response', async () => {
+  jest.useFakeTimers();
+  mockWithDiscovery = true;
+  const late = deferred<ReturnType<typeof mockDetail>>();
+  mockLoadDetail.mockReturnValueOnce(late.promise);
+  const view = await render(tree());
+  try {
+    await flush(); await act(() => mockValue.activateSession()); await flush();
+    await act(() => mockValue.selectBank('series-eng')); await flush();
+    await act(() => mockValue.selectTrack('discovery:article-a', true, 4)); await flush();
+    await act(() => { jest.advanceTimersByTime(9000); }); await flush();
+    expect(mockLoadDetail).toHaveBeenCalledTimes(1);
+    expect(mockValue.loading).toBe(true);
+    expect(mockValue.error).toBeUndefined();
+    await act(() => late.resolve(mockDetail('article-a'))); await flush();
+    mockCurrentStatus = { ...emptyStatus(), isLoaded: true, duration: 63 };
+    await view.rerender(tree()); await flush();
+    expect(mockPlayer.seekTo).toHaveBeenLastCalledWith(4);
+    expect(mockPlayer.play).toHaveBeenCalledTimes(1);
+  } finally {
+    await view.unmount();
+    jest.useRealTimers();
+  }
+});
+
+it('discards protected discovery text and late signed audio when the account changes', async () => {
+  mockWithDiscovery = true;
+  const late = deferred<ReturnType<typeof mockDetail>>();
+  mockLoadDetail.mockReturnValueOnce(late.promise);
+  const view = await render(tree()); await flush();
+  await act(() => mockValue.activateSession()); await flush();
+  await act(() => mockValue.selectBank('series-eng')); await flush();
+  account('B');
+  await view.rerender(tree()); await flush();
+  await act(() => late.resolve(mockDetail('article-a'))); await flush();
+  expect(JSON.stringify(mockValue.catalogs)).not.toContain('Runway three');
+  expect(mockPlayer.replace).not.toHaveBeenCalledWith(mockDetail('article-a').media);
+  await view.unmount();
+});
+
+
+it('restores a separate transport cursor for an article after switching to a bank and back', async () => {
+  mockWithDiscovery = true;
+  const view = await render(tree()); await flush();
+  await act(() => mockValue.activateSession()); await flush();
+  await act(() => mockValue.selectBank('series-eng')); await flush();
+  mockCurrentStatus = { ...emptyStatus(), isLoaded: true, duration: 63 };
+  await view.rerender(tree()); await flush();
+  mockCurrentStatus = { ...mockCurrentStatus, currentTime: 7.5 };
+  await view.rerender(tree()); await flush();
+  await act(() => mockValue.selectBank('listening')); await flush();
+  expect(mockValue.currentTrack?.bankId).toBe('listening');
+  expect(JSON.parse(mockWrite.mock.calls.at(-1)![1]).bookmarks['series-eng']).toEqual({ trackId: 'discovery:article-a', position: 7.5 });
+  await act(() => mockValue.selectBank('series-eng')); await flush();
+  mockCurrentStatus = { ...emptyStatus(), isLoaded: true, duration: 63 };
+  await view.rerender(tree()); await flush();
+  expect(mockPlayer.seekTo).toHaveBeenLastCalledWith(7.5);
+  expect(mockPlayer.play).not.toHaveBeenCalled();
+  await view.unmount();
 });
