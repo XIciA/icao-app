@@ -4,6 +4,8 @@ import { loadEditorialArticle, loadResourceEditorial, resolveEditorialCover } fr
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('@react-navigation/native', () => ({ useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]) }));
+let mockAccountId: string | undefined;
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ account: { accountId: mockAccountId } }) }));
 jest.mock('../repository', () => ({ loadEditorialArticle: jest.fn(), loadResourceEditorial: jest.fn(), resolveEditorialCover: jest.fn() }));
 const list = jest.mocked(loadResourceEditorial), detail = jest.mocked(loadEditorialArticle), cover = jest.mocked(resolveEditorialCover);
 function deferred<T>() {
@@ -11,7 +13,7 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => { jest.resetAllMocks(); mockAccountId = undefined; });
 
 it.each([
   { code: 'invalid_access_token', status: 401 },
@@ -89,4 +91,67 @@ it('keeps all summaries and signs only the requested number of covers', async ()
   await waitFor(() => expect(preview.result.current.status).toBe('ready'));
   expect(cover).toHaveBeenCalledTimes(3);
   await preview.unmount();
+});
+
+it('keeps the last list through focus and rejects a stale signed cover after a replacement', async () => {
+  const oldCover = deferred<string>(), nextCover = deferred<string>();
+  const pending = deferred<Awaited<ReturnType<typeof loadResourceEditorial>>>();
+  const old = { slug: 'first', title: 'Old', cover: { checksum: 'old' } };
+  const fresh = { slug: 'second', title: 'Fresh', cover: { checksum: 'fresh' } };
+  cover.mockImplementation(item => item.slug === old.slug ? oldCover.promise : nextCover.promise);
+  list.mockResolvedValueOnce({ data: { items: [old] }, source: 'remote' } as never).mockReturnValueOnce(pending.promise);
+  const hook = await renderHook((limit: number) => useResourceEditorial(limit), { initialProps: 1 });
+  await waitFor(() => expect(hook.result.current).toMatchObject({ value: [old] }));
+  await hook.rerender(2);
+  expect(hook.result.current).toMatchObject({ status: 'ready', value: [old] });
+  await act(async () => pending.resolve({ data: { items: [fresh] }, source: 'remote' } as never));
+  await act(async () => oldCover.resolve('https://example.com/stale.jpg'));
+  expect(hook.result.current).toMatchObject({ value: [fresh] });
+  await act(async () => nextCover.resolve('https://example.com/new.jpg'));
+  expect(hook.result.current).toMatchObject({ value: [{ ...fresh, coverUrl: 'https://example.com/new.jpg' }] });
+  await hook.unmount();
+});
+
+it('shows a cached article before the response and preserves its cover on a failed refresh', async () => {
+  const pending = deferred<Awaited<ReturnType<typeof loadEditorialArticle>>>();
+  const data = { article: { slug: 'cached', title: 'Last article', blocks: [] }, checksum: 'cached' };
+  detail.mockReturnValue(pending.promise);
+  cover.mockResolvedValue('https://example.com/cached.jpg');
+  const hook = await renderHook(() => useEditorialArticle('cached'));
+  const callback = (detail.mock.calls[0] as unknown as [string, (cached: typeof data) => void])[1];
+  await act(async () => callback(data));
+  expect(hook.result.current).toMatchObject({ status: 'ready', value: { title: 'Last article', coverUrl: 'https://example.com/cached.jpg' } });
+  await act(async () => pending.resolve({ data, source: 'cache', warning: 'editorial_remote_unavailable' } as never));
+  expect(hook.result.current).toMatchObject({ warning: true, value: { coverUrl: 'https://example.com/cached.jpg' } });
+  expect(cover).toHaveBeenCalledTimes(1);
+  await hook.unmount();
+});
+
+it('never shows another account’s offline article or requests a signed URL for a downloaded cover', async () => {
+  const next = deferred<Awaited<ReturnType<typeof loadEditorialArticle>>>();
+  mockAccountId = 'first';
+  detail.mockResolvedValueOnce({ data: { article: { slug: 'same', title: 'Offline' } },
+    source: 'cache', coverUrl: 'file:///first.jpg' } as never).mockReturnValueOnce(next.promise);
+  const hook = await renderHook(() => useEditorialArticle('same'));
+  await waitFor(() => expect(hook.result.current).toMatchObject({ value: { coverUrl: 'file:///first.jpg' } }));
+  expect(cover).not.toHaveBeenCalled();
+  mockAccountId = 'second';
+  await hook.rerender(undefined);
+  expect(hook.result.current).toEqual({ status: 'loading' });
+  await act(async () => next.resolve(undefined));
+  expect(hook.result.current).toEqual({ status: 'empty' });
+  await hook.unmount();
+});
+
+it('only treats the directory as verified after a completed revalidation, including an empty release', async () => {
+  const pending = deferred<Awaited<ReturnType<typeof loadResourceEditorial>>>();
+  list.mockReturnValueOnce(pending.promise);
+  const hook = await renderHook(() => useResourceEditorial(0));
+  const data = { items: [], checksum: 'cached' };
+  const show = (list.mock.calls[0] as unknown as [(cached: typeof data) => void])[0];
+  await act(async () => show(data));
+  expect(hook.result.current).toMatchObject({ status: 'empty', verified: false });
+  await act(async () => pending.resolve({ data, source: 'cache' } as never));
+  expect(hook.result.current).toMatchObject({ status: 'empty', verified: true });
+  await hook.unmount();
 });

@@ -1,4 +1,5 @@
 import type { OfflineManifest, ResolvedResource } from '@icao/contracts';
+import { isTransientDownloadError } from './download-feedback';
 
 /** Lazy batches keep file workers moving across batch boundaries. Expired
  * signatures refresh once per batch, including when several workers need one. */
@@ -8,25 +9,31 @@ export function resourceAddresses(resources: OfflineManifest['resources'],
   const batches = new Map<number, Promise<Batch>>();
   const indexes = new Map(resources.map((resource, index) => [resource.publicPath, Math.floor(index / 24)]));
   const load = (index: number) => {
+    const started = Date.now();
     const promise = resolve(resources.slice(index * 24, index * 24 + 24)).then(values => ({
       values: new Map(values.map(value => [value.publicPath, value])),
-      until: Date.now() + Math.max(0, Math.min(...values.map(value => value.expiresIn)) - 30) * 1000,
+      until: started + Math.max(0, Math.min(...values.map(value => value.expiresIn)) - 30) * 1000,
     })).catch(error => { if (batches.get(index) === promise) batches.delete(index); throw error; });
     batches.set(index, promise);
     return promise;
   };
-  return async (path: string) => {
+  return async (path: string, interrupted?: ResolvedResource) => {
     const index = indexes.get(path);
     if (index === undefined) throw new Error('resource_not_found');
     let pending = batches.get(index) ?? load(index);
     let batch = await pending;
-    if (Date.now() >= batch.until) {
+    // A native download may report a stale URL as an interrupted request.
+    // Only refresh the batch that actually failed, once across all its workers.
+    if (Date.now() >= batch.until || (interrupted && batch.values.get(path) === interrupted)) {
       if (batches.get(index) === pending) pending = load(index);
       else pending = batches.get(index)!;
       batch = await pending;
     }
     const resource = batch.values.get(path);
-    if (!resource) throw new Error('download_resource_unavailable');
+    if (!resource || !Number.isFinite(resource.expiresIn) || resource.expiresIn <= 0 ||
+        typeof resource.url !== 'string' || !/^https:\/\/[^/\s]+\/\S+$/i.test(resource.url)) {
+      throw new Error('download_resource_unavailable');
+    }
     return resource;
   };
 }
@@ -37,10 +44,7 @@ export async function retryResourceTransfer<T>(work: () => Promise<T>, isCurrent
   for (let attempt = 0; ; attempt++) {
     if (!isCurrent()) throw new Error('下载已暂停');
     try { return await work(); } catch (error) {
-      const status = (error as { status?: number })?.status;
-      const message = error instanceof Error ? error.message : '';
-      if (attempt >= 2 || !isCurrent() || !(status === 408 || status && status >= 500
-        || /^(download_interrupted|network_failed)$|network request failed|fetch failed|timed? ?out/i.test(message))) throw error;
+      if (attempt >= 2 || !isCurrent() || !isTransientDownloadError(error)) throw error;
       await new Promise(resolve => setTimeout(resolve, 250 * 2 ** attempt));
     }
   }

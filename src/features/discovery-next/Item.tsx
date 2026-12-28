@@ -1,24 +1,44 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Image } from 'expo-image';
+import { DiscoveryCoverImage } from './ui/DiscoveryCoverImage';
 import { TopBar } from '@/components/navigation/TopBar';
 import { useAppRouter } from '@/components/navigation/useAppRouter';
 import { Screen, AppText, Button } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useDiscoveryCatalog, loadResource, type Detail } from './catalog';
+import { readDiscoveryDownload } from '@/features/question-bank/downloads/discovery-offline';
+import { useDiscoveryCatalog, loadResource, type Detail, type Section } from './catalog';
 import { Reader } from './Reader';
 import { SceneVideo } from './SceneVideo';
 
 export function Item({article=false}:{article?:boolean}) {
   const {id,radio}=useLocalSearchParams<{id:string;radio?:string}>();
-  const router=useAppRouter();
   const {catalog}=useDiscoveryCatalog();
-  const account=useAuth().account?.accountId;
-  const [revision,setRevision]=useState(0);
-  const [state,setState]=useState<{key:string;item?:Detail}>();
-  const key=[id,account,revision].join(':');
+  const auth=useAuth();
+  const account=auth.canAccessApp ? auth.account?.accountId : undefined;
   const section=catalog.sections.find(s=>s.items.some(item=>item.id===id));
+  // A new item or account gets a fresh retry state and immediately loses the
+  // previous reader/player, even before the new offline check has settled.
+  return <ItemContent key={JSON.stringify([id,article,account])} id={id} radio={radio}
+    article={article} account={account} section={section}/>;
+}
+
+function usable(item:Detail|undefined,id:string,article:boolean):item is Detail {
+  if (!item || item.id!==id) return false;
+  if (article) return item.kind==='article' && typeof item.body==='string' && !!item.body.trim();
+  return typeof item.media==='string' && !!item.media && (item.kind==='video' ||
+    ((item.kind==='read'||item.kind==='listen') && Array.isArray(item.lines) && !!item.lines.length));
+}
+
+function ItemContent({id,radio,account,article,section}:{
+  id:string; radio?:string; account?:string; article:boolean; section?:Section;
+}) {
+  const router=useAppRouter();
+  // Videos are stream-only. Use the known route kind once so an unrelated
+  // catalog refresh cannot restart the reader's current load.
+  const [checkLocal]=useState(!!account && section?.kind!=='video');
+  const [revision,setRevision]=useState(0);
+  const [state,setState]=useState<{revision:number;item?:Detail}>();
   const items=section?.items??[];
   const index=items.findIndex(item=>item.id===id);
   const next=index>=0?items[index+1]:undefined;
@@ -26,28 +46,37 @@ export function Item({article=false}:{article?:boolean}) {
   const select=(value:string)=>router.setParams({id:value});
   const retry=()=>setRevision(v=>v+1);
   useEffect(()=>{
-    let current=true;
-    void loadResource(id).then(item=>{
-      if(!current)return;
-      const valid=article?item.kind==='article':!!item.media&&(item.kind==='video'||(['read','listen'].includes(item.kind)&&item.lines?.length));
-      setState({key,item:valid?item:undefined});
-    }).catch(()=>{if(current)setState({key});});
-    return ()=>{current=false;};
-  },[key,id,article]);
-  const item=state?.key===key?state.item:undefined;
+    const controller=new AbortController();
+    const {signal}=controller;
+    const open=async()=>{
+      if (checkLocal && revision===0) {
+        // The native reader verifies the owner and resolves files for this
+        // installation. Local URIs never pass through the remote URL parser.
+        const local=await readDiscoveryDownload(id,account).catch(()=>undefined);
+        if (signal.aborted) return;
+        if (usable(local,id,article)) return local;
+      }
+      return loadResource(id,{forceRefresh:revision>0,signal});
+    };
+    void open().then(item=>{
+      if(!signal.aborted)setState({revision,item:usable(item,id,article)?item:undefined});
+    }).catch(()=>{if(!signal.aborted)setState({revision});});
+    return ()=>controller.abort();
+  },[revision,id,article,checkLocal,account]);
+  const item=state?.revision===revision?state.item:undefined;
   if(!item) return <Screen header={<TopBar title={section?.title??'发现'}/>}>
     <View style={{flex:1,gap:14,justifyContent:'center',alignItems:'center'}}>
-      {state?.key===key?<><AppText>内容暂时无法打开，可能已下架或网络不可用。</AppText><Button onPress={retry}>重新加载</Button></>:<AppText>正在加载…</AppText>}
+      {state?.revision===revision?<><AppText>内容暂时无法打开，可能已下架或网络不可用。</AppText><Button onPress={retry}>重新加载</Button></>:<AppText>正在加载…</AppText>}
     </View></Screen>;
   if(article) return <Screen scroll bottomInset header={<TopBar title={section?.title??'文章'}/>} contentStyle={{maxWidth:760,width:'100%',alignSelf:'center',gap:16,padding:20,paddingBottom:80}}>
-    {!!item.cover&&<Image source={item.cover} style={{width:'100%',aspectRatio:16/9,borderRadius:16}}/>}
+    {!!item.cover&&<DiscoveryCoverImage source={item.cover} fallbackIcon="file-text" borderRadius={16} showHairlineBorder={false} style={{width:'100%',aspectRatio:16/9}}/>}
     <AppText variant="pageTitle">{item.title}</AppText>
     {!!item.subtitle&&<AppText variant="caption">{item.subtitle}</AppText>}
     {item.body?.split(/\n{2,}/).map((p,i)=><AppText key={i} selectable style={{fontSize:17,lineHeight:29}}>{p}</AppText>)}
     {!!item.source&&<AppText variant="caption">{item.source}</AppText>}
   </Screen>;
-  if(item.kind==='video') return <SceneVideo key={key} item={item} items={items} onSelect={select}
+  if(item.kind==='video') return <SceneVideo key={revision} item={item} items={items} onSelect={select}
     onBack={()=>router.canGoBack()?router.back():router.replace('/(tabs)/discover')}/>;
-  return <Reader key={key} item={item} lines={item.lines!} refresh={retry} autoStart={inRadio} resumeOnStart={radio!=='next'}
+  return <Reader key={revision} item={item} lines={item.lines!} refresh={retry} autoStart={inRadio} resumeOnStart={radio!=='next'}
     onFinish={inRadio&&next?()=>router.setParams({id:next.id,radio:'next'}):undefined}/>;
 }

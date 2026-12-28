@@ -5,6 +5,7 @@ import { DownloadManagementScreen } from '../DownloadManagementScreen.native';
 const mockState: Record<string, unknown> = {};
 const mockManifest = jest.fn(); const mockStart = jest.fn(); const mockDelete = jest.fn(); const mockCancel = jest.fn();
 const mockListeners = new Set<() => void>();
+jest.mock('../DiscoveryDownloads.native', () => ({ DiscoveryDownloads: () => null }));
 jest.mock('../release-metadata', () => ({ readDownloadReleaseMetadata: async () => [], refreshDownloadReleaseMetadata: async () => [], downloadPublicationDate: () => '2026-10-31' }));
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}) }));
 jest.mock('@/features/account/profile-store.native', () => ({ useProfile: () => ({ target: 'icao4_initial', studyScope: 'selected' }) }));

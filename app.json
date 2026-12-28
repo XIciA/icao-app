@@ -11,7 +11,7 @@
       "icon": "./assets/images/icon-native.png",
       "supportsTablet": false,
       "bundleIdentifier": "com.readyoufife.ios",
-      "buildNumber": "3596196",
+      "buildNumber": "3596197",
       "config": {
         "usesNonExemptEncryption": false
       },

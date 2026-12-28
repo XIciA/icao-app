@@ -42,7 +42,7 @@ function itemProps(item:Resource) {
       item.kind==='listen'?[item.subtitle,'原声',time].filter(Boolean).join(' · '):item.subtitle };
 }
 
-export function ResourceSection({section,list=false,loading=false,radio=false}:{section:Section;list?:boolean;loading?:boolean;radio?:boolean}) {
+export function ResourceSection({section,list=false,loading=false,failed=false,radio=false}:{section:Section;list?:boolean;loading?:boolean;failed?:boolean;radio?:boolean}) {
   const router=useAppRouter();
   const open=useOpenResource();
   if(section.kind==='opi'&&section.source==='hotspots')return <OpiRail section={section} attempt={0} list={list}/>;
@@ -50,10 +50,11 @@ export function ResourceSection({section,list=false,loading=false,radio=false}:{
     <DiscoveryCompactListRow key={item.id} {...itemProps(item)} showTopDivider={index>0} onPress={()=>open(item,radio)}/>:
     <DiscoveryMediaCard key={item.id} {...itemProps(item)} onPress={()=>open(item,radio)}/>);
   if(section.source==='resources') return <Editorial section={section} list={list}>{content}</Editorial>;
-  if(list) return <View>{content.length?content:<AppText>即将上线</AppText>}</View>;
+  const empty=failed?'网络暂不可用，下拉重试':loading?'正在加载…':'即将上线';
+  if(list) return <View>{content.length?content:<AppText>{empty}</AppText>}</View>;
   return <DiscoveryMediaRail title={section.title} countLabel={section.items.length?'共 '+section.items.length:undefined}
     onHeaderPress={()=>router.push(listPath(section.id) as Href)} isEmpty={!content.length}
-    emptyState={{title:loading?'正在加载…':'即将上线',icon:section.kind==='video'?'play':section.kind==='read'?'book-open':'headphones'}}>{content}</DiscoveryMediaRail>;
+    emptyState={{title:empty,icon:section.kind==='video'?'play':section.kind==='read'?'book-open':'headphones'}}>{content}</DiscoveryMediaRail>;
 }
 
 function Editorial({section,list,children}:{section:Section;list:boolean;children:React.ReactNode}) {
@@ -71,5 +72,5 @@ function Editorial({section,list,children}:{section:Section;list:boolean;childre
   if(list) return <View>{children}{cards}{retry}</View>;
   return <View><DiscoveryMediaRail title={section.title} countLabel={'共 '+count+' 篇'} railKind="editorial"
     onHeaderPress={()=>router.push(listPath(section.id) as Href)} isEmpty={!count}
-    emptyState={{title:state.status==='loading'?'正在加载…':'暂无文章'}}>{children}{cards}</DiscoveryMediaRail>{retry}</View>;
+    emptyState={{title:state.status==='loading'?'正在加载…':state.status==='error'?'文章暂时无法加载':'暂无文章'}}>{children}{cards}</DiscoveryMediaRail>{retry}</View>;
 }
