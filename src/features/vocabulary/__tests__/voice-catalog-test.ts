@@ -1,14 +1,13 @@
-import { createHash } from 'node:crypto';
 import Storage from '@/platform/storage';
 import { currentVoiceCatalog, prepareVoiceCatalog, validVoiceRows } from '../voice-catalog';
 
 const row = (letter: string) => letter.repeat(64) + 'a'.repeat(64) + '000011ee';
-const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+const hash = (value: string) => jest.requireActual('node:crypto').createHash('sha256').update(value).digest('hex');
 jest.mock('../natural-voice-index.json', () => ({ revision: 'old', index: '0'.repeat(128) + '000011ee' }));
 jest.mock('@/platform/storage', () => ({ getItem: jest.fn(), setItem: jest.fn(async () => {}) }));
 jest.mock('expo-crypto', () => ({
   CryptoDigestAlgorithm: { SHA256: 'sha256' },
-  digestStringAsync: async (_: string, text: string) => jest.requireActual<typeof import('node:crypto')>('node:crypto').createHash('sha256').update(text).digest('hex'),
+  digestStringAsync: async (_: string, text: string) => jest.requireActual('node:crypto').createHash('sha256').update(text).digest('hex'),
 }));
 
 test('only accepts strictly ordered, positive-size fixed-width entries', () => {
