@@ -1,5 +1,6 @@
-import { useState, type PropsWithChildren, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type PropsWithChildren, type ReactNode } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -26,6 +27,16 @@ type Props = PropsWithChildren<{
   header?: ReactNode;
 }>;
 
+function subscribeKeyboard(notify: () => void) {
+  const show = Keyboard.addListener('keyboardDidShow', notify);
+  const hide = Keyboard.addListener('keyboardDidHide', notify);
+  return () => { show.remove(); hide.remove(); };
+}
+
+const noKeyboard = () => false;
+const noSubscription = () => () => {};
+const keyboardVisible = () => Keyboard.isVisible();
+
 export function Screen({
   children,
   scroll = false,
@@ -37,6 +48,14 @@ export function Screen({
   canvas,
   header,
 }: Props) {
+  // Android can report a reduced frame even on keyboardDidHide in edge-to-edge mode.
+  // Only apply the measured padding while the keyboard is actually on screen.
+  const androidKeyboard = keyboard && Platform.OS === 'android';
+  const visible = useSyncExternalStore(
+    androidKeyboard ? subscribeKeyboard : noSubscription,
+    androidKeyboard ? keyboardVisible : noKeyboard,
+    noKeyboard,
+  );
   const [scrolled, setScrolled] = useState(false);
   const darkCanvas = canvas?.toLowerCase() === colors.stage.toLowerCase();
   const { onScroll: userOnScroll, scrollEventThrottle: userThrottle, ...restScrollProps } = scrollProps ?? {};
@@ -74,7 +93,7 @@ export function Screen({
       {background ? <View pointerEvents="none" style={StyleSheet.absoluteFill}>{background}</View> : null}
       {keyboard ? (
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' || Platform.OS === 'android' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' || visible ? 'padding' : undefined}
           style={styles.flex}
         >
           <AppContentFrame style={styles.flex}>{headerNode}{content}</AppContentFrame>
