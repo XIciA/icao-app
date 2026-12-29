@@ -74,7 +74,7 @@ export function Screen({
       {background ? <View pointerEvents="none" style={StyleSheet.absoluteFill}>{background}</View> : null}
       {keyboard ? (
         <KeyboardAvoidingView
-          behavior={Platform.select({ ios: 'padding', android: undefined })}
+          behavior={Platform.OS === 'ios' || Platform.OS === 'android' ? 'padding' : undefined}
           style={styles.flex}
         >
           <AppContentFrame style={styles.flex}>{headerNode}{content}</AppContentFrame>
