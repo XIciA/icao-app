@@ -19,6 +19,7 @@ import { usePublicStudyCatalog, useStudyCatalog } from '@/features/question-bank
 import { colors, spacing } from '@/theme';
 
 import { AppText, Screen } from '../ui';
+import { bankColumnWidth } from '@/features/question-bank/lib/bank-rail-layout';
 import { BankRail } from '@/features/question-bank/components/BankRail';
 import { StudyPreferencesSheet } from '@/features/profile/StudyPreferencesSheet.native';
 import { bankAbilities } from '@/features/question-bank/lib/catalog-browser';
@@ -95,7 +96,7 @@ export function QuestionBankHome({ title, subtitle, headerLeading, entries, onEn
   const [sceneMode] = useSentenceBrowseMode();
   const wide = width >= 740;
   return <Screen bottomInset scroll contentStyle={styles.content}>
-    <View style={[styles.inner, wide && { maxWidth: Math.min(width * 0.9, 1140) + 36, paddingTop: 14 }]}>
+    <View style={[styles.inner, wide && { maxWidth: bankColumnWidth(width), paddingTop: 14 }]}>
       <View style={styles.header}>
         {shared && headerLeading}
         <Pressable disabled={!onPreferences} accessibilityRole={onPreferences ? 'button' : 'header'}
