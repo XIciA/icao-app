@@ -1,3 +1,4 @@
+import { PublishedRetirements, none, pruneRecord, pruneAnnotations, prunePayload, removed, type Retirements } from './published-retirements';
 import { mergeCardProgress } from './card-progress';
 import { isRelocatedOldLocation } from './relocated-learning';
 import { timed } from '../performance/request-performance';
@@ -132,6 +133,7 @@ function entityKey(mutation: CardStateMutation) {
 
 @Injectable()
 export class SyncService {
+  private readonly published = new PublishedRetirements();
   constructor(private readonly database: DatabaseService, private readonly liveVocabulary: VocabularyLiveService) {}
 
   async push(userId: string, raw: SyncPushRequest): Promise<SyncPushResponse> {
@@ -163,6 +165,7 @@ export class SyncService {
         };
       }
       await tx.insert(profiles).values({ userId }).onConflictDoNothing();
+      const {ids} = await this.published.read(tx);
       const output: SyncPushResult[] = [];
       for (const mutation of parsed.data.mutations as SyncMutation[]) {
         const isAiResult = mutation.kind === 'learning_record'
@@ -179,15 +182,15 @@ export class SyncService {
         if (existingMutation) {
           if (existingMutation.payloadHash !== payloadHash) throw new ConflictException('mutation_id_reused');
           const previous = existingMutation.result as SyncPushResult | null;
-          output.push({ ...(previous ?? { mutationId: mutation.mutationId, status: 'duplicate' }), ...(previous?.authoritative ? { authoritative: sanitizeRetiredSyncPayload(mutation.kind, previous.authoritative as Record<string, unknown>, policy) as SyncPushResult['authoritative'] } : {}), status: 'duplicate' });
+          output.push({ ...(previous ?? { mutationId: mutation.mutationId, status: 'duplicate' }), ...(previous?.authoritative ? { authoritative: prunePayload(mutation.kind, sanitizeRetiredSyncPayload(mutation.kind, previous.authoritative as Record<string, unknown>, policy), ids) as SyncPushResult['authoritative'] } : {}), status: 'duplicate' });
           continue;
         }
 
         const result = mutation.kind === 'card_state'
-          ? await this.applyCardState(tx, userId, mutation)
+          ? await this.applyCardState(tx, userId, mutation, ids)
           : mutation.kind === 'learning_record'
-            ? await this.applyLearningRecord(tx, userId, mutation, account.aiResultGeneration)
-            : await this.applyDocument(tx, userId, mutation, policy);
+            ? await this.applyLearningRecord(tx, userId, mutation, account.aiResultGeneration, ids)
+            : await this.applyDocument(tx, userId, mutation, policy, ids);
         await tx.insert(syncMutations).values({
           userId,
           mutationId: mutation.mutationId,
@@ -215,6 +218,7 @@ export class SyncService {
     tx: Parameters<Parameters<typeof this.database.db.transaction>[0]>[0],
     userId: string,
     mutation: CardStateMutation,
+    ids: Retirements = none,
   ): Promise<SyncPushResult> {
     const target = and(
       eq(userCardStates.userId, userId),
@@ -223,7 +227,7 @@ export class SyncService {
       eq(userCardStates.cardId, mutation.payload.cardId),
     );
     const [current] = await tx.select().from(userCardStates).where(target).limit(1);
-    if (isRetiredCard(mutation.payload.bankId, mutation.payload.cardId) || isRelocatedOldLocation(mutation.payload.bankId, mutation.payload.topicId, mutation.payload.cardId)) {
+    if (removed(ids,mutation.payload.bankId,mutation.payload.cardId) || isRetiredCard(mutation.payload.bankId, mutation.payload.cardId) || isRelocatedOldLocation(mutation.payload.bankId, mutation.payload.topicId, mutation.payload.cardId)) {
       const version = Math.max(mutation.payload.version, (current?.version ?? 0) + 1);
       const updatedAt = new Date();
       const state = emptyRetiredState(updatedAt.toISOString());
@@ -310,6 +314,7 @@ export class SyncService {
     userId: string,
     mutation: LearningRecordMutation,
     aiResultGeneration: number,
+    ids: Retirements = none,
   ): Promise<SyncPushResult> {
     if (mutation.payload.record && mutation.payload.deleted !== true) {
       const record = sanitizeRetiredLearningRecord(mutation.payload.record);
@@ -326,7 +331,9 @@ export class SyncService {
     const [current] = await tx.select().from(learningRecords).where(target).limit(1);
     const descriptor = { ...(current?.payload as Record<string, unknown> ?? {}), ...mutation.payload.record };
     const incomingIsAiResult = descriptor.recordType === 'ai_result';
-    const incomingRecord = deleting ? { deleted: true, recordType: descriptor.recordType, sessionId: descriptor.sessionId } : mutation.payload.record!;
+    // A retired snapshot is not an explicit user deletion. Never upgrade its
+    // version or cascade it to unrelated children of a mixed session.
+    const incomingRecord = deleting ? { deleted: true, recordType: descriptor.recordType, sessionId: descriptor.sessionId } : pruneRecord(mutation.payload.record!,ids);
     // Deletion wins over an offline copy with an older entity version.
     if (deleting) version = Math.max(version, (current?.version ?? 0) + 1);
     if (!deleting && incomingIsAiResult && typeof descriptor.sessionId === 'string') {
@@ -340,6 +347,12 @@ export class SyncService {
         recordId: mutation.payload.recordId, deleted: true, aiResultGeneration,
         occurredAt: mutation.payload.occurredAt, updatedAt: deletedSession.updatedAt.toISOString(), version,
       } };
+    }
+    if (!deleting && incomingRecord.deleted && current && !pruneRecord(current.payload as Record<string, unknown>,ids).deleted) {
+      return {mutationId:mutation.mutationId, status:'conflict', authoritative: {
+        recordId:current.clientRecordId,record:pruneRecord(current.payload as Record<string,unknown>,ids),
+        occurredAt:current.occurredAt.toISOString(),version:current.version,updatedAt:current.updatedAt.toISOString(),
+        ...(incomingIsAiResult ? {aiResultGeneration} : {}) }};
     }
     const currentDeleted = (current?.payload as { deleted?: unknown } | undefined)?.deleted === true;
     if (currentDeleted && !deleting) {
@@ -387,7 +400,7 @@ export class SyncService {
           recordId: current.clientRecordId,
           ...((current.payload as { deleted?: unknown }).deleted === true
             ? { deleted: true as const, record: current.payload as Record<string, unknown> }
-            : { record: current.payload as Record<string, unknown> }),
+            : { record: pruneRecord(current.payload as Record<string, unknown>,ids) }),
           ...(currentIsAiResult ? { aiResultGeneration } : {}),
           occurredAt: current.occurredAt.toISOString(),
           version: current.version,
@@ -397,7 +410,7 @@ export class SyncService {
     }
     const payload = {
       recordId: applied.clientRecordId,
-      ...(deleting ? { deleted: true as const, record: applied.payload as Record<string, unknown> } : { record: applied.payload as Record<string, unknown> }),
+      ...(incomingRecord.deleted ? { deleted: true as const, record: applied.payload as Record<string, unknown> } : { record: applied.payload as Record<string, unknown> }),
       ...(incomingIsAiResult ? { aiResultGeneration } : {}),
       occurredAt: applied.occurredAt.toISOString(),
       version: applied.version,
@@ -428,7 +441,7 @@ export class SyncService {
       status: 'accepted',
       authoritative: {
         recordId: applied.clientRecordId,
-        ...(deleting ? { deleted: true as const, record: applied.payload as Record<string, unknown> } : { record: applied.payload as Record<string, unknown> }),
+        ...(incomingRecord.deleted ? { deleted: true as const, record: applied.payload as Record<string, unknown> } : { record: applied.payload as Record<string, unknown> }),
         ...(incomingIsAiResult ? { aiResultGeneration } : {}),
         occurredAt: applied.occurredAt.toISOString(),
         version: applied.version,
@@ -442,6 +455,7 @@ export class SyncService {
     userId: string,
     mutation: DocumentMutation,
     policy?: VocabularyMigrationPolicy,
+    ids: Retirements = none,
   ): Promise<SyncPushResult> {
     if (mutation.payload.documentKey === 'legal-consent' || mutation.payload.documentKey === TRAINING_DOCUMENT_KEY) throw new BadRequestException('reserved_document_key');
     if (mutation.payload.documentKey === ACCOUNT_PROFILE_KEY) {
@@ -490,14 +504,14 @@ export class SyncService {
         status: 'conflict',
         authoritative: {
           documentKey: current.documentKey,
-          document: mutation.payload.documentKey === 'annotations' ? sanitizeRetiredAnnotations(current.payload as Record<string, unknown>) : current.payload as Record<string, unknown>,
+          document: mutation.payload.documentKey === 'annotations' ? pruneAnnotations(sanitizeRetiredAnnotations(current.payload as Record<string, unknown>),ids) : current.payload as Record<string, unknown>,
           version: current.version,
           updatedAt: current.updatedAt.toISOString(),
         },
       };
     }
     if (mutation.payload.documentKey === 'annotations') {
-      mutation = { ...mutation, payload: { ...mutation.payload, document: sanitizeRetiredAnnotations(preserveManagedAnnotations(current?.payload as Record<string, unknown> | undefined, mutation.payload.document)) } };
+      mutation = { ...mutation, payload: { ...mutation.payload, document: pruneAnnotations(sanitizeRetiredAnnotations(preserveManagedAnnotations(current?.payload as Record<string, unknown> | undefined, mutation.payload.document)),ids) } };
     }
     const values = {
       userId,
@@ -589,11 +603,12 @@ export class SyncService {
       const page = rows.slice(0, limit);
       const hasVocabulary = page.some(row => row.kind === 'document' && (row.payload as Record<string, unknown>).documentKey === VOCABULARY_DOCUMENT_KEY);
       const policy = hasVocabulary ? (await this.liveVocabulary.get(tx)).policy : undefined;
+      const ids = page.length || cursor === 0 ? (await this.published.read(tx)).ids : none;
       const changes: SyncChange[] = page.map((row) => ({
         cursor: row.sequence,
         kind: row.kind as SyncChange['kind'],
         entityKey: row.entityKey,
-        payload: sanitizeRetiredSyncPayload(row.kind, row.payload as Record<string, unknown>, policy),
+        payload: prunePayload(row.kind,sanitizeRetiredSyncPayload(row.kind, row.payload as Record<string, unknown>, policy),ids),
         version: row.version,
         changedAt: row.createdAt.toISOString(),
       }));
@@ -623,7 +638,7 @@ export class SyncService {
             updatedAt: card.updatedAt.toISOString(), version: card.version }), version: card.version, changedAt: card.updatedAt.toISOString() });
       }
       return {
-        ...(cursor === 0 ? { bootstrapChanges } : {}),
+        ...(cursor === 0 ? { bootstrapChanges: bootstrapChanges.map(change => ({...change,payload:prunePayload(change.kind,change.payload,ids)})) } : {}),
         changes,
         cursor: changes.at(-1)?.cursor ?? cursor,
         hasMore: rows.length > limit,

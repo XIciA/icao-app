@@ -12,6 +12,8 @@
 
 ## 现存材料
 
+- [题目删除与用户记录一致性](question-retirement/README.md)包括本轮服务端处理和下次 App 的单题故障隔离。
+
 - [听你五个 2026 圣诞会员券领取方案](christmas-pass-2026/README.md)：网页与 App 注册、领券、好友助力、自助兑换、班主任代办和渠道统计。
 
 - [2.0 AI 评分与口语对练](ai-review-2.0/README.md)覆盖四库、对练、模考及分阶段验证。
