@@ -1,6 +1,7 @@
 import { STUDY_SCOPE_OPTIONS } from '../lib/study-scope-options';
 import { useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { Check, ChevronDown } from '@/components/ui/icons';
 import { AppText } from '@/components/ui';
 import { updateProfile, useProfile } from '@/features/account/profile-store.native';
@@ -25,7 +26,7 @@ export function StudyScopeSelector() {
   const pending = useRef(false);
   const [error, setError] = useState(false);
   const button = useRef<View>(null);
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useLayoutDimensions();
   const menuWidth = Math.min(300, width - 32);
   async function choose(next: StudyScope) {
     if (pending.current) return;

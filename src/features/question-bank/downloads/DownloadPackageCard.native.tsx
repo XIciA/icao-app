@@ -1,6 +1,7 @@
 import { RecordIcon } from '@/components/visual/ServiceIcon';
 import { useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { AppText } from '@/components/ui';
 import { Check, ChevronDown, ChevronUp, Trash2, type LucideIcon } from '@/components/ui/icons';
 import { colors } from '@/theme';
@@ -17,7 +18,7 @@ type Props = {
 };
 /** One measured template for question banks and vocabulary packages. */
 export function DownloadPackageCard(props: Props) {
-  const { width, height: viewportHeight, fontScale } = useWindowDimensions();
+  const { width, height: viewportHeight, fontScale } = useLayoutDimensions();
   const anchor = useRef<View>(null);
   const [menu, setMenu] = useState<{ x: number; y: number }>();
   const selected = props.scopes.find(item => item.value === props.scope)!;

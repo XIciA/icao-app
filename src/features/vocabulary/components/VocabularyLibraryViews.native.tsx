@@ -1,7 +1,8 @@
 import { colors } from '@/theme';import { WordLookup } from '@/features/discovery-next/WordLookup';
 import type { SelectedWord } from '@/features/question-bank/static-word-lookup/context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, FlatList, Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/navigation/TopBar';
@@ -81,7 +82,7 @@ type ListProps = {
 export function VocabularyWordListView({offline = false, book, state, initialWordId, onBack, onToggleFavorite, onStart,
   stats, order, onOrderChange, onReset, onSearchBack}: ListProps) {
   const insets = useSafeAreaInsets();
-  const wide = useWindowDimensions().width >= 740;
+  const wide = useLayoutDimensions().width >= 740;
   const extensions = discoveryExtensions();
   const extras = useMemo(() => extensions.filter(word => word.bookId === book.id), [extensions, book.id]);
   const [extensionBook, setExtensionBook] = useState<VocabularyBook['id']>();

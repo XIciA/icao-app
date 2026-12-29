@@ -1,7 +1,8 @@
 import { useFocusEffect } from '@react-navigation/native';
 import type { Href } from 'expo-router';
 import { memo, useCallback, useId, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -400,7 +401,7 @@ const ToolsBookTile = memo(function ToolsBookTile({
   onOpenDetail: (bookId: VocabularyBookId) => void;
   onContinue: (bookId: VocabularyBookId) => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
   const coverTitle = width < 350 ? book.name.replace(/^ICAO(?=考前预习)/, 'ICAO\n') : book.name;
   const artId = bookArt[book.id]!;
   const badge = badgeForBook(book.id);
@@ -643,7 +644,7 @@ export function ToolsHomeScreen(props: ToolsHomeScreenProps = {}) {
   const openMember = useMemberAction();
   const auth = useAuth();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
 
   const wide = width >= 740;
   const compactWide = wide && width <= 960;
