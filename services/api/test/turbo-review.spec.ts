@@ -78,6 +78,38 @@ describe('scoring materials and student feedback', () => {
     expect(()=>parseTurboReview(invalid,atc,context)).toThrow('invalid_issue');
   });
 
+  it.each([
+    ['opi','offTopic'],
+    ['radiotelephony','incorrectInformation'],
+    ['storytelling','incorrectInformation'],
+  ] as const)('requires both quotations during %s generation and verifies their origin', (bankId,kind) => {
+    const request = {source:{...source,bankId},questionId};
+    const task = turboMaterials(request,topic);
+    const shapes = task.schema!.properties.issues.items.anyOf;
+    const shape = shapes.find(item => item.properties.kind.enum.includes(kind));
+    expect(shape?.required).toEqual(['kind','sourceQuote','answerQuote','reasonZh']);
+    expect(shape?.additionalProperties).toBe(false);
+    expect(shapes.some(item => item.properties.kind.enum.includes('imageMismatch'))).toBe(false);
+    expect(task.schema!.required.includes('polishedText')).toBe(bankId==='opi');
+    const issue = {kind,reasonZh:'回答未对应题目。'};
+    const grade = (fields: object) => parseTurboReview({
+      status:'complete',answer:'Bad weather.',polishedText:'Bad weather.',issues:[{...issue,...fields}],
+    },request,task);
+    expect(() => grade({})).toThrow('invalid_issue');
+    expect(() => grade({answerQuote:'Bad weather'})).toThrow('invalid_issue');
+    expect(() => grade({answerQuote:'Bad weather',sourceQuote:'Invented'})).toThrow('invalid_issue');
+    expect(() => grade({answerQuote:'Sunshine',sourceQuote:'E3'})).toThrow('invalid_issue');
+    expect(grade({answerQuote:'Bad weather',sourceQuote:'E3'}).review.display?.status).toBe('completed');
+  });
+
+  it('limits picture checks to picture questions and keeps the dedicated audio readback format', () => {
+    const image = {id:'figure',kind:'image',image:'/question-bank-assets/images/opi/a.png'};
+    const task = turboMaterials({source:{...source,bankId:'opi'},questionId},{cards:[image,...topic.cards]});
+    expect(task.schema!.properties.issues.items.anyOf.map(s => s.properties.kind.enum[0])).toContain('imageMismatch');
+    expect(materials.schema).toBeUndefined();
+    expect(turboMaterials({...input,transcript:'test'},topic).schema!.required).not.toContain('polishedText');
+  });
+
   it('allows picture feedback only with a question-bank image, never a client URL', () => {
     const opi = {source:{...source,bankId:'opi' as const},questionId};
     const image = {id:'figure',kind:'image',image:'/question-bank-assets/images/opi/a.png'};
@@ -139,6 +171,22 @@ describe('bounded audio transport', () => {
     await expect(generateTurbo({system:'s',prompt:'q',audio:{bytes:wav,mimeType:'audio/wav'},
       rejectInterference:true,validate:v=>v})).rejects.toThrow('no_speech_detected');
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('requests strict review output in one call without changing the generic provider format', async () => {
+    vi.stubEnv('ARK_API_KEY','local-test');
+    const send = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify({
+      choices:[{finish_reason:'stop',message:{content:'{}'}}],
+    })));
+    vi.stubGlobal('fetch',send);
+    const task = turboMaterials({source:{...source,bankId:'storytelling'},questionId},topic);
+    const request = {system:task.system,prompt:task.prompt,validate:(v:unknown)=>v};
+    await generateTurbo({...request,reviewSchema:task.schema});
+    expect(send).toHaveBeenCalledTimes(1);
+    const format = (index:number) => JSON.parse(String(send.mock.calls[index]![1].body)).response_format;
+    expect(format(0)).toEqual({type:'json_schema',json_schema:{name:'learning_review',strict:true,schema:task.schema}});
+    await generateTurbo(request);
+    expect(format(1)).toEqual({type:'json_object'});
   });
 
   it('accepts only a complete structured response and rejects a truncated result with no automatic second bill', async () => {

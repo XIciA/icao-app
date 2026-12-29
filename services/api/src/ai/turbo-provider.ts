@@ -12,6 +12,7 @@ export const turboEnabled = () => Boolean(process.env.ARK_API_KEY?.trim());
 type Media = { bytes: Buffer; mimeType: string };
 type TurboRequest<T> = {
   system: string; prompt: string; audio?: Media; images?: Media[]; maxTokens?: number;
+  reviewSchema?: Record<string, unknown>;
   rejectInterference?: boolean; signal?: AbortSignal; timeoutMs?: number; validate(data: unknown): T;
 };
 const pcmRate = 32000;
@@ -117,7 +118,10 @@ export async function generateTurbo<T>(input: TurboRequest<T>): Promise<{ data: 
     { type: 'text', text: input.prompt },
   ];
   const request = { model: TURBO_MODEL, max_tokens: input.maxTokens ?? 4000, thinking: { type: 'disabled' },
-    response_format: { type: 'json_object' }, stream: false,
+    response_format: input.reviewSchema
+      ? { type: 'json_schema', json_schema: { name: 'learning_review', strict: true, schema: input.reviewSchema } }
+      : { type: 'json_object' },
+    stream: false,
     messages: [{ role: 'system', content: input.system }, { role: 'user', content }] };
   let response: Response;
   try {

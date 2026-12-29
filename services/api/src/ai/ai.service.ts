@@ -538,14 +538,14 @@ export class AiService {
     return this.run({
       userId, requestId, operationId, grant, pointCapability, signal, provider:'ark', model:TURBO_MODEL,
       capability:bank === 'opi' ? 'polish' : 'grammar_review', units:1,
-      promptVersion:['turbo:v3',bank,basis,input.mock ? 'mock' : 'practice'].join(':'),
+      promptVersion:[materials.schema ? 'turbo:v4' : 'turbo:v3',bank,basis,input.mock ? 'mock' : 'practice'].join(':'),
       requestDigest:this.requestDigest(['learning-review',JSON.stringify(input),audio?.bytes ?? '']),
       mock: input.mock && {...input.mock,source:input.source,questionId:input.questionId},
       action: async () => {
         const images = await loadImages();
         if (images.length !== materials.images.length) throw new BadRequestException('ai_insufficient_material');
         return generateTurbo({ system: materials.system, prompt: materials.prompt, audio, images, signal,
-          rejectInterference: bank === 'sentences900',
+          reviewSchema: materials.schema, rejectInterference: bank === 'sentences900',
           validate: data => parseTurboReview(data,input,materials) });
       },
     });
