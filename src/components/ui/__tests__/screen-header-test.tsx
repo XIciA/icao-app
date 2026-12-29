@@ -1,5 +1,5 @@
-import { render, within } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { act, render, within } from '@testing-library/react-native';
+import { DeviceEventEmitter, Keyboard, Platform, Text } from 'react-native';
 import { Screen } from '../Screen';
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('react-native/Libraries/Components/Keyboard/KeyboardAvoidingView', () => {
@@ -17,13 +17,24 @@ it('keeps navigation outside the independently scrolling content', async () => {
 
 it('keeps bottom controls above the Android edge-to-edge keyboard only on opted-in screens', async () => {
   const original = Platform.OS;
+  const visible = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
   try {
     Platform.OS = 'android';
     const screen = await render(<Screen keyboard><Text>搜索题目、词汇、热点</Text></Screen>);
-    expect(screen.getByTestId('keyboard-padding')).toBeTruthy();
+    expect(screen.getByTestId('keyboard-undefined')).toBeTruthy();
+    for (const showing of [true, false, true, false]) {
+      visible.mockReturnValue(showing);
+      await act(async () => {
+        DeviceEventEmitter.emit(showing ? 'keyboardDidShow' : 'keyboardDidHide', {
+          endCoordinates: { height: showing ? 300 : 0, screenY: showing ? 500 : 700 },
+        });
+      });
+      expect(screen.getByTestId(showing ? 'keyboard-padding' : 'keyboard-undefined')).toBeTruthy();
+    }
     await screen.rerender(<Screen><Text>发现</Text></Screen>);
     expect(screen.queryByTestId(/^keyboard-/)).toBeNull();
   } finally {
+    visible.mockRestore();
     Platform.OS = original;
   }
 });
