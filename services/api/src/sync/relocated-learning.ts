@@ -35,12 +35,16 @@ export function clearRelocatedLearningRecord(value: Value): Value {
     && isRelocatedOldLocation(value.bankId, 'opi-fzy-1686', value.cardId)) {
     return { deleted: true, recordType: value.recordType, sessionId: value.sessionId };
   }
+  return pruneReviewItems(value,oldItem);
+}
+
+export function pruneReviewItems(value: Value, remove: (item: unknown) => boolean): Value {
   let result = value;
   for (const key of ['studyReview', 'vercelStudyReview', 'vercelListeningReview']) {
     const review = object(result[key]);
-    if (!Array.isArray(review.items) || !review.items.some(oldItem)) continue;
-    const removed = new Set(review.items.filter(oldItem).map(raw => object(raw).id));
-    const items = review.items.filter(raw => !oldItem(raw));
+    if (!Array.isArray(review.items) || !review.items.some(remove)) continue;
+    const removed = new Set(review.items.filter(remove).map(raw => object(raw).id));
+    const items = review.items.filter(raw => !remove(raw));
     if (!items.length) return { deleted: true, recordType: value.recordType, sessionId: value.sessionId };
     const keep = (raw: unknown) => Object.fromEntries(Object.entries(object(raw)).filter(([id]) => !removed.has(id)));
     // Keep every unrelated question's snapshot, answer, feedback and recording.
@@ -52,6 +56,15 @@ export function clearRelocatedLearningRecord(value: Value): Value {
       const item = object(raw), state = object(states[String(item.id)]);
       if (typeof state.selectedChoiceIndex === 'number') { answeredCount++; if (state.selectedChoiceIndex === object(item.card).correctChoiceIndex) correctCount++; }
       else if (typeof answers[String(item.id)] === 'string' && String(answers[String(item.id)]).trim()) answeredCount++;
+    }
+    const recap = object(result.sessionRecap);
+    if (Array.isArray(recap.annotatedCardIds)) {
+      const cardId = (raw: unknown) => object(object(raw).card).id ?? object(object(raw).source).cardId;
+      const retired = new Set(review.items.filter(remove).map(cardId));
+      for (const item of items) retired.delete(cardId(item));
+      const annotatedCardIds = recap.annotatedCardIds.filter(id => !retired.has(id));
+      result = {...result,sessionRecap:{...recap,annotatedCardIds},
+        ...(typeof result.annotationCount === 'number' ? {annotationCount:annotatedCardIds.length} : {})};
     }
     const exam = object(result.mockExam);
     const sectionCounts = Array.isArray(exam.sectionCounts) ? exam.sectionCounts.map(raw => {

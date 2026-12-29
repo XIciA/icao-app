@@ -896,3 +896,24 @@ it('coalesces queued note text only, keeping tags, flush and retries in the same
   await retryAnnotationStoreWrite();
   expect(JSON.parse(mockValues.get(ANNOTATION_STORAGE_KEY)!).entries[annotationKey].note).toBe('retry final');
 });
+
+it('applies an incremental retirement to an existing annotation workspace without losing other tags or notes', async () => {
+  await switchLearningSyncAccount('A');
+  const at = history().createdAt;
+  const old = {bankId:'radiotelephony' as const, categoryId:'aca', topicId:'aca526', cardId:'radiotelephony-fzy-152304'};
+  const key = questionBankCardTargetKey(old);
+  const clean = noteStore('保留这条笔记');
+  const original = setAnnotationEntry(clean, old, {...createEmptyAnnotationEntry(old),tagIds:['good']});
+  const pull = async (document: typeof clean, version: number) => {
+    mockApiRequest.mockResolvedValue({cursor:version,hasMore:false,changes:[{kind:'document',entityKey:'annotations',cursor:version,
+      version,changedAt:at,payload:{documentKey:'annotations',document,version,updatedAt:at}}]});
+    await runLearningSync('A');
+    return readAnnotationStore();
+  };
+  expect((await pull(original,1)).entries[key].tagIds).toEqual(['good']);
+  const entryDate=original.entries[key].updatedAt;
+  const updated=await pull({...clean,deletedEntries:{[key]:{at:entryDate,base:entryDate}}},2);
+  expect(updated.entries[key]).toBeUndefined();
+  expect(updated.entries[annotationKey]).toEqual(clean.entries[annotationKey]);
+  expect(updated.tagDefinitions).toEqual(original.tagDefinitions);
+});

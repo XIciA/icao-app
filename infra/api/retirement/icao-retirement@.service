@@ -1,0 +1,10 @@
+[Unit]
+Description=Reconcile published ICAO question retirements (%i)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/icao/maintenance/retirement/reconcile.sh %i
+UMask=0077
+Nice=10
+TimeoutStartSec=2h
