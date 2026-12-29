@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { Alert, Platform, StyleSheet, View, useWindowDimensions, type AlertButton, type AlertOptions } from 'react-native';
+import { Alert, Platform, StyleSheet, View, type AlertButton, type AlertOptions } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { isEdgeOneProductionWeb } from '@/config/web-runtime';
 import { AppModal } from './AppModal';
 import { AppText, Button } from '@/components/ui';
@@ -29,7 +30,7 @@ function alertButtonVariant(style: AlertButton['style']) {
 
 export function EdgeOneAlertHost() {
   const current = useSyncExternalStore(subscribe, snapshot, () => undefined);
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
   if (!current || Platform.OS !== 'web' || !isEdgeOneProductionWeb()) return null;
   const choose = (button: AlertButton) => {
     if (pending[0] !== current) return;

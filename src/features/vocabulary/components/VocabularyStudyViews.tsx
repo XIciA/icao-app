@@ -4,7 +4,8 @@ import { VocabularyLearningDetails } from './VocabularyLearningDetails';
 import { OfflineBadge } from '@/features/question-bank/components/OfflineBadge';
 import { Check, CheckCircle2, ChevronLeft, RotateCcw, SlidersHorizontal, Star, Volume2 } from '@/components/ui/icons';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TopBar } from '@/components/navigation/TopBar';
@@ -80,7 +81,7 @@ export function VocabularyStudyView({
   onToggleFavorite: () => Promise<unknown> | unknown;
 }) {
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useLayoutDimensions();
   const narrow = width <= 380;
   const shortLandscape = height <= 540;
   const word = words[index];

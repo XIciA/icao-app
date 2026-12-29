@@ -2,7 +2,8 @@ import { hotspotCenters, hotspotSources } from '@icao/contracts/app-content';
 import { Artwork } from '@/components/visual/Artwork';
 import { PhotoShade } from '@/components/visual/PhotoShade';
 import { hotspotArt } from './hotspot-art';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { CenteredState } from '@/components/states/CenteredState';
 import { AppText } from '@/components/ui';
 import { colors } from '@/theme';
@@ -13,7 +14,7 @@ type UnavailableResult = Exclude<HotspotAccessResult, { status: 'ready' }>;
 
 export function HotspotBriefCard({ brief }: { brief: OpiHotspotBrief }) {
   const totalQuestions = brief.topics.reduce((sum, topic) => sum + topic.cardIds.length, 0);
-  const wide = useWindowDimensions().width >= 740;
+  const wide = useLayoutDimensions().width >= 740;
   return (
     <View style={[styles.heroCard, wide && styles.wide]}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
