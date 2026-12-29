@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026-12-29 iOS 2.1.0（3596198）、官网 Android 2.1.0（3596200）和产品 Web 2.1.0 已正式上线。两端更新提示均可跳过。安卓已完成模拟器覆盖升级，真机与实际支付待用户验收。[发布记录与验证范围](../../records/releases/20261229-2.1.0.md)
+
 2026-12-29 [产品 Web 2.1.0](https://readyoufife.com/) 已修复模拟训练交卷后浏览器拦截本地录音的问题。[补丁 #547](https://github.com/XIciA/icao-app/pull/547) · [版本 fe049aa3](https://github.com/XIciA/icao-app/releases/tag/release%2Fweb%2F2.1.0-fe049aa3) · EdgeOne 部署 `dpwen6te6201`，回退 `dpp1ltmhniwl`。已核对正式站 5 个页面入口、旧版脚本及语音目录。Chrome 在原安全策略下读回本地录音并生成上传表单，字节一致。未对真实账号发起付费评分，用户验收待确认。本补丁仅更新网页。
 
 2026 年 12 月 26 日 00:07（北京时间），[Gift 活动页](https://gift.readyoufife.com/) 和[会员券管理](https://gift.readyoufife.com/admin) 已上线自助开通与预约。[正式版 cfbd7704](https://github.com/XIciA/icao-app/pull/522) 与 [开发版 3ec535cb](https://github.com/XIciA/icao-app/pull/523) 的文件一致。[功能开发](https://github.com/XIciA/icao-app/pull/521)与独立测试环境运行版本 22eea138 一致，之后仅调整隔离演练脚本。Gift 使用原会员账本，管理入口仍独立。已有会员自动顺延，暂停时只记入时长。2026 年 12 月 31 日结束领券与好友助力，已兑换用户也能追加助力。自助开通或预约最晚至 2027 年 12 月 31 日。未重发主站、原后台或客户端。已用 2026 年 12 月 25 日 20:06 的正式快照在隔离库验证 002 迁移、重复发放拦截和事务回滚，正式站已核对公开页面、资源和匿名权限，未代用户收短信或兑换。
