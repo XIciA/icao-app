@@ -2289,20 +2289,20 @@ svg {
 
 /* 笔记页表面 */
 .st-note-box {
-  padding: 9px 11px;
+  padding: 8px 11px;
   border-radius: 13px;
   background: var(--surface, #f5f5f7);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .st-note-content {
   font-size: 13px;
   font-weight: 500;
-  line-height: 1.48;
+  line-height: 1.44;
   color: var(--ink, #1d1d1f);
-  min-height: 36px;
+  min-height: 34px;
 }
 
 .st-note-meta {
@@ -4645,16 +4645,17 @@ svg {
   transform: scale(0.98);
 }
 
-/* 原生 Apple Bottom Sheet */
+/* 原生 Apple Bottom Sheet（仅对背板 rgba 做透明度过渡，面板始终 100% 不透明 #ffffff 杜绝透字） */
 .bt-sheet-backdrop {
   position: absolute;
   inset: 0;
-  z-index: 40;
-  background: rgba(15, 23, 42, 0.36);
+  z-index: 60;
+  background: rgba(15, 23, 42, 0);
   display: flex;
   align-items: flex-end;
-  opacity: 0;
+  opacity: 1;
   visibility: hidden;
+  overflow: hidden;
 }
 
 .bt-sheet-backdrop.is-open {
@@ -4662,8 +4663,11 @@ svg {
 }
 
 .bt-sheet {
+  position: relative;
+  z-index: 2;
   width: 100%;
   background: #ffffff;
+  opacity: 1;
   border-radius: 26px 26px 0 0;
   padding: 9px 18px 20px;
   box-shadow: 0 -8px 34px rgba(15, 23, 42, 0.18);
@@ -6154,6 +6158,11 @@ svg {
   background: linear-gradient(145deg, #3c79b5 0%, #1c3d62 100%);
 }
 
+.bt-radio-thumb-item {
+  position: absolute;
+  inset: 0;
+}
+
 .bt-radio-track-copy {
   flex: 1;
   min-width: 0;
@@ -6243,6 +6252,8 @@ svg {
 
 /* 随身听底部播控区（完全还原 ref-radio.png） */
 .bt-radio-dock {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -6391,6 +6402,19 @@ svg {
 .bt-src-row-sub {
   font-size: 12px;
   color: var(--sub, #6e6e73);
+}
+
+.bt-src-chk {
+  color: var(--blue, #007aff);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.bt-src-row.is-active .bt-src-chk {
+  opacity: 1;
 }
 
 .bt-int-value-row {
@@ -7271,14 +7295,16 @@ svg {
 .df-vd-vignette {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 10, 16, 0.20) 0%, rgba(8, 10, 16, 0.04) 36%, rgba(8, 10, 16, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(12, 13, 18, 0.14) 0%, rgba(12, 13, 18, 0) 58%, rgba(12, 13, 18, 0.92) 72%, #0c0d12 86%, #0c0d12 100%);
 }
 
 .df-vd-subtitles {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 11px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 12px 10px;
+  background: linear-gradient(180deg, rgba(12, 13, 18, 0) 0%, rgba(12, 13, 18, 0.95) 26%, #0c0d12 100%);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -13662,9 +13688,8 @@ window.CINEMA_MEDIA = {
         });
       }
 
-      /* 切到「我的笔记」卡片增高时，下方共学卡先整卡淡出再收起，绝不露半截饼图 */
-      var hideCoNoteT = U.segProgress(ms, 6260, 6920);
-      applyCoLearnHide(r, hideCoNoteT, 0.52);
+      /* 片段 ④ 全程保持四卡完整可见：切到「我的笔记」时卡片 1–4 总高仍小于舞台堆叠区，温和弱化共学卡即可消除底部留白且零半截圆环 */
+      applyCoLearnHide(r, 0, 1);
 
       /* 高亮与标签状态推导（内置标签：好题[绿] / 不懂[红]） */
       var hlMap = {};
@@ -15420,6 +15445,13 @@ window.CINEMA_MEDIA = {
     }
   }
 
+  function setSheetState(backdropEl, sheetEl, openT) {
+    var k = clamp01(openT);
+    backdropEl.classList.toggle('is-open', k > 0.005);
+    backdropEl.style.backgroundColor = 'rgba(15, 23, 42, ' + (0.36 * k).toFixed(3) + ')';
+    sheetEl.style.transform = 'translateY(' + lerp(105, 0, easeOut(k)).toFixed(2) + '%)';
+  }
+
   function buildDualDock(activeTab) {
     var tabs = [
       { id: 'banks', label: '题库', icon: 'library' },
@@ -15783,9 +15815,7 @@ window.CINEMA_MEDIA = {
   function applyPrefSheet(e, openT, level, examType, scope, donePressed) {
     var key = String(level) + '_' + examType;
     var cfg = BANK_TARGETS[key] || BANK_TARGETS['5_initial'];
-    e.prefBackdrop.classList.toggle('is-open', openT > 0.005);
-    e.prefBackdrop.style.opacity = clamp01(openT).toFixed(3);
-    e.prefSheet.style.transform = 'translateY(' + lerp(105, 0, easeOut(openT)).toFixed(2) + '%)';
+    setSheetState(e.prefBackdrop, e.prefSheet, openT);
 
     e.optL4.classList.toggle('is-active', level === 4);
     e.optL5.classList.toggle('is-active', level === 5);
@@ -16127,7 +16157,7 @@ window.CINEMA_MEDIA = {
             '<div class="bt-src-row-title">' + esc(s.label) + '</div>' +
             '<div class="bt-src-row-sub">' + esc(s.trackTitle) + '</div>' +
           '</div>' +
-          (idx === 0 ? ico('check', 16) : '') +
+          '<span class="bt-src-chk">' + ico('check', 16, { strokeWidth: 2.3 }) + '</span>' +
         '</div>'
       );
     }).join('');
@@ -16532,7 +16562,11 @@ window.CINEMA_MEDIA = {
             '</div>' +
 
             '<div class="bt-radio-track-card">' +
-              '<div class="bt-radio-thumb" data-tl="radioThumb">' + imgTag('sentences3', '50% 45%', 'sentences') + '</div>' +
+              '<div class="bt-radio-thumb" data-tl="radioThumb">' +
+                '<div class="bt-radio-thumb-item" data-rthumb="0">' + imgTag('sentences3', '50% 45%', 'sentences') + '</div>' +
+                '<div class="bt-radio-thumb-item" data-rthumb="1" style="display:none">' + imgTag('hudson', '50% 15%', 'atcSpecial') + '</div>' +
+                '<div class="bt-radio-thumb-item" data-rthumb="2" style="display:none">' + imgTag('articleListening', '50% 45%', 'articleReview') + '</div>' +
+              '</div>' +
               '<div class="bt-radio-track-copy">' +
                 '<span class="bt-radio-track-title" data-tl="radioTrackTitle">900 句 · 3 级 · 第 128 题</span>' +
                 '<span class="bt-radio-track-bank" data-tl="radioTrackBank">900 句</span>' +
@@ -16759,6 +16793,7 @@ window.CINEMA_MEDIA = {
       // 3.4 Radio
       radioSwitcher: q('radioSwitcher'),
       radioSwitcherTxt: q('radioSwitcherTxt'),
+      radioThumbs: root.querySelectorAll('[data-rthumb]'),
       radioTrackTitle: q('radioTrackTitle'),
       radioTrackBank: q('radioTrackBank'),
       radioCounter: q('radioCounter'),
@@ -17102,10 +17137,11 @@ window.CINEMA_MEDIA = {
           e.radioSubCtx.textContent = src.ctx;
           e.radioCur.textContent = src.cur;
           e.radioDur.textContent = src.dur;
+          for (var ti = 0; ti < e.radioThumbs.length; ti++) {
+            e.radioThumbs[ti].style.display = ti === srcIdx ? 'block' : 'none';
+          }
 
-          e.radioSrcBackdrop.classList.toggle('is-open', srcOpen > 0.005);
-          e.radioSrcBackdrop.style.opacity = srcOpen.toFixed(3);
-          e.radioSrcSheet.style.transform = 'translateY(' + lerp(105, 0, easeOut(srcOpen)).toFixed(2) + '%)';
+          setSheetState(e.radioSrcBackdrop, e.radioSrcSheet, srcOpen);
           for (var r = 0; r < e.radioSrcRows.length; r++) {
             e.radioSrcRows[r].classList.toggle('is-active', r === srcIdx);
           }
@@ -17126,9 +17162,7 @@ window.CINEMA_MEDIA = {
           e.radioGapBtn.classList.toggle('is-active', picked5s);
           e.radioGapLbl.textContent = picked5s ? '5s' : '间隔';
 
-          e.radioIntBackdrop.classList.toggle('is-open', intOpen > 0.005);
-          e.radioIntBackdrop.style.opacity = intOpen.toFixed(3);
-          e.radioIntSheet.style.transform = 'translateY(' + lerp(105, 0, easeOut(intOpen)).toFixed(2) + '%)';
+          setSheetState(e.radioIntBackdrop, e.radioIntSheet, intOpen);
           e.radioIntVal.textContent = picked5s ? '5' : '0';
           e.radioIntTrack.style.width = picked5s ? '17%' : '0%';
           e.int0.classList.toggle('is-active', !picked5s);
