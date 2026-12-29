@@ -1,5 +1,8 @@
-import { useId, useMemo } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useId, useMemo, useRef } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { resolveWebContentWidth } from '@/components/platform/web-layout';
+import { bankRailLayout, railGap, railInset } from '../lib/bank-rail-layout';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AppText } from '@/components/ui';
 import { Artwork } from '@/components/visual/Artwork';
@@ -51,10 +54,19 @@ function railItems(bank: QuestionBankDataset, sceneMode: boolean): RailItem[] {
 
 export function BankRail({ bank, sceneMode }: { bank: QuestionBankDataset; sceneMode: boolean }) {
   const router = useAppRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
   const items = useMemo(() => railItems(bank, sceneMode), [bank, sceneMode]);
   const duo = bank.id === 'storytelling' && items.length === 2;
-  const cardWidth = width >= 740 ? Math.min(width * 0.21, 212) : Math.min(width * 0.42, 198);
+  const web = Platform.OS === 'web';
+  const { cardWidth, fits } = bankRailLayout(width, web ? resolveWebContentWidth(width) : width, items.length);
+  const rail = useRef<ScrollView>(null);
+  const previouslyFit = useRef(fits);
+  function onWebLayout() {
+    // WebKit may snap to the last card as a fully visible row becomes scrollable.
+    // Only restore the start in that transition, preserving normal swipe positions.
+    if (previouslyFit.current && !fits) rail.current?.scrollTo({ x: 0, animated: false });
+    previouslyFit.current = fits;
+  }
   const fontSize = Math.min(19, Math.max(16, width * 0.043));
   function open(item: RailItem) {
     trackProductClick('bank_open', bank.id);
@@ -67,7 +79,7 @@ export function BankRail({ bank, sceneMode }: { bank: QuestionBankDataset; scene
     const count = item.total + ' ' + bankUnit(bank);
     return <Pressable accessibilityRole="button" accessibilityLabel={item.name + '，' + count} key={item.id}
       onPress={() => open(item)} style={({ pressed }) => [styles.frame, duo ? styles.duoCard : { width: cardWidth },
-        Platform.OS === 'web' && { scrollSnapAlign: 'start' }, pressed && styles.pressed]}>
+        web && { scrollSnapAlign: 'start' }, pressed && styles.pressed]}>
       <View style={styles.card}>
         {item.artId ? <Artwork id={item.artId} style={styles.image} resizeMode="cover" /> :
           <View style={styles.fallback}><QuestionBankCategoryIcon bankId={bank.id} categoryId={item.id} categoryName={item.name} /></View>}
@@ -83,16 +95,17 @@ export function BankRail({ bank, sceneMode }: { bank: QuestionBankDataset; scene
     </Pressable>;
   });
   if (duo) return <View style={styles.rail}>{cards}</View>;
-  return <ScrollView horizontal directionalLockEnabled showsHorizontalScrollIndicator={false}
-      decelerationRate="fast" snapToAlignment="start" snapToInterval={cardWidth + 12}
+  return <ScrollView ref={web ? rail : undefined} onLayout={web ? onWebLayout : undefined}
+      horizontal directionalLockEnabled showsHorizontalScrollIndicator={false}
+      decelerationRate="fast" snapToAlignment="start" snapToInterval={cardWidth + railGap}
       style={styles.scroller} contentContainerStyle={styles.rail}>
     {cards}
   </ScrollView>;
 }
 
 const styles = StyleSheet.create({
-  scroller: { flexGrow: 0, ...Platform.select({ web: { scrollSnapType: 'x mandatory', scrollPadding: 18, overscrollBehaviorX: 'contain' } }) },
-  rail: { flexDirection: 'row', gap: 12, paddingHorizontal: 18, paddingBottom: 6 },
+  scroller: { flexGrow: 0, ...Platform.select({ web: { scrollSnapType: 'x mandatory', scrollPadding: railInset, overscrollBehaviorX: 'contain' } }) },
+  rail: { flexDirection: 'row', gap: railGap, paddingHorizontal: railInset, paddingBottom: 6 },
   frame: { aspectRatio: 1, borderRadius: 16, boxShadow: '0 2px 10px rgba(15,23,42,0.06)' },
   duoCard: { flex: 1, maxWidth: 216 },
   card: { flex: 1, overflow: 'hidden', borderRadius: 16, backgroundColor: '#dfe8ef', justifyContent: 'flex-end' },

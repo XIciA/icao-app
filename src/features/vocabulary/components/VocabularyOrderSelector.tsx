@@ -1,5 +1,6 @@
 import { type RefObject, useLayoutEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppModal } from '@/components/platform/AppModal';
 import { AppText } from '@/components/ui';
@@ -12,7 +13,7 @@ export function VocabularyOrderSelector({ anchor, value, onChange, onClose, onRe
   anchor: RefObject<View | null>;
   value: VocabularyStudyOrder; onChange: (order: VocabularyStudyOrder) => void; onClose: () => void; onReset: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useLayoutDimensions();
   const insets = useSafeAreaInsets();
   const [button, setButton] = useState<{ right: number; top: number; bottom: number }>();
   useLayoutEffect(() => {

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useLayoutDimensions } from './useLayoutDimensions';
 
 export const WEB_LAYOUT_BREAKPOINTS = Object.freeze({
   desktop: 1024,
@@ -25,7 +25,7 @@ export function resolveWebContentWidth(width: number): number {
 }
 
 export function useWebLayout() {
-  const viewport = useWindowDimensions();
+  const viewport = useLayoutDimensions();
   const mode = useMemo(() => resolveWebLayoutMode(viewport.width), [viewport.width]);
   const contentWidth = useMemo(() => resolveWebContentWidth(viewport.width), [viewport.width]);
 

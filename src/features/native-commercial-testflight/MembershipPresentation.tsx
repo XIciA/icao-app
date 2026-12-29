@@ -1,5 +1,6 @@
 import { useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 import { TopBar } from '@/components/navigation/TopBar';
@@ -18,7 +19,7 @@ type Props = PropsWithChildren<{
 }>;
 
 export function MembershipPresentation({ active, statusLoading, expiresLabel, children, actions }: Props) {
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useLayoutDimensions();
   const { bottom } = useSafeAreaInsets();
   const [dockHeight, setDockHeight] = useState(0);
   const wide = width >= 700;

@@ -11,13 +11,15 @@ import { examGoal } from '@/features/account/profile-model';
 import { useProfile } from '@/features/account/profile-store.native';
 import { ChevronDown, ChevronRight, type LucideIcon } from '@/components/ui/icons';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 
 import { usePublicStudyCatalog, useStudyCatalog } from '@/features/question-bank/hooks/useStudyCatalog.native';
 
 import { colors, spacing } from '@/theme';
 
 import { AppText, Screen } from '../ui';
+import { bankColumnWidth } from '@/features/question-bank/lib/bank-rail-layout';
 import { BankRail } from '@/features/question-bank/components/BankRail';
 import { StudyPreferencesSheet } from '@/features/profile/StudyPreferencesSheet.native';
 import { bankAbilities } from '@/features/question-bank/lib/catalog-browser';
@@ -90,11 +92,11 @@ function AuthenticatedQuestionBankHome(props: Props) {
 export function QuestionBankHome({ title, subtitle, headerLeading, entries, onEntryPress, shared = false, catalog, onPreferences }: Props & {
   guest?: boolean; shared?: boolean; catalog?: QuestionBankDataset[]; onPreferences?: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
   const [sceneMode] = useSentenceBrowseMode();
   const wide = width >= 740;
   return <Screen bottomInset scroll contentStyle={styles.content}>
-    <View style={[styles.inner, wide && { maxWidth: Math.min(width * 0.9, 1140) + 36, paddingTop: 14 }]}>
+    <View style={[styles.inner, wide && { maxWidth: bankColumnWidth(width), paddingTop: 14 }]}>
       <View style={styles.header}>
         {shared && headerLeading}
         <Pressable disabled={!onPreferences} accessibilityRole={onPreferences ? 'button' : 'header'}

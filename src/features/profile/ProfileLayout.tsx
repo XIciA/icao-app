@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { AppText, Screen } from '@/components/ui';
 import { ChevronRight, type LucideIcon } from '@/components/ui/icons';
 import { ServiceIcon } from '@/components/visual/ServiceIcon';
 
 export function ProfileLayout({ identity, children }: { identity: ReactNode; children: ReactNode }) {
-  const {width} = useWindowDimensions();
+  const {width} = useLayoutDimensions();
   const wide = width >= 740;
   return <Screen canvas="#ffffff" scroll bottomInset contentStyle={wide ? styles.wideContent : styles.content}>
     <View style={[styles.inner, wide && {maxWidth: Math.min(920,width*.88)}]}>

@@ -1,9 +1,10 @@
 import { Children, type ReactNode } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 
 /** The workbench's medium reading width, with a one-column fallback on phones. */
 export function ReadingGrid({ children, gap }: { children: ReactNode; gap: number }) {
-  const wide = useWindowDimensions().width >= 740;
+  const wide = useLayoutDimensions().width >= 740;
   const cards = Children.toArray(children);
   const spacing = wide ? gap + 3 : gap;
   return <View style={{ gap: spacing }}>
