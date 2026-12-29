@@ -4287,8 +4287,8 @@ svg {
 /* 原生 sentences-pdf.ts 双栏排版：左句号(Sentence188)+叠放标签圆点，右中英+笔记 */
 .rv-a4-entry {
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr);
-  gap: 8px;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 9px;
   align-items: start;
   padding: 5px 6px;
   border-radius: 9px;
@@ -4307,13 +4307,17 @@ svg {
 .rv-a4-left-col {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 5px;
   padding-top: 2px;
+  min-width: 0;
 }
 
 .rv-a4-label {
+  display: block;
   font-size: 9.5px;
   font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.015em;
   color: var(--sub, #6e6e73);
   font-variant-numeric: tabular-nums;
@@ -4350,14 +4354,14 @@ svg {
 
 .rv-a4-en {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 550;
-  line-height: 1.46;
+  line-height: 1.44;
   color: var(--ink, #1d1d1f);
 }
 
 .rv-a4-entry.is-hero .rv-a4-en {
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 650;
 }
 
@@ -14784,14 +14788,17 @@ window.CINEMA_MEDIA = {
     if (r.screenSettings) {
       r.screenSettings.style.transform = 'translate3d(100%, 0, 0)';
       r.screenSettings.style.opacity = '0';
+      r.screenSettings.style.visibility = 'hidden';
     }
     if (r.screenReady) {
       r.screenReady.style.transform = 'translate3d(100%, 0, 0)';
       r.screenReady.style.opacity = '0';
+      r.screenReady.style.visibility = 'hidden';
     }
     if (r.screenPreview) {
       r.screenPreview.style.transform = 'translate3d(100%, 0, 0)';
       r.screenPreview.style.opacity = '0';
+      r.screenPreview.style.visibility = 'hidden';
     }
     if (r.chipAero) r.chipAero.classList.remove('is-selected', 'is-pressing');
     if (r.btnGenPdf) r.btnGenPdf.classList.remove('is-pressing');
@@ -15114,6 +15121,7 @@ window.CINEMA_MEDIA = {
         var so = (settingsIn > 0.002 ? 1 : 0) * (1 - readyIn);
         r.screenSettings.style.transform = 'translate3d(' + sx.toFixed(2) + '%, 0, 0)';
         r.screenSettings.style.opacity = u.clamp01(so).toFixed(3);
+        r.screenSettings.style.visibility = so > 0.002 ? 'visible' : 'hidden';
       }
 
       if (r.screenReady) {
@@ -15121,12 +15129,14 @@ window.CINEMA_MEDIA = {
         var ro = (readyIn > 0.002 ? 1 : 0) * (1 - previewIn);
         r.screenReady.style.transform = 'translate3d(' + rx.toFixed(2) + '%, 0, 0)';
         r.screenReady.style.opacity = u.clamp01(ro).toFixed(3);
+        r.screenReady.style.visibility = ro > 0.002 ? 'visible' : 'hidden';
       }
 
       if (r.screenPreview) {
         var vx = u.lerp(100, 0, previewIn);
         r.screenPreview.style.transform = 'translate3d(' + vx.toFixed(2) + '%, 0, 0)';
         r.screenPreview.style.opacity = previewIn > 0.002 ? '1' : '0';
+        r.screenPreview.style.visibility = previewIn > 0.002 ? 'visible' : 'hidden';
       }
 
       // 3. 阶段 7B 交互：按等级 -> 按场景 -> 机场通话术语 (138 句) -> 包含我的笔记 -> 生成 PDF 文档
