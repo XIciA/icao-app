@@ -3,7 +3,8 @@ import { requestErrorActionLabel, type ClassifiedRequestError, type RequestError
 import { useStudySpeed } from './use-study-speed';
 import { AlertCircle, Check, Headphones, Pause, Play, RotateCcw } from '@/components/ui/icons';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import type { GestureType } from 'react-native-gesture-handler';
 
 import { AppModal } from '@/components/platform/AppModal';
@@ -164,7 +165,7 @@ export function StudyAudioPlayer({
   variant = 'default',
 }: StudyAudioPlayerProps) {
   // Both measureInWindow and the modal portal use full browser coordinates.
-  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useLayoutDimensions();
   const [playback, setPlayback] = useState<WebPlaybackState>(() => initialPlaybackState(durationHint));
   const [speedIndex, setSpeedIndex] = useStudySpeed();
   const [speedMenuPosition, setSpeedMenuPosition] = useState<{ left: number; top: number }>();

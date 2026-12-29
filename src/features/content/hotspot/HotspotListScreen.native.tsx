@@ -8,7 +8,8 @@ import { hotspotCenters, hotspotSources, selectHotspotSource } from '@icao/contr
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { ChevronRight, Flame, WifiOff } from '@/components/ui/icons';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 
 import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
@@ -29,7 +30,7 @@ export function HotspotListScreen() {
 }
 
 function HotspotListContent() {
-  const wide = useWindowDimensions().width >= 768;
+  const wide = useLayoutDimensions().width >= 768;
   const router = useRouter();
   const [selection, setSelection] = useState('all');
   const [briefs, setBriefs] = useState(loadHotspotBriefs);

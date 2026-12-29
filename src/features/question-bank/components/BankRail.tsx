@@ -1,5 +1,6 @@
 import { useId, useMemo } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AppText } from '@/components/ui';
 import { Artwork } from '@/components/visual/Artwork';
@@ -51,7 +52,7 @@ function railItems(bank: QuestionBankDataset, sceneMode: boolean): RailItem[] {
 
 export function BankRail({ bank, sceneMode }: { bank: QuestionBankDataset; sceneMode: boolean }) {
   const router = useAppRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
   const items = useMemo(() => railItems(bank, sceneMode), [bank, sceneMode]);
   const duo = bank.id === 'storytelling' && items.length === 2;
   const cardWidth = width >= 740 ? Math.min(width * 0.21, 212) : Math.min(width * 0.42, 198);

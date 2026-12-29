@@ -1,6 +1,7 @@
 import type { MaterialTopTabBarProps } from '@react-navigation/material-top-tabs';
 import { Compass, LayoutGrid, Library, Search, UserRound, type LucideIcon } from '@/components/ui/icons';
-import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface, glassShell } from '@/components/visual/GlassSurface';
 import { colors, radii } from '@/theme';
@@ -17,7 +18,7 @@ const metadata: Record<string, { label: string; icon: LucideIcon }> = {
 
 export function FloatingTabBar({ state, descriptors, navigation, position }: MaterialTopTabBarProps) {
   const { bottom } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
   const router = useAppRouter();
   const inputRange = state.routes.map((_, i) => i);
   return (

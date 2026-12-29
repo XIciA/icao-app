@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 
 import { AppText } from '@/components/ui';
 import { ChevronDown, ChevronRight, Trash2 } from '@/components/ui/icons';
@@ -122,7 +123,7 @@ function groupRows(rows: DiscoveryDownloadRowItem[]): RowGroup[] {
 }
 
 export function DiscoveryDownloadRows({ rows }: DiscoveryDownloadRowsProps) {
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const groups = useMemo(() => groupRows(rows), [rows]);
 

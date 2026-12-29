@@ -1,6 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { colors } from '@/theme';
 
 const startedAt = Date.now();
@@ -12,7 +13,7 @@ export function StartupBrandScreen({ error, description, onRetry, busy = false }
     const timer = setTimeout(() => setShowHint(true), Math.max(0, 1500 - (Date.now() - startedAt)));
     return () => clearTimeout(timer);
   }, []);
-  const { width, height, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useLayoutDimensions();
   // Leave equal room above and below the artwork, even before the delayed hint appears.
   const hintHeight = 20 + 12 + Math.ceil(19 * fontScale) + 3;
   const size = Math.min(Platform.OS === 'android' ? 216 : 320, width, Math.max(96, height - 2 * (hintHeight + 24)));

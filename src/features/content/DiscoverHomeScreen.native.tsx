@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 
 import { AppText, Screen } from '@/components/ui';
 import { ChevronRight } from '@/components/ui/icons';
@@ -21,7 +22,7 @@ const white = '#FFFFFF';
 const pressed = ({ pressed }: {pressed: boolean}) => pressed && s.pressed;
 
 function Posters({ items }: { items: Resource[] }) {
-  const { width } = useWindowDimensions();
+  const { width } = useLayoutDimensions();
   const wide=width>=990 && items.length<=3;
   const cardWidth = Math.min(width * 0.88, 354);
   const [index, setIndex] = useState(0);
