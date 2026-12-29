@@ -39,6 +39,32 @@ describe('Web audio upload', () => {
     expect(upload.fetch).toEqual(expect.any(Function));
   });
 
+  it.each([
+    ['audio/webm;codecs=opus', 'webm'],
+    ['audio/mp4', 'm4a'],
+  ])('decodes saved %s exam audio locally without fetching a data URL', async (mime, extension) => {
+    const append = jest.fn();
+    const fetchMock = jest.fn();
+    Object.defineProperty(globalThis, 'FormData', { configurable: true, value: jest.fn(() => ({ append })) });
+    Object.defineProperty(globalThis, 'fetch', { configurable: true, value: fetchMock });
+    const fields = { source: '{}', questionId: 'q', mock: '{"sessionId":"exam"}' };
+    await createAudioUploadForm(`data:${mime};base64,AP+A`, fields);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(append.mock.calls).toEqual([
+      ...Object.entries(fields),
+      ['audio', expect.objectContaining({ type: mime, size: 3 }), `recording.${extension}`],
+    ]);
+  });
+
+  it.each(['data:text/plain;base64,YQ==', 'data:audio/wav;base64,', 'data:audio/wav;base64,!!'])(
+    'rejects unusable saved data without sending it (%s)', async uri => {
+      const fetchMock = jest.fn();
+      Object.defineProperty(globalThis, 'fetch', { configurable: true, value: fetchMock });
+      await expect(createAudioUploadForm(uri)).rejects.toThrow('recording_asset_missing');
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
   it('puts the versioned topic and optional exam binding before the recording', async () => {
     const blob = new Blob([new Uint8Array(600)], { type: 'audio/mp4' });
     const append = jest.fn();
