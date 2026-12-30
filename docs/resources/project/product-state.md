@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2026-12-30 [发现页「3 分钟上手」](https://readyoufife.com/app-guide/index.html)已更新为六章、25 节的演示。iOS、Android 和 Web 2.1.0 共用此入口。[正式发布记录](../../records/releases/20261229-2.1.0.md#12-月-30-日发现页指南)
+
 2026-12-29 [产品 Web 2.1.0](https://readyoufife.com/) 已修复 Safari 缩放时页面两侧大幅留白和旋转后题库卡片偏移。正式提交 `520a8e0c`，移动客户端和后台保持原版。[发布与验收记录](../../records/releases/20261229-2.1.0.md#12-月-29-日手机网页缩放修复)
 
 2026-12-29 正式 API 已上线[评分修复 0681fe6f](https://github.com/XIciA/icao-app/pull/556)。OPI、陆空通话和故事复述等题型在生成反馈时按问题类型强制提供必填引用。网页和 App 共用，客户端无需升级。[测试账号新作答、旧报告恢复及上线核验](../../records/releases/20261229-2.1.0.md)
