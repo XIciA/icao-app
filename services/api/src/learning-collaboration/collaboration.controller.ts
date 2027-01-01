@@ -14,7 +14,19 @@ export class CollaborationController {
   constructor(private readonly records:TeachingRecordsService,private readonly service:CollaborationService,private readonly media:CollaborationMediaService){}
   private async result(req:AuthenticatedRequest,value:Promise<unknown>){return {requestId:req.id,data:await value};}
   @Get() @Header('Cache-Control','private, no-store')
-  dashboard(@Req() r:AuthenticatedRequest){return this.result(r,this.service.dashboard(r.user!.id));}
+  async dashboard(@Req() r:AuthenticatedRequest, @Query('lessonFields') lessonFields?: string) {
+    const data = await this.service.dashboard(r.user!.id);
+    if (lessonFields !== '2' && data.profile?.role === 'teacher') {
+      // Installed 2.1.0 editors stringify missing numbers. Send a blank input,
+      // never a fabricated grade. The stored record and newer clients stay typed.
+      for (const item of data.items) {
+        if (item.kind !== 'lesson') continue;
+        if (item.data.score == null) Object.assign(item.data, { score: '' });
+        for (const change of item.data.history ?? []) change.data.score ??= '—';
+      }
+    }
+    return {requestId:r.id, data};
+  }
   @Post('dossiers/:id/learning') learning(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.records.updateLearning(r.user!.id,identifier(id),b));}
   @Post('items/:id/read') read(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.service.markRead(r.user!.id,identifier(id),b));}
   @Post('items/:id/edit') edit(@Req() r:AuthenticatedRequest,@Param('id') id:string,@Body() b:unknown){return this.result(r,this.records.editItem(r.user!.id,identifier(id),b));}

@@ -47,6 +47,7 @@ export type SceneVideoProps = {
   items: Resource[];
   onSelect: (id: string) => void;
   onBack: () => void;
+  refreshMedia?: (signal: AbortSignal) => Promise<string | undefined>;
 };
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5] as const;
@@ -187,7 +188,7 @@ function FullscreenToggleIcon({
   );
 }
 
-export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
+export function SceneVideo({ item, items, onSelect, onBack, refreshMedia }: SceneVideoProps) {
   const insets = useSafeAreaInsets();
   const { width: viewportWidth, height: viewportHeight } = useAppViewportDimensions();
 
@@ -244,6 +245,10 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
   const audioLeaseRef = useRef<AudioLease | undefined>(undefined);
   const playGenerationRef = useRef(0);
   const wantsPlayingRef = useRef(false);
+  const progressAt = useRef(0);
+  const position = useRef(0);
+  const retried = useRef(false);
+  const refreshing = useRef<AbortController | null>(null);
   const isPlayingRef = useRef(false);
   const hasErrorRef = useRef(!mediaUrl);
   const speedRef = useRef(speed);
@@ -418,6 +423,8 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
     (targetPlayer: VideoPlayer = playerRef.current) => {
       playGenerationRef.current += 1;
       wantsPlayingRef.current = false;
+      refreshing.current?.abort();
+      refreshing.current = null;
       clearBuffering();
       safePausePlayer(targetPlayer);
       if (!unmountedRef.current) {
@@ -451,10 +458,13 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
       const targetPlayer = playerRef.current;
       const generation = ++playGenerationRef.current;
       wantsPlayingRef.current = true;
+      progressAt.current = Date.now();
+      scheduleBuffering();
 
       if (Platform.OS === 'web') {
         if (audioSessionOrchestrator.getActiveOwner?.() === 'recording') {
           wantsPlayingRef.current = false;
+          clearBuffering();
           setIsPlaying(false);
           showToast('正在录音，暂无法播放视频');
           return;
@@ -462,11 +472,11 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
         const leasePromise = audioSessionOrchestrator.acquire('study', reason);
         if (!safePlayPlayer(targetPlayer)) {
           wantsPlayingRef.current = false;
+          clearBuffering();
           setIsPlaying(false);
           void leasePromise.then((lease) => releaseAudioLease(lease), () => undefined);
           return;
         }
-        setIsPlaying(true);
         void leasePromise.then(
           async (lease) => {
             if (
@@ -484,6 +494,7 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
           () => {
             if (unmountedRef.current || generation !== playGenerationRef.current) return;
             wantsPlayingRef.current = false;
+            clearBuffering();
             safePausePlayer(targetPlayer);
             setIsPlaying(false);
             showToast('当前音频通道被占用，请稍后再试');
@@ -509,15 +520,13 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
           if (!safePlayPlayer(targetPlayer)) {
             throw new Error('scene_video_play_failed');
           }
-          if (!unmountedRef.current && generation === playGenerationRef.current) {
-            setIsPlaying(true);
-          }
         } catch (error) {
           if (lease) {
             await releaseAudioLease(lease);
           }
           if (!unmountedRef.current && generation === playGenerationRef.current) {
             wantsPlayingRef.current = false;
+            clearBuffering();
             setIsPlaying(false);
             const code =
               typeof error === 'object' && error !== null && 'code' in error
@@ -530,7 +539,7 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
         }
       })();
     },
-    [isForegroundActive, releaseAudioLease, safePausePlayer, safePlayPlayer, showToast],
+    [isForegroundActive, releaseAudioLease, safePausePlayer, safePlayPlayer, showToast, scheduleBuffering, clearBuffering],
   );
 
   // Load persisted playback rate once.
@@ -563,6 +572,8 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
       deactivate: async () => {
         playGenerationRef.current += 1;
         wantsPlayingRef.current = false;
+        refreshing.current?.abort();
+        refreshing.current = null;
         audioLeaseRef.current = undefined;
         clearBuffering();
         safePausePlayer(playerRef.current);
@@ -579,6 +590,9 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
     setHasError(!mediaUrl);
     hasErrorRef.current = !mediaUrl;
     setHasFirstFrame(false);
+    position.current = 0;
+    retried.current = false;
+    setIsPlaying(false);
     setCurrentTime(0);
     setScrubTime(null);
     scrubTimeRef.current = null;
@@ -616,12 +630,15 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
         player.addListener('playingChange', (payload) => {
           if (unmountedRef.current || playerRef.current !== player) return;
           const playing = Boolean(payload?.isPlaying);
-          setIsPlaying(playing);
-          if (playing) {
-            clearBuffering();
-            setHasError(false);
-            hasErrorRef.current = false;
+          // AVPlayer can report "playing" while waiting for the first frame.
+          // A moving timebase, not a successful play() call, confirms playback.
+          if (!playing) {
+            setIsPlaying(false);
+            if (wantsPlayingRef.current) scheduleBuffering();
+          } else if (wantsPlayingRef.current) {
             syncDurationFromPlayer();
+          } else {
+            safePausePlayer(player);
           }
         }),
       );
@@ -642,11 +659,6 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
             return;
           }
           if (nextStatus === 'readyToPlay') {
-            clearBuffering();
-            if (mediaUrl) {
-              hasErrorRef.current = false;
-              setHasError(false);
-            }
             syncDurationFromPlayer();
           }
         }),
@@ -667,6 +679,13 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
               ? Math.max(0, payload.currentTime)
               : 0;
           syncDurationFromPlayer();
+          if (refreshing.current || hasErrorRef.current) return;
+          if (wantsPlayingRef.current && Math.abs(nextTime - position.current) > 0.001) {
+            progressAt.current = Date.now();
+            clearBuffering();
+            setIsPlaying(true);
+          }
+          position.current = nextTime;
           setCurrentTime(nextTime);
         }),
       );
@@ -717,7 +736,7 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
     }
 
     return () => {
-      playGenerationRef.current += 1;
+      pauseAndRelease(player);
       for (const sub of subscriptions) {
         try {
           sub?.remove?.();
@@ -747,6 +766,7 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
     pauseAndRelease,
     player,
     scheduleBuffering,
+    safePausePlayer,
     startPlayback,
   ]);
 
@@ -861,34 +881,69 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
     selectVideoById(nextItem.id, 1);
   }, [nextItem, resetCinemaIdleTimer, selectVideoById, showToast]);
 
-  const handleRetry = useCallback(() => {
-    hasUserInteractedRef.current = true;
-    resetCinemaIdleTimer();
-    if (!mediaUrlRef.current) {
-      showToast('当前视频暂未就绪');
-      return;
+  const failPlayback = useCallback(() => {
+    hasErrorRef.current = true;
+    setHasError(true);
+    pauseAndRelease();
+  }, [pauseAndRelease]);
+
+  const reloadVideo = useCallback((manual: boolean) => {
+    const original = mediaUrlRef.current;
+    if (!original || !isForegroundActive() || refreshing.current) return;
+    if (manual) {
+      hasUserInteractedRef.current = true;
+      resetCinemaIdleTimer();
     }
-    const targetPlayer = playerRef.current;
+    pauseAndRelease();
+    const target = playerRef.current;
+    const savedPosition = position.current;
+    const controller = new AbortController();
+    refreshing.current = controller;
+    const generation = playGenerationRef.current;
+    const current = () => !controller.signal.aborted && !unmountedRef.current &&
+      playerRef.current === target && generation === playGenerationRef.current && isForegroundActive();
+    retried.current = true;
+    wantsPlayingRef.current = true;
+    progressAt.current = Date.now();
     hasErrorRef.current = false;
     setHasError(false);
-    setCurrentTime(0);
-    configurePlayer(targetPlayer);
+    setIsBuffering(true);
     void (async () => {
       try {
-        if (typeof targetPlayer.replaceAsync === 'function') {
-          await targetPlayer.replaceAsync(mediaUrlRef.current);
-        } else if (typeof targetPlayer.replace === 'function') {
-          targetPlayer.replace(mediaUrlRef.current);
-        }
+        const url = refreshMedia && /^https?:/i.test(original)
+          ? await refreshMedia(controller.signal) : original;
+        if (!current()) return;
+        if (!url) throw new Error('scene_video_unavailable');
+        if (typeof target.replaceAsync === 'function') await target.replaceAsync(url);
+        else target.replace(url);
+        if (!current()) return;
+        configurePlayer(target);
+        if (savedPosition > 0 && savedPosition < durationRef.current - 0.25) target.currentTime = savedPosition;
+        refreshing.current = null;
+        startPlayback('scene-video-retry', manual);
       } catch {
-        // Fallback to direct play attempt.
-      }
-      if (!unmountedRef.current && playerRef.current === targetPlayer) {
-        configurePlayer(targetPlayer);
-        startPlayback('scene-video-retry', true);
+        if (current()) failPlayback();
       }
     })();
-  }, [configurePlayer, resetCinemaIdleTimer, showToast, startPlayback]);
+  }, [configurePlayer, failPlayback, isForegroundActive, pauseAndRelease, refreshMedia, resetCinemaIdleTimer, startPlayback]);
+  const handleRetry = useCallback(() => reloadVideo(true), [reloadVideo]);
+
+  useEffect(() => {
+    if (!mediaUrl) return;
+    const timer = setInterval(() => {
+      if (!wantsPlayingRef.current || !isForegroundActive() || unmountedRef.current) return;
+      if (isScrubbingRef.current) { progressAt.current = Date.now(); return; }
+      const stalled = Date.now() - progressAt.current;
+      if (stalled >= 9000) {
+        if (retried.current) failPlayback();
+        else reloadVideo(false);
+      } else if (stalled >= 1200) {
+        setIsPlaying(false);
+        setIsBuffering(true);
+      }
+    }, 500);
+    return () => clearInterval(timer);
+  }, [failPlayback, isForegroundActive, mediaUrl, reloadVideo]);
 
   const togglePlay = useCallback(
     (withHud: boolean) => {
@@ -902,7 +957,7 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
         }
         return;
       }
-      if (isPlayingRef.current) {
+      if (wantsPlayingRef.current) {
         pauseAndRelease(playerRef.current);
         if (withHud) flashHud('pause');
       } else {
@@ -1411,7 +1466,7 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
           {/* Full-surface tap area for play/pause toggle */}
           {!hasError ? (
             <Pressable
-              accessibilityLabel={isPlaying ? '暂停视频' : '播放视频'}
+              accessibilityLabel={isBuffering ? '取消视频加载' : isPlaying ? '暂停视频' : '播放视频'}
               accessibilityRole="button"
               onPress={() => {
                 if (Date.now() - lastSwipeAtRef.current < 280) return;
@@ -1646,7 +1701,7 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
               </Pressable>
 
               <Pressable
-                accessibilityLabel={isPlaying ? '暂停' : '播放'}
+                accessibilityLabel={isBuffering ? '取消加载' : isPlaying ? '暂停' : '播放'}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !mediaUrl }}
                 disabled={!mediaUrl}
@@ -1659,7 +1714,7 @@ export function SceneVideo({ item, items, onSelect, onBack }: SceneVideoProps) {
                 ]}
                 testID="scene-video-play-toggle"
               >
-                {isPlaying ? (
+                {isBuffering ? <ActivityIndicator color="#0C0D12" size="small" /> : isPlaying ? (
                   <Pause color="#0C0D12" fill="#0C0D12" size={20} strokeWidth={1.8} />
                 ) : (
                   <Play

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { LearningRecordsScreen } from '../components/LearningRecordsScreen.native';
 import { StudyHistoryPersonalContent } from '../components/StudyHistoryPersonalContent.native';
 import { getLearningRecordPage, loadLearningRecordReview, subscribeLearningRecords } from '../platform/learning-record-storage.native';
@@ -7,6 +7,10 @@ import { deleteLearningHistory } from '@/features/sync/learning-sync.native';
 import { captureStudyReview } from '../lib/study-review.native';
 import data from '../data/question-bank.json';
 import type { LearningRecord, QuestionBankDataset, QuestionBankStudyPackage } from '../types';
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+}));
 jest.mock('react', () => ({ ...jest.requireActual('react'), lazy: () => jest.requireMock('../components/QuestionBankStudyScreen.native').QuestionBankStudyScreen }));
 jest.mock('../platform/learning-record-storage.native', () => ({ getLearningRecordPage: jest.fn(), loadLearningRecordReview: jest.fn(), subscribeLearningRecords: jest.fn(() => () => {}) }));
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
@@ -116,4 +120,21 @@ it('retains one back entry and a working retry after records fail to load', asyn
   expect(screen.getAllByLabelText('返回')).toHaveLength(1);
   await fireEvent.press(screen.getByText('重试'));
   await waitFor(() => expect(screen.getByText('OPI 热点')).toBeTruthy());
+});
+
+it('reloads mock history on foreground even without an in-process notification', async () => {
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  try {
+    jest.mocked(getLearningRecordPage).mockResolvedValueOnce({ records: [], hasMore:false });
+    const screen = await render(<LearningRecordsScreen mockOnly />);
+    await screen.findByText('暂无模拟练习记录');
+    const exam: LearningRecord = { ...record, recordType:'mock_exam', source:'mock-exam', createdAt:new Date().toISOString() };
+    jest.mocked(getLearningRecordPage).mockResolvedValue({ records:[exam],hasMore:false });
+    await act(async () => {
+      for (const [name, callback] of listen.mock.calls) if (name === 'change') callback('active');
+    });
+    await screen.findByText('今天');
+    expect(getLearningRecordPage).toHaveBeenLastCalledWith(0, 20, 'mock_exam', expect.anything());
+    await screen.unmount();
+  } finally { listen.mockRestore(); }
 });

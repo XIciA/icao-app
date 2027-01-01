@@ -86,12 +86,18 @@ if (!versionAtLeast(info.MinimumOSVersion, '15.1')) {
 
 const allowedUsageDescriptions = new Set([
   'NSMicrophoneUsageDescription',
+  'NSCameraUsageDescription',
   'NSPhotoLibraryAddUsageDescription',
   'NSPhotoLibraryUsageDescription',
 ]);
 const usageDescriptions = Object.keys(info)
   .filter((key) => /^NS.+UsageDescription$/u.test(key))
   .sort();
+const cameraText = appConfig.expo.plugins.find(p => p[0] === 'expo-image-picker')?.[1].cameraPermission;
+if (!cameraText || info.NSCameraUsageDescription !== cameraText ||
+    !info.NSPhotoLibraryAddUsageDescription || !info.NSPhotoLibraryUsageDescription) {
+  throw new Error('The camera or teaching image permission description is missing or inconsistent.');
+}
 const unexpectedUsageDescriptions = usageDescriptions.filter((key) => !allowedUsageDescriptions.has(key));
 if (unexpectedUsageDescriptions.length > 0) {
   throw new Error(`The iOS archive contains undeclared privacy permissions: ${unexpectedUsageDescriptions.join(', ')}`);

@@ -24,6 +24,7 @@ import { destinationWithQuery, safeAppDestination } from '@/features/auth/guest-
 import { useLoginEntry } from '@/features/auth/use-login-entry';
 import { classifyRequestError, formatInlineRequestError } from '@/platform/request-error';
 import { colors, radii, spacing } from '@/theme';
+import { MessagePhotos } from './TeachingPhotoPreview';
 import { collaborationRequest } from './client';
 
 export type MediaAttachmentTone = 'card' | 'card-tinted' | 'bubble-me' | 'bubble-other';
@@ -77,11 +78,13 @@ function MediaLoginButton({
 export function MediaAttachment({
   id,
   compact = false,
+  galleryIds,
   loginDestination,
   tone = 'card',
 }: {
   id: string;
   compact?: boolean;
+  galleryIds?: string[];
   loginDestination?: string;
   tone?: MediaAttachmentTone;
 }) {
@@ -214,7 +217,7 @@ export function MediaAttachment({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`打开图片 ${media.name}`}
-          onPress={openExternal}
+          onPress={galleryIds ? () => setPreviewOpen(true) : openExternal}
           style={({ pressed }) => [styles.imageFooter, pressed && styles.pressedSoft]}
         >
           <View style={[styles.fileIconBadge, isMe ? styles.fileIconBadgeMe : { backgroundColor: 'rgba(0, 122, 255, 0.11)' }]}>
@@ -229,7 +232,7 @@ export function MediaAttachment({
           <ExternalLink size={15} color={isMe ? 'rgba(255,255,255,0.78)' : '#8E8E93'} />
         </Pressable>
 
-        {media.url ? (
+        {galleryIds ? (previewOpen && <MessagePhotos current={media} ids={galleryIds} onClose={()=>setPreviewOpen(false)}/>) : media.url ? (
           <AppModal visible={previewOpen} transparent animationType="fade" onRequestClose={() => setPreviewOpen(false)}>
             <View style={[styles.lightbox, {
               paddingTop: Math.max(48, insets.top + 8),

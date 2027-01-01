@@ -159,7 +159,7 @@ export function TeachingMessageEntry({
       {value.mediaIds.length > 0 ? (
         <View style={styles.mediaStack}>
           {value.mediaIds.map((id) => (
-            <MediaAttachment key={id} id={id} compact tone={tone} />
+            <MediaAttachment key={id} id={id} galleryIds={value.mediaIds} compact tone={tone} />
           ))}
         </View>
       ) : null}

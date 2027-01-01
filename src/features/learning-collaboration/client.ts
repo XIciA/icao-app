@@ -26,7 +26,7 @@ export async function refreshTeachingDashboard(): Promise<void> {
   publish({ owner: owner.accountId, generation: owner.generation, dashboard: snapshot.owner === owner.accountId && snapshot.generation === owner.generation ? snapshot.dashboard : null, loading: true });
   const operation = (async () => {
     try {
-      const dashboard = await collaborationRequest<TeachingDashboard>('');
+      const dashboard = await collaborationRequest<TeachingDashboard>('?lessonFields=2');
       if (getNativeCommerceEnvironmentState().generation !== owner.generation) return;
       await Storage.setItem(teachingProfileKey(owner.accountId!), JSON.stringify(dashboard.profile));
       if (getNativeCommerceEnvironmentState().generation !== owner.generation) return;

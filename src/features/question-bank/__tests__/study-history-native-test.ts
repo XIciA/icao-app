@@ -114,3 +114,14 @@ it('compares pending AI operation under the write queue so an older reply cannot
   expect(fresh?.aiResult?.transcript).toBe('fresh reply');
   expect(await updatePendingLearningAiRecord(ai.id, 'new', row => row, () => {})).toBeUndefined();
 });
+
+it('verifies the exam summary and review, allows retry and never resurrects a deleted attempt', async () => {
+  const exam: LearningRecord = {...record('attempt'), recordType:'mock_exam', source:'mock-exam', reason:'complete'};
+  await expect(upsertLearningRecord(exam, undefined, async () => {}, true)).rejects.toThrow('mock_exam_write_failed');
+  await upsertLearningRecord(exam, undefined, undefined, true);
+  expect((await getLearningRecordPage(0, 20, 'mock_exam')).records).toHaveLength(1);
+  await deleteLearningRecord(exam.id);
+  await expect(upsertLearningRecord(exam, undefined, undefined, true)).rejects.toThrow('mock_exam_deleted');
+  await upsertLearningRecord(exam);
+  expect(await getLearningRecords()).toHaveLength(0);
+});

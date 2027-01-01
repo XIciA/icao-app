@@ -166,7 +166,13 @@ export class CollaborationMediaService implements OnModuleInit,OnModuleDestroy {
         .where(and(eq(teachingSnapshots.studentId,row.userId),eq(teachingSnapshots.teacherId,uid),sql`(${teachingSnapshots.cardId} <> '__bank__' OR ${teachingLinks.sharedAt} IS NOT NULL)`,sql`jsonb_path_exists(${teachingSnapshots.data}, '$.**.recordingIds[*] ? (@ == $id)', ${JSON.stringify({id})}::jsonb)`)).limit(1);
       const [message]=await tx.select({id:teachingItems.id}).from(teachingItems).innerJoin(teachingLinks,and(eq(teachingLinks.studentId,teachingItems.studentId),eq(teachingLinks.teacherId,teachingItems.teacherId)))
         .where(and(or(eq(teachingItems.studentId,uid),eq(teachingItems.teacherId,uid)),or(eq(teachingItems.studentId,row.userId),eq(teachingItems.teacherId,row.userId)),
-          sql`jsonb_path_exists(${teachingItems.data}, '$.**.mediaIds[*] ? (@ == $id)', ${JSON.stringify({id})}::jsonb)`)).limit(1);
+          or(
+            sql`jsonb_path_exists(${teachingItems.data}, '$.**.mediaIds[*] ? (@ == $id)', ${JSON.stringify({id})}::jsonb)`,
+            // Historical revisions must not grant access to a withdrawn photo.
+            and(eq(teachingItems.kind,'lesson'), eq(teachingItems.status,'completed'),
+              eq(teachingItems.studentId,uid), eq(teachingItems.teacherId,row.userId),
+              sql`${teachingItems.data}->'lessonImageIds' @> ${JSON.stringify([id])}::jsonb`),
+          ))).limit(1);
       const [question]=await tx.select({id:teachingItems.id}).from(teachingItems).innerJoin(teachingLinks,and(eq(teachingLinks.studentId,teachingItems.studentId),eq(teachingLinks.teacherId,teachingItems.teacherId)))
         .where(and(eq(teachingItems.teacherId,uid),eq(teachingItems.studentId,row.userId),sql`${teachingItems.data}->'question'->'recordingIds' @> ${JSON.stringify([id])}::jsonb`)).limit(1);
       if(!snapshot&&!message&&!question)throw new ForbiddenException('未共享此录音');

@@ -1,14 +1,14 @@
 import { applyExam, examStatusSchema } from './teaching-exam';
 import { isTeachingContact, isTeachingCourse, directTeachingQuestionTitle, defaultTeachingAlertRules, countsAsRegularLesson, teachingStudentNumber, teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { notifyTeachingRecipient, teachingAttention, type TeachingItemData } from './teaching-attention';
 import {nameInitials} from './teaching-student-number';
 import type { CollaborationQuestion, TeachingAdminDashboard, TeachingAdminProfile, TeachingDossier, TeachingFollowup, TeachingItem } from '@icao/contracts/learning-collaboration';
 import { DatabaseService } from '../database/database.service';
-import { teachingAlertSettings, teachingProfiles, teachingLinks, teachingItems, teachingSnapshots, opsAuditEvents, opsStaffAccounts } from '../database/schema';
+import { collaborationMedia, teachingAlertSettings, teachingProfiles, teachingLinks, teachingItems, teachingSnapshots, opsAuditEvents, opsStaffAccounts } from '../database/schema';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { teachingAccessEnabled, optionalTeachingDate, lessonSchema, lessonEnd, messageSchema } from './collaboration.schemas';
 import {computeTeachingAlerts,teachingAlertRulesSchema} from './teaching-alerts';
@@ -44,9 +44,33 @@ export function teachingItemView(row: typeof teachingItems.$inferSelect, student
       }
     }
   }
-  if (student && row.kind === 'lesson') { delete data.score; delete data.note; delete data.history; }
+  if (student && row.kind === 'lesson') { delete data.score; delete data.attitude; delete data.effect; delete data.note; delete data.history;
+    if (row.status !== 'completed') delete data.lessonImageIds; }
   return { ...row, ...attention, status: row.kind === 'homework' ? teachingHomeworkStatus({status: row.status, data}) : row.status, kind: row.kind as TeachingItem['kind'], data, createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString() };
 }
+type LessonTx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0];
+
+// 2.1.0 omits the new fields on edit. Only explicit null/[] clears them.
+export async function applyLessonFields(tx: LessonTx, teacherId: string, data: TeachingItemData, v: z.infer<typeof lessonSchema>) {
+  const ids = v.lessonImageIds;
+  if (ids?.length) {
+    const images = await tx.select({ id: collaborationMedia.id }).from(collaborationMedia).where(and(
+      eq(collaborationMedia.userId, teacherId), inArray(collaborationMedia.id, ids),
+      eq(collaborationMedia.durationMillis, 0),
+      inArray(collaborationMedia.mimeType, ['image/jpeg','image/png','image/webp']),
+    )).for('share');
+    if (images.length !== ids.length) throw new BadRequestException('请重新选择课堂笔记图片');
+  }
+  if (ids !== undefined) data.lessonImageIds = ids;
+  for (const key of ['attitude','effect'] as const) {
+    if (v[key] === null) delete data[key];
+    else if (v[key] !== undefined) data[key] = v[key];
+  }
+  if (v.score === null) delete data.score;
+  else if (v.score !== undefined) data.score = v.score;
+  Object.assign(data, {date:v.date, start:v.start, end:v.end, number:v.number, lessonType:v.lessonType, comment:v.comment, note:v.note});
+}
+
 /** Transactions lock each item; monotonic event time also orders writes within one millisecond. */
 export function nextTeachingEventTime(row: typeof teachingItems.$inferSelect): string {
   const data=row.data as TeachingItem['data'];
@@ -212,7 +236,7 @@ export class TeachingRecordsService {
       const [link]=await tx.select().from(teachingLinks).where(and(eq(teachingLinks.studentId,row.studentId),eq(teachingLinks.teacherId,row.teacherId)));if(!link)throw new ForbiddenException();
       const data=structuredClone(row.data) as TeachingItemData;const previous=structuredClone(data);delete previous.history;delete previous.attention;
       let title=row.title;const eventAt=nextTeachingEventTime(row);
-      if(row.kind==='lesson') {if(p.role!=='teacher'||row.teacherId!==uid)throw new ForbiddenException();const v=parseTeaching(lessonSchema,input);if(v.studentId!==row.studentId||v.id!==id)throw new BadRequestException();try{lessonEnd(v);}catch(e){throw new BadRequestException((e as Error).message);}Object.assign(data,{date:v.date,start:v.start,end:v.end,number:v.number,lessonType:v.lessonType,score:v.score,comment:v.comment,note:v.note});title=`第 ${v.number} 课时`;}
+      if(row.kind==='lesson') {if(p.role!=='teacher'||row.teacherId!==uid)throw new ForbiddenException();const v=parseTeaching(lessonSchema,input);if(v.studentId!==row.studentId||v.id!==id)throw new BadRequestException();try{lessonEnd(v);}catch(e){throw new BadRequestException((e as Error).message);}await applyLessonFields(tx, uid, data, v);title=`第 ${v.number} 课时`;}
       else if(row.kind==='homework') {
         const v=parseTeaching(z.union([z.object({kind:z.literal('requirements'),title:text.min(1),dueAt:z.union([z.literal(''),z.string().datetime()]).optional(),tasks:z.array(z.object({id:z.string().uuid(),text:text.min(1)})).min(1).max(30)}),z.object({kind:z.literal('submission'),taskId:z.string().uuid(),message:messageSchema}),z.object({kind:z.literal('feedback'),message:messageSchema})]),input);
         if(v.kind==='requirements'){if(row.teacherId!==uid)throw new ForbiddenException();if(row.title===v.title&&JSON.stringify(data.tasks?.map(t=>({id:t.id,text:t.text})))===JSON.stringify(v.tasks))return {saved:true};if(data.tasks?.some(t=>!v.tasks.some(n=>n.id===t.id)))throw new BadRequestException('已有任务不能移除');title=v.title;data.requirementsUpdatedAt=eventAt;if (new Set(v.tasks.map(t=>t.id)).size !== v.tasks.length) throw new BadRequestException('任务编号不能重复');

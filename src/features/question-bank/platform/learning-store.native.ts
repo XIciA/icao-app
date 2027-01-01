@@ -194,7 +194,7 @@ export const sqliteLearningStore: LearningStore = {
   async addRecord(record, context = captureLearningWriteContext()) {
     assertLearningWriteContext(context, record.recordType === 'ai_result');
     await upsertLearningRecord(record, () => assertLearningWriteContext(context, record.recordType === 'ai_result'),
-      entries => enqueueLearningRecord(record, context, entries));
+      entries => enqueueLearningRecord(record, context, entries), record.recordType === 'mock_exam');
   },
   async getRecords() {
     return getLearningRecords();
