@@ -203,10 +203,14 @@ export function lessonSummaryLabel(type: TeachingLessonType = 'regular'): string
   return type === 'regular' ? '常规课' : '不计入常规课时';
 }
 
+export function formatLessonDate(date?: string): string {
+  return date ? date.replace(/-/g, '\u2011') : '';
+}
+
 export function formatLessonTimeRange(start?: string, end?: string): string {
   if (!start && !end) return '';
-  const range = [start, end].filter(Boolean).join('—');
-  return start && end && end < start ? `${range}（次日）` : range;
+  const range = [start, end].filter(Boolean).join('\u2060—\u2060');
+  return start && end && end < start ? `${range}\u2060（次日）` : range;
 }
 
 export function formatLessonScore(score: unknown): string | null {
@@ -410,9 +414,11 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   helpButton: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    minWidth: 26,
+    minHeight: 26,
+    borderRadius: radii.full,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(60, 60, 67, 0.09)',
@@ -499,11 +505,14 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(60, 60, 67, 0.09)',
   },
   rubricGrade: {
-    width: 26,
-    height: 24,
+    minWidth: 28,
+    minHeight: 26,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
     borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   rubricGradeText: {
     fontSize: 12.5,

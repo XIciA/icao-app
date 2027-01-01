@@ -23,6 +23,7 @@ import {
   type LessonDraft,
 } from './TeachingLessonForm';
 import {
+  formatLessonDate,
   formatLessonTimeRange,
   getLessonImageIds,
   lessonSummaryLabel,
@@ -218,9 +219,9 @@ export function TeachingLessons({
                       title={title}
                       detail={[
                         lessonSummaryLabel(item.data.lessonType),
-                        item.data.date,
+                        formatLessonDate(item.data.date),
                         time,
-                        noteCount > 0 ? `笔记 ${noteCount} 张` : '',
+                        noteCount > 0 ? `笔记\u00A0${noteCount}\u00A0张` : '',
                       ]
                         .filter(Boolean)
                         .join(' · ')}

@@ -24,6 +24,7 @@ import { LessonImagesEditor, TeachingGallery } from './TeachingImages';
 import { validateLesson } from './TeachingLessonForm';
 import {
   buildLessonDraftFromItem,
+  formatLessonDate,
   formatLessonScore,
   formatLessonTimeRange,
   LESSON_RATING_META,
@@ -64,8 +65,8 @@ function describeSnapshotChanges(before: Snapshot, after: Snapshot): HistoryChan
     changes.push({ label: '课程信息', summary: `${prevType} → ${nextType}` });
   }
 
-  const prevSchedule = [before.date, formatLessonTimeRange(before.start, before.end)].filter(Boolean).join(' ');
-  const nextSchedule = [after.date, formatLessonTimeRange(after.start, after.end)].filter(Boolean).join(' ');
+  const prevSchedule = [formatLessonDate(before.date), formatLessonTimeRange(before.start, before.end)].filter(Boolean).join(' ');
+  const nextSchedule = [formatLessonDate(after.date), formatLessonTimeRange(after.start, after.end)].filter(Boolean).join(' ');
   if (prevSchedule !== nextSchedule) {
     changes.push({ label: '上课时间', summary: `${prevSchedule || '未填写'} → ${nextSchedule || '未填写'}` });
   }
@@ -100,7 +101,7 @@ function describeSnapshotChanges(before: Snapshot, after: Snapshot): HistoryChan
     const nextScore = formatLessonScore(after.score);
     changes.push({
       label: '综合评分',
-      summary: `${prevScore !== null ? `${prevScore} / 5` : '未评价'} → ${nextScore !== null ? `${nextScore} / 5` : '未评价'}`,
+      summary: `${prevScore !== null ? `${prevScore}\u00A0/\u00A05` : '未评价'} → ${nextScore !== null ? `${nextScore}\u00A0/\u00A05` : '未评价'}`,
     });
   }
 
@@ -246,9 +247,10 @@ export function TeachingLessonDetail({
             <AppText style={styles.metaText}>{lessonSummaryLabel(lesson.lessonType)}</AppText>
           </View>
           {lesson.date || timeRange ? (
-            <AppText style={styles.timeText}>
-              {[lesson.date, timeRange].filter(Boolean).join('　')}
-            </AppText>
+            <View style={styles.timeRow}>
+              {lesson.date ? <AppText style={styles.timeText}>{formatLessonDate(lesson.date)}</AppText> : null}
+              {timeRange ? <AppText style={styles.timeText}>{timeRange}</AppText> : null}
+            </View>
           ) : null}
         </View>
       </View>
@@ -504,16 +506,33 @@ export function TeachingLessonDetail({
 
                       <View style={styles.snapshotBox}>
                         <AppText style={styles.snapshotTitle}>修订前记录快照</AppText>
-                        <AppText style={styles.snapshotLine}>
-                          {[before.date, formatLessonTimeRange(before.start, before.end)]
-                            .filter(Boolean)
-                            .join(' · ') || '未记录时间'}
-                        </AppText>
-                        <AppText style={styles.snapshotLine}>
-                          学习态度：{before.attitude ?? '未评价'}　·　课堂学习效果：
-                          {before.effect ?? '未评价'}　·　综合评分：
-                          {prevScore !== null ? `${prevScore} / 5` : '未评价'}
-                        </AppText>
+                        <View style={styles.snapshotMetrics}>
+                          {before.date || before.start || before.end ? (
+                            <>
+                              {before.date ? (
+                                <AppText style={styles.snapshotLine}>{formatLessonDate(before.date)}</AppText>
+                              ) : null}
+                              {formatLessonTimeRange(before.start, before.end) ? (
+                                <AppText style={styles.snapshotLine}>
+                                  {formatLessonTimeRange(before.start, before.end)}
+                                </AppText>
+                              ) : null}
+                            </>
+                          ) : (
+                            <AppText style={styles.snapshotLine}>未记录时间</AppText>
+                          )}
+                        </View>
+                        <View style={styles.snapshotMetrics}>
+                          <AppText style={styles.snapshotLine}>
+                            学习态度：{before.attitude ?? '未评价'}
+                          </AppText>
+                          <AppText style={styles.snapshotLine}>
+                            课堂学习效果：{before.effect ?? '未评价'}
+                          </AppText>
+                          <AppText style={styles.snapshotLine}>
+                            综合评分：{prevScore !== null ? `${prevScore}\u00A0/\u00A05` : '未评价'}
+                          </AppText>
+                        </View>
                         <AppText style={styles.snapshotLine}>
                           课堂笔记：{before.lessonImageIds.length > 0 ? `共 ${before.lessonImageIds.length} 张` : '无'}
                         </AppText>
@@ -582,6 +601,13 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 18,
     color: colors.mutedForeground,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 10,
+    rowGap: 2,
   },
   timeText: {
     fontSize: 13,
@@ -818,29 +844,40 @@ const styles = StyleSheet.create({
   },
   diffRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    columnGap: 8,
+    rowGap: 2,
   },
   diffLabel: {
-    width: 84,
+    minWidth: 84,
+    flexShrink: 0,
     fontSize: 12,
     lineHeight: 17,
     fontWeight: '600',
     color: colors.foreground,
   },
   diffSummary: {
-    flex: 1,
-    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 88,
     fontSize: 12,
     lineHeight: 17,
     color: '#0066D6',
     fontVariant: ['tabular-nums'],
   },
   snapshotBox: {
-    gap: 4,
-    paddingTop: 2,
+    gap: 5,
+    paddingTop: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(60, 60, 67, 0.10)',
+  },
+  snapshotMetrics: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 12,
+    rowGap: 4,
   },
   snapshotTitle: {
     fontSize: 11.5,

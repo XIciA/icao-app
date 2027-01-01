@@ -13,6 +13,7 @@ import { teachingStyles } from './TeachingControls';
 import { TeachingEmptyState } from './TeachingEmptyState';
 import { TeachingGallery } from './TeachingImages';
 import {
+  formatLessonDate,
   formatLessonTimeRange,
   getLessonImageIds,
   lessonSummaryLabel,
@@ -57,13 +58,11 @@ export function TeachingLessonNotes({
               const lesson = readLessonData(item);
               const imageIds = lesson.lessonImageIds;
               const timeRange = formatLessonTimeRange(lesson.start, lesson.end);
-              const scheduleLine = [
+              const scheduleParts = [
                 lessonSummaryLabel(lesson.lessonType),
-                lesson.date,
+                formatLessonDate(lesson.date),
                 timeRange,
-              ]
-                .filter(Boolean)
-                .join(' · ');
+              ].filter(Boolean);
 
               return (
                 <View key={item.id} style={styles.card}>
@@ -72,7 +71,13 @@ export function TeachingLessonNotes({
                       <AppText style={styles.lessonTitle} numberOfLines={2}>
                         {teachingRecordTitle(item)}
                       </AppText>
-                      <AppText style={styles.scheduleMeta}>{scheduleLine}</AppText>
+                      <View style={styles.scheduleMetaRow}>
+                        {scheduleParts.map((part, partIdx) => (
+                          <AppText key={`${partIdx}:${part}`} style={styles.scheduleMeta}>
+                            {partIdx > 0 ? `·\u00A0${part}` : part}
+                          </AppText>
+                        ))}
+                      </View>
                     </View>
                     <View style={styles.countPill}>
                       <ImageIcon size={12} color={colors.primary} />
@@ -168,6 +173,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.25,
     color: colors.foreground,
+  },
+  scheduleMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 6,
+    rowGap: 2,
   },
   scheduleMeta: {
     fontSize: 12.5,
