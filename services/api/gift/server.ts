@@ -149,31 +149,31 @@ export function buildGift(p: Ports) {
     });
   });
   app.setNotFoundHandler((_r, res) => res.code(404).send({ error: 'not_found' }));
-  for (const name of ['newyear.mp3', 'snowflight.mp3']) {
-    const music = readFileSync(join(p.dir, name));
-    app.get('/' + name, async (_r, res) =>
-      res.type('audio/mpeg').header('Cache-Control', 'public, max-age=86400').send(music),
-    );
-  }
-  // Safari probes inline video with a two-byte range before starting playback.
-  const loop = readFileSync(join(p.dir, 'lantern-loop.mp4'));
-  app.get('/lantern-loop.mp4', async (r, res) => {
-    res.type('video/mp4').header('Accept-Ranges', 'bytes').header('Cache-Control', 'public, max-age=3600');
-    const range = /^bytes=([0-9]+)-([0-9]*)$/.exec(r.headers.range ?? '');
-    if (!range) return res.send(loop);
-    const start = Number(range[1]);
-    const last = loop.length - 1;
-    const end = range[2] ? Math.min(Number(range[2]), last) : last;
-    if (start > end)
+  // Mobile media players can probe the first bytes before requesting playback.
+  for (const name of ['newyear.mp3', 'snowflight.mp3', 'lantern-loop.mp4']) {
+    const media = readFileSync(join(p.dir, name));
+    const video = name.endsWith('.mp4');
+    app.get('/' + name, async (r, res) => {
+      res
+        .type(video ? 'video/mp4' : 'audio/mpeg')
+        .header('Accept-Ranges', 'bytes')
+        .header('Cache-Control', video ? 'public, max-age=3600' : 'public, max-age=86400');
+      const range = /^bytes=([0-9]*)-([0-9]*)$/.exec(r.headers.range ?? '');
+      if (!range || (!range[1] && !range[2])) return res.send(media);
+      const last = media.length - 1;
+      const start = range[1] ? Number(range[1]) : Math.max(0, media.length - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), last) : last;
+      if (start > end)
+        return res
+          .code(416)
+          .header('Content-Range', 'bytes */' + media.length)
+          .send();
       return res
-        .code(416)
-        .header('Content-Range', 'bytes */' + loop.length)
-        .send();
-    return res
-      .code(206)
-      .header('Content-Range', `bytes ${start}-${end}/${loop.length}`)
-      .send(loop.subarray(start, end + 1));
-  });
+        .code(206)
+        .header('Content-Range', `bytes ${start}-${end}/${media.length}`)
+        .send(media.subarray(start, end + 1));
+    });
+  }
   for (const topic of ['bank', 'review', 'words', 'opi', 'tools', 'course']) {
     const file = 'intro-' + topic + '.webp';
     const data = readFileSync(join(p.dir, file));
@@ -187,6 +187,7 @@ export function buildGift(p: Ports) {
     '/christmas': 'index.html',
     '/newyear.css': 'newyear.css',
     '/lantern.webp': 'lantern.webp',
+    '/newyear-title.png': 'newyear-title.png',
     '/admin': 'admin.html',
     '/admin/': 'admin.html',
     '/app.js': 'app.js',
@@ -202,13 +203,15 @@ export function buildGift(p: Ports) {
         .type(
           file.endsWith('.css')
             ? 'text/css; charset=utf-8'
-            : file.endsWith('.webp')
-              ? 'image/webp'
-              : file.endsWith('.jpg')
-                ? 'image/jpeg'
-                : file.endsWith('.js')
-                  ? 'text/javascript; charset=utf-8'
-                  : 'text/html; charset=utf-8',
+            : file.endsWith('.png')
+              ? 'image/png'
+              : file.endsWith('.webp')
+                ? 'image/webp'
+                : file.endsWith('.jpg')
+                  ? 'image/jpeg'
+                  : file.endsWith('.js')
+                    ? 'text/javascript; charset=utf-8'
+                    : 'text/html; charset=utf-8',
         )
         .send(data),
     );

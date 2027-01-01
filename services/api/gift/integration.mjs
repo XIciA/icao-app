@@ -125,7 +125,13 @@ if (preview) {
 } else {
   try {
     const landing = await app.inject({ method: 'GET', url: '/' });
-    assert.match(landing.body, /01\.01 — 01\.07/);
+    assert.match(landing.body, /二〇二七，送你七天/);
+    assert.match(landing.body, /2027\.1\.1 - 2027\.1\.7 领券/);
+    assert.match(landing.body, /· 全年可兑/);
+    assert.equal(
+      (await app.inject({ method: 'GET', url: '/newyear-title.png' })).headers['content-type'],
+      'image/png',
+    );
     assert.match(landing.body, /poster="\/lantern.webp"/);
     assert.doesNotMatch(landing.body, /brand\.png|brand-icon/);
     const christmas = await app.inject({ method: 'GET', url: '/christmas' });
@@ -136,13 +142,18 @@ if (preview) {
       assert.equal(asset.statusCode, 200);
       assert.deepEqual(asset.rawPayload, readFileSync(resolve(dir, file)));
     }
-    const video = (range) => app.inject({ method: 'GET', url: '/lantern-loop.mp4', headers: { range } });
-    const probe = await video('bytes=0-1');
-    assert.equal(probe.statusCode, 206);
-    assert.equal(probe.headers['content-type'], 'video/mp4');
-    assert.equal(probe.rawPayload.length, 2);
-    assert.match(probe.headers['content-range'], /^bytes 0-1\/[0-9]+$/);
-    assert.equal((await video('bytes=999999999-')).statusCode, 416);
+    for (const file of ['lantern-loop.mp4', 'newyear.mp3', 'snowflight.mp3']) {
+      const bytes = readFileSync(resolve(dir, file));
+      const media = (range) => app.inject({ method: 'GET', url: '/' + file, headers: { range } });
+      const probe = await media('bytes=0-1');
+      assert.equal(probe.statusCode, 206);
+      assert.equal(probe.headers['content-type'], file.endsWith('.mp4') ? 'video/mp4' : 'audio/mpeg');
+      assert.deepEqual(probe.rawPayload, bytes.subarray(0, 2));
+      assert.equal(probe.headers['content-range'], 'bytes 0-1/' + bytes.length);
+      assert.deepEqual((await media('bytes=-15')).rawPayload, bytes.subarray(-15));
+      assert.deepEqual((await media('bytes=400-')).rawPayload, bytes.subarray(400));
+      assert.equal((await media('bytes=999999999-')).statusCode, 416);
+    }
     const intro = await app.inject({ method: 'GET', url: '/intro.js' });
     assert.equal(intro.statusCode, 200);
     assert.match(intro.headers['content-type'], /javascript/);
