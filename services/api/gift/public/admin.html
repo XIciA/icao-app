@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="utf-8" /><link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Gift · 听你五个会员券管理</title>
@@ -323,7 +323,7 @@
     <main>
       <p id="notice" role="status"></p>
       <section id="login">
-        <h2>圣诞会员券管理</h2>
+        <h2>活动会员券管理</h2>
         <p>使用 Gift 账号或原管理员邮箱登录</p>
         <form id="access">
           <label>账号<input type="text" id="mail" autocapitalize="none" spellcheck="false" placeholder="账号或管理员邮箱" autocomplete="username" required /></label
@@ -334,6 +334,9 @@
         </form>
       </section>
       <div id="workspace" hidden>
+        <label style="display:flex;align-items:center;gap:12px;margin-bottom:16px">当前活动
+          <select id="campaign" style="width:auto"><option value="newyear">2027 元旦 · 7 天会员券</option><option value="christmas">2026 圣诞登机牌</option></select>
+        </label>
         <div class="flex spread">
           <nav>
             <button data-panel="coupons" aria-selected="true">会员券管理</button
@@ -385,7 +388,7 @@
             <h2>渠道海报与推广链接</h2>
             <div class="scroll" id="sources"></div>
             <p>
-              各渠道海报仅二维码不同，用户邀请海报和复制的链接归入「用户自行宣传」。来源按首次访问记录。网页与下载统计点击入口的浏览器数，不能代表安装量。「可归因新增」仅包含先访问、再首次注册并在相同浏览器领券的账号，跨设备或未领券可能漏记。
+              <span id="legacy-posters" hidden>各渠道海报仅二维码不同，用户邀请海报和复制的链接归入「用户自行宣传」。</span>来源按首次访问记录。网页与下载统计点击入口的浏览器数，不能代表安装量。「可归因新增」仅包含先访问、再首次注册并在相同浏览器领券的账号，跨设备或未领券可能漏记。
             </p>
           </section>
         </div>

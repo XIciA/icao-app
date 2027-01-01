@@ -13,17 +13,13 @@ import type { ApiConfig } from '../src/config';
 import { verifyOpsPassword } from '../src/admin/admin-crypto';
 import { opsLoginSchema } from '../src/admin/admin.schemas';
 
-const open = '2026-12-24T16:44:00+08:00',
-  freeze = '2027-01-01T00:00:00+08:00',
-  close = '2028-01-01T00:00:00+08:00';
-export const phaseAt = (now: number) =>
-  now < Date.parse(open)
-    ? 'soon'
-    : now < Date.parse(freeze)
-      ? 'claim'
-      : now < Date.parse(close)
-        ? 'redeem'
-        : 'ended';
+import { campaigns, phaseAt, type Campaign } from './campaigns';
+export { phaseAt };
+function campaignOf(r: FastifyRequest): Campaign {
+  const event = r.headers['x-gift-campaign'] ?? 'christmas';
+  if (event === 'christmas' || event === 'newyear') return event;
+  return fail('invalid_campaign');
+}
 const phone = z.string().regex(/^1[3-9]\d{9}$/);
 const posters = ['internal', 'official', 'moment', 'xhs', 'douyin', 'other', 'invite'] as const;
 const channels = [...posters, 'group', 'academy', 'bilibili', 'direct'] as const;
@@ -57,7 +53,7 @@ export function buildGift(p: Ports) {
   const app = fastify({ logger: false, bodyLimit: 4096, requestTimeout: 20000 });
   const db = postgres(p.url, { max: 5, prepare: false, connection: { application_name: 'icao-gift' } });
   const grants = activation(db, p.now);
-  const phase = () => phaseAt(p.now());
+  const phase = (r: FastifyRequest) => phaseAt(p.now(), campaignOf(r));
   const secure = p.origin.startsWith('https://');
   const mac = (s: string) =>
     createHmac('sha256', p.secret)
@@ -104,7 +100,7 @@ export function buildGift(p: Ports) {
   const deliveries = setInterval(() => void grants.tick(), 15000);
   deliveries.unref();
   app.addHook('onReady', async () => {
-    await db`select account,credited,state from gift.monitor limit 0`;
+    await db`select account,campaign,credited,state from gift.monitor limit 0`;
     await db`select expires,paused from gift.balance limit 0`;
     await grants.tick();
   });
@@ -120,7 +116,7 @@ export function buildGift(p: Ports) {
       .header('Referrer-Policy', 'no-referrer')
       .header(
         'Content-Security-Policy',
-        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       );
     if (r.method === 'POST') {
       if (
@@ -153,10 +149,31 @@ export function buildGift(p: Ports) {
     });
   });
   app.setNotFoundHandler((_r, res) => res.code(404).send({ error: 'not_found' }));
-  const music = readFileSync(join(p.dir, 'snowflight.mp3'));
-  app.get('/snowflight.mp3', async (_r, res) =>
-    res.type('audio/mpeg').header('Cache-Control', 'public, max-age=86400').send(music),
-  );
+  for (const name of ['newyear.mp3', 'snowflight.mp3']) {
+    const music = readFileSync(join(p.dir, name));
+    app.get('/' + name, async (_r, res) =>
+      res.type('audio/mpeg').header('Cache-Control', 'public, max-age=86400').send(music),
+    );
+  }
+  // Safari probes inline video with a two-byte range before starting playback.
+  const loop = readFileSync(join(p.dir, 'lantern-loop.mp4'));
+  app.get('/lantern-loop.mp4', async (r, res) => {
+    res.type('video/mp4').header('Accept-Ranges', 'bytes').header('Cache-Control', 'public, max-age=3600');
+    const range = /^bytes=([0-9]+)-([0-9]*)$/.exec(r.headers.range ?? '');
+    if (!range) return res.send(loop);
+    const start = Number(range[1]);
+    const last = loop.length - 1;
+    const end = range[2] ? Math.min(Number(range[2]), last) : last;
+    if (start > end)
+      return res
+        .code(416)
+        .header('Content-Range', 'bytes */' + loop.length)
+        .send();
+    return res
+      .code(206)
+      .header('Content-Range', `bytes ${start}-${end}/${loop.length}`)
+      .send(loop.subarray(start, end + 1));
+  });
   for (const topic of ['bank', 'review', 'words', 'opi', 'tools', 'course']) {
     const file = 'intro-' + topic + '.webp';
     const data = readFileSync(join(p.dir, file));
@@ -166,7 +183,10 @@ export function buildGift(p: Ports) {
   }
   for (const [route, file] of Object.entries({
     ...Object.fromEntries(posters.map((key) => [`/poster-${key}.jpg`, `poster-${key}.jpg`])),
-    '/': 'index.html',
+    '/': 'newyear.html',
+    '/christmas': 'index.html',
+    '/newyear.css': 'newyear.css',
+    '/lantern.webp': 'lantern.webp',
     '/admin': 'admin.html',
     '/admin/': 'admin.html',
     '/app.js': 'app.js',
@@ -180,21 +200,26 @@ export function buildGift(p: Ports) {
     app.get(route, async (_r, res) =>
       res
         .type(
-          file.endsWith('.jpg')
-            ? 'image/jpeg'
-            : file.endsWith('.js')
-              ? 'text/javascript; charset=utf-8'
-              : 'text/html; charset=utf-8',
+          file.endsWith('.css')
+            ? 'text/css; charset=utf-8'
+            : file.endsWith('.webp')
+              ? 'image/webp'
+              : file.endsWith('.jpg')
+                ? 'image/jpeg'
+                : file.endsWith('.js')
+                  ? 'text/javascript; charset=utf-8'
+                  : 'text/html; charset=utf-8',
         )
         .send(data),
     );
   }
   app.get('/health', async () => {
     await db`select account from gift.coupons limit 0`;
-    return { ok: true, phase: phase(), release: p.release };
+    return { ok: true, phase: phaseAt(p.now(), 'newyear'), release: p.release };
   });
   async function visitor(r: FastifyRequest, res: FastifyReply, source: string, action = 'visit') {
-    if (!['soon', 'claim'].includes(phase())) return null;
+    if (!['soon', 'claim'].includes(phase(r))) return null;
+    const campaign = campaignOf(r);
     const seen = cookie(r, 'visitor').split('.');
     let id = seen[0] ?? '';
     if (!z.uuid().safeParse(id).success || seen[1] !== mac(id)) {
@@ -202,35 +227,38 @@ export function buildGift(p: Ports) {
       remember(res, 'visitor', id + '.' + mac(id), 86400 * 14);
     }
     if (action === 'visit' && seen[1] === mac(id)) {
-      const [existing] = await db`select visitor,channel from gift.visits where visitor=${id}`;
+      const [existing] =
+        await db`select visitor,channel from gift.visits where campaign=${campaign} and visitor=${id}`;
       if (existing) return existing;
     }
     const channel = channels.find((c) => c === source) ?? 'direct';
     const [v] =
-      await db`insert into gift.visits(visitor,channel,downloaded,web_at) values(${id},${channel},case when ${action === 'download'} then now() end,case when ${action === 'web'} then now() end)
-      on conflict(visitor) do update set web_at=coalesce(gift.visits.web_at,excluded.web_at), downloaded=coalesce(gift.visits.downloaded,excluded.downloaded) returning visitor,channel`;
+      await db`insert into gift.visits(campaign,visitor,channel,downloaded,web_at) values(${campaign},${id},${channel},case when ${action === 'download'} then now() end,case when ${action === 'web'} then now() end)
+      on conflict(campaign,visitor) do update set web_at=coalesce(gift.visits.web_at,excluded.web_at), downloaded=coalesce(gift.visits.downloaded,excluded.downloaded) returning visitor,channel`;
     return v!;
   }
+  const userCookie = (r: FastifyRequest) => (campaignOf(r) === 'newyear' ? 'user-newyear' : 'user');
   async function current(r: FastifyRequest) {
     const [m] =
       await db`select m.account,m.phone,m.auth_user_id from gift.sessions s join gift.members m on m.account=s.account and m.auth_user_id=s.principal
-      where s.digest=${digest(cookie(r, 'user'))} and s.expires>now() and (m.revoked is null or m.revoked<s.created)`;
+      where s.digest=${digest(cookie(r, userCookie(r)))} and s.expires>now() and (m.revoked is null or m.revoked<s.created)`;
     return m;
   }
-  async function coupon(account: string, mobile: string) {
+  async function coupon(campaign: Campaign, account: string, mobile: string) {
     const [pass] = await db`select code,days,issued,redeemed,revision,credited,due_at,state,expires,paused
-        from gift.monitor join gift.balance using(account) where account=${account}`;
+        from gift.monitor join gift.balance using(account) where account=${account} and campaign=${campaign}`;
     if (!pass) return null;
-    const friends = await db`select masked,at from gift.referrals where inviter=${account} order by slot`;
+    const friends =
+      await db`select masked,at from gift.referrals where campaign=${campaign} and inviter=${account} order by slot`;
     const records =
-      await db`select action,at,coalesce(added,days) as days from gift.history where account=${account} and action in ('credit','extend','schedule','cancel') order by revision desc limit 20`;
+      await db`select action,at,coalesce(added,days) as days from gift.history where campaign=${campaign} and account=${account} and action in ('credit','extend','schedule','cancel') order by revision desc limit 20`;
     return { ...pass, phone: mask(mobile), friends, records, now: p.now() };
   }
   const source = z.object({ source: z.string().max(25).optional() });
   app.post('/api/status', async (r, res) => {
     await visitor(r, res, parse(source, r).source ?? 'direct');
     const m = await current(r);
-    return { phase: phase(), pass: m ? await coupon(m.account, m.phone) : null };
+    return { phase: phase(r), pass: m ? await coupon(campaignOf(r), m.account, m.phone) : null };
   });
   for (const action of ['web', 'download'])
     app.post('/api/' + action, async (r, res) => {
@@ -238,12 +266,12 @@ export function buildGift(p: Ports) {
       return { ok: true };
     });
   app.post('/api/logout', async (r, res) => {
-    await db`delete from gift.sessions where digest=${digest(cookie(r, 'user'))}`;
-    remember(res, 'user', '', 0);
+    await db`delete from gift.sessions where digest=${digest(cookie(r, userCookie(r)))}`;
+    remember(res, userCookie(r), '', 0);
     return { ok: true };
   });
   app.post('/api/send', async (r) => {
-    if (!['claim', 'redeem'].includes(phase())) closed();
+    if (!['claim', 'redeem'].includes(phase(r))) closed();
     const { phone: num } = parse(z.object({ phone }).strict(), r);
     await limit('sms:' + ip(r), 14, 600);
     await limit('phone:' + num, 5, 3600);
@@ -253,11 +281,12 @@ export function buildGift(p: Ports) {
       return { id: randomUUID(), wait: 60 };
     }
     const grant = await p.otp.startExisting('+86' + num, ip(r));
-    await db`insert into gift.challenges (id,principal,expires) values (${grant.challengeId},${m.auth_user_id},now()+interval '5 minutes')`;
+    await db`insert into gift.challenges (campaign,id,principal,expires) values (${campaignOf(r)},${grant.challengeId},${m.auth_user_id},now()+interval '5 minutes')`;
     return { id: grant.challengeId, wait: 60 };
   });
   app.post('/api/verify', async (r, res) => {
-    const mode = phase();
+    const campaign = campaignOf(r);
+    const mode = phase(r);
     if (mode !== 'claim' && mode !== 'redeem') closed();
     const {
       phone: num,
@@ -267,7 +296,7 @@ export function buildGift(p: Ports) {
     await limit('verify:' + ip(r), 40, 600);
     const [m] =
       await db`select m.account,m.auth_user_id from gift.challenges c join gift.members m on m.auth_user_id=c.principal
-      where c.id=${id} and c.expires>now() and m.phone=${num}`;
+      where c.campaign=${campaignOf(r)} and c.id=${id} and c.expires>now() and m.phone=${num}`;
     if (!m) return fail('invalid_phone_otp', 403);
     await p.otp.verifyLogin({ challengeId: id, phone: '+86' + num, token, purpose: 'login' }, ip(r));
     const v = await visitor(r, res, 'direct');
@@ -276,32 +305,36 @@ export function buildGift(p: Ports) {
       const [ok] = await tx`delete from gift.challenges where id=${id} and principal=${m.auth_user_id}
         and exists(select 1 from public.phone_otp_intents where id=${id} and verified_auth_user_id=${m.auth_user_id} and status='consumed') returning id`;
       if (!ok) fail('invalid_phone_otp', 403);
-      if (mode !== phase()) closed();
+      if (mode !== phase(r)) closed();
       if (mode === 'claim') {
-        await tx`insert into gift.coupons(account,code,channel) values(${m.account},${'RY5-' + randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g)!.join('-')},${v?.channel ?? 'direct'}) on conflict(account) do nothing`;
+        await tx`insert into gift.coupons(campaign,days,account,code,channel) values(${campaign},${campaigns[campaign].days},${m.account},${'RY5-' + randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g)!.join('-')},${v?.channel ?? 'direct'}) on conflict(campaign,account) do nothing`;
         if (v)
-          await tx`update gift.visits set linked=${m.account},linked_at=now() where visitor=${v.visitor} and linked is null`;
+          await tx`update gift.visits set linked=${m.account},linked_at=now() where campaign=${campaign} and visitor=${v.visitor} and linked is null`;
       }
-      await tx`delete from gift.sessions where digest=${digest(cookie(r, 'user'))}`;
+      await tx`delete from gift.sessions where digest=${digest(cookie(r, userCookie(r)))}`;
       await tx`insert into gift.sessions(digest,account,principal,expires) values(${digest(raw)},${m.account},${m.auth_user_id},now()+interval '7 days')`;
     });
-    const pass = await coupon(m.account, num);
+    const pass = await coupon(campaignOf(r), m.account, num);
     if (!pass) {
       await db`delete from gift.sessions where digest=${digest(raw)}`;
       return fail('no_coupon', 404);
     }
-    remember(res, 'user', raw, 7 * 86400);
-    return { phase: phase(), pass };
+    remember(res, userCookie(r), raw, 7 * 86400);
+    return { phase: phase(r), pass };
   });
   app.post('/api/redeem', async (r) => {
     const m = await current(r);
     if (!m) return fail('login', 401);
     await limit('redeem:' + m.account, 30, 600);
-    await grants.change({ account: m.account, principal: m.auth_user_id }, parse(userChange, r));
-    return { phase: phase(), pass: await coupon(m.account, m.phone) };
+    await grants.change(
+      { account: m.account, principal: m.auth_user_id },
+      parse(userChange, r),
+      campaignOf(r),
+    );
+    return { phase: phase(r), pass: await coupon(campaignOf(r), m.account, m.phone) };
   });
   app.post('/api/invite', async (r) => {
-    if (phase() !== 'claim') closed();
+    if (campaignOf(r) !== 'christmas' || phase(r) !== 'claim') closed();
     const { phone: num } = parse(z.object({ phone }).strict(), r);
     const m = await current(r);
     if (!m) return fail('login', 401);
@@ -309,8 +342,8 @@ export function buildGift(p: Ports) {
     await limit('invite-ip:' + ip(r), 60, 3600);
     await db.begin(async (tx) => {
       const [own] =
-        await tx`select days,redeemed,voided_at from gift.coupons where account=${m.account} for update`;
-      if (!own || own.voided_at || own.days >= 30 || phase() !== 'claim') return closed();
+        await tx`select days,redeemed,voided_at from gift.coupons where campaign='christmas' and account=${m.account} for update`;
+      if (!own || own.voided_at || own.days >= 30 || phase(r) !== 'claim') return closed();
       const [friend] =
         await tx`select account from gift.members where phone=${num} and account<>${m.account}`;
       if (!friend) return fail('ineligible', 409);
@@ -322,12 +355,12 @@ export function buildGift(p: Ports) {
       const [after] = await tx`update gift.coupons set days=days+10,revision=revision+1,
         due_at=case when redeemed is not null then now() else due_at end,
         requested_by=case when redeemed is not null then 'invite' else requested_by end
-        where account=${m.account} returning days,revision,due_at`;
+        where campaign='christmas' and account=${m.account} returning days,revision,due_at`;
       await tx`insert into gift.history(account,actor,action,reason,days,revision,due_at)
         values(${m.account},'self','invite','好友助力增加 10 天',${after!.days},${after!.revision},${after!.due_at})`;
     });
     await grants.deliver(m.account);
-    return { phase: phase(), pass: await coupon(m.account, m.phone) };
+    return { phase: phase(r), pass: await coupon(campaignOf(r), m.account, m.phone) };
   });
   app.post('/api/admin/login', async (r, res) => {
     await limit('admin:' + ip(r), 7, 600);
@@ -373,6 +406,8 @@ export function buildGift(p: Ports) {
   });
   app.post('/api/admin/report', async (r) => {
     const actor = await staff(r);
+    const campaign = campaignOf(r);
+    const { open, freeze } = campaigns[campaign];
     const { search, filter, page, channel } = parse(
       z
         .object({
@@ -398,7 +433,7 @@ export function buildGift(p: Ports) {
       c.due_at,c.requested_by,c.state,c.credited,c.problem,c.attempts,c.retry_at,c.review,b.expires,b.paused,
       m.name,m.phone,m.registered, count(*) over()::int as matches
       from gift.monitor c join gift.balance b on b.account=c.account left join gift.members m on m.account=c.account
-      where (${filter}='all' or c.state=${filter} or (${filter}='review' and c.review))
+      where c.campaign=${campaign} and (${filter}='all' or c.state=${filter} or (${filter}='review' and c.review))
         and (${channel}='all' or c.channel=${channel})
         and (${search}='' or position(upper(${search}) in c.code)>0 or position(${search} in m.phone)>0 or position(lower(${search}) in lower(m.name))>0)
       order by (c.state='failed') desc,c.review desc,c.issued desc,c.code limit 30 offset ${page * 30}`;
@@ -407,42 +442,43 @@ export function buildGift(p: Ports) {
       count(*) filter(where state='processing')::int processing,count(*) filter(where review)::int reviews,
       count(*) filter(where state='unused')::int unused,count(*) filter(where state='void')::int voided,
       coalesce(sum(days),0)::int as days, count(*) filter(where days>10)::int as inviters,
-      count(*) filter(where days=30)::int as maxed,(select count(*)::int from gift.referrals) as invited,
+      count(*) filter(where days=30)::int as maxed,(select count(*)::int from gift.referrals where campaign=${campaign}) as invited,
       (select count(distinct account)::int from gift.members where first_phone and registered>=${open} and registered<${freeze}) as registered
-      from gift.monitor`;
+      from gift.monitor where campaign=${campaign}`;
     const breakdown = await db`with traffic as (
-      select channel,count(*)::int as views,count(web_at)::int as web,count(downloaded)::int as downloads from gift.visits group by channel
+      select channel,count(*)::int as views,count(web_at)::int as web,count(downloaded)::int as downloads from gift.visits where campaign=${campaign} group by channel
     ), conversions as (
       select c.channel,count(*)::int as claims,count(*) filter(where m.first_phone and m.registered>=${open} and m.registered<${freeze}
-        and exists(select 1 from gift.visits v where v.linked=c.account and v.channel=c.channel and v.seen<=m.registered
+        and exists(select 1 from gift.visits v where v.campaign=c.campaign and v.linked=c.account and v.channel=c.channel and v.seen<=m.registered
           and v.linked_at>=m.registered))::int as linked
-      from gift.coupons c left join gift.members m on m.account=c.account group by c.channel
+      from gift.coupons c left join gift.members m on m.account=c.account where c.campaign=${campaign} group by c.channel
     ) select * from traffic full join conversions using(channel) order by views desc nulls last`;
     const daily =
       await db`select day::text as day, sum(visits)::int visits,sum(downloads)::int downloads,sum(claims)::int claims,sum(referrals)::int referrals,sum(used)::int used from (
-        select (seen at time zone 'Asia/Shanghai')::date as day,1 visits,0 downloads,0 claims,0 referrals,0 used from gift.visits
-        union all select (downloaded at time zone 'Asia/Shanghai')::date,0,1,0,0,0 from gift.visits where downloaded is not null
-        union all select (issued at time zone 'Asia/Shanghai')::date,0,0,1,0,0 from gift.coupons
-        union all select (r.at at time zone 'Asia/Shanghai')::date,0,0,0,1,0 from gift.referrals r
-        union all select (redeemed at time zone 'Asia/Shanghai')::date,0,0,0,0,1 from gift.coupons where redeemed is not null
+        select (seen at time zone 'Asia/Shanghai')::date as day,1 visits,0 downloads,0 claims,0 referrals,0 used from gift.visits where campaign=${campaign}
+        union all select (downloaded at time zone 'Asia/Shanghai')::date,0,1,0,0,0 from gift.visits where campaign=${campaign} and downloaded is not null
+        union all select (issued at time zone 'Asia/Shanghai')::date,0,0,1,0,0 from gift.coupons where campaign=${campaign}
+        union all select (r.at at time zone 'Asia/Shanghai')::date,0,0,0,1,0 from gift.referrals r where campaign=${campaign}
+        union all select (redeemed at time zone 'Asia/Shanghai')::date,0,0,0,0,1 from gift.coupons where campaign=${campaign} and redeemed is not null
       ) d group by day order by day desc`;
     const events =
-      await db`select h.actor,h.action,h.days,h.at,h.reason,h.due_at,c.code from gift.history h join gift.coupons c using(account) order by h.id desc limit 50`;
-    return { phase: phase(), now: p.now(), email: actor.email, rows, totals, breakdown, daily, events };
+      await db`select h.actor,h.action,h.days,h.at,h.reason,h.due_at,c.code from gift.history h join gift.coupons c using(campaign,account) where c.campaign=${campaign} order by h.id desc limit 50`;
+    return { phase: phase(r), now: p.now(), email: actor.email, rows, totals, breakdown, daily, events };
   });
   const code = z.string().regex(/^RY5(-[0-9A-F]{4}){4}$/);
   app.post('/api/admin/history', async (r) => {
     await staff(r);
     const q = parse(z.object({ code }), r);
-    return db`select h.actor,h.at,h.action,h.reason,h.days,h.due_at from gift.history h join gift.coupons c using(account)
-      where c.code=${q.code} order by h.revision desc`;
+    return db`select h.actor,h.at,h.action,h.reason,h.days,h.due_at from gift.history h join gift.coupons c using(campaign,account)
+      where c.campaign=${campaignOf(r)} and c.code=${q.code} order by h.revision desc`;
   });
   app.post('/api/admin/change', async (r) => {
     const actor = await staff(r);
     await limit('ops-change:' + actor.email, 120, 600);
     const q = parse(staffChange, r);
-    await grants.change({ staff: actor.email }, q);
-    const [row] = await db`select state,credited,days,review from gift.monitor where code=${q.code}`;
+    await grants.change({ staff: actor.email }, q, campaignOf(r));
+    const [row] =
+      await db`select state,credited,days,review from gift.monitor where campaign=${campaignOf(r)} and code=${q.code}`;
     return { ok: true, ...row };
   });
   return app;
