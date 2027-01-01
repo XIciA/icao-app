@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d183c">
 <title>听你五个 · 圣诞登机牌</title>
@@ -67,6 +67,8 @@ body:not(.loaded) .corner-tools {visibility:hidden}
 #load-error>div {width:min(330px,90vw);background:#fffdf8;color:var(--ink);border-radius:22px;padding:25px 22px;box-shadow:0 18px 60px #0003}
 #load-error h2 {font-size:20px;margin:0 0 6px}
 #load-error p {margin:0 0 20px}
+.event-nav {text-align:center;position:relative;z-index:2;margin:16px auto 0;font-size:13px;color:#fff3d8}
+.event-nav>* {display:inline-block;padding:8px 14px}
 .filing {display:block;margin:0 auto;width:max-content;font-size:11px;line-height:24px;padding-bottom:var(--safe);color:#d6e2ffac;letter-spacing:.025em}
 @media(min-width:921px) and (orientation:landscape){
   .is-unpacked .masthead {margin:0 0 18px}
@@ -416,13 +418,17 @@ html.intro-active {overflow:hidden}
 </style>
 </head>
 <body>
+<!-- scene -->
 <div class="scene-bg" aria-hidden="true"><picture><source media="(max-width:920px),(orientation:portrait)" srcset="bg-mobile.jpg"><img class="scene-desktop" src="bg-desktop.jpg" alt=""></picture></div>
+<!-- /scene -->
 <canvas id="snow-canvas" aria-hidden="true"></canvas>
 <main class="shell">
   <div class="stage-col">
     <header class="masthead">
       <span class="brand-pill">
+<!-- icon -->
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 1v22M2.5 6.5l19 11M2.5 17.5l19-11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4M21 14l-4 1 1 4M3 14l4 1-1 4M21 10l-4-1 1-4" stroke-width="1.45"/></svg>
+<!-- /icon -->
         听你五个<button class="intro-open" type="button" aria-haspopup="dialog" aria-controls="intro" hidden>了解 App<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
       </span>
       <div class="corner-tools">
@@ -439,6 +445,7 @@ html.intro-active {overflow:hidden}
     <section id="load-error" hidden>
       <div><h2 role="alert">暂时无法加载</h2><p class="sheet-desc">请检查网络连接后重试。</p><button id="retry" class="btn-primary">重新加载</button></div>
     </section>
+<!-- hero -->
     <div class="hero-head">
       <h1 class="hero-title" id="hero-title">免费领 <em>10</em> 天 ICAO 会员券</h1>
       <div class="hero-sub"><span class="date-pill" id="date-pill">12.24 — 12.31</span><span id="hero-sub">好友助力，最高 30 天</span></div>
@@ -446,9 +453,11 @@ html.intro-active {overflow:hidden}
     <div class="mobile-art-window" aria-hidden="true">
       <div class="scene-mobile-wrap"><picture><source media="(min-width:921px) and (orientation:landscape)" srcset="bg-desktop.jpg"><img class="scene-mobile" src="bg-mobile.jpg" alt=""></picture></div>
     </div>
+<!-- /hero -->
     <div class="card-arena">
       <section class="envelope-stage" id="view-envelope" aria-label="拆开圣诞礼物">
         <button type="button" class="envelope-btn" id="envelope-trigger" aria-label="点击信封拆开圣诞礼物">
+<!-- envelope -->
           <span class="mail-back">
           <svg class="mail-lining" preserveAspectRatio="none" viewBox="0 0 400 150" aria-hidden="true">
             <defs><linearGradient id="lining" x2="0%" y2="100%"><stop stop-color="#142343"/><stop offset=".2" stop-color="#2b416c"/><stop offset="1" stop-color="#425d8a"/></linearGradient></defs>
@@ -668,6 +677,7 @@ html.intro-active {overflow:hidden}
   <use href="#ry5stp-num5" fill="url(#ry5stp-gold-num)" stroke="#fff4d2" stroke-opacity="0.32" stroke-width="0.35" stroke-linejoin="round"/>
 </svg>
           <span class="mail-hint" aria-hidden="true">点击拆信</span>
+<!-- /envelope -->
         </button>
       </section>
       <section class="pass-stage" id="view-pass" tabindex="-1" hidden aria-label="圣诞会员登机牌">
@@ -770,6 +780,7 @@ html.intro-active {overflow:hidden}
       </section>
 
     </div>
+    <div class="event-nav"><a href="/">返回元旦活动 ›</a></div>
   </div>
 </main>
 
