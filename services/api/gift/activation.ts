@@ -2,8 +2,7 @@ import { HttpException } from '@nestjs/common';
 import type postgres from 'postgres';
 import { z } from 'zod';
 
-const end = Date.parse('2028-01-01T00:00:00+08:00');
-const start = Date.parse('2026-12-24T16:44:00+08:00');
+import { end, campaigns, type Campaign } from './campaigns';
 export const dayCN = (now: number) => new Date(now + 28800000).toISOString().slice(0, 10);
 export const version = z.number().int().nonnegative();
 export const timing = z.iso.date().optional();
@@ -45,24 +44,25 @@ type Principal = { account: string; principal: string } | { staff: string };
 export function activation(db: postgres.Sql, clock: () => number) {
   // The coupon is the persistent work item. A failed or interrupted commit never
   // consumes the credit. Claims, edits and the worker serialize on the same row.
-  async function deliver(account: string) {
+  async function deliver(account: string, campaign: Campaign = 'christmas') {
     return db.begin(async (tx) => {
       await tx`set local lock_timeout='3s'`;
       await tx`set local statement_timeout='8s'`;
-      const [row] = await tx`select * from gift.coupons where account=${account} and due_at<=now()
+      const [row] =
+        await tx`select * from gift.coupons where account=${account} and campaign=${campaign} and due_at<=now()
         and coalesce(retry_at,due_at)<=now() and voided_at is null for update`;
       if (!row) return;
       try {
         await tx.savepoint(async (conn) => {
-          await conn`select gift.fulfil(${account})`;
+          await conn`select gift.fulfil(${account},${campaign})`;
         });
       } catch (error) {
         const problem = (error as { code?: string }).code === 'P4404' ? 'account' : 'service';
         await tx`update gift.coupons set attempts=least(100,attempts+1),problem=${problem},
-          retry_at=now()+interval '30 seconds' * power(2,least(attempts,7)),revision=revision+1 where account=${account}`;
+          retry_at=now()+interval '30 seconds' * power(2,least(attempts,7)),revision=revision+1 where account=${account} and campaign=${campaign}`;
         if (row.problem !== problem)
-          await tx`insert into gift.history(account,actor,action,reason,days,revision,due_at)
-          values(${account},'system','failed',${problem === 'account' ? '账号暂不可用，保留权益' : '权益服务暂不可用，将重试'},${row.days},${row.revision + 1},${row.due_at})`;
+          await tx`insert into gift.history(campaign,account,actor,action,reason,days,revision,due_at)
+          values(${campaign},${account},'system','failed',${problem === 'account' ? '账号暂不可用，保留权益' : '权益服务暂不可用，将重试'},${row.days},${row.revision + 1},${row.due_at})`;
         console.error('gift_grant_deferred', problem, (error as { code?: string }).code);
       }
     });
@@ -74,11 +74,11 @@ export function activation(db: postgres.Sql, clock: () => number) {
     working = true;
     try {
       const due =
-        await db`select account from gift.coupons where due_at<=now() and coalesce(retry_at,due_at)<=now()
+        await db`select account,campaign from gift.coupons where due_at<=now() and coalesce(retry_at,due_at)<=now()
         and voided_at is null order by due_at limit 40`;
       for (const row of due) {
         try {
-          await deliver(row.account);
+          await deliver(row.account, row.campaign);
         } catch {
           console.error('gift_delivery_retry');
         }
@@ -90,12 +90,12 @@ export function activation(db: postgres.Sql, clock: () => number) {
     }
   }
 
-  async function change(who: Principal, q: Command) {
+  async function change(who: Principal, q: Command, campaign: Campaign) {
     const actor = 'staff' in who ? who.staff : 'self';
     const account = await db.begin(async (tx) => {
       const [c] = await tx`select c.*,m.phone,m.auth_user_id from gift.coupons c
         left join gift.members m on m.account=c.account
-        where ${'account' in who ? tx`c.account=${who.account}` : tx`c.code=${'code' in q ? q.code : ''}`}
+        where c.campaign=${campaign} and ${'account' in who ? tx`c.account=${who.account}` : tx`c.code=${'code' in q ? q.code : ''}`}
         for update of c`;
       if (!c || c.revision !== q.revision || !c.phone) return stale();
       if ('account' in who) {
@@ -107,7 +107,10 @@ export function activation(db: postgres.Sql, clock: () => number) {
         'reason' in q
           ? q.reason
           : { redeem: '本人确认开通', schedule: '本人预约开通', cancel: '本人取消预约' }[q.action];
-      if (now < start || (now >= end && !['retry', 'review', 'resolve'].includes(action)))
+      if (
+        now < Date.parse(campaigns[campaign].open) ||
+        (now >= end && !['retry', 'review', 'resolve'].includes(action))
+      )
         throw new HttpException('closed', 409);
       if (
         (q.date !== undefined) !== (action === 'schedule') ||
@@ -147,6 +150,7 @@ export function activation(db: postgres.Sql, clock: () => number) {
         case 'restore':
           break;
         case 'adjust': {
+          if (campaign !== 'christmas') return stale();
           if (!('days' in q) || !q.days || q.days === days || q.days < c.credited || (due && !future))
             return stale();
           days = q.days;
@@ -168,17 +172,17 @@ export function activation(db: postgres.Sql, clock: () => number) {
           break;
       }
       if (action === 'review' || action === 'resolve') {
-        await tx`update gift.coupons set review=${review},revision=revision+1 where account=${c.account}`;
+        await tx`update gift.coupons set review=${review},revision=revision+1 where account=${c.account} and campaign=${campaign}`;
       } else {
         await tx`update gift.coupons set due_at=${run ? tx`now()` : due},requested_by=${by},days=${days},
           voided_at=${action === 'void' ? new Date(now) : null},retry_at=null,problem=null,attempts=0,revision=revision+1
-          where account=${c.account}`;
+          where account=${c.account} and campaign=${campaign}`;
       }
-      await tx`insert into gift.history(account,actor,action,reason,days,revision,due_at)
-       values(${c.account},${actor},${action},${reason},${days},${c.revision + 1},${due})`;
+      await tx`insert into gift.history(campaign,account,actor,action,reason,days,revision,due_at)
+       values(${campaign},${c.account},${actor},${action},${reason},${days},${c.revision + 1},${due})`;
       return run ? String(c.account) : null;
     });
-    if (account) await deliver(account);
+    if (account) await deliver(account, campaign);
   }
   return { change, tick, deliver };
 }

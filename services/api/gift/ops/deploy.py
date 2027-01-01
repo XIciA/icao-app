@@ -55,9 +55,9 @@ else:
     if sql("select to_regclass('gift.coupons') is null") == 't':
         sql(Path('services/api/gift/001-gift.sql').read_text())
     sql(activation.read_text())
-assert sql("""select has_function_privilege('icao_gift','gift.fulfil(uuid)','EXECUTE')
-    and not has_function_privilege('anon','gift.fulfil(uuid)','EXECUTE')
-    and not has_function_privilege('authenticated','gift.fulfil(uuid)','EXECUTE')
+assert sql("""select has_function_privilege('icao_gift','gift.fulfil(uuid,text)','EXECUTE')
+    and not has_function_privilege('anon','gift.fulfil(uuid,text)','EXECUTE')
+    and not has_function_privilege('authenticated','gift.fulfil(uuid,text)','EXECUTE')
     and not has_column_privilege('icao_gift','gift.coupons','credited','UPDATE')
     and not has_table_privilege('icao_gift','gift.credits','INSERT,UPDATE,DELETE')""")=='t'
 assert sql("""select count(*) from pg_class where relnamespace='public'::regnamespace and relkind in ('r','p') and relname not in ('phone_otp_intents','sms_delivery_attempts')

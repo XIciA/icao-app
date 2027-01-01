@@ -16,7 +16,7 @@ const sources = {
   bilibili: 'B站',
   direct: '直接访问',
 };
-const names = { soon: '预热中', claim: '领券与助力中', redeem: '兑换中', ended: '活动结束' };
+const names = { soon: '预热中', claim: '领券中', redeem: '兑换中', ended: '活动结束' };
 const when = (s) =>
   s ? new Date(s).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }) : '—';
 function el(tag, content, cls) {
@@ -69,7 +69,7 @@ function signedOut() {
 async function api(path, body = {}) {
   const r = await fetch('/api/admin/' + path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Gift': '1' },
+    headers: { 'Content-Type': 'application/json', 'X-Gift': '1', 'X-Gift-Campaign': $('campaign').value },
     body: JSON.stringify(body),
   });
   if (!r.ok) {
@@ -192,9 +192,10 @@ async function show(row, phase) {
       choices.push('redeem');
       if (dateCN(lastTime) < '2027-12-31') choices.push('schedule');
       if (row.state === 'scheduled') choices.push('cancel');
-      choices.push('adjust', 'void');
+      if (row.days !== 7) choices.push('adjust');
+      choices.push('void');
     } else if (row.state === 'void') choices.push('restore');
-    else if (row.state === 'used' && row.credited < 30) choices.push('adjust');
+    else if (row.state === 'used' && row.days !== 7 && row.credited < 30) choices.push('adjust');
   }
   if (row.state === 'failed') choices.push('retry');
   if (row.credited) choices.push(row.review ? 'resolve' : 'review');
@@ -245,6 +246,8 @@ async function report(initial = false) {
     });
     if (ticket !== seq) return;
     const { phase, rows, totals: t, breakdown, daily } = data;
+    const ny = $('campaign').value === 'newyear';
+    $('legacy-posters').hidden = ny;
     lastTime = data.now;
     table(
       'events',
@@ -307,8 +310,7 @@ async function report(initial = false) {
       可归因新增: sum('linked'),
       全站新增: t.registered,
       领券人数: t.coupons,
-      助力成功: t.invited,
-      '领满 30 天': t.maxed,
+      ...(ny ? {} : { 助力成功: t.invited, '领满 30 天': t.maxed }),
       待兑换: t.unused,
       已预约: t.scheduled,
       开通中: t.processing,
@@ -323,26 +325,35 @@ async function report(initial = false) {
     const peak = Math.max(1, ...daily.map((d) => d.visits));
     table(
       'daily',
-      ['日期', '新增访客', '下载点击', '领券', '助力', '到账'],
+      ['日期', '新增访客', '下载点击', '领券', ...(ny ? [] : ['助力']), '到账'],
       daily.map((d) => {
         const bar = el('span', '', 'stripe');
         bar.style.width = (d.visits / peak) * 100 + '%';
-        return [d.day, [d.visits, bar], d.downloads, d.claims, d.referrals, d.used];
+        return [d.day, [d.visits, bar], d.downloads, d.claims, ...(ny ? [] : [d.referrals]), d.used];
       }),
     );
     table(
       'sources',
-      ['来源', '宣传海报', '活动链接', '访客', '网页注册点击', '下载点击', '可归因新增', '领券'],
+      [
+        '来源',
+        ...(ny ? [] : ['宣传海报']),
+        '活动链接',
+        '访客',
+        '网页注册点击',
+        '下载点击',
+        '可归因新增',
+        '领券',
+      ],
       Object.entries(sources).map(([key, v]) => {
         const b = breakdown.find((s) => s.channel === key) || {};
-        const link = 'https://gift.readyoufife.com/' + (key === 'direct' ? '' : '?from=' + key);
+        const link = location.origin + (ny ? '/' : '/christmas') + (key === 'direct' ? '' : '?from=' + key);
         const poster = el('a', '下载海报');
         poster.href = '/poster-' + key + '.jpg';
         poster.download = '听你五个-圣诞礼物-' + v + '.jpg';
         poster.setAttribute('aria-label', '下载' + v + '海报');
         return [
           v,
-          Object.hasOwn(posterNames, key) ? poster : '—',
+          ...(ny ? [] : [Object.hasOwn(posterNames, key) ? poster : '—']),
           button('复制链接', async (e) => {
             const btn = e.currentTarget;
             try {
@@ -432,6 +443,12 @@ $('logout').onclick = async () => {
   }
 };
 $('close').onclick = () => $('detail').close();
+$('campaign').onchange = () => {
+  page = 0;
+  $('search').reset();
+  for (const id of ['list', 'metrics', 'sources', 'daily', 'events']) $(id).replaceChildren();
+  report();
+};
 $('search').onsubmit = (e) => {
   e.preventDefault();
   page = 0;

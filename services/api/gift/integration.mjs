@@ -99,13 +99,14 @@ otp.client = () => ({
 let now = process.argv[2] === 'preview' ? Date.now() : Date.parse('2026-12-24T08:44:00Z');
 let admin = true;
 let upstreamCalls = 0;
-const giftPassword = randomUUID();
+const preview = process.argv[2] === 'preview';
+const giftPassword = preview ? 'preview-only' : randomUUID();
 const app = buildGift({
   dir,
   origin,
   url,
   otp,
-  now: () => now,
+  now: () => (preview ? Date.now() : now),
   release: 'local-only',
   secret: randomUUID(),
   giftPasswordHash: await hashOpsPassword(giftPassword),
@@ -117,11 +118,31 @@ const app = buildGift({
     };
   },
 });
-if (process.argv[2] === 'preview') {
-  await app.listen({ port: 18769, host: '127.0.0.1' });
+if (preview) {
+  const { localPreview } = await import('./preview.mjs');
+  await localPreview({ app, root, ids, accounts, token, origin });
   console.log('fixture preview listening');
 } else {
   try {
+    const landing = await app.inject({ method: 'GET', url: '/' });
+    assert.match(landing.body, /01\.01 — 01\.07/);
+    assert.match(landing.body, /poster="\/lantern.webp"/);
+    assert.doesNotMatch(landing.body, /brand\.png|brand-icon/);
+    const christmas = await app.inject({ method: 'GET', url: '/christmas' });
+    assert.match(christmas.body, /圣诞登机牌/);
+    assert.doesNotMatch(christmas.body, /lantern\.webp/);
+    for (const file of ['lantern.webp', 'newyear.mp3', 'lantern-loop.mp4']) {
+      const asset = await app.inject({ method: 'GET', url: '/' + file });
+      assert.equal(asset.statusCode, 200);
+      assert.deepEqual(asset.rawPayload, readFileSync(resolve(dir, file)));
+    }
+    const video = (range) => app.inject({ method: 'GET', url: '/lantern-loop.mp4', headers: { range } });
+    const probe = await video('bytes=0-1');
+    assert.equal(probe.statusCode, 206);
+    assert.equal(probe.headers['content-type'], 'video/mp4');
+    assert.equal(probe.rawPayload.length, 2);
+    assert.match(probe.headers['content-range'], /^bytes 0-1\/[0-9]+$/);
+    assert.equal((await video('bytes=999999999-')).statusCode, 416);
     const intro = await app.inject({ method: 'GET', url: '/intro.js' });
     assert.equal(intro.statusCode, 200);
     assert.match(intro.headers['content-type'], /javascript/);
@@ -138,7 +159,7 @@ if (process.argv[2] === 'preview') {
     assert.equal(music.statusCode, 200);
     assert.equal(music.headers['content-type'], 'audio/mpeg');
     assert.deepEqual(music.rawPayload, readFileSync(resolve(dir, 'snowflight.mp3')));
-    const client = () => {
+    const client = (campaign = 'christmas') => {
       const jar = {};
       return async (path, payload = {}, expected = 200) => {
         const res = await app.inject({
@@ -147,6 +168,8 @@ if (process.argv[2] === 'preview') {
           headers: {
             origin,
             'x-gift': '1',
+            'x-gift-campaign': campaign,
+            'x-real-ip': campaign === 'newyear' ? '192.0.2.27' : '127.0.0.1',
             cookie: Object.entries(jar)
               .map(([k, v]) => k + '=' + v)
               .join('; '),
@@ -418,6 +441,80 @@ if (process.argv[2] === 'preview') {
     await win('send', { phone: win === a ? phones[0] : phones[1] }, 429);
     await root`update public.phone_otp_intents set provider_completed_at=now()-interval '90 seconds'`;
     assert.equal((await login(win, win === a ? phones[0] : phones[1])).code, pass.code);
+    // A Christmas holder can claim once more. A different event cannot change the old ticket.
+    assert.equal(phaseAt(now - 1, 'newyear'), 'soon');
+    assert.equal(phaseAt(now, 'newyear'), 'claim');
+    const ny = client('newyear');
+    const nyAdmin = client('newyear');
+    await nyAdmin('admin/login', localLogin);
+    await ny('status', { source: 'official' });
+    const resetCooldown = async () =>
+      root`update public.phone_otp_intents set provider_completed_at=now()-interval '90 seconds'`;
+    await resetCooldown();
+    const nyPass = await login(ny, phones[4]);
+    assert.equal(nyPass.days, 7);
+    assert.notEqual(nyPass.code, final.code);
+    assert.deepEqual(nyPass.friends, []);
+    assert.deepEqual(nyPass.records, []);
+    await ny('invite', { phone: phones[3] }, 409);
+    await ny('redeem', self(final), 409);
+    await nyAdmin(
+      'admin/change',
+      { ...change, code: nyPass.code, revision: 0, action: 'adjust', days: 30, last4: phones[4].slice(-4) },
+      409,
+    );
+    assert.deepEqual(await nyAdmin('admin/history', { code: final.code }), []);
+    const reservation = (await ny('redeem', self(nyPass, 'schedule', '2027-01-03'))).pass;
+    assert.equal(reservation.state, 'scheduled');
+    const cancelled = (await ny('redeem', self(reservation, 'cancel'))).pass;
+    const nyBooked = (await ny('redeem', self(cancelled, 'schedule', '2027-01-04'))).pass;
+    const grant = (await ny('redeem', self(nyBooked))).pass;
+    assert.equal(grant.credited, 7);
+    assert.equal(+new Date(grant.expires) - new Date(final.expires), 7 * day);
+    await ny('redeem', self(nyBooked), 409);
+    await resetCooldown();
+    assert.equal((await login(ny, phones[4])).code, nyPass.code);
+    const stats = await nyAdmin('admin/report', report);
+    assert.equal(stats.totals.coupons, 1);
+    assert.equal(stats.totals.used, 1);
+    assert.equal(stats.totals.invited, 0);
+    assert.equal(stats.rows[0].code, nyPass.code);
+    assert.ok(stats.events.every((r) => r.code === nyPass.code));
+    assert.equal(stats.breakdown.length, 1);
+    assert.equal(stats.breakdown[0].channel, 'official');
+    assert.ok((await local('admin/report', report)).rows.every((r) => r.days !== 7));
+    assert.equal((await root`select sum(amount)::int d from gift.credits where account=${account}`)[0].d, 37);
+    const cutoff = Date.parse('2027-01-08T00:00:00+08:00');
+    assert.equal(phaseAt(cutoff - 1, 'newyear'), 'claim');
+    now = cutoff;
+    assert.equal(phaseAt(now, 'newyear'), 'redeem');
+    await resetCooldown();
+    const late = client('newyear');
+    const lateId = await late('send', { phone: phones[8] });
+    await late('verify', { phone: phones[8], id: lateId.id, token }, 404);
+    assert.equal((await ny('status')).pass.code, nyPass.code);
+    // Two due events for the same account must serialize on the membership ledger.
+    const dual = accounts.get(phones[8]);
+    assert.equal((await root`select count(*)::int n from gift.coupons where account=${dual}`)[0].n, 0);
+    await root`insert into gift.coupons(campaign,account,code,channel,days,due_at,requested_by)
+       values('christmas',${dual},'legacy-due','direct',10,now(),'self'),
+             ('newyear',${dual},'new-due','direct',7,now(),'self')`;
+    const queueDb = postgres(url, { max: 4 });
+    try {
+      const queue = activation(queueDb, Date.now);
+      await Promise.all([
+        queue.deliver(dual, 'christmas'),
+        queue.deliver(dual, 'newyear'),
+        queue.deliver(dual, 'newyear'),
+      ]);
+      const [balance] =
+        await root`select count(*)::int n,extract(epoch from max(ends_at)-min(starts_at))::int seconds from membership_entitlement_segments where account_id=${dual}`;
+      assert.equal(balance.n, 2);
+      assert.equal(balance.seconds, 17 * 86400);
+    } finally {
+      await queueDb.end();
+    }
+    console.log('PASS independent New Year coupon, booking, stacking, restricted reports, closed claims');
     admin = false;
     await manager('admin/report', report, 403);
     now = Date.parse('2027-12-31T16:00:00Z');

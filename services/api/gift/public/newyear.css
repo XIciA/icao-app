@@ -1,0 +1,400 @@
+/* Keep the aircraft and both lanterns visible behind the responsive controls. */
+.ny {
+  --night: #590d17;
+  --gold: #ffe2a4;
+  --ink: #502220;
+  --ink-muted: #855c4e;
+  --blue: #a32327;
+}
+.ny body {
+  background: #570c17;
+  color: #fff0ce;
+}
+.ny-sky {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 65% 45%, #711d11, #310908 70%);
+  pointer-events: none;
+}
+.lantern-scene {
+  position: absolute;
+  width: 58%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, black 74%, transparent 100%);
+}
+.lantern-scene > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 91% 42%;
+}
+@media (max-width: 920px), (orientation: portrait) {
+  .lantern-scene {
+    width: 100%;
+    height: min(133.33vw, 78svh);
+    mask-image: linear-gradient(to bottom, #0007, #0005 24%, black 42%, black 73%, transparent);
+  }
+}
+.ny-sky:after,
+.ny .mail-pocket:after,
+.ny .mail-lid:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 155 155' width='155' height='155' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.6' d='M0 0h155v155H0z'/%3E%3C/svg%3E");
+  opacity: 0.19;
+  pointer-events: none;
+  border-radius: inherit;
+  mix-blend-mode: screen;
+}
+.ny .shell {
+  padding-right: 9vw;
+}
+.ny .stage-col {
+  width: min(416px, 43vw);
+}
+.ny .masthead {
+  margin: 0 0 26px;
+}
+.ny .tool-pill,
+.ny .intro-open {
+  background: #34070925;
+  border-color: #ffdc9973;
+  color: #ffedcf;
+}
+.ny .mute-line:nth-last-child(2) {
+  stroke: #8c151b;
+}
+.ny .hero-head {
+  margin: 0 0 clamp(20px, 4svh, 36px);
+}
+.ny .hero-title {
+  font: 500 clamp(25px, 3.2vw, 34px)/1.4 var(--serif);
+  color: #ffebbb;
+  letter-spacing: 0.105em;
+  text-shadow: 0 2px 13px #45030b44;
+}
+.ny .hero-sub {
+  font-size: 13px;
+  letter-spacing: 0.045em;
+  color: #ffddb2;
+}
+.ny .event-nav {
+  text-align: center;
+  margin-top: 24px;
+  color: #ffdfa6;
+}
+.ny .event-nav p {
+  display: block;
+  font: 400 15px/1.6 var(--serif);
+  letter-spacing: 0.18em;
+  padding: 0;
+}
+.ny .event-nav button {
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  color: #ffdfc6bd;
+  min-height: 42px;
+  margin-top: 4px;
+}
+.ny .event-nav button:hover {
+  color: white;
+}
+.ny .filing {
+  color: #ffdfbd8c;
+  text-shadow: none;
+}
+.ny .envelope-btn {
+  padding: 0;
+  width: min(60vw, 31svh, 240px);
+  aspect-ratio: 0.78;
+  isolation: auto;
+  animation: none;
+}
+.ny body:not(.opening) .envelope-btn > span {
+  animation: float-in 4.5s ease-in-out infinite;
+}
+.ny .mail-back,
+.ny .mail-pocket,
+.ny .mail-stamp,
+.ny .mail-lid,
+.ny .mail-lining {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.ny .mail-back {
+  border-radius: 16px;
+  background: linear-gradient(#661110, #b41110);
+  box-shadow:
+    0 28px 44px -7px #2c00067a,
+    0 1px 1px #ffe8a1;
+}
+.ny .mail-pocket {
+  height: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(148deg, #d64424, #ce2116 45%, #a0060f 91%);
+  clip-path: polygon(0 0, 50% 22%, 100% 0, 100% 100%, 0 100%);
+  box-shadow:
+    inset 0 0 0 1px #ffd78370,
+    inset 0 -2px 4px #4b040371;
+}
+.ny .mail-pocket:before {
+  position: absolute;
+  content: '';
+  inset: 9px;
+  border: 1px solid #ffcc7559;
+  border-radius: 10px;
+}
+.ny .route-gold {
+  position: absolute;
+  left: 0;
+  top: 42%;
+  width: 100%;
+  color: #ffce70cc;
+  transform: translateY(-14%);
+}
+.ny .mail-lid,
+.ny .mail-lining {
+  height: 39%;
+  border-radius: 16px 16px 50% 50% / 16px 16px 36% 36%;
+  background: linear-gradient(140deg, #f45432, #db281c 60%, #c51a13);
+  box-shadow:
+    inset 0 1px 1px #fff1bdb0,
+    0 1px 0 #ffca68cc,
+    0 7px 12px #5d020966;
+}
+.ny .mail-lining {
+  background: linear-gradient(#901410, #bd281b);
+  box-shadow: inset 0 -1px 1px #ffdb8591;
+}
+.ny .mail-lid > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28%;
+  font:
+    500 clamp(9px, 1.35svh, 11px) Georgia,
+    serif;
+  letter-spacing: 0.24em;
+  color: #ffe09e;
+}
+.ny .mail-stamp {
+  --seal: 30%;
+  width: var(--seal);
+  left: 35%;
+  top: 27%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #e8ac51 4%, #fff3bc 32%, #ffc468 67%, #bf752d);
+  box-shadow:
+    inset 0 0 0 1px #fff2c0,
+    0 3px 0 #c47a26,
+    0 7px 14px #67070692;
+  font: 600 clamp(23px, 4svh, 32px) var(--serif);
+  color: #963500;
+  text-shadow: 0 1px #fff4c0;
+}
+.ny .mail-stamp:before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #aa643a87;
+  border-radius: 50%;
+}
+.ny .mail-stamp:after {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  background: linear-gradient(110deg, transparent 38%, #fffbe5ac, transparent 62%);
+  animation: glint 4.5s infinite ease-in;
+}
+@keyframes glint {
+  0%,
+  65% {
+    transform: translateX(-100%);
+  }
+  88%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes float-in {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+.ny .mail-hint {
+  font-size: 13px;
+  bottom: 9%;
+  text-shadow: none;
+}
+.ny .boarding-pass {
+  background: linear-gradient(142deg, #fffdf5, #fff5e3 80%, #f3dfbc);
+  box-shadow: 0 20px 45px #37050542;
+  border: 1px solid #ffdc9d;
+}
+.ny .bp-header {
+  background: linear-gradient(125deg, #90171a, #c93220);
+}
+.ny .bp-perf:before,
+.ny .bp-perf:after {
+  background: #8f1419;
+}
+.ny .bp-days,
+.ny .bp-unit,
+.ny .bp-route {
+  color: #ad291d;
+}
+.ny .btn-primary {
+  color: #fff7e3;
+  background: linear-gradient(120deg, #d83920, #b2191b);
+  box-shadow: 0 5px 12px #94060725;
+}
+.ny .btn-secondary {
+  background: #fffaf3;
+  color: #a4201b;
+  border-color: #cc835f80;
+}
+.ny .sheet {
+  background: #fffaf2;
+}
+.ny .foot-link,
+.ny .signup,
+.ny .util-toggle,
+.ny .sheet .btn-ghost-dark {
+  color: #a22821;
+}
+.ny .pass-foot-links .foot-link {
+  color: #ffedd0;
+}
+.ny .past-card {
+  display: grid;
+  gap: 8px;
+  border-radius: 16px;
+  padding: 22px;
+  background: linear-gradient(130deg, #561413, #993b25);
+  color: white;
+}
+.ny .past-card span:first-child {
+  font-size: 19px;
+  font-weight: 600;
+}
+.ny .past-card span:last-child {
+  color: #ffe3a6;
+  margin-top: 14px;
+}
+.ny .past-card small {
+  letter-spacing: 0.06em;
+}
+.ny .opening .mail-stamp:after {
+  animation: none;
+  opacity: 0;
+}
+@media (max-width: 920px), (orientation: portrait) {
+  .ny .shell {
+    padding: max(12px, env(safe-area-inset-top)) 0 0;
+  }
+  .ny .stage-col {
+    width: 100%;
+  }
+  .ny .masthead {
+    margin-bottom: clamp(10px, 3svh, 25px);
+  }
+  .ny .hero-head {
+    text-shadow: 0 1px 5px #360504;
+    margin: 0;
+  }
+  .ny .mobile-art-window {
+    flex: 1 0 100px;
+    max-height: 43svh;
+  }
+  .ny .is-unpacked .mobile-art-window {
+    flex-basis: 40px;
+  }
+  .ny .event-nav {
+    margin-top: clamp(10px, 3svh, 25px);
+  }
+  .ny .envelope-btn {
+    padding: 0;
+    width: min(50vw, 28svh, 216px);
+  }
+  .ny .brand-pill {
+    gap: 6px;
+    letter-spacing: 0;
+  }
+  .ny .intro-open,
+  .ny .tool-pill {
+    font-size: 12px;
+  }
+}
+@media (max-height: 600px) {
+  .ny .masthead,
+  .ny .hero-head {
+    margin: 0 0 10px;
+  }
+  .ny .event-nav {
+    margin-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny body:not(.opening) .envelope-btn > span,
+  .ny .mail-stamp:after {
+    animation: none;
+  }
+}
+.ny .sheet::backdrop {
+  background: #22040fc4;
+}
+.ny .sheet-head {
+  background: #fffaf2;
+}
+.ny .sheet-x,
+.ny .input-box,
+.ny .inset-card,
+.ny .timing {
+  background: #f3eadd;
+  color: var(--ink-muted);
+}
+.ny .input-box:focus-within {
+  background: #fff;
+  border-color: #c9875b;
+}
+.ny .input-box input::placeholder {
+  color: #8e7869;
+}
+.ny .timing span {
+  color: #694539;
+}
+.ny .toast {
+  color: #fff1cd;
+  background: #59131a;
+  box-shadow: 0 3px 18px #49040926;
+}
+.ny .rule h3:not(:first-child) {
+  margin-top: 16px;
+}
+.ny .sheet-note {
+  line-height: 1.65;
+}
+.ny .sheet #start-day {
+  color: #64211b;
+  background: #fffefa;
+  border-color: #e4c8a4;
+}
+.ny .rule p {
+  margin-top: 6px;
+}
+.ny .sheet-note button {
+  color: var(--blue);
+}
