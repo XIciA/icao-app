@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2027 年 1 月 1 日 19:01（北京时间），[元旦红包](https://gift.readyoufife.com/) 与 App、Web [发现页首卡](https://readyoufife.com/discover) 已上线。1 月 1 日至 7 日每账号可免费领取一张 7 天券，全年可兑。[圣诞旧券和预约](https://gift.readyoufife.com/christmas)继续有效。[测试候选 6164d4c2](https://github.com/XIciA/icao-app/pull/566) 与[正式候选 f8d84d73](https://github.com/XIciA/icao-app/pull/568) 的独立 Gift 制品已核对，发布标签 `release/gift/20270101-f8d84d73`。后台只轮换首卡内容，主站及客户端包保持原版本。两次隔离迁移演练与生产旧数据核对通过，正式网页已验证至手机号输入和历史查券入口。未使用真实账号发短信或兑券，用户真机验收待确认。
+
 2027-01-01 [正式网页](https://readyoufife.com/)已发布 2.1.1，iOS 2.1.1（3596201）在既有 TestFlight 内部组可安装，均连接正式环境。七项补丁涵盖模考历史、视频、统计字号和师生课程。App Store 与 Android 保持 2.1.0，待用户真机验收。[发布记录](../../records/releases/20270101-2.1.1.md)
 
 2026-12-30 [发现页「3 分钟上手」](https://readyoufife.com/app-guide/index.html)已更新为六章、25 节的演示。iOS、Android 和 Web 2.1.0 共用此入口。[正式发布记录](../../records/releases/20261229-2.1.0.md#12-月-30-日发现页指南)
@@ -79,7 +81,7 @@ AI 反馈、学习记录、热点与资源浏览。iOS、Android 和产品 Web �
 
 ## 当前关注与下一步
 
-- [圣诞会员券 Gift](../../workstreams/christmas-pass-2026/README.md)独立发布，支持网页或 App 注册后领券、新老用户助力和班主任手动核销。以 Gift 发布标签和线上健康接口为准，真实短信收码及本人登录待验。
+- [Gift 元旦活动](https://gift.readyoufife.com/)独立发布，支持自助兑换、预约及[历史圣诞券查询](https://gift.readyoufife.com/christmas)。[管理后台](https://gift.readyoufife.com/admin)按活动分开查看。
 
 - **1.3.3正式发布收口（12月14日）**：随身听续播与AI原生输出生命周期修复已随正式API、Web、官网Android交付，iOS 已上架，Ops/教学后台也已完成部署核验。教学名单尚缺可核实真实账号映射，0正式写入；不影响已发布渠道。[发布与验证边界](../../records/releases/20261214-audio-reliability-1.3.3.md)。
 
