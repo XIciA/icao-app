@@ -49,6 +49,17 @@ function ZoomPhoto({ url, onError, move }: { url: string; onError: () => void; m
   const scroll = useRef<ScrollView>(null);
   const start = useRef<number | null>(null);
   const native = Platform.OS === 'ios';
+  const horizontal = useRef<ScrollView>(null);
+  const vertical = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || zoom <= 1) return;
+    const frame = requestAnimationFrame(() => {
+      horizontal.current?.scrollTo({ x: (box.width * (zoom - 1)) / 2, animated: false });
+      vertical.current?.scrollTo({ y: (box.height * (zoom - 1)) / 2, animated: false });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [box.width, box.height, zoom]);
+
   function change(next: number) {
     next = Math.max(1, Math.min(6, next));
     if (native) {
@@ -104,8 +115,8 @@ function ZoomPhoto({ url, onError, move }: { url: string; onError: () => void; m
         ) : zoom === 1 ? (
           image
         ) : (
-          <ScrollView horizontal nestedScrollEnabled>
-            <ScrollView nestedScrollEnabled style={{ height: box.height }}>
+          <ScrollView ref={horizontal} horizontal nestedScrollEnabled>
+            <ScrollView ref={vertical} nestedScrollEnabled style={{ height: box.height }}>
               {image}
             </ScrollView>
           </ScrollView>
@@ -234,7 +245,7 @@ export function PhotoPreview({ items, start, onClose }: { items: Photo[]; start:
           <ActivityIndicator style={s.stage} color="white" />
         )}
         {message ? (
-          <AppText variant="caption" style={{ textAlign: 'center' }} color="white">
+          <AppText variant="caption" style={{ textAlign: 'center', paddingHorizontal: 14, paddingBottom: 10 }} color="white">
             {message}
           </AppText>
         ) : null}
