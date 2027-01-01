@@ -1134,7 +1134,7 @@
         weight = 500,
         align = 'left',
         color = ink,
-        font = '-apple-system, "PingFang SC", sans-serif',
+        font = '"PingFang SC", "Microsoft YaHei", sans-serif',
         width,
       } = opts;
       g.fillStyle = color;
