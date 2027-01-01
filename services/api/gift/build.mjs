@@ -30,8 +30,9 @@ slot(
   'hero',
   `
  <div class="hero-head">
-   <h1 class="hero-title" id="hero-title">2027，送你 7 天</h1>
-   <div class="hero-sub"><span class="date-pill" id="date-pill">01.01 — 01.07</span><span id="hero-sub">免费领取 ICAO 会员券</span></div>
+   <h1 class="hero-title" id="hero-title">二〇二七，送你七天</h1>
+   <div class="hero-sub"><span class="date-pill" id="date-pill">2027.1.1 - 2027.1.7 领券</span> <span id="hero-sub">· 全年可兑</span></div>
+   <img id="poster-type" src="/newyear-title.png" alt="" fetchpriority="high" width="1440" height="372">
  </div>
  <div class="mobile-art-window" aria-hidden="true"></div>`,
 );
