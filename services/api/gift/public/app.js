@@ -3,6 +3,15 @@
 
   const $ = (id) => document.getElementById(id);
   const ny = document.documentElement.classList.contains('ny');
+  // Keep native text available until the poster lettering has decoded.
+  const lettering = $('poster-type');
+  if (lettering) {
+    const showLettering = () => {
+      if (lettering.naturalWidth) lettering.parentElement.classList.add('type-ready');
+    };
+    lettering.addEventListener('load', showLettering);
+    showLettering();
+  }
   const navigationKey = ny ? 'gift-newyear-navigation' : 'gift-navigation';
   const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const OFFICIAL_DOWNLOAD_URL = 'https://readyoufife.com/download';
@@ -186,95 +195,94 @@
     syncPlayback();
   }
 
-  // Decode a single same-origin recording only after a deliberate tap. Audio is optional.
+  // Use the native media channel for streaming and mobile playback. Keep the
+  // user's intent separate from what a particular browser permits right now.
   const musicButton = $('music-toggle');
-  const AudioPlayer = window.AudioContext || window.webkitAudioContext;
-  let player,
-    recording,
-    track,
-    quiet = false,
-    requested = false,
-    musicRequest = 0;
+  const music = document.createElement('audio');
+  const muteKey = ny ? 'gift-newyear-muted' : 'gift-muted';
+  const musicName = ny ? '新年音乐' : '圣诞音乐';
+  let quiet = false;
   try {
-    quiet = window.localStorage.getItem('gift-muted') === 'yes';
+    quiet = window.localStorage.getItem(muteKey) === 'yes';
   } catch {
     // Storage may be disabled inside an in-app browser.
   }
+  let requested = ny && !quiet;
+  let musicRequest = 0;
+  music.loop = true;
+  music.preload = 'none';
+  music.setAttribute('playsinline', '');
+  music.setAttribute('webkit-playsinline', '');
+  music.src = ny ? '/newyear.mp3' : '/snowflight.mp3';
+  music.hidden = true;
+  document.body.append(music);
+
   function musicState(playing, loading = false) {
     musicButton.setAttribute('aria-pressed', String(playing));
     musicButton.setAttribute('aria-busy', String(loading));
-    musicButton.title = (playing || loading ? '暂停' : '播放') + (ny ? '新年音乐' : '圣诞音乐');
-  }
-  async function playMusic(manual = false) {
-    if (!AudioPlayer || quiet || document.hidden || phase === 'ended') return;
-    requested = true;
-    const request = ++musicRequest;
-    musicState(false, true);
-    try {
-      if (!player) {
-        player = new AudioPlayer();
-        player.onstatechange = () => {
-          if (track) musicState(requested && !document.hidden && player.state === 'running');
-        };
-      }
-      const resumed = player.resume();
-      if (!recording) {
-        recording = fetch(ny ? '/newyear.mp3' : '/snowflight.mp3', {
-          signal: window.AbortSignal?.timeout?.(12000),
-        })
-          .then((response) => {
-            if (!response.ok) throw Error();
-            return response.arrayBuffer();
-          })
-          .then((bytes) => player.decodeAudioData(bytes))
-          .catch((error) => {
-            recording = null;
-            throw error;
-          });
-      }
-      const [, buffer] = await Promise.all([resumed, recording]);
-      if (request !== musicRequest || document.hidden) return;
-      if (!track) {
-        track = player.createBufferSource();
-        track.buffer = buffer;
-        track.loop = true;
-        const gain = player.createGain();
-        gain.gain.value = ny ? 0.34 : 1;
-        track.connect(gain).connect(player.destination);
-        track.start();
-      }
-      musicState(player.state === 'running');
-    } catch {
-      if (request !== musicRequest) return;
-      requested = false;
-      musicState(false);
-      if (manual) toast('音乐暂时无法播放，请稍后再试。');
-    }
+    musicButton.classList.toggle('waiting-for-tap', requested && !playing && !loading);
+    musicButton.title = (playing || loading ? '暂停' : '播放') + musicName;
+    musicButton.setAttribute('aria-label', musicButton.title);
   }
   function pauseMusic() {
     musicRequest++;
+    music.pause();
     musicState(false);
-    player?.suspend().catch(() => {});
   }
-  musicButton.onclick = () => {
-    quiet = requested && (musicButton.getAttribute('aria-busy') === 'true' || player?.state === 'running');
+  async function playMusic(manual = false) {
+    if (quiet || document.hidden || phase === 'ended') return;
+    requested = true;
+    if (!music.paused && !music.error) return;
+    const request = ++musicRequest;
+    musicState(false, true);
     try {
-      window.localStorage.setItem('gift-muted', quiet ? 'yes' : 'no');
+      if (music.error) music.load();
+      // Call play synchronously inside the gesture, before any asynchronous work.
+      await music.play();
+    } catch (error) {
+      if (request !== musicRequest) return;
+      musicState(false);
+      if (manual && error.name !== 'AbortError') toast('音乐暂时无法播放，请再点一次。');
+    }
+  }
+  music.addEventListener('playing', () => {
+    if (!requested || document.hidden || phase === 'ended') pauseMusic();
+    else musicState(true);
+  });
+  music.addEventListener('pause', () => {
+    if (music.paused) musicState(false);
+  });
+  music.addEventListener('error', () => musicState(false));
+  musicButton.onclick = () => {
+    quiet = !music.paused && !music.error;
+    requested = !quiet;
+    try {
+      window.localStorage.setItem(muteKey, quiet ? 'yes' : 'no');
     } catch {
       // Retain the choice in this page.
     }
-    if (quiet) {
-      requested = false;
-      pauseMusic();
-    } else {
-      playMusic(true);
-    }
+    if (quiet) pauseMusic();
+    else playMusic(true);
   };
+  function resumeMusic() {
+    if (requested && music.paused) playMusic();
+  }
+  function resumeOnGesture(event) {
+    if (musicButton.contains(event.target)) return;
+    resumeMusic();
+  }
+  if (ny) {
+    document.addEventListener('WeixinJSBridgeReady', resumeMusic);
+    document.addEventListener('touchend', resumeOnGesture, { capture: true, passive: true });
+    document.addEventListener('click', resumeOnGesture, true);
+    document.addEventListener('keydown', resumeOnGesture, true);
+    resumeMusic();
+  }
+  window.addEventListener('pagehide', pauseMusic);
+  window.addEventListener('pageshow', resumeMusic);
   document.addEventListener('visibilitychange', () => {
-    if (requested) {
-      if (document.hidden) pauseMusic();
-      else playMusic();
-    }
+    if (document.hidden) pauseMusic();
+    else resumeMusic();
   });
   if (!ny && !REDUCED_MOTION) requestAnimationFrame(tickSnow);
 
@@ -525,10 +533,11 @@
     document.body.classList.toggle('has-pass', isClaimed);
     document.body.classList.toggle('lookup', lookup && !isClaimed);
     document.body.classList.toggle('preheat', phase === 'soon');
-    musicButton.hidden = !AudioPlayer || phase === 'ended';
+    musicButton.hidden = phase === 'ended';
     if (phase === 'ended') {
       requested = false;
       pauseMusic();
+      if (lettering) lettering.parentElement.classList.remove('type-ready');
       $('hero-title').textContent = ny ? '元旦活动已结束' : '圣诞活动已结束';
       $('hero-sub').textContent = '感谢参与，祝你一路顺风';
       $('date-pill').textContent = '';
@@ -650,7 +659,7 @@
   let opening = false;
   async function unpackEnvelope() {
     if (unpacked || opening || phase === 'ended') return;
-    if (!requested) playMusic();
+    if (!ny && !requested) playMusic();
     const envelope = $('view-envelope');
     const mail = $('envelope-trigger');
     const pass = $('view-pass');
