@@ -56,9 +56,12 @@ it('places recording/file tools on the left and the submit button on the right i
 
 let mockFileId = 0;
 jest.mock('../TeachingFilePicker', () => ({
-  TeachingFilePicker: ({ disabled, onUploaded }: { disabled: boolean; onUploaded: (id: string, name: string) => void }) => {
+  TeachingFilePicker: ({ disabled, ids, onChange }: { disabled: boolean; ids:string[]; onChange: (ids:string[]) => void }) => {
     const { Button } = jest.requireActual('react-native');
-    return <Button title="添加附件" disabled={disabled} onPress={() => onUploaded('file-' + ++mockFileId, '文档' + mockFileId)} />;
+    return <>
+      <Button title="添加附件" disabled={disabled || ids.length >= 9} onPress={() => onChange([...ids, 'file-' + ++mockFileId])} />
+      {ids.map(id=><Button key={id} title="移除附件" onPress={()=>onChange(ids.filter(other=>other!==id))}/>)}
+    </>;
   },
 }));
 it('F11 blocks whitespace, sends trimmed text only once and can re-record after removal', async () => {

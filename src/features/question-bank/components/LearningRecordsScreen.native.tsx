@@ -3,7 +3,8 @@ import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { LocalBackLoadingScreen } from '@/components/states/LocalBackLoadingScreen.native';
 import { Clock3, ChevronRight, History, Target, Trash2 } from '@/components/ui/icons';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { AppState, Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { TopBar } from '@/components/navigation/TopBar';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
@@ -57,6 +58,7 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
   const loadingRef = useRef(false);
   const openingRef = useRef(false);
   const mounted = useRef(true);
+  const firstFocus = useRef(true);
   const refreshPending = useRef(false);
   const loadedCount = useRef(pageSize);
   const pages = useRef<RecordPageCache | undefined>(undefined);
@@ -102,6 +104,16 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
     void loadPage();
     return () => { mounted.current = false; unsubscribe(); };
   }, [loadPage]);
+
+  useFocusEffect(useCallback(() => {
+    if (!mockOnly) return;
+    if (!firstFocus.current) refresh.current();
+    firstFocus.current = false;
+    const subscription = AppState.addEventListener('change', next => {
+      if (next === 'active') refresh.current();
+    });
+    return () => subscription.remove();
+  }, [mockOnly]));
 
   async function open(record: LearningRecord) {
     if (record.sourceUnavailable || openingRef.current || deletingId) return;
@@ -172,6 +184,8 @@ function LearningRecordsContent({ mockOnly }: { mockOnly: boolean }) {
       scrollEventThrottle={100}
       onContentSizeChange={() => { if (restoreOffset.current) { restoreOffset.current = false; listRef.current?.scrollToOffset({ offset: scrollOffset.current, animated: false }); } }}
       data={records}
+      onRefresh={mockOnly ? refresh.current : undefined}
+      refreshing={mockOnly && loading}
       keyExtractor={(record) => record.id}
       contentContainerStyle={styles.list}
       onEndReached={() => { if (hasMore && !loading) void loadPage(records.length); }}

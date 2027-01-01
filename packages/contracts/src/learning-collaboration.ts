@@ -33,13 +33,17 @@ export type TeachingTask = {
   /** Student-only projection. Progress is never stored in shared item history. */
   trainingProgress?: number;
 };
+export const lessonRatings = ['优', '良', '中', '差'] as const;
+export type LessonRating = typeof lessonRatings[number];
 export type TeachingItem = {
   id: string; kind: 'lesson' | 'homework' | 'question'; studentId: string; teacherId: string;
   title: string; status: string; createdAt: string; updatedAt: string; unread?: boolean; unreadVersion?: number;
   data: {
     history?: { at: string; by: string; data: Record<string, unknown> }[]; question?: CollaborationQuestion; messages?: TeachingMessage[];
     requirementsUpdatedAt?: string; tasks?: TeachingTask[]; date?: string; start?: string; end?: string;
-    lessonType?: TeachingLessonType; /** Legacy storage only; no deadline behavior. */ dueAt?: string; number?: number; score?: number; comment?: string; note?: string;
+    lessonType?: TeachingLessonType; /** Legacy storage only; no deadline behavior. */ dueAt?: string; number?: number; score?: number;
+    attitude?: LessonRating; effect?: LessonRating; lessonImageIds?: string[];
+    comment?: string; note?: string;
   };
 };
 export type TeachingDashboard = { profile: TeachingProfile | null; relations: TeachingRelation[]; items: TeachingItem[]; dossiers?: TeachingDossier[] };

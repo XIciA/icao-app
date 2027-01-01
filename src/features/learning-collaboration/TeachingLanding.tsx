@@ -6,15 +6,16 @@ import { TopBar } from '@/components/navigation/TopBar';
 import { AppModal } from '@/components/platform/AppModal';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
 import { AppText, BottomSheet, Screen } from '@/components/ui';
-import { ChevronRight, ClipboardList, FileText, GraduationCap, MessageSquareText, Plus, RefreshCw, Route, Search, Users, type LucideIcon } from '@/components/ui/icons';
+import { ChevronRight, ClipboardList, FileText, GraduationCap, MessageSquareText, NotebookPen, Plus, RefreshCw, Route, Search, Users, type LucideIcon } from '@/components/ui/icons';
 import { ServiceIcon } from '@/components/visual/ServiceIcon';
 import { colors, shadows } from '@/theme';
 import { TeachingCalendar } from './TeachingCalendar';
 import { studentColor } from './TeachingCalendarMarker';
 import { TeachingEmptyState } from './TeachingEmptyState';
+import { getLessonImageIds, studentNotedLessons } from './TeachingLessonRating';
 import { TeachingUnreadDot } from './TeachingUnread';
 
-type Open = (view: 'students' | 'dossier' | 'schedule' | 'lesson' | 'homework' | 'questions' | 'account' | 'space', studentId?: string, extra?: { section?: string; itemId?: string }) => void;
+type Open = (view: 'students' | 'dossier' | 'schedule' | 'lesson' | 'notes' | 'homework' | 'questions' | 'account' | 'space', studentId?: string, extra?: { section?: string; itemId?: string }) => void;
 type Props = {
   dashboard: TeachingDashboard;
   loading: boolean;
@@ -137,12 +138,36 @@ export function TeachingLanding({ dashboard, loading, open, onBack, onRefresh, o
   const wide = useAppViewportDimensions().width >= 740;
   const teacher = dashboard.profile?.role === 'teacher';
   const { homeworkUnread, questionUnread, homeworkCount, questionCount } = teachingSummary(dashboard);
+  const notedLessons = teacher ? [] : studentNotedLessons(dashboard);
+  const notedImageCount = notedLessons.reduce((sum, item) => sum + getLessonImageIds(item).length, 0);
   const summary = <Summary dashboard={dashboard} open={open}/>;
   const calendar = <View style={[s.section, wide && s.right]}>
     <TeachingCalendar dashboard={dashboard} compact onOpen={() => open('schedule')} onLesson={item => open('schedule', '', { itemId: item.id })}/>
   </View>;
   const actions = <View style={s.section}>
     <AppText style={s.heading}>{teacher ? '教学功能' : '学习功能'}</AppText>
+    {!teacher ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="课堂笔记"
+        onPress={() => open('notes')}
+        style={({ pressed }) => [s.notesBanner, pressed && s.pressed]}
+      >
+        <ServiceIcon icon={NotebookPen} color="#30b0c7" size={32} />
+        <View style={s.copy}>
+          <AppText style={s.tileTitle}>课堂笔记</AppText>
+          <AppText style={s.caption}>
+            {notedLessons.length > 0
+              ? `${notedLessons.length} 节课程 · 共 ${notedImageCount} 张笔记`
+              : '按课时集中复习课堂笔记'}
+          </AppText>
+        </View>
+        <View style={s.trailing}>
+          {notedLessons.length > 0 ? <AppText style={s.notesCount}>{notedLessons.length}</AppText> : null}
+          <ChevronRight size={16} color="#c7c7cc" />
+        </View>
+      </Pressable>
+    ) : null}
     <View style={s.tiles}>
       {teacher ? <Tile icon={FileText} label="填写课程单" caption="记录已结束课程" color="#007aff" plus onPress={() => open('lesson')}/>
         : <Tile icon={MessageSquareText} label="我的提问" caption={questionUnread ? '老师有新回复' : '直接提问或追问'} color="#007aff" unread={questionUnread} onPress={() => open('questions')}/>}
@@ -229,6 +254,8 @@ const s = StyleSheet.create({
   section: { gap: 12 },
   heading: { fontSize: 21, lineHeight: 28, fontWeight: '700', letterSpacing: -0.42 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  notesBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, backgroundColor: '#f5f5f7', paddingHorizontal: 15, paddingVertical: 14 },
+  notesCount: { fontSize: 18, lineHeight: 22, fontWeight: '700', letterSpacing: -0.4, color: colors.foreground, fontVariant: ['tabular-nums'] },
   tile: { flexBasis: '46%', flexGrow: 1, borderRadius: 20, backgroundColor: '#f5f5f7', paddingTop: 14, paddingHorizontal: 15, paddingBottom: 13, minHeight: 98, gap: 12 },
   pressed: { backgroundColor: '#ececef' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

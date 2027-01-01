@@ -13,6 +13,7 @@ import { StudyReviewRow, reviewStyles, reviewCanvas } from './StudyReviewRow';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Button, Screen } from '@/components/ui';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { colors } from '@/theme';
 import { NativeScreenBoundary } from '@/components/states/NativeScreenBoundary.native';
 import { loadLearningRecordReview } from '../platform/learning-record-storage.native';
@@ -121,11 +122,25 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
   const duration = [Math.floor(record.durationSeconds / 60), record.durationSeconds % 60].map(value => String(value).padStart(2, '0')).join(':');
   const title = onContinue || (listening && record.mockExam?.moduleIds.length === 1) ? '听力成绩'
     : exam ? '本次模拟考试已结束' : complete ? '本次练习已完成' : '本次学习已结束';
+  const { width, fontScale } = useLayoutDimensions();
+  const safeWidth = Number.isFinite(width) && width > 0 ? width : 390;
+  const safeFontScale = Number.isFinite(fontScale) && fontScale > 0 ? fontScale : 1;
+  // Screen horizontal padding (18 * 2) + reviewStyles.card padding (18 * 2) = 72
+  const cardInnerWidth = Math.max(180, Math.min(safeWidth, 660) - 72);
   const totalCount = Math.max(0, record.totalCount);
   const answeredCount = Math.max(0, record.answeredCount ?? record.completedCount);
   const skippedCount = Math.max(0, totalCount - answeredCount);
   const examRatio = totalCount > 0 ? Math.min(1, answeredCount / totalCount) : 0;
   const examPercent = Math.round(examRatio * 100);
+  const healthTileInnerWidth = (cardInnerWidth - 10) / 2 - 28;
+  const maxHealthDigits = Math.max(
+    String(answeredCount).length,
+    String(totalCount).length,
+    String(skippedCount).length,
+  );
+  const stackHealth = healthTileInnerWidth / safeFontScale < Math.max(maxHealthDigits * 18 + 19, duration.length * 17.5);
+  const favoritedWordCount = words.filter(word => word.favorited).length;
+  const accuracyPercent = objective.answered > 0 ? Math.round(objective.correct / objective.answered * 100) : undefined;
   const subtitle = record.source === 'hotspot'
     ? record.hotspot?.title
     : exam
@@ -146,10 +161,14 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
       </View>
       {listening && <>
         <View style={styles.divider} />
-        <View style={styles.strip}>
-          <Metric value={listening.score + ' / 50'} label="听力成绩（分）" />
-          <Metric value={listening.level + ' 级'} label="练习等级" divided />
-        </View>
+        <MetricStrip
+          cardInnerWidth={cardInnerWidth}
+          fontScale={safeFontScale}
+          items={[
+            { key: 'score', value: String(listening.score), unit: ' / 50', label: '听力成绩（分）' },
+            { key: 'level', value: String(listening.level), unit: ' 级', label: '练习等级' },
+          ]}
+        />
         <AppText style={styles.detail}>答对 {listening.correctCount} / {listening.totalCount} 题 · 作答 {listening.answeredCount} / {listening.totalCount} 题</AppText>
       </>}
       {!onContinue && exam && <>
@@ -167,12 +186,12 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
             <View style={[styles.healthFill, examPercent === 100 && styles.healthFillDone, { width: `${examPercent}%` }]} />
           </View>
           <View style={styles.healthGrid}>
-            <View style={styles.healthRow}>
+            <View style={[styles.healthRow, stackHealth && styles.healthRowStacked]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="查看本次全部回顾"
                 onPress={() => void openList('all')}
-                style={({ pressed }) => [styles.healthTile, pressed && styles.healthTilePressed]}
+                style={({ pressed }) => [styles.healthTile, !stackHealth && styles.healthTileColumn, pressed && styles.healthTilePressed]}
               >
                 <View style={styles.healthTileTop}>
                   <AppText style={styles.healthLabel}>已作答</AppText>
@@ -183,7 +202,7 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
                   <AppText style={styles.healthUnit}>题</AppText>
                 </View>
               </Pressable>
-              <View style={styles.healthTile}>
+              <View style={[styles.healthTile, !stackHealth && styles.healthTileColumn]}>
                 <AppText style={styles.healthLabel}>总题量</AppText>
                 <View style={styles.healthValueRow}>
                   <AppText style={styles.healthValue}>{totalCount}</AppText>
@@ -191,15 +210,15 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
                 </View>
               </View>
             </View>
-            <View style={styles.healthRow}>
-              <View style={styles.healthTile}>
+            <View style={[styles.healthRow, stackHealth && styles.healthRowStacked]}>
+              <View style={[styles.healthTile, !stackHealth && styles.healthTileColumn]}>
                 <AppText style={styles.healthLabel}>跳过</AppText>
                 <View style={styles.healthValueRow}>
                   <AppText style={[styles.healthValue, skippedCount > 0 ? styles.healthValueAmber : styles.healthValueMuted]}>{skippedCount}</AppText>
                   <AppText style={styles.healthUnit}>题</AppText>
                 </View>
               </View>
-              <View accessible accessibilityLabel={'学习时长 ' + duration} style={styles.healthTile}>
+              <View accessible accessibilityLabel={'学习时长 ' + duration} style={[styles.healthTile, !stackHealth && styles.healthTileColumn]}>
                 <AppText style={styles.healthLabel}>耗时</AppText>
                 <View style={styles.healthValueRow}>
                   <AppText style={styles.healthValue}>{duration}</AppText>
@@ -211,18 +230,40 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
       </>}
       {!onContinue && !exam && <>
         <View style={styles.divider} />
-        <View style={styles.strip}>
-          <Metric label="已练习" value={practiced + ' 题'}
-            accessibilityLabel="查看本次全部回顾" onPress={() => void openList('all')} />
-          {interaction === 'choices' && <Metric label="正确率" divided accessibilityLabel="查看错题回顾"
-            value={objective.answered > 0 ? Math.round(objective.correct / objective.answered * 100) + '%' : '—'}
-            onPress={() => void openList('wrong')} />}
-          <Metric label="查词收藏" value={words.filter(word => word.favorited).length + ' 词'} divided accessibilityLabel="查看查词收藏"
-            onPress={() => {
-              recapViews.current.words = { onlyFavorites: true, scrollY: 0 };
-              void openList('words');
-            }} />
-        </View>
+        <MetricStrip
+          cardInnerWidth={cardInnerWidth}
+          fontScale={safeFontScale}
+          items={[
+            {
+              key: 'practiced',
+              label: '已练习',
+              value: String(practiced),
+              unit: ' 题',
+              accessibilityLabel: '查看本次全部回顾',
+              onPress: () => void openList('all'),
+            },
+            ...(interaction === 'choices' ? [{
+              key: 'accuracy',
+              label: '正确率',
+              value: accuracyPercent !== undefined ? String(accuracyPercent) : '—',
+              unit: accuracyPercent !== undefined ? '%' : undefined,
+              muted: accuracyPercent === undefined,
+              accessibilityLabel: '查看错题回顾',
+              onPress: () => void openList('wrong'),
+            }] : []),
+            {
+              key: 'words',
+              label: '查词收藏',
+              value: String(favoritedWordCount),
+              unit: ' 词',
+              accessibilityLabel: '查看查词收藏',
+              onPress: () => {
+                recapViews.current.words = { onlyFavorites: true, scrollY: 0 };
+                void openList('words');
+              },
+            },
+          ]}
+        />
       </>}
     </View>
     {exam && !onContinue && record.mockReportError && <AppText variant="caption">{record.mockReportError}</AppText>}
@@ -276,14 +317,114 @@ export function StudyReport({ answerScope, localReturn, record, onReturn, intera
     {child}
   </>;
 }
-function Metric({ label, value, divided, accessibilityLabel, onPress }: {
-  label: string; value: string; divided?: boolean; accessibilityLabel?: string; onPress?: () => void;
+type MetricItem = {
+  key: string;
+  label: string;
+  value: string;
+  unit?: string;
+  muted?: boolean;
+  accessibilityLabel?: string;
+  onPress?: () => void;
+};
+
+function estimateMetricTextWidth(value: string, unit: string | undefined, label: string, compact: boolean) {
+  const numSize = compact ? 24 : 26;
+  const unitSize = compact ? 14 : 15;
+  const labelSize = 13;
+  const valueWidth = [...value].reduce(
+    (sum, ch) => sum + (ch === '.' ? numSize * 0.34 : /[\u4e00-\u9fff]/.test(ch) ? numSize * 1.05 : numSize * 0.64),
+    0,
+  );
+  const unitWidth = unit
+    ? [...unit].reduce(
+      (sum, ch) => sum + (ch === ' ' ? unitSize * 0.3 : /[\u4e00-\u9fff]/.test(ch) ? unitSize * 1.05 : unitSize * 0.66),
+      0,
+    )
+    : 0;
+  const labelWidth = [...label].reduce(
+    (sum, ch) => sum + (/[\u4e00-\u9fff（）]/.test(ch) ? labelSize * 1.06 : labelSize * 0.6),
+    0,
+  );
+  return Math.max(valueWidth + unitWidth, labelWidth);
+}
+
+function MetricStrip({ items, cardInnerWidth, fontScale }: {
+  items: MetricItem[];
+  cardInnerWidth: number;
+  fontScale: number;
 }) {
-  return <Pressable style={({ pressed }) => [styles.metric, pressed && reviewStyles.pressed]} disabled={!onPress}
-    accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} onPress={onPress}>
-    {divided && <View style={styles.vertical} />}
-    <AppText style={styles.value} adjustsFontSizeToFit minimumFontScale={0.72} numberOfLines={1}>{value}</AppText>
-    <AppText style={styles.label}>{label}</AppText>
+  const count = Math.max(1, items.length);
+  const columnWidth = cardInnerWidth / count;
+  const normalAvailable = Math.max(0, columnWidth - 16) / fontScale;
+  const compactAvailable = Math.max(0, columnWidth - 10) / fontScale;
+  const fitsNormal = items.every(item => estimateMetricTextWidth(item.value, item.unit, item.label, false) <= normalAvailable);
+  const fitsCompact = !fitsNormal && items.every(item => estimateMetricTextWidth(item.value, item.unit, item.label, true) <= compactAvailable);
+  const stacked = !fitsNormal && !fitsCompact;
+  const compact = fitsCompact;
+
+  return (
+    <View style={[styles.strip, stacked && styles.stripStacked]}>
+      {items.map((item, index) => (
+        <Metric
+          key={item.key}
+          label={item.label}
+          value={item.value}
+          unit={item.unit}
+          muted={item.muted}
+          divided={index > 0}
+          compact={compact}
+          stacked={stacked}
+          accessibilityLabel={item.accessibilityLabel}
+          onPress={item.onPress}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Metric({ label, value, unit, muted, divided, compact, stacked, accessibilityLabel, onPress }: {
+  label: string;
+  value: string;
+  unit?: string;
+  muted?: boolean;
+  divided?: boolean;
+  compact?: boolean;
+  stacked?: boolean;
+  accessibilityLabel?: string;
+  onPress?: () => void;
+}) {
+  const valueNode = (
+    <AppText
+      style={[
+        styles.value,
+        stacked ? styles.valueStacked : styles.valueColumn,
+        compact && styles.valueCompact,
+        muted && styles.valueMuted,
+      ]}
+    >
+      {value}
+      {unit ? <AppText style={[styles.unit, compact && styles.unitCompact]}>{unit}</AppText> : null}
+    </AppText>
+  );
+  const labelNode = (
+    <AppText style={[styles.label, stacked ? styles.labelStacked : styles.labelColumn]}>
+      {label}
+    </AppText>
+  );
+  return <Pressable
+    style={({ pressed }) => [
+      styles.metric,
+      stacked ? styles.metricStacked : styles.metricColumn,
+      !stacked && compact && styles.metricCompact,
+      pressed && reviewStyles.pressed,
+    ]}
+    disabled={!onPress}
+    accessibilityRole={onPress ? 'button' : undefined}
+    accessibilityLabel={accessibilityLabel}
+    onPress={onPress}
+  >
+    {divided && <View style={stacked ? styles.horizontalDivider : styles.vertical} />}
+    {stacked ? <>{labelNode}{valueNode}</> : <>{valueNode}{labelNode}</>}
   </Pressable>;
 }
 
@@ -293,11 +434,57 @@ const styles = StyleSheet.create({
   badges: { alignItems: 'flex-end', gap: 4 },
   detail: { textAlign: 'center', fontSize: 13, lineHeight: 18 },
   divider: { height: 0.5, backgroundColor: 'rgba(60,60,67,0.12)' },
-  strip: { flexDirection: 'row', paddingVertical: 2 },
-  metric: { flex: 1, minWidth: 0, paddingVertical: 6, paddingHorizontal: 4, gap: 3, borderRadius: 12, alignItems: 'center' },
+  strip: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: 2 },
+  stripStacked: { flexDirection: 'column', paddingVertical: 0 },
+  metric: { borderRadius: 12 },
+  metricColumn: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    gap: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metricCompact: { paddingHorizontal: 3 },
+  metricStacked: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    minHeight: 44,
+    columnGap: 12,
+    rowGap: 2,
+  },
   vertical: { position: 'absolute', top: 10, bottom: 10, left: 0, width: 0.5, backgroundColor: 'rgba(60,60,67,0.12)' },
-  value: { width: '100%', textAlign: 'center', fontSize: 22, fontWeight: '700', lineHeight: 26, letterSpacing: -0.55, fontVariant: ['tabular-nums'] },
-  label: { fontSize: 12, lineHeight: 16, color: '#8E8E93' },
+  horizontalDivider: { position: 'absolute', top: 0, left: 4, right: 4, height: 0.5, backgroundColor: 'rgba(60,60,67,0.12)' },
+  value: {
+    fontSize: 26,
+    lineHeight: 34,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    fontVariant: ['tabular-nums'],
+    color: colors.foreground,
+  },
+  valueColumn: { width: '100%', textAlign: 'center' },
+  valueCompact: { fontSize: 24, lineHeight: 31, letterSpacing: -0.5 },
+  valueStacked: { textAlign: 'left', flexShrink: 1 },
+  valueMuted: { color: colors.mutedForeground },
+  unit: {
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '500',
+    letterSpacing: -0.1,
+    fontVariant: ['tabular-nums'],
+    color: colors.mutedForeground,
+  },
+  unitCompact: { fontSize: 14, lineHeight: 20 },
+  label: { fontSize: 13, lineHeight: 18, fontWeight: '500', color: colors.mutedForeground },
+  labelColumn: { textAlign: 'center' },
+  labelStacked: { textAlign: 'left', flexShrink: 1 },
   healthSection: { gap: 10 },
   healthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   healthEyebrow: { fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: -0.1, color: '#6E6E73' },
@@ -308,8 +495,8 @@ const styles = StyleSheet.create({
   healthFillDone: { backgroundColor: '#248A3D' },
   healthGrid: { gap: 10, paddingTop: 2 },
   healthRow: { flexDirection: 'row', gap: 10 },
+  healthRowStacked: { flexDirection: 'column' },
   healthTile: {
-    flex: 1,
     minWidth: 0,
     backgroundColor: '#F5F5F7',
     borderRadius: 16,
@@ -318,15 +505,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 6,
   },
+  healthTileColumn: { flex: 1 },
   healthTilePressed: { backgroundColor: '#EBEBF0' },
   healthTileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-  healthLabel: { fontSize: 12.5, lineHeight: 17, fontWeight: '500', color: '#6E6E73' },
-  healthValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
-  healthValue: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'], color: colors.foreground },
+  healthLabel: { fontSize: 13, lineHeight: 18, fontWeight: '500', color: colors.mutedForeground },
+  healthValueRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 3, rowGap: 2 },
+  healthValue: { fontSize: 28, lineHeight: 35, fontWeight: '700', letterSpacing: -0.7, fontVariant: ['tabular-nums'], color: colors.foreground },
   healthValuePrimary: { color: colors.primary },
   healthValueAmber: { color: colors.accent },
   healthValueMuted: { color: '#8E8E93' },
-  healthUnit: { fontSize: 13, lineHeight: 18, fontWeight: '500', color: '#6E6E73' },
+  healthUnit: { fontSize: 14, lineHeight: 20, fontWeight: '500', color: colors.mutedForeground },
   checkpointActions: { gap: 10 },
   page: { flex: 1 },
   behind: { ...StyleSheet.absoluteFillObject, opacity: 0 },
