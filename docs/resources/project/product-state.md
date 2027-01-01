@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2027-01-01 [正式网页](https://readyoufife.com/)已发布 2.1.1，iOS 2.1.1（3596201）在既有 TestFlight 内部组可安装，均连接正式环境。七项补丁涵盖模考历史、视频、统计字号和师生课程。App Store 与 Android 保持 2.1.0，待用户真机验收。[发布记录](../../records/releases/20270101-2.1.1.md)
+
 2026-12-30 [发现页「3 分钟上手」](https://readyoufife.com/app-guide/index.html)已更新为六章、25 节的演示。iOS、Android 和 Web 2.1.0 共用此入口。[正式发布记录](../../records/releases/20261229-2.1.0.md#12-月-30-日发现页指南)
 
 2026-12-29 [产品 Web 2.1.0](https://readyoufife.com/) 已修复 Safari 缩放时页面两侧大幅留白和旋转后题库卡片偏移。正式提交 `520a8e0c`，移动客户端和后台保持原版。[发布与验收记录](../../records/releases/20261229-2.1.0.md#12-月-29-日手机网页缩放修复)
