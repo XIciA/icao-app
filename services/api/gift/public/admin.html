@@ -243,7 +243,7 @@
       #user {display:flex;align-items:center;gap:12px;min-width:0;font-size:14px}
       #email {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       #logout {flex:none;background:#ffffff12;color:white;border:1px solid #ffffff50;padding:7px 11px}
-      #workspace>div:first-child {align-items:center;gap:14px;margin-bottom:18px}
+      #toolbar {align-items:center;gap:14px;margin-bottom:16px}
       nav {margin:0}
       section>p {font-size:14px;line-height:1.7}
       .ok,.pending {display:inline-block;border-radius:8px;font-size:13px;padding:2px 8px;font-weight:550;background:#e5f5ef}
@@ -267,9 +267,9 @@
         .wrap strong {font-size:16px;gap:7px}
         .wrap small {display:none}
         #user {max-width:59%;gap:7px;font-size:13px}
-        #workspace>div:first-child {gap:9px;margin-bottom:12px}
+        #toolbar {gap:9px;margin-bottom:12px}
         #workspace nav {width:100%;justify-content:space-between;gap:4px}
-        #workspace nav:first-child {display:grid;grid-template-columns:repeat(3,1fr);border-radius:13px;background:#e5eaf4;padding:4px}
+        #toolbar nav:first-child {display:grid;grid-template-columns:repeat(4,1fr);border-radius:13px;background:#e5eaf4;padding:4px}
         nav button {padding:9px 3px;font-size:14px;letter-spacing:0;white-space:nowrap}
         [data-panel] {background:none;color:#475979}
         [data-panel][aria-selected=true] {background:white;color:#124fae;box-shadow:0 2px 5px #192f5321}
@@ -289,7 +289,9 @@
         #list td:nth-child(5),#list td:nth-child(6) {grid-column:1/3;color:#526586;font-size:13px}
         #list code {font-size:clamp(11px,3.5vw,14px);letter-spacing:-.01em;color:#163c7d}
         #list td:nth-child(6):before {content:"领取于 "}
-        #list td:nth-child(n+7) {display:none}
+        #list td:nth-child(7) {grid-column:1/-1;font-size:13px;color:#254472}
+        #list td:nth-child(7):before {content:"预约 / 到账 "}
+        #list td:nth-child(7).empty,#list td:nth-child(n+8) {display:none}
         #pages {border-top:1px solid #e5eaf4;padding-top:12px;margin-top:0}
         #pages button {font-size:14px;padding:10px 9px}
         #sources th,#sources td,#daily th,#daily td {padding:10px 8px;font-size:13px}
@@ -309,8 +311,42 @@
       .issue {color:#a12c35;font-weight:600}
       #events td:last-child {max-width:300px;white-space:normal;overflow-wrap:anywhere}
       #audit p {overflow-wrap:anywhere;font-size:14px}
-      @media(max-width:600px){#workspace nav:first-child {display:grid;grid-template-columns:repeat(4,1fr);width:100%}
-      #workspace nav:first-child button {padding:10px 1px;font-size:clamp(12px,3.4vw,14px)}}
+      @media(max-width:600px){
+      #toolbar nav:first-child button {padding:10px 1px;font-size:clamp(12px,3.4vw,14px)}}
+      #metrics {grid-template-columns:repeat(4,minmax(0,1fr));font-variant-numeric:tabular-nums}
+      #metrics article {border-top:3px solid #8ab3fa}
+      #metrics article:nth-child(n+3) {border-top-color:#5ab69f}
+      #metrics b {margin:4px 0}
+      #metrics small {display:block}
+      #queue button {font-weight:500;padding:9px 14px;background:#f2f6fc;color:#254472}
+      #queue b {margin-left:10px;font-variant-numeric:tabular-nums}
+      #queue .alert {background:#ffedeb;color:#a12c35}
+      #queue .booked {background:#fff3db;color:#895000}
+      #compare td:first-child,#compare th:first-child {position:sticky;left:0}
+      #compare td:first-child {background:white}
+      #context {margin:12px 0 0;font-size:14px}
+      #context span {display:inline-block;margin-right:22px}
+      #context b {margin-left:8px;color:#152748}
+      #poster img {width:min(300px,100%);height:auto;border-radius:12px}
+      #poster {gap:32px}
+      #poster a {display:inline-block;border-radius:10px;padding:10px 14px;text-decoration:none}
+      #poster p {overflow-wrap:anywhere}
+      #stats p:last-child {margin-bottom:0}
+      #stats details {font-size:14px;margin-top:16px}
+      #stats summary {color:#1752af}
+      @media(max-width:860px){
+        #metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+        #toolbar nav.compact:first-child {grid-template-columns:repeat(3,1fr)}
+        #toolbar nav:first-child button {min-width:0}
+        #queue {display:grid;grid-template-columns:1fr 1fr}
+        #queue button {padding:10px;display:flex;justify-content:space-between}
+        #poster {gap:12px;justify-content:center}
+        #search.simple {grid-template-columns:1fr auto}
+        #context span {margin-right:14px}
+        #metrics article {padding:12px}
+        #metrics small {font-size:12px}
+        #compare td,#compare th {padding:10px 8px;font-size:13px}
+      }
     </style>
   </head>
   <body>
@@ -334,17 +370,19 @@
         </form>
       </section>
       <div id="workspace" hidden>
-        <label style="display:flex;align-items:center;gap:12px;margin-bottom:16px">当前活动
-          <select id="campaign" style="width:auto"><option value="newyear">2027 元旦 · 7 天会员券</option><option value="christmas">2026 圣诞登机牌</option></select>
+        <label style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:16px">当前活动
+          <select id="campaign" style="width:auto"><option value="newyear">2027 元旦 · 7 天会员券</option><option value="christmas">2026 圣诞 · 历史活动</option><option value="all">全部活动 · 合并统计</option></select>
         </label>
-        <div class="flex spread">
-          <nav>
-            <button data-panel="coupons" aria-selected="true">会员券管理</button
-            ><button data-panel="stats">数据概览</button><button data-panel="channels">推广渠道</button><button data-panel="activity">操作记录</button>
+        <div class="flex spread" id="toolbar">
+          <nav aria-label="管理功能">
+            <button data-panel="stats" aria-selected="true">数据概览</button>
+            <button data-panel="coupons">会员券管理</button>
+            <button data-panel="channels" id="promotion">活动海报</button>
+            <button data-panel="activity">操作记录</button>
           </nav>
           <nav><small id="phase"></small><button id="refresh">刷新</button></nav>
         </div>
-        <div id="coupons">
+        <div id="coupons" hidden>
           <section>
             <form class="flex" id="search">
               <input id="q" placeholder="手机号、券码或昵称" aria-label="搜索" maxlength="64" /><select
@@ -373,22 +411,49 @@
           </section>
         </div>
         <div id="activity" hidden><section><h2>最近 50 次操作</h2><p>每张会员券的完整记录可在「管理」中查看。</p><div id="events" class="scroll"></div></section></div>
-        <div id="stats" hidden>
+        <div id="stats">
           <div class="grid" id="metrics"></div>
+          <section id="comparison" hidden>
+            <h2>活动对比</h2>
+            <div class="scroll" id="compare"></div>
+            <p id="overlap"></p>
+          </section>
           <section>
-            <h2>每日趋势</h2>
+            <h2>会员券状态</h2>
+            <div id="queue" class="flex"></div>
+            <p>点击状态查看对应会员券。待纠错是附加标记，可与其他状态重叠。</p>
+          </section>
+          <section>
+            <h2>每日趋势 <small>· 北京时间</small></h2>
             <div class="scroll" id="daily"></div>
-            <p>
-              访客按浏览器首次访问去重。全站新增仅统计活动期间首次用手机号注册的账号，包含非活动来源。已到账统计已成功发放过会员的券。
-            </p>
+            <p id="context"></p>
+            <details>
+              <summary>统计口径</summary>
+              <p>访客按浏览器标识去重，含预热，领券结束后停止统计访问。换设备或清理缓存可能重复计数。领券转化率按关联到领券账号的访客占比计算。</p>
+              <p>人数按账号去重，张数包含已作废的券。到账率为首次到账张数占领取张数的比例。追加权益只增加到账天数。每日按各项首次发生日期统计，只列有记录的日期。</p>
+              <p>网页注册和下载统计点击入口的浏览器数。全站新增统计领券期内首次使用手机号注册的有效账号。可归因新增还要求在同一浏览器先访问该活动、再注册并登录领券，跨设备可能漏记。</p>
+            </details>
           </section>
         </div>
         <div id="channels" hidden>
-          <section>
+          <section class="flex" id="poster" hidden>
+            <img loading="lazy" src="/poster-newyear.jpg" width="1440" height="1920" alt="元旦活动分享海报">
+            <div>
+              <h2>二〇二七，送你七天</h2>
+              <p>1 月 1 日至 7 日领券 · 全年可兑</p>
+              <p>所有入口统一统计，扫码直达活动页。</p>
+              <div class="flex">
+                <a class="primary" href="/poster-newyear.jpg" download="听你五个-2027元旦.jpg">下载海报</a>
+                <button id="copy">复制活动链接</button>
+              </div>
+              <p id="url"></p>
+            </div>
+          </section>
+          <section id="legacy-posters" hidden>
             <h2>渠道海报与推广链接</h2>
             <div class="scroll" id="sources"></div>
             <p>
-              <span id="legacy-posters" hidden>各渠道海报仅二维码不同，用户邀请海报和复制的链接归入「用户自行宣传」。</span>来源按首次访问记录。网页与下载统计点击入口的浏览器数，不能代表安装量。「可归因新增」仅包含先访问、再首次注册并在相同浏览器领券的账号，跨设备或未领券可能漏记。
+              各渠道海报仅二维码不同，用户邀请海报和复制的链接归入「用户自行宣传」。来源按首次访问记录。网页与下载统计点击入口的浏览器数，不能代表安装量。「可归因新增」仅包含先访问、再首次注册并在相同浏览器领券的账号，跨设备或未领券可能漏记。
             </p>
           </section>
         </div>
