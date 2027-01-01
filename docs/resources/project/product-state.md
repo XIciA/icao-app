@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2027 年 1 月 1 日 19:56（北京时间），[Gift 活动后台](https://gift.readyoufife.com/admin)已上线元旦单海报、圣诞历史和跨活动去重统计。[独立测试版 5cb38fce](https://github.com/XIciA/icao-app/pull/573) 与[正式版 905e8021](https://github.com/XIciA/icao-app/pull/574)的 Gift 编译目录一致。正式标签 `release/gift/20270101-905e8021`，制品清单 SHA-256 为 `a0a20b7497b1b8c0252d195587750458411f4acb787ee1af97da0998cb73d7d4`，可回退至 `a1e59be3`。沿用 002，未执行迁移。已核对正式站资源、匿名访问拦截、只读汇总与每日到账，管理交互在本地隔离数据上通过 Chromium 和 WebKit 验证。未用真实用户或管理员账号操作。
+
 2027 年 1 月 1 日 19:42（北京时间），[Gift 正式页](https://gift.readyoufife.com/)已发布[手机音乐和海报排版](https://github.com/XIciA/icao-app/pull/570)及[iOS 中文字体](https://github.com/XIciA/icao-app/pull/571)补丁，标签 `release/gift/20270101-a1e59be3`。未迁移数据库，客户端包、发现页及主站版本不变。正式站已验证音频分段、发现页至领券表单及圣诞查券入口，iOS 26.3 模拟器允许自动播放时音频与动效同时运行。WebKit 受限首播、主动静音及微信就绪事件在本地验证，真机微信扫码尚未验证，浏览器可能要求首次点按。
 
 2027 年 1 月 1 日 19:01（北京时间），[元旦红包](https://gift.readyoufife.com/) 与 App、Web [发现页首卡](https://readyoufife.com/discover) 已上线。1 月 1 日至 7 日每账号可免费领取一张 7 天券，全年可兑。[圣诞旧券和预约](https://gift.readyoufife.com/christmas)继续有效。[测试候选 6164d4c2](https://github.com/XIciA/icao-app/pull/566) 与[正式候选 f8d84d73](https://github.com/XIciA/icao-app/pull/568) 的独立 Gift 制品已核对，发布标签 `release/gift/20270101-f8d84d73`。后台只轮换首卡内容，主站及客户端包保持原版本。两次隔离迁移演练与生产旧数据核对通过，正式网页已验证至手机号输入和历史查券入口。未使用真实账号发短信或兑券，用户真机验收待确认。
