@@ -477,4 +477,27 @@ describe('SceneVideo production player', () => {
 
     await screen.unmount();
   });
+
+  it('waits for real progress, renews a stalled source once, then offers manual retry', async () => {
+    jest.useFakeTimers();
+    try {
+      const refresh = jest.fn(async () => 'https://example.test/renewed.mp4');
+      const screen = await render(withSafeArea(
+        <SceneVideo item={detailItem} items={sampleItems} onBack={jest.fn()} onSelect={jest.fn()} refreshMedia={refresh} />,
+      ));
+      const player = mockCreatedPlayers[mockCreatedPlayers.length - 1]!;
+      await act(async () => { jest.advanceTimersByTime(550); });
+      expect(screen.getByTestId('scene-video-loading')).toBeTruthy();
+      await act(async () => { player.emit('timeUpdate', { currentTime: 4 }); });
+      expect(screen.queryByTestId('scene-video-loading')).toBeNull();
+      await act(async () => { jest.advanceTimersByTime(9600); });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(player.replaceAsync).toHaveBeenCalledWith('https://example.test/renewed.mp4');
+      expect(player.currentTime).toBe(4);
+      await act(async () => { jest.advanceTimersByTime(17500); });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('scene-video-retry')).toBeTruthy();
+      await screen.unmount();
+    } finally { jest.useRealTimers(); }
+  });
 });

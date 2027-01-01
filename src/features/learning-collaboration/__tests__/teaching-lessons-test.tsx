@@ -10,7 +10,7 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => '10000000-0000-4000-8000-000
 const student = '10000000-0000-4000-8000-000000000002';
 const teacher = '10000000-0000-4000-8000-000000000003';
 const dashboard: TeachingDashboard = { profile: { userId: teacher, role: 'teacher', name: 'Teacher', status: 'approved', inviteCode: 'CODE' }, relations: [{ studentId: student, teacherId: teacher, name: 'Student', sharedAt: null }], items: [] };
-const valid: LessonDraft = { id: 'id', studentId: student, date: '2026-11-30', start: '23:30', end: '00:30', number: 1, score: 0, comment: '', note: '' };
+const valid: LessonDraft = { id: 'id', studentId: student, date: '2026-11-30', start: '23:30', end: '00:30', number: 1, score: 0, attitude:null, effect:null, lessonImageIds:[], comment: '', note: '' };
 it('validates overnight completed lessons and zero/decimal scores without accepting invalid dates or future lessons', () => {
   expect(validateLesson(valid, new Date('2026-12-01T01:00:00+08:00'))).toBeUndefined();
   expect(validateLesson({ ...valid, score: 4.125 }, new Date('2026-12-01T01:00:00+08:00'))).toBeUndefined();
@@ -20,7 +20,7 @@ it('validates overnight completed lessons and zero/decimal scores without accept
   expect(validateLesson({ ...valid, score: NaN })).toContain('评分');
   expect(validateLesson({ ...valid, number: 1.5 })).toContain('正整数');
 });
-it('does not submit empty required score and preserves entered fields when the server rejects', async () => {
+it('allows three unselected ratings and preserves entered fields when the server rejects', async () => {
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const onCreate = jest.fn().mockRejectedValue(new Error('暂时无法保存'));
   const screen = await render(<TeachingLessons dashboard={dashboard} onBack={jest.fn()} onCreate={onCreate} initialMode="create" />);
@@ -28,13 +28,19 @@ it('does not submit empty required score and preserves entered fields when the s
   await fireEvent.changeText(screen.getByLabelText('开始时间'), '09:00');
   await fireEvent.changeText(screen.getByLabelText('结束时间'), '10:00');
   await fireEvent.press(screen.getByText('提交课程单'));
-  expect(onCreate).not.toHaveBeenCalled();
+  await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
+    score:null, attitude:null, effect:null, lessonImageIds:[],
+  })));
+  await fireEvent.press(screen.getByLabelText('学习态度 优'));
+  await fireEvent.press(screen.getByLabelText('学习态度 良'));
+  await fireEvent.press(screen.getByLabelText('课堂学习效果 中'));
+  await fireEvent.press(screen.getByLabelText('课堂学习效果 中'));
   await fireEvent.press(screen.getByLabelText('课程类型'));
   await fireEvent.press(screen.getByText('测试课'));
   await fireEvent.changeText(screen.getByLabelText('综合评分'), '0');
-  await fireEvent.changeText(screen.getByLabelText('评语'), 'Needs practice');
+  await fireEvent.changeText(screen.getByLabelText('课后评语'), 'Needs practice');
   await fireEvent.press(screen.getByText('提交课程单'));
-  await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ score: 0, lessonType:'test', comment: 'Needs practice', studentId: student })));
+  await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ score: 0, attitude:'良', effect:null, lessonType:'test', comment: 'Needs practice', studentId: student })));
   expect(screen.getByDisplayValue('Needs practice')).toBeTruthy();
   expect(Alert.alert).toHaveBeenCalledWith('课程单未提交', '暂时无法保存');
 });

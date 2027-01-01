@@ -520,6 +520,7 @@ export function useStudySession(options: UseStudySessionOptions) {
     const isExam = descriptor.recordType === 'mock_exam';
     const selectedItems = isExam || historyRecord ? items : items.filter((entry) => attemptStates.current[entry.id]?.visited);
     const studyReview = captureStudyReview(selectedItems, attemptStates.current, answersRef.current);
+    if (!studyReview && isExam) throw new Error('mock_exam_review_unavailable');
     if (!studyReview) return undefined;
     const answeredCount = selectedItems.filter((entry) => wasAnswered(studyReview, entry.id)).length;
     const correctCount = selectedItems.filter(({ id, card }) => card.correctChoiceIndex !== undefined
@@ -603,8 +604,17 @@ export function useStudySession(options: UseStudySessionOptions) {
   }, [saveReport]);
   const saveListeningResult = useCallback(async () => {
     if (!examMode || !listeningRange || committedIndex.current !== listeningRange.endIndex) return undefined;
+    if (savingReport.current) return savingReport.current;
+    if (committedReport.current) return committedReport.current;
     listeningResult.current ??= scoreListeningExam(listeningRange, statesRef.current);
-    return saveReport(listeningRange.endIndex === items.length - 1 ? 'complete' : 'abort', undefined, true);
+    // A late listening checkpoint must never replace the completed multi-section paper.
+    const previous = savingCheckpoint.current;
+    const save = () => saveReport(listeningRange.endIndex === items.length - 1 ? 'complete' : 'abort', undefined, true);
+    const result = previous ? previous.catch(() => undefined).then(save) : save();
+    const pending = result.then(() => undefined, () => undefined);
+    savingCheckpoint.current = pending;
+    try { return await result; }
+    finally { if (savingCheckpoint.current === pending) savingCheckpoint.current = undefined; }
   }, [examMode, items.length, listeningRange, saveReport]);
 
   useEffect(() => () => { if (!readOnly) recordingRepository.cleanupSession(sessionId); }, [sessionId, readOnly]);

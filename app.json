@@ -2,7 +2,7 @@
   "expo": {
     "name": "听你五个",
     "slug": "readyoufife",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon-native.png",
     "scheme": "readyoufife",
@@ -11,11 +11,12 @@
       "icon": "./assets/images/icon-native.png",
       "supportsTablet": false,
       "bundleIdentifier": "com.readyoufife.ios",
-      "buildNumber": "3596198",
+      "buildNumber": "3596201",
       "config": {
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "允许将你选择的课堂笔记和作业图片保存到相册。",
         "UIBackgroundModes": [
           "audio"
         ]
@@ -65,8 +66,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "允许听你五个选择图片并随反馈提交。",
-          "cameraPermission": false
+          "photosPermission": "允许选择作业、批改、课堂笔记、头像及反馈图片。",
+          "cameraPermission": "允许拍摄作业、批改和课堂笔记照片，确认后随内容提交。"
         }
       ],
       "./plugins/with-android-release-signing",

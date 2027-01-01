@@ -1,7 +1,7 @@
 import { syncTraining } from './training';
 import { isTeachingContact, directTeachingQuestionTitle, teachingHomeworkStatus } from '@icao/contracts/learning-collaboration';
 import { notifyTeachingRecipient, type TeachingItemData } from './teaching-attention';
-import { TeachingRecordsService, teachingItemView, nextTeachingEventTime } from './teaching-records.service';
+import { applyLessonFields, TeachingRecordsService, teachingItemView, nextTeachingEventTime } from './teaching-records.service';
 import { projectLearningSnapshot, snapshotDirectory, snapshotQuestions, snapshotCatalog, orderSharedQuestionRecordings, type BankSnapshot } from './snapshot';
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { and, eq, gt, ne, sql, desc, inArray } from 'drizzle-orm';
@@ -188,10 +188,15 @@ export class CollaborationService {
   }
   async lesson(uid:string,body:unknown){
     await this.profile(uid,'teacher');const v=parse(lessonSchema,body);try{lessonEnd(v);}catch(e){throw new BadRequestException((e as Error).message);}
-    await this.relation(v.studentId,uid);
-    const {id,studentId,...data}=v;
-    const [row]=await this.database.db.insert(teachingItems).values({id,studentId,teacherId:uid,kind:'lesson',title:`第 ${v.number} 课时`,status:'completed',data}).onConflictDoNothing().returning();
-    if(!row)throw new ConflictException('课程单已提交，请刷新');return outputItem(row,uid);
+    return this.database.db.transaction(async tx => {
+      await this.lockAccount(tx,uid);
+      await this.relation(v.studentId,uid,false,tx);
+      const data: TeachingItemData = {};
+      await applyLessonFields(tx,uid,data,v);
+      const [row]=await tx.insert(teachingItems).values({id:v.id,studentId:v.studentId,teacherId:uid,kind:'lesson',title:`第 ${v.number} 课时`,status:'completed',data}).onConflictDoNothing().returning();
+      if(!row)throw new ConflictException('课程单已提交，请刷新');
+      return outputItem(row,uid);
+    });
   }
   syncTraining(uid:string,body:unknown){return syncTraining(this.database.db,uid,body);}
   async homework(uid:string,body:{id:string;studentId:string;title:string;tasks:string[];trainings?:null[]}):Promise<TeachingItem>;

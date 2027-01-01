@@ -16,6 +16,7 @@ import { colors, spacing } from '@/theme';
 import { collaborationRequest, syncStudentLearning, useTeachingDashboard, refreshTeachingDashboardStrict } from './client';
 import { TeachingLanding, TeachingRoster } from './TeachingLanding';
 import { TeachingLessons } from './TeachingLessons';
+import { TeachingLessonNotes } from './TeachingLessonNotes';
 import { TeachingHomework } from './TeachingHomework';
 import { StudentSharingOverview } from './StudentSharingOverview';
 import { TeachingStudentSpace } from './TeachingStudentSpace';
@@ -37,8 +38,8 @@ function teachingUserMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-type ViewName = 'account' | 'home' | 'schedule' | 'homework' | 'lesson' | 'students' | 'questions' | 'space' | 'new-homework' | 'dossier';
-const views: ViewName[] = ['account', 'home', 'schedule', 'homework', 'lesson', 'students', 'questions', 'space', 'new-homework', 'dossier'];
+type ViewName = 'account' | 'home' | 'schedule' | 'homework' | 'lesson' | 'notes' | 'students' | 'questions' | 'space' | 'new-homework' | 'dossier';
+const views: ViewName[] = ['account', 'home', 'schedule', 'homework', 'lesson', 'notes', 'students', 'questions', 'space', 'new-homework', 'dossier'];
 export function TeachingScreen() {
   const { account } = useAuth();
   return <TeachingWorkspace key={account?.accountId ?? 'guest'} />;
@@ -80,6 +81,7 @@ function TeachingWorkspace() {
   if (!approved || view === 'account') return <AccountView key={dashboard.profile?.userId ?? 'application'} dashboard={dashboard} onBack={back} onApply={body => mutate('/apply', body)} onOpen={() => router.replace('/teaching')} />;
   if (view === 'dossier') return <TeachingDossierScreen key={studentId || dashboard.profile!.userId} dashboard={dashboard} studentId={studentId || dashboard.profile!.userId} onBack={back} onRefresh={refresh} onSpace={() => open('space', studentId)} />;
   if (view === 'schedule' || (view === 'lesson' && teacher)) return <TeachingLessons key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={dashboard} initialStudentId={studentId} onBack={back} initialMode={view === 'lesson' ? 'create' : 'calendar'} initialItemId={params.itemId} onCreate={body => mutate('/lessons', body)} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} />;
+  if (view === 'notes' && !teacher) return <TeachingLessonNotes dashboard={dashboard} onBack={back} onOpenLesson={item => open('schedule', '', { itemId: item.id })} onOpenSchedule={() => open('schedule')} />;
   if (view === 'homework' || (view === 'new-homework' && teacher)) return <TeachingHomework key={`${view}:${studentId}:${params.itemId ?? ''}`} dashboard={scopedDashboard} onBack={back} initialMode={view === 'new-homework' ? 'create' : 'list'} initialItemId={params.itemId} onCreate={draft => mutate('/homework', draft)} onEdit={(id, body) => mutate(`/items/${id}/edit`, body)} onSubmitTask={(id, task, body) => mutate(`/homework/${id}/tasks/${task}`, body)} onFeedback={(id, body) => mutate(`/items/${id}/messages`, body)} onStudentSpace={(id, homeworkId) => {
     // Preserve the originating detail and scope in its own history entry.
     router.setParams({ itemId: homeworkId });

@@ -78,6 +78,10 @@ function ItemContent({id,radio,account,article,section,initialPosition}:{
     {!!item.source&&<AppText variant="caption">{item.source}</AppText>}
   </Screen>;
   if(item.kind==='video') return <SceneVideo key={revision} item={item} items={items} onSelect={select}
+    refreshMedia={async signal=>{
+      const fresh=await loadResource(id,{forceRefresh:true,signal});
+      return fresh?.id===id&&fresh.kind==='video'?fresh.media:undefined;
+    }}
     onBack={()=>router.canGoBack()?router.back():router.replace('/(tabs)/discover')}/>;
   return <Reader key={revision} item={item} lines={item.lines!} refresh={retry} initialPosition={initialPosition} autoStart={inRadio&&initialPosition===undefined} resumeOnStart={radio!=='next'}
     onFinish={inRadio&&next?()=>router.setParams({id:next.id,radio:'next'}):undefined}/>;

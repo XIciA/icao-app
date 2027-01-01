@@ -923,3 +923,61 @@ it('F14 refuses access to retained whole-bank recordings once whole-bank sharing
  await expect(s.space(teacher,student,'listening')).rejects.toThrow('尚未开启');
  expect((await media.get(student,id)).id).toBe(id);
 });
+
+it('preserves lesson fields across 2.1.0 edits and never signs retired or foreign classroom images', async () => {
+  const {s,student,teacher}=await pair(), other=await pair();
+  const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);
+  const base={id:randomUUID(),studentId:student,date:'2026-01-01',start:'14:00',end:'15:00',number:1,comment:'回顾',note:'内部'};
+  const saveFile=async(uid:string,mimeType:string)=>{
+    const id=randomUUID();
+    await database.insert(schema.collaborationMedia).values({id,userId:uid,objectKey:'notes/'+id,mimeType,name:'课堂笔记',byteSize:200,durationMillis:0});
+    return id;
+  };
+  const photo=await saveFile(teacher,'image/jpeg'), another=await saveFile(teacher,'image/png');
+  const bad=[await saveFile(student,'image/png'),await saveFile(teacher,'application/pdf'),randomUUID()];
+  for(const lessonImageIds of [...bad.map(id=>[id]),[photo,photo],Array.from({length:10},()=>randomUUID())]){
+    await expect(s.lesson(teacher,{...base,lessonImageIds})).rejects.toThrow();
+  }
+  await expect(s.lesson(teacher,{...base,attitude:'未知'})).rejects.toThrow();
+  await s.lesson(teacher,{...base,score:null,attitude:'优',effect:'良',lessonImageIds:[photo,another]});
+  const read=async (uid:string)=>(await s.dashboard(uid)).items.find(i=>i.id===base.id)!.data;
+  expect(await read(teacher)).not.toHaveProperty('score');
+  expect(await read(student)).toMatchObject({comment:'回顾',lessonImageIds:[photo,another]});
+  for (const key of ['attitude','effect','note','history','score']) expect(await read(student)).not.toHaveProperty(key);
+  expect((await media.get(student,photo)).id).toBe(photo);
+  await database.insert(schema.teachingLinks).values({studentId:other.student,teacherId:teacher});
+  await expect(media.get(other.student,photo)).rejects.toThrow('未共享');
+  const r=records();
+  await r.editItem(teacher,base.id,{...base,score:0});
+  expect(await read(teacher)).toMatchObject({score:0,attitude:'优',effect:'良',lessonImageIds:[photo,another]});
+  await expect(r.editItem(teacher,base.id,{...base,lessonImageIds:[bad[0]]})).rejects.toThrow();
+  await r.editItem(teacher,base.id,{...base,score:null,attitude:null,effect:null,lessonImageIds:[]});
+  const data=await read(teacher);
+  expect(data.history?.at(-1)?.data.score).toBe(0);
+  for (const key of ['score','attitude','effect']) expect(data).not.toHaveProperty(key);
+  expect((await read(student)).lessonImageIds).toEqual([]);
+  await expect(media.get(student,photo)).rejects.toThrow('未共享');
+  const empty = await s.lesson(teacher,{...base,id:randomUUID(),number:2});
+  expect(empty.data.score).toBeUndefined();
+});
+
+it('keeps revisions of photo homework and teacher corrections separate and readable only by participants',async()=>{
+  const {s,teacher,student}=await pair(),other=await pair();
+  const media=new CollaborationMediaService({db:database} as unknown as DatabaseService,s,config);
+  const hw=await s.homework(teacher,{id:randomUUID(),studentId:student,title:'练习',tasks:['手写']});
+  const taskId=hw.data.tasks![0]!.id;
+  const upload=async(uid:string)=>(await media.upload(uid,{id:randomUUID(),name:'photo.jpg',durationMillis:0,dataGeneration:0},Buffer.from([255,216,255,224]),'image/jpeg')).id;
+  const photos=[await upload(student),await upload(student)], marked=await upload(teacher);
+  await s.submitTask(student,hw.id,taskId,{id:randomUUID(),mediaIds:photos});
+  await expect(s.message(teacher,hw.id,{id:randomUUID(),mediaIds:photos})).rejects.toThrow();
+  const correction={id:randomUUID(),mediaIds:[marked]};
+  await s.message(teacher,hw.id,correction);
+  await s.message(teacher,hw.id,correction);
+  expect((await media.get(student,marked)).id).toBe(marked);
+  await expect(media.get(other.student,marked)).rejects.toThrow();
+  const revised=await s.submitTask(student,hw.id,taskId,{id:randomUUID(),text:'补交',mediaIds:[await upload(student)]});
+  expect(revised.data.tasks![0]!.submissions.map(m=>m.mediaIds)[0]).toEqual(photos);
+  expect(revised.data.tasks![0]!.submissions).toHaveLength(2);
+  expect(revised.data.messages).toHaveLength(1);
+  expect(revised.data.messages![0]!.mediaIds).toEqual([marked]);
+});

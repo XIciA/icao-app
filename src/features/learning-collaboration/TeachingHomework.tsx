@@ -501,6 +501,7 @@ function FeedbackBlock({ messages, author, canWrite, onEdit, onSubmit }: {
         <View style={styles.editorBox}>
           <AudioMessageComposer
             surface="inset"
+            allowFiles
             placeholder="写下评语…"
             label="发布评语"
             onSubmit={async (text, ids) => {

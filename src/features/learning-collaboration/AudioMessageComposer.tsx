@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { AppText, Button } from '@/components/ui';
-import { FileText, Trash2 } from '@/components/ui/icons';
+import { Trash2 } from '@/components/ui/icons';
 import { TeachingRecordingControl } from './TeachingRecordingControl';
 import { StudyAudioPlayer } from '@/features/question-bank/components/StudyAudioPlayer';
 import { recordingRepository } from '@/features/question-bank/recording/recording-repository';
@@ -38,8 +38,9 @@ function OwnedAudioMessageComposer({
   const session = useRef(Crypto.randomUUID()).current;
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
-  const [files, setFiles] = useState<{ id: string; name: string }[]>([]);
+  const [files, setFiles] = useState<string[]>([]);
   const [recording, setRecording] = useState<RecordingAsset>();
+  const [attachmentSession, setAttachmentSession] = useState(0);
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [recordingActive, setRecordingActive] = useState(false);
@@ -55,7 +56,7 @@ function OwnedAudioMessageComposer({
     const assertOwner = captureCollaborationOwner();
     sending.current = true; setBusy(true); setError('');
     try {
-      const mediaIds: string[] = files.map(f => f.id);
+      const mediaIds: string[] = [...files];
       if (recording) {
         if (uploaded.current?.asset !== recording.id) {
           if (uploadRequest.current?.asset !== recording.id) uploadRequest.current = { asset: recording.id, id: Crypto.randomUUID() };
@@ -67,15 +68,15 @@ function OwnedAudioMessageComposer({
       assertOwner();
       await onSubmit(text.trim(), mediaIds);
       assertOwner();
-      setText(''); setFiles([]); setRecording(undefined); uploaded.current = undefined; uploadRequest.current = undefined; recordingRepository.cleanupSession(session);
-    } catch { setError('未发送成功，文字和录音已保留，请重试。'); }
+      setText(''); setFiles([]); setAttachmentSession(current => current + 1); setRecording(undefined); uploaded.current = undefined; uploadRequest.current = undefined; recordingRepository.cleanupSession(session);
+    } catch { setError(files.length ? '未发送成功，已保留附件和填写内容，请重试。' : '未发送成功，文字和录音已保留，请重试。'); }
     finally { sending.current = false; setBusy(false); }
   }
 
   const canSend = !busy && !recordingActive && !attachmentBusy && Boolean(text.trim() || recording || files.length);
   const docked = variant === 'docked';
   const inset = surface === 'inset';
-  const hasAttachments = Boolean(recording || files.length > 0);
+  const hasAttachments = Boolean(recording);
 
   const attachmentTray = hasAttachments ? (
     <View style={[styles.attachments, docked && styles.dockedAttachments, inset && styles.insetAttachments]}>
@@ -99,25 +100,6 @@ function OwnedAudioMessageComposer({
           </Button>
         </View>
       ) : null}
-      {files.map((f) => (
-        <View key={f.id} style={[styles.file, docked && styles.dockedFile]}>
-          <View style={styles.fileBadge}>
-            <FileText size={14} color={colors.primary} />
-          </View>
-          <AppText style={styles.filename} numberOfLines={1} variant="caption">
-            {f.name}
-          </AppText>
-          <Button
-            size="sm"
-            variant="ghost"
-            textColor={colors.destructive}
-            disabled={busy}
-            onPress={() => setFiles((v) => v.filter((x) => x.id !== f.id))}
-          >
-            移除附件
-          </Button>
-        </View>
-      ))}
     </View>
   ) : null;
 
@@ -151,6 +133,8 @@ function OwnedAudioMessageComposer({
           style={[styles.input, docked && styles.dockedInput]}
         />
         {!docked ? attachmentTray : null}
+        {allowFiles ? <TeachingFilePicker key={attachmentSession} disabled={busy || recordingActive} ids={files}
+          onChange={setFiles} onBusy={setAttachmentBusy} /> : null}
         <View style={[styles.toolbar, docked && styles.dockedToolbar]} testID="audio-composer-toolbar">
           <View style={styles.toolbarLeft} testID="audio-composer-tools">
             <TeachingRecordingControl
@@ -164,13 +148,6 @@ function OwnedAudioMessageComposer({
               onClear={() => setRecording(undefined)}
               onInteractionChange={setRecordingActive}
             />
-            {allowFiles ? (
-              <TeachingFilePicker
-                onBusy={setAttachmentBusy}
-                disabled={busy || files.length >= 9}
-                onUploaded={(id, name) => setFiles((v) => [...v, { id, name }])}
-              />
-            ) : null}
           </View>
           <View style={styles.toolbarRight} testID="audio-composer-submit">
             <Button

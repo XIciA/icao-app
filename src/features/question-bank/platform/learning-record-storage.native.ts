@@ -161,8 +161,21 @@ async function writeLearningRecord(record: LearningRecord, assertCurrent: () => 
   return true;
 }
 
-export async function upsertLearningRecord(record: LearningRecord, assertCurrent: () => void = () => undefined, commit?: CommitRecord) {
-  return queued(async () => { await writeLearningRecord(record, assertCurrent, commit); });
+export async function upsertLearningRecord(record: LearningRecord, assertCurrent: () => void = () => undefined, commit?: CommitRecord, verifyExam = false) {
+  return queued(async () => {
+    const saved = await writeLearningRecord(record, assertCurrent, commit);
+    // Only interactive exam submissions need a durable receipt. Sync replay
+    // must remain free to ignore a tombstone or a newer pending local edit.
+    if (!verifyExam || record.recordType !== 'mock_exam') return;
+    assertCurrent();
+    if (!saved) throw new Error('mock_exam_deleted');
+    const stored = (await readSummaries()).find(item => item.id === record.id);
+    if (!stored?.studyReviewSaved || stored.recordType !== 'mock_exam'
+      || stored.sessionId !== record.sessionId || stored.updatedAt !== record.updatedAt
+      || stored.reason !== record.reason) throw new Error('mock_exam_write_failed');
+    await withDetail(stored);
+    assertCurrent();
+  });
 }
 
 async function readRecordings(recordId: string): Promise<Record<string, RecordingAsset>> {
