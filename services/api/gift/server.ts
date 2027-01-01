@@ -13,6 +13,7 @@ import type { ApiConfig } from '../src/config';
 import { verifyOpsPassword } from '../src/admin/admin-crypto';
 import { opsLoginSchema } from '../src/admin/admin.schemas';
 
+import { overview } from './overview';
 import { campaigns, phaseAt, type Campaign } from './campaigns';
 export { phaseAt };
 function campaignOf(r: FastifyRequest): Campaign {
@@ -183,6 +184,7 @@ export function buildGift(p: Ports) {
   }
   for (const [route, file] of Object.entries({
     ...Object.fromEntries(posters.map((key) => [`/poster-${key}.jpg`, `poster-${key}.jpg`])),
+    '/poster-newyear.jpg': 'poster-newyear.jpg',
     '/': 'newyear.html',
     '/christmas': 'index.html',
     '/newyear.css': 'newyear.css',
@@ -409,11 +411,12 @@ export function buildGift(p: Ports) {
   });
   app.post('/api/admin/report', async (r) => {
     const actor = await staff(r);
-    const campaign = campaignOf(r);
-    const { open, freeze } = campaigns[campaign];
-    const { search, filter, page, channel } = parse(
+    // Combined scope is valid only for this authenticated, read-only report.
+    const campaign = r.headers['x-gift-campaign'] === 'all' ? 'all' : campaignOf(r);
+    const { search, filter, page, channel, panel } = parse(
       z
         .object({
+          panel: z.enum(['stats', 'coupons', 'activity', 'channels']).optional(),
           search: z.string().trim().max(64),
           filter: z.enum([
             'all',
@@ -432,23 +435,30 @@ export function buildGift(p: Ports) {
         .strict(),
       r,
     );
-    const rows = await db`select c.code,c.days,c.issued,c.redeemed,c.operator,c.revision,c.channel,
+    if (campaign !== 'christmas' && channel !== 'all') return fail('invalid_channel');
+    const now = p.now();
+    const details = !panel; // Support consoles opened before this release.
+    return db.begin('isolation level repeatable read read only', async (tx) => {
+      const rows =
+        !details && panel !== 'coupons'
+          ? []
+          : await tx`select c.campaign,c.code,c.days,c.issued,c.redeemed,c.operator,c.revision,c.channel,
       c.due_at,c.requested_by,c.state,c.credited,c.problem,c.attempts,c.retry_at,c.review,b.expires,b.paused,
       m.name,m.phone,m.registered, count(*) over()::int as matches
       from gift.monitor c join gift.balance b on b.account=c.account left join gift.members m on m.account=c.account
-      where c.campaign=${campaign} and (${filter}='all' or c.state=${filter} or (${filter}='review' and c.review))
+      where (${campaign}='all' or c.campaign=${campaign}) and (${filter}='all' or c.state=${filter} or (${filter}='review' and c.review))
         and (${channel}='all' or c.channel=${channel})
         and (${search}='' or position(upper(${search}) in c.code)>0 or position(${search} in m.phone)>0 or position(lower(${search}) in lower(m.name))>0)
       order by (c.state='failed') desc,c.review desc,c.issued desc,c.code limit 30 offset ${page * 30}`;
-    const [totals] = await db`select count(*)::int as coupons,count(redeemed)::int as used,
-      count(*) filter(where state='scheduled')::int scheduled,count(*) filter(where state='failed')::int failed,
-      count(*) filter(where state='processing')::int processing,count(*) filter(where review)::int reviews,
-      count(*) filter(where state='unused')::int unused,count(*) filter(where state='void')::int voided,
-      coalesce(sum(days),0)::int as days, count(*) filter(where days>10)::int as inviters,
-      count(*) filter(where days=30)::int as maxed,(select count(*)::int from gift.referrals where campaign=${campaign}) as invited,
-      (select count(distinct account)::int from gift.members where first_phone and registered>=${open} and registered<${freeze}) as registered
-      from gift.monitor where campaign=${campaign}`;
-    const breakdown = await db`with traffic as (
+      const events =
+        !details && panel !== 'activity'
+          ? []
+          : await tx`select h.campaign,h.actor,h.action,h.days,h.at,h.reason,h.due_at,c.code from gift.history h join gift.coupons c using(campaign,account) where (${campaign}='all' or c.campaign=${campaign}) order by h.id desc limit 50`;
+      const { open, freeze } = campaigns.christmas;
+      const breakdown =
+        campaign !== 'christmas' || (!details && panel !== 'channels')
+          ? []
+          : await tx`with traffic as (
       select channel,count(*)::int as views,count(web_at)::int as web,count(downloaded)::int as downloads from gift.visits where campaign=${campaign} group by channel
     ), conversions as (
       select c.channel,count(*)::int as claims,count(*) filter(where m.first_phone and m.registered>=${open} and m.registered<${freeze}
@@ -456,17 +466,18 @@ export function buildGift(p: Ports) {
           and v.linked_at>=m.registered))::int as linked
       from gift.coupons c left join gift.members m on m.account=c.account where c.campaign=${campaign} group by c.channel
     ) select * from traffic full join conversions using(channel) order by views desc nulls last`;
-    const daily =
-      await db`select day::text as day, sum(visits)::int visits,sum(downloads)::int downloads,sum(claims)::int claims,sum(referrals)::int referrals,sum(used)::int used from (
-        select (seen at time zone 'Asia/Shanghai')::date as day,1 visits,0 downloads,0 claims,0 referrals,0 used from gift.visits where campaign=${campaign}
-        union all select (downloaded at time zone 'Asia/Shanghai')::date,0,1,0,0,0 from gift.visits where campaign=${campaign} and downloaded is not null
-        union all select (issued at time zone 'Asia/Shanghai')::date,0,0,1,0,0 from gift.coupons where campaign=${campaign}
-        union all select (r.at at time zone 'Asia/Shanghai')::date,0,0,0,1,0 from gift.referrals r where campaign=${campaign}
-        union all select (redeemed at time zone 'Asia/Shanghai')::date,0,0,0,0,1 from gift.coupons where campaign=${campaign} and redeemed is not null
-      ) d group by day order by day desc`;
-    const events =
-      await db`select h.actor,h.action,h.days,h.at,h.reason,h.due_at,c.code from gift.history h join gift.coupons c using(campaign,account) where c.campaign=${campaign} order by h.id desc limit 50`;
-    return { phase: phase(r), now: p.now(), email: actor.email, rows, totals, breakdown, daily, events };
+
+      const stats = details || panel === 'stats' ? await overview(tx, campaign) : {};
+      return {
+        phase: campaign === 'all' ? 'all' : phaseAt(now, campaign),
+        now,
+        email: actor.email,
+        rows,
+        breakdown,
+        events,
+        ...stats,
+      };
+    });
   });
   const code = z.string().regex(/^RY5(-[0-9A-F]{4}){4}$/);
   app.post('/api/admin/history', async (r) => {

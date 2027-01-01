@@ -137,7 +137,7 @@ if (preview) {
     const christmas = await app.inject({ method: 'GET', url: '/christmas' });
     assert.match(christmas.body, /圣诞登机牌/);
     assert.doesNotMatch(christmas.body, /lantern\.webp/);
-    for (const file of ['lantern.webp', 'newyear.mp3', 'lantern-loop.mp4']) {
+    for (const file of ['lantern.webp', 'newyear.mp3', 'lantern-loop.mp4', 'poster-newyear.jpg']) {
       const asset = await app.inject({ method: 'GET', url: '/' + file });
       assert.equal(asset.statusCode, 200);
       assert.deepEqual(asset.rawPayload, readFileSync(resolve(dir, file)));
@@ -180,7 +180,8 @@ if (preview) {
             origin,
             'x-gift': '1',
             'x-gift-campaign': campaign,
-            'x-real-ip': campaign === 'newyear' ? '192.0.2.27' : '127.0.0.1',
+            'x-real-ip':
+              campaign === 'all' ? '192.0.2.28' : campaign === 'newyear' ? '192.0.2.27' : '127.0.0.1',
             cookie: Object.entries(jar)
               .map(([k, v]) => k + '=' + v)
               .join('; '),
@@ -458,6 +459,10 @@ if (preview) {
     const ny = client('newyear');
     const nyAdmin = client('newyear');
     await nyAdmin('admin/login', localLogin);
+    const empty = await nyAdmin('admin/report', { ...report, panel: 'stats' });
+    assert.equal(empty.totals.people, 0);
+    assert.equal(empty.totals.views, 0);
+    assert.deepEqual(empty.daily, []);
     await ny('status', { source: 'official' });
     const resetCooldown = async () =>
       root`update public.phone_otp_intents set provider_completed_at=now()-interval '90 seconds'`;
@@ -477,6 +482,9 @@ if (preview) {
     assert.deepEqual(await nyAdmin('admin/history', { code: final.code }), []);
     const reservation = (await ny('redeem', self(nyPass, 'schedule', '2027-01-03'))).pass;
     assert.equal(reservation.state, 'scheduled');
+    const bookedStats = await nyAdmin('admin/report', { ...report, panel: 'stats' });
+    assert.equal(bookedStats.totals.scheduled, 1);
+    assert.equal(bookedStats.totals.credited, 0);
     const cancelled = (await ny('redeem', self(reservation, 'cancel'))).pass;
     const nyBooked = (await ny('redeem', self(cancelled, 'schedule', '2027-01-04'))).pass;
     const grant = (await ny('redeem', self(nyBooked))).pass;
@@ -491,8 +499,58 @@ if (preview) {
     assert.equal(stats.totals.invited, 0);
     assert.equal(stats.rows[0].code, nyPass.code);
     assert.ok(stats.events.every((r) => r.code === nyPass.code));
-    assert.equal(stats.breakdown.length, 1);
-    assert.equal(stats.breakdown[0].channel, 'official');
+    assert.deepEqual(stats.breakdown, []);
+    assert.equal(stats.totals.credited, 7);
+    assert.equal(stats.totals.linked_visitors, 1);
+    assert.equal(stats.totals.recipients, 1);
+    assert.equal(stats.rows[0].campaign, 'newyear');
+    await nyAdmin('admin/report', { ...report, channel: 'official' }, 400);
+    // Same browser returns for the second campaign via a different entrance.
+    await root`insert into gift.visits(campaign,visitor,channel,seen)
+      select 'newyear',visitor,'direct','2027-01-02 00:01+08' from gift.visits where campaign='christmas' limit 1`;
+    const all = client('all');
+    await all('admin/report', report, 401);
+    await all('admin/login', localLogin);
+    await all('admin/history', { code: nyPass.code }, 400);
+    await all('admin/change', change, 400);
+    await all('status', {}, 400);
+    const combined = await all('admin/report', { ...report, panel: 'stats' });
+    assert.deepEqual(combined.rows, []);
+    assert.deepEqual(combined.events, []);
+    assert.deepEqual(combined.breakdown, []);
+    assert.equal(combined.comparison.length, 2);
+    const previous = (await local('admin/report', report)).totals;
+    assert.equal(combined.totals.coupons, previous.coupons + 1);
+    assert.equal(combined.totals.people, previous.people);
+    assert.equal(combined.totals.views, previous.views + 1);
+    assert.equal(combined.totals.credited, previous.credited + 7);
+    assert.equal(combined.totals.recipients, previous.recipients);
+    for (const [field, key] of [
+      ['visits', 'views'],
+      ['claims', 'coupons'],
+      ['used', 'used'],
+      ['credited', 'credited'],
+    ])
+      assert.equal(
+        combined.daily.reduce((n, d) => n + d[field], 0),
+        combined.totals[key],
+        field,
+      );
+    const filtered = await all('admin/report', {
+      ...report,
+      panel: 'coupons',
+      search: nyPass.code,
+      filter: 'used',
+    });
+    assert.equal(filtered.rows.length, 1);
+    assert.equal(filtered.rows[0].campaign, 'newyear');
+    assert.equal(filtered.totals, undefined);
+    assert.ok(
+      (await all('admin/report', { ...report, panel: 'activity' })).events.some(
+        (h) => h.campaign === 'newyear',
+      ),
+    );
+    console.log('PASS admin overview, scope isolation, unique accounts, browser deduplication and credits');
     assert.ok((await local('admin/report', report)).rows.every((r) => r.days !== 7));
     assert.equal((await root`select sum(amount)::int d from gift.credits where account=${account}`)[0].d, 37);
     const cutoff = Date.parse('2027-01-08T00:00:00+08:00');

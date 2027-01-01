@@ -43,7 +43,7 @@ function table(id, labels, rows) {
       rows.map((row) =>
         el(
           'tr',
-          row.map((value) => el('td', value)),
+          row.map((value) => el('td', value, value === '—' ? 'empty' : '')),
         ),
       ),
     ),
@@ -60,7 +60,22 @@ function signedOut() {
   $('workspace').hidden = $('user').hidden = true;
   $('login').hidden = false;
   $('detail').close();
-  for (const id of ['email', 'list', 'info', 'audit', 'daily', 'metrics', 'sources', 'events'])
+  for (const id of [
+    'email',
+    'list',
+    'info',
+    'audit',
+    'daily',
+    'metrics',
+    'sources',
+    'events',
+    'queue',
+    'context',
+    'compare',
+    'overlap',
+    'count',
+    'phase',
+  ])
     $(id).replaceChildren();
   $('search').reset();
   $('change').reset();
@@ -175,7 +190,13 @@ async function show(row, phase) {
     el('h2', row.days + ' 天 · ' + states[row.state] + (row.review ? ' · 待纠错' : '')),
     el('p', '实际会员　' + (row.paused ? '已暂停' : active ? '有效至 ' + when(row.expires) : '当前未生效')),
     el('p', '本券到账　' + row.credited + ' 天' + (row.operator ? ' · ' + actorName(row.operator) : '')),
-    el('p', '领券时间　' + when(row.issued) + ' · ' + (sources[row.channel] || '直接访问')),
+    el(
+      'p',
+      '领券时间　' +
+        when(row.issued) +
+        ' · ' +
+        (row.campaign === 'newyear' ? labels.newyear : sources[row.channel] || '直接访问'),
+    ),
     el('p', '注册时间　' + when(row.registered)),
   );
   const add = (text, cls) => $('info').append(el('p', text, cls));
@@ -234,38 +255,201 @@ async function show(row, phase) {
     error(e);
   }
 }
+const labels = { newyear: '2027 元旦', christmas: '2026 圣诞' };
+const format = (n) => n.toLocaleString('zh-CN');
+const rate = (n, total) => (total ? ((100 * n) / total).toFixed(1) + '%' : '—');
+let panel = 'stats';
+async function switchPanel(target) {
+  panel = target;
+  for (const btn of document.querySelectorAll('[data-panel]')) {
+    btn.setAttribute('aria-selected', String(btn.dataset.panel === target));
+    $(btn.dataset.panel).hidden = btn.dataset.panel !== target;
+  }
+  // Remove sensitive rows when leaving management.
+  for (const id of [
+    'list',
+    'events',
+    'audit',
+    'info',
+    'count',
+    'sources',
+    'metrics',
+    'daily',
+    'queue',
+    'context',
+    'compare',
+    'overlap',
+  ])
+    $(id).replaceChildren();
+  $('comparison').hidden = true;
+  $('phase').textContent = '更新中…';
+  await report();
+}
+function openScope(key, target = 'stats', filter = 'all', search = '') {
+  $('campaign').value = key;
+  page = 0;
+  $('search').reset();
+  $('filter').value = filter;
+  $('q').value = search;
+  return switchPanel(target);
+}
+function renderStats({ totals: t, comparison, daily }) {
+  const cards = [
+    ['独立访客', t.views, '领券转化率 ' + rate(t.linked_visitors, t.views)],
+    ['领券人数', t.people, '领取 ' + format(t.coupons) + ' 张'],
+    ['到账人数', t.recipients, '到账 ' + format(t.used) + ' 张 · ' + rate(t.used, t.coupons)],
+    ['实际到账天数', t.credited, t.campaign === 'newyear' ? '每张 7 天' : '含追加到账'],
+  ];
+  $('metrics').replaceChildren(
+    ...cards.map(([name, value, description]) =>
+      el('article', [el('small', name), el('b', format(value)), el('small', description)]),
+    ),
+  );
+  $('comparison').hidden = !comparison.length;
+  if (comparison.length) {
+    table(
+      'compare',
+      ['活动', '独立访客', '领券人数', '领券转化率', '到账人数', '到账率', '到账天数', '可归因新增'],
+      comparison.map((r) => [
+        button(labels[r.campaign], () => openScope(r.campaign)),
+        r.views,
+        r.people,
+        rate(r.linked_visitors, r.views),
+        r.recipients,
+        rate(r.used, r.coupons),
+        r.credited,
+        r.linked,
+      ]),
+    );
+    $('overlap').textContent =
+      '两场都领券的有 ' +
+      format(t.coupons - t.people) +
+      ' 人。总览的人数和访客跨活动去重，券张数和到账天数累计。';
+  }
+  const status = [
+    ['failed', t.failed],
+    ['review', t.reviews],
+    ['scheduled', t.scheduled],
+    ['processing', t.processing],
+    ['unused', t.unused],
+    ['used', t.completed],
+    ['void', t.voided],
+    ['expired', t.expired],
+  ];
+  $('queue').replaceChildren(
+    ...status.map(([key, n]) => {
+      const b = button([states[key] || '待纠错', el('b', format(n))], () =>
+        openScope(t.campaign, 'coupons', key),
+      );
+      if (n && ['failed', 'review'].includes(key)) b.className = 'alert';
+      if (n && key === 'scheduled') b.className = 'booked';
+      return b;
+    }),
+  );
+  const christmas = t.campaign === 'christmas';
+  const contextual = {
+    可归因新增: t.linked,
+    全站新增: t.registered,
+    网页注册点击: t.web,
+    下载页点击: t.downloads,
+    ...(christmas ? { 助力成功: t.invited, '领满 30 天': t.maxed } : {}),
+  };
+  $('context').replaceChildren(
+    ...Object.entries(contextual).map(([k, v]) => el('span', [k, el('b', format(v))])),
+  );
+  const peak = Math.max(1, ...daily.map((d) => d.visits));
+  table(
+    'daily',
+    [
+      '日期',
+      '首次访客',
+      '领券张数',
+      '到账张数',
+      '到账天数',
+      '网页注册点击',
+      '下载点击',
+      ...(christmas ? ['助力'] : []),
+    ],
+    daily.map((d) => {
+      const bar = el('span', '', 'stripe');
+      bar.style.width = (d.visits / peak) * 100 + '%';
+      return [
+        d.day,
+        [d.visits, bar],
+        d.claims,
+        d.used,
+        d.credited,
+        d.web,
+        d.downloads,
+        ...(christmas ? [d.referrals] : []),
+      ];
+    }),
+  );
+}
+async function copyLink(e, link) {
+  const btn = e.currentTarget;
+  try {
+    await navigator.clipboard.writeText(link);
+    btn.textContent = '已复制';
+  } catch {
+    $('notice').textContent = link;
+  }
+}
+$('url').textContent = location.origin + '/';
+$('copy').onclick = (e) => copyLink(e, location.origin + '/');
+function renderLegacy(breakdown) {
+  table(
+    'sources',
+    ['来源', '宣传海报', '活动链接', '访客', '网页注册点击', '下载点击', '可归因新增', '领券'],
+    Object.entries(sources).map(([key, v]) => {
+      const b = breakdown.find((s) => s.channel === key) || {};
+      const link = location.origin + '/christmas' + (key === 'direct' ? '' : '?from=' + key);
+      const poster = el('a', '下载海报');
+      poster.href = '/poster-' + key + '.jpg';
+      poster.download = '听你五个-圣诞礼物-' + v + '.jpg';
+      poster.setAttribute('aria-label', '下载' + v + '海报');
+      return [
+        v,
+        Object.hasOwn(posterNames, key) ? poster : '—',
+        button('复制链接', (e) => copyLink(e, link)),
+        b.views || 0,
+        b.web || 0,
+        b.downloads || 0,
+        b.linked || 0,
+        b.claims || 0,
+      ];
+    }),
+  );
+}
 async function report(initial = false) {
   const ticket = ++seq;
+  const scope = $('campaign').value;
+  const legacy = scope === 'christmas';
+  const all = scope === 'all';
   $('notice').textContent = '';
+  $('promotion').hidden = all;
+  $('promotion').parentElement.classList.toggle('compact', all);
+  $('promotion').textContent = legacy ? '推广渠道' : '活动海报';
+  $('poster').hidden = scope !== 'newyear';
+  $('legacy-posters').hidden = !legacy;
+  $('channel').hidden = !legacy;
+  $('search').classList.toggle('simple', !legacy);
   try {
     const data = await api('report', {
-      search: $('q').value,
-      filter: $('filter').value,
-      channel: $('channel').value,
+      panel,
+      search: panel === 'coupons' ? $('q').value : '',
+      filter: panel === 'coupons' ? $('filter').value : 'all',
+      channel: legacy && panel === 'coupons' ? $('channel').value : 'all',
       page,
     });
     if (ticket !== seq) return;
-    const { phase, rows, totals: t, breakdown, daily } = data;
-    const ny = $('campaign').value === 'newyear';
-    $('legacy-posters').hidden = ny;
+    const { phase, rows } = data;
     lastTime = data.now;
-    table(
-      'events',
-      ['时间', '操作人', '操作', '券码', '券面', '备注'],
-      data.events.map((h) => [
-        when(h.at),
-        actorName(h.actor),
-        h.action === 'redeem' ? '申请开通' : actions[h.action],
-        el('code', h.code),
-        h.days + ' 天',
-        h.reason,
-      ]),
-    );
     $('login').hidden = true;
     $('user').hidden = $('workspace').hidden = false;
     $('email').textContent = data.email;
     $('phase').textContent =
-      names[phase] +
+      (all ? '两场合计' : names[phase]) +
       ' · ' +
       new Date(data.now).toLocaleTimeString('zh-CN', {
         hour: '2-digit',
@@ -273,9 +457,23 @@ async function report(initial = false) {
         timeZone: 'Asia/Shanghai',
         hourCycle: 'h23',
       }) +
-      ' 更新' +
-      (t.failed ? ' · ' + t.failed + ' 笔异常' : '') +
-      (t.reviews ? ' · ' + t.reviews + ' 笔待纠错' : '');
+      ' 更新';
+    if (panel === 'stats') return renderStats(data);
+    if (panel === 'channels') return legacy ? renderLegacy(data.breakdown) : undefined;
+    if (panel === 'activity')
+      return table(
+        'events',
+        [...(all ? ['活动'] : []), '时间', '操作人', '操作', '券码', '券面', '备注'],
+        data.events.map((h) => [
+          ...(all ? [labels[h.campaign]] : []),
+          when(h.at),
+          actorName(h.actor),
+          h.action === 'redeem' ? '申请开通' : actions[h.action],
+          el('code', h.code),
+          h.days + ' 天',
+          h.reason,
+        ]),
+      );
     const total = rows[0]?.matches || 0;
     if (!total && page > 0) {
       page = 0;
@@ -286,92 +484,36 @@ async function report(initial = false) {
     $('next').disabled = total <= (page + 1) * 30;
     table(
       'list',
-      ['学员 / 手机号', '天数', '状态', '操作', '券码', '领取时间', '预约 / 到账时间', '来源'],
+      [
+        '学员 / 手机号',
+        '天数',
+        '状态',
+        '操作',
+        '券码',
+        '领取时间',
+        '预约 / 到账时间',
+        ...(legacy ? ['来源'] : []),
+      ],
       rows.map((r) => [
-        [el('strong', r.name || '学员'), r.phone],
+        [el('strong', (all ? labels[r.campaign] + ' · ' : '') + (r.name || '学员')), r.phone],
         el('b', r.days + ' 天'),
         el(
           'span',
           (r.review ? '待纠错 · ' : '') + states[r.state],
           r.review || r.problem ? 'issue' : r.state === 'used' ? 'ok' : 'pending',
         ),
-        button('管理', () => show(r, phase)),
+        all
+          ? button('进入活动', () => openScope(r.campaign, 'coupons', 'all', r.code))
+          : button('管理', () => show(r, phase)),
         el('code', r.code),
         when(r.issued),
         when(r.due_at || r.redeemed),
-        sources[r.channel],
+        ...(legacy ? [sources[r.channel]] : []),
       ]),
     );
-    const sum = (k) => breakdown.reduce((a, b) => a + Number(b[k] || 0), 0);
-    const cards = {
-      独立访客: sum('views'),
-      网页注册点击: sum('web'),
-      下载页点击: sum('downloads'),
-      可归因新增: sum('linked'),
-      全站新增: t.registered,
-      领券人数: t.coupons,
-      ...(ny ? {} : { 助力成功: t.invited, '领满 30 天': t.maxed }),
-      待兑换: t.unused,
-      已预约: t.scheduled,
-      开通中: t.processing,
-      已到账: t.used,
-      开通异常: t.failed,
-      待纠错: t.reviews,
-      已作废: t.voided,
-    };
-    $('metrics').replaceChildren(
-      ...Object.entries(cards).map(([k, v]) => el('article', [el('small', k), el('b', String(v))])),
-    );
-    const peak = Math.max(1, ...daily.map((d) => d.visits));
-    table(
-      'daily',
-      ['日期', '新增访客', '下载点击', '领券', ...(ny ? [] : ['助力']), '到账'],
-      daily.map((d) => {
-        const bar = el('span', '', 'stripe');
-        bar.style.width = (d.visits / peak) * 100 + '%';
-        return [d.day, [d.visits, bar], d.downloads, d.claims, ...(ny ? [] : [d.referrals]), d.used];
-      }),
-    );
-    table(
-      'sources',
-      [
-        '来源',
-        ...(ny ? [] : ['宣传海报']),
-        '活动链接',
-        '访客',
-        '网页注册点击',
-        '下载点击',
-        '可归因新增',
-        '领券',
-      ],
-      Object.entries(sources).map(([key, v]) => {
-        const b = breakdown.find((s) => s.channel === key) || {};
-        const link = location.origin + (ny ? '/' : '/christmas') + (key === 'direct' ? '' : '?from=' + key);
-        const poster = el('a', '下载海报');
-        poster.href = '/poster-' + key + '.jpg';
-        poster.download = '听你五个-圣诞礼物-' + v + '.jpg';
-        poster.setAttribute('aria-label', '下载' + v + '海报');
-        return [
-          v,
-          ...(ny ? [] : [Object.hasOwn(posterNames, key) ? poster : '—']),
-          button('复制链接', async (e) => {
-            const btn = e.currentTarget;
-            try {
-              await navigator.clipboard.writeText(link);
-              btn.textContent = '已复制';
-            } catch {
-              $('notice').textContent = link;
-            }
-          }),
-          b.views || 0,
-          b.web || 0,
-          b.downloads || 0,
-          b.linked || 0,
-          b.claims || 0,
-        ];
-      }),
-    );
   } catch (e) {
+    if (ticket !== seq && !$('workspace').hidden) return;
+    $('phase').textContent = '更新失败，请刷新';
     if (!initial || !$('workspace').hidden || !e.message.includes('登录')) error(e);
   }
 }
@@ -401,7 +543,7 @@ $('access').onsubmit = async (e) => {
         : { username: name, password },
     );
     $('access').reset();
-    await report();
+    await openScope('newyear');
   } catch (e) {
     error(e);
   } finally {
@@ -443,12 +585,7 @@ $('logout').onclick = async () => {
   }
 };
 $('close').onclick = () => $('detail').close();
-$('campaign').onchange = () => {
-  page = 0;
-  $('search').reset();
-  for (const id of ['list', 'metrics', 'sources', 'daily', 'events']) $(id).replaceChildren();
-  report();
-};
+$('campaign').onchange = () => openScope($('campaign').value);
 $('search').onsubmit = (e) => {
   e.preventDefault();
   page = 0;
@@ -464,13 +601,7 @@ $('next').onclick = () => {
 };
 $('refresh').onclick = () => report();
 for (const btn of document.querySelectorAll('[data-panel]'))
-  btn.onclick = () => {
-    for (const n of document.querySelectorAll('[data-panel]')) {
-      n.setAttribute('aria-selected', String(n === btn));
-      $(n.dataset.panel).hidden = n !== btn;
-    }
-    report();
-  };
+  btn.onclick = () => switchPanel(btn.dataset.panel);
 report(true);
 setInterval(() => {
   if (!document.hidden && !$('workspace').hidden && !$('detail').open && !$('q').matches(':focus'))
