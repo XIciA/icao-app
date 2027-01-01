@@ -88,7 +88,7 @@ export function TeachingFilePicker({ disabled, ids, onChange, onBusy, imagesOnly
         const selected = await pickTeachingFiles(pick, remaining, imagesOnly);
         if (!mounted.current || selected.length > remaining) {
           selected.forEach((s) => s.release?.());
-          if (mounted.current) setError('还可添加 ' + remaining + ' 个附件，请重新选择');
+          if (mounted.current) setError('还可添加 ' + remaining + (imagesOnly ? ' 张图片，请重新选择' : ' 个附件，请重新选择'));
           return;
         }
         try {
@@ -168,6 +168,7 @@ export function TeachingFilePicker({ disabled, ids, onChange, onBusy, imagesOnly
         }}
       />
       <UploadActions
+        imagesOnly={imagesOnly}
         disabled={disabled || active || rows.length >= 9}
         remaining={9 - rows.length}
         onAlbum={() => void processBatch('album')}

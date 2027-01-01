@@ -51,6 +51,8 @@ function Thumbnail({ id, index, open }: { id: string; index: number; open: () =>
         maxWidth: 154,
         aspectRatio: 1,
         borderRadius: 12,
+        borderWidth: 1,
+        borderColor: 'rgba(60,60,67,0.14)',
         overflow: 'hidden',
         backgroundColor: '#E8E8ED',
         alignItems: 'center',

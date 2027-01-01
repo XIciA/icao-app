@@ -27,6 +27,7 @@ export type UploadActionsProps = {
   onFile?: () => void;
   disabled: boolean;
   remaining: number;
+  imagesOnly?: boolean;
 };
 
 export type UploadTrayStatus = 'uploading' | 'ready' | 'failed';
@@ -131,13 +132,14 @@ export function UploadActions({
   onFile,
   disabled,
   remaining,
+  imagesOnly,
 }: UploadActionsProps) {
   const wide = useAppViewportDimensions().width >= 740;
   const safeRemaining = Number.isFinite(remaining) ? Math.max(0, Math.floor(remaining)) : 0;
   const reachedLimit = safeRemaining <= 0;
   const isDisabled = disabled || reachedLimit;
   const iconColor = isDisabled ? DISABLED_INK : colors.primary;
-  const unit = onFile ? '项' : '张';
+  const unit = onFile && !imagesOnly ? '项' : '张';
   const remainingCopy = reachedLimit ? '已满上限' : `还可添加 ${safeRemaining} ${unit}`;
 
   return (
@@ -449,15 +451,22 @@ export function UploadTray({
 }: UploadTrayProps) {
   const { width } = useAppViewportDimensions();
 
+  const [trayWidth, setTrayWidth] = useState(0);
   if (items.length === 0) return null;
 
-  const tileSize = width >= 740 ? 96 : width < 360 ? 78 : 88;
+  const preferred = width >= 740 ? 96 : width < 360 ? 78 : 88;
   const gridGap = width < 360 ? 8 : 10;
+  const third = Math.floor((trayWidth - 2 * gridGap) / 3);
+  const tileSize = third >= 76 ? Math.min(preferred, third) : preferred;
   const activeItems = items.filter((item) => item.status !== 'failed');
   const failedItems = items.filter((item) => item.status === 'failed');
 
   return (
-    <View style={styles.trayRoot} testID="upload-tray">
+    <View
+      style={styles.trayRoot}
+      testID="upload-tray"
+      onLayout={(e) => setTrayWidth(e.nativeEvent.layout.width)}
+    >
       {activeItems.length > 0 ? (
         <View style={[styles.grid, { columnGap: gridGap, rowGap: gridGap + 2 }]}>
           {activeItems.map((item) => (
