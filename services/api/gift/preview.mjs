@@ -1,5 +1,7 @@
 // Only imported by integration.mjs in the disposable socket-only Postgres fixture.
 // No preview routes, credentials or SMS substitutes are part of the deployed build.
+import { Buffer } from 'node:buffer';
+import { URL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 export async function localPreview({ app, root, ids, accounts, token, origin }) {
   for (const n of ['13800000001', '13800000002']) {
