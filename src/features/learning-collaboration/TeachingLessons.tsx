@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { useLocalBack } from '@/components/navigation/useLocalBack';
 import {
   teachingRecordTitle,
@@ -65,7 +66,7 @@ export function TeachingLessons({
   const [editing, setEditing] = useState(false);
   const [notesEditing, setNotesEditing] = useState(false);
   const calendarState = useTeachingCalendarState();
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const [createReturnsHome, setCreateReturnsHome] = useState(initialMode === 'create');
   const [visibleCount, setVisibleCount] = useState(20);
   const [student, setStudent] = useState(initialStudentId);

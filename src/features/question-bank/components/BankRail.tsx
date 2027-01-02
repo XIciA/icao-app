@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { resolveWebContentWidth } from '@/components/platform/web-layout';
+import { resolveAppFrameWidth } from '@/components/platform/useAppViewportDimensions';
 import { bankRailLayout, railGap, railInset } from '../lib/bank-rail-layout';
 import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -58,7 +58,7 @@ export function BankRail({ bank, sceneMode }: { bank: QuestionBankDataset; scene
   const items = useMemo(() => railItems(bank, sceneMode), [bank, sceneMode]);
   const duo = bank.id === 'storytelling' && items.length === 2;
   const web = Platform.OS === 'web';
-  const { cardWidth, fits } = bankRailLayout(width, web ? resolveWebContentWidth(width) : width, items.length);
+  const { cardWidth, fits } = bankRailLayout(width, resolveAppFrameWidth(width), items.length);
   const rail = useRef<ScrollView>(null);
   const previouslyFit = useRef(fits);
   function onWebLayout() {

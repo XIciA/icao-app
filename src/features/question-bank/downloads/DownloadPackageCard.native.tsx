@@ -55,7 +55,7 @@ export function DownloadPackageCard(props: Props) {
     </View> : null}
     <Modal visible={Boolean(menu) && props.open && !props.rangeLocked} transparent animationType="none" onRequestClose={() => setMenu(undefined)}>
       <Pressable accessibilityLabel="关闭范围选择" style={StyleSheet.absoluteFill} onPress={() => setMenu(undefined)} />
-      <View style={[styles.menu, { left: Math.min(menu?.x ?? 0, width - 196), top: menu?.y ?? 0 }]}>
+      <View style={[styles.menu, { left: Math.max(8, Math.min(menu?.x ?? 0, width - 196)), top: Math.max(8, Math.min(menu?.y ?? 0, viewportHeight - props.scopes.length * 44 - 24)) }]}>
         {props.scopes.map(item => <Pressable key={item.value} accessibilityRole="radio" accessibilityState={{ checked: props.scope === item.value }} onPress={() => { props.onScope(item.value); setMenu(undefined); }} style={[styles.option, props.scope === item.value && { backgroundColor: colors.secondary }]}><AppText variant="micro" style={styles.small}>{item.label}</AppText>{props.scope === item.value ? <Check size={16} color={colors.primary} /> : null}</Pressable>)}
       </View>
     </Modal>

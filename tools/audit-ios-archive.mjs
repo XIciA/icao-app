@@ -1,3 +1,4 @@
+import { assertUniversalIosLayout } from './ios-release-plist-contract.mjs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
@@ -75,6 +76,7 @@ function versionAtLeast(actualValue, requiredValue) {
 const appConfig = JSON.parse(await readFile(path.join(root, 'app.json'), 'utf8'));
 const infoPlistPath = path.join(appPath, 'Info.plist');
 const info = plistJson(infoPlistPath);
+assertUniversalIosLayout(info);
 if (info.CFBundleIdentifier !== appConfig.expo.ios.bundleIdentifier
   || info.CFBundleShortVersionString !== appConfig.expo.version
   || String(info.CFBundleVersion) !== String(appConfig.expo.ios.buildNumber)) {
@@ -176,6 +178,9 @@ const evidence = {
   marketingVersion: info.CFBundleShortVersionString,
   buildNumber: String(info.CFBundleVersion),
   minimumOSVersion: String(info.MinimumOSVersion),
+  deviceFamily: info.UIDeviceFamily,
+  ipadOrientations: info['UISupportedInterfaceOrientations~ipad'],
+  requiresFullScreen: Boolean(info.UIRequiresFullScreen),
   usageDescriptions,
   privacyManifests: manifests,
   requiredReasonAPIs: [...accessedApiReasons.entries()]

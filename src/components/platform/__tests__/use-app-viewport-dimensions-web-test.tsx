@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 
-import { useAppViewportDimensions } from '../useAppViewportDimensions.web';
+import { useAppViewportDimensions } from '../useAppViewportDimensions';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,

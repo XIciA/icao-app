@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { useLocalBack } from '@/components/navigation/useLocalBack';
 import {
   teachingHomeworkStatus,
@@ -51,7 +52,7 @@ export function TeachingHomework({ dashboard, onBack, onCreate, onEdit, onSubmit
   onStudentSpace: (studentId: string, homeworkId: string) => void; onSync: (teacherId: string) => Promise<void>;
   onEdit?: (id: string, body: unknown) => Promise<void>; initialMode?: 'list' | 'create'; initialItemId?: string;
 }) {
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState(initialMode === 'create' ? 'create' : initialItemId ?? 'list');
   const [statusFilter, setStatusFilter] = useState('');

@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import type { TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -12,7 +13,7 @@ type Props = { dashboard: TeachingDashboard; onSync: (teacher: string) => Promis
 
 /** Students can preview their own progress here. Only teachers can read a shared snapshot. */
 export function StudentSharingOverview({ dashboard, onSync, onBack }: Props) {
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const relation = dashboard.relations.find(item => item.studentId === dashboard.profile?.userId);

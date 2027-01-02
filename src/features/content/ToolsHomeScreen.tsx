@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { useFocusEffect } from '@react-navigation/native';
 import type { Href } from 'expo-router';
 import { memo, useCallback, useId, useMemo, useRef } from 'react';
@@ -646,7 +647,7 @@ export function ToolsHomeScreen(props: ToolsHomeScreenProps = {}) {
   const insets = useSafeAreaInsets();
   const { width } = useLayoutDimensions();
 
-  const wide = width >= 740;
+  const wide = isWideLayout(width);
   const compactWide = wide && width <= 960;
   const narrow = width <= 380;
   const accountKey = auth.account?.accountId ?? 'public';

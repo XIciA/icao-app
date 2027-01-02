@@ -7,7 +7,6 @@ import {
   WEB_AUDIO_FIRST_FRAME_TIMEOUT_MS,
 } from '../components/StudyAudioPlayer.web';
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
-jest.mock('@/components/platform/useAppViewportDimensions', () => jest.requireActual('@/components/platform/useAppViewportDimensions.web'));
 
 const mockAcquire = jest.fn();
 const mockRelease = jest.fn();

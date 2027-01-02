@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
 import { usePathname } from 'expo-router';
 import { Pause, Play, SkipForward, X } from '@/components/ui/icons';
@@ -31,7 +32,7 @@ export function RadioMiniPlayer() {
   const { title } = radioPresentation(track);
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      <View style={[styles.shell, { bottom: Math.max(insets.bottom, 12) + 68, width: Math.min(width - 32, width >= 740 ? 392 : 356) }]}>
+      <View style={[styles.shell, { bottom: Math.max(insets.bottom, 12) + 68, width: Math.min(width - 32, isWideLayout(width) ? 392 : 356) }]}>
         <GlassSurface />
         <Pressable accessibilityRole="button" accessibilityLabel="返回随身听" accessibilityValue={{ text: title }} onPress={() => router.push('/content/radio')} style={styles.main}>
           <RadioArtwork track={track} radius={10} style={styles.cover} />

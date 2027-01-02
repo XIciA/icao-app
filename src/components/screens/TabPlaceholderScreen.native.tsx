@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { WebsiteFiling } from '../ui/WebsiteFiling';
 import { StudyBankIconBadge } from '@/features/profile/StudyBankIcon';
 import { InitialStudySetup } from '@/features/profile/InitialStudySetup.native';
@@ -94,7 +95,7 @@ export function QuestionBankHome({ title, subtitle, headerLeading, entries, onEn
 }) {
   const { width } = useLayoutDimensions();
   const [sceneMode] = useSentenceBrowseMode();
-  const wide = width >= 740;
+  const wide = isWideLayout(width);
   return <Screen bottomInset scroll contentStyle={styles.content}>
     <View style={[styles.inner, wide && { maxWidth: bankColumnWidth(width), paddingTop: 14 }]}>
       <View style={styles.header}>

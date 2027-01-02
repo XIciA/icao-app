@@ -1,15 +1,17 @@
 import { useMemo } from 'react';
+import {
+  CONTENT_LAYOUT as WEB_CONTENT_LAYOUT,
+  DESKTOP_FRAME_MIN_WIDTH,
+  resolveContentWidth as resolveWebContentWidth,
+} from './adaptive-layout';
 import { useLayoutDimensions } from './useLayoutDimensions';
 
 export const WEB_LAYOUT_BREAKPOINTS = Object.freeze({
-  desktop: 1024,
+  desktop: DESKTOP_FRAME_MIN_WIDTH,
   tablet: 768,
 });
 
-export const WEB_CONTENT_LAYOUT = Object.freeze({
-  desktopMaxWidth: 1280,
-  desktopWidthRatio: 0.88,
-});
+export { WEB_CONTENT_LAYOUT, resolveWebContentWidth };
 
 export type WebLayoutMode = 'mobile' | 'tablet' | 'desktop';
 
@@ -17,11 +19,6 @@ export function resolveWebLayoutMode(width: number): WebLayoutMode {
   if (width >= WEB_LAYOUT_BREAKPOINTS.desktop) return 'desktop';
   if (width >= WEB_LAYOUT_BREAKPOINTS.tablet) return 'tablet';
   return 'mobile';
-}
-
-export function resolveWebContentWidth(width: number): number {
-  if (resolveWebLayoutMode(width) !== 'desktop') return width;
-  return Math.min(width * WEB_CONTENT_LAYOUT.desktopWidthRatio, WEB_CONTENT_LAYOUT.desktopMaxWidth);
 }
 
 export function useWebLayout() {

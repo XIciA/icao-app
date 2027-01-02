@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { Children } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -30,7 +31,7 @@ export function DiscoveryCompactListRow({
   testID,
 }: DiscoveryCompactListRowProps) {
   const { width } = useAppViewportDimensions();
-  const isWide = width >= 740;
+  const isWide = isWideLayout(width);
   const trimmedMeta = meta?.trim();
   const a11yLabel = accessibilityLabel ?? (trimmedMeta ? `${title}，${trimmedMeta}` : title);
 

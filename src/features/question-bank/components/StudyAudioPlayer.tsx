@@ -10,9 +10,9 @@ import type { GestureType } from 'react-native-gesture-handler';
 
 import { AppText } from '@/components/ui';
 import { AppModal } from '@/components/platform/AppModal';
-import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
-import { colors, spacing } from '@/theme';
-import { SPEED_MENU_WIDTH, SPEED_MENU_HEIGHT, studyAudioStyles as styles } from './study-audio-styles';
+import { useSpeedMenuAnchor } from './use-speed-menu-anchor';
+import { colors } from '@/theme';
+import { studyAudioStyles as styles } from './study-audio-styles';
 import {
   audioSessionOrchestrator,
   type AudioLease,
@@ -77,17 +77,15 @@ export function StudyAudioPlayer({
   durationHint?: number;
   variant?: 'default' | 'integrated-recording';
 }) {
-  const { height: windowHeight, width: windowWidth } = useAppViewportDimensions();
   const player = useSessionManagedAudioPlayer(null, {
     updateInterval: 250,
     preferredForwardBufferDuration: 10,
   });
   const status = useAudioPlayerStatus(player);
   const [speedIndex, setSpeedIndex] = useStudySpeed();
-  const [speedMenuPosition, setSpeedMenuPosition] = useState<{ left: number; top: number }>();
+  const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
+  const { speedButtonRef, speedMenuPosition } = useSpeedMenuAnchor(speedMenuOpen);
   const speedRef = useRef(speeds[speedIndex]);
-  const speedButtonRef = useRef<View>(null);
-  const speedMenuAnchorRef = useRef<{ left: number; top: number } | undefined>(undefined);
   const pendingAutoPlayRef = useRef(false);
   const latestStatusRef = useRef(status);
   const statusAtSourceReplacementRef = useRef<typeof status | undefined>(undefined);
@@ -235,7 +233,7 @@ export function StudyAudioPlayer({
     void releaseAudioLease();
     pendingAutoPlayRef.current = false;
     resumeAfterScrubRef.current = false;
-    setSpeedMenuPosition(undefined);
+    setSpeedMenuOpen(false);
     onSeekInteractionChange?.(false);
     void trySeekPlayer(0);
     statusAtSourceReplacementRef.current = undefined;
@@ -318,7 +316,7 @@ export function StudyAudioPlayer({
   }, [cancelWebStartAttempt, releaseAudioLease, status.playbackState, tryPausePlayer]);
 
   useEffect(() => {
-    setSpeedMenuPosition(undefined);
+    setSpeedMenuOpen(false);
     onSeekInteractionChange?.(false);
   }, [dismissControlsRequest, onSeekInteractionChange]);
 
@@ -330,7 +328,7 @@ export function StudyAudioPlayer({
         pendingAutoPlayRef.current = false;
         resumeAfterScrubRef.current = false;
         cancelWebStartAttempt();
-        setSpeedMenuPosition(undefined);
+        setSpeedMenuOpen(false);
         onSeekInteractionChange?.(false);
         if (player.playing) tryPausePlayer();
         void releaseAudioLease();
@@ -447,30 +445,13 @@ export function StudyAudioPlayer({
   }
 
   const closeSpeedMenu = useCallback(() => {
-    setSpeedMenuPosition(undefined);
+    setSpeedMenuOpen(false);
     onSeekInteractionChange?.(false);
   }, [onSeekInteractionChange]);
 
-  function measureSpeedButton(updateVisiblePosition: boolean) {
-    speedButtonRef.current?.measureInWindow((x, y, width, height) => {
-      const left = Math.max(spacing[2], Math.min(windowWidth - SPEED_MENU_WIDTH - spacing[2], x + width - SPEED_MENU_WIDTH));
-      const above = y - SPEED_MENU_HEIGHT - spacing[2];
-      const top = above >= spacing[2]
-        ? above
-        : Math.min(windowHeight - SPEED_MENU_HEIGHT - spacing[2], y + height + spacing[2]);
-      const nextPosition = { left, top: Math.max(spacing[2], top) };
-      speedMenuAnchorRef.current = nextPosition;
-      if (updateVisiblePosition) setSpeedMenuPosition(nextPosition);
-    });
-  }
-
   function openSpeedMenu() {
-    setSpeedMenuPosition(speedMenuAnchorRef.current ?? {
-      left: Math.max(spacing[2], windowWidth - SPEED_MENU_WIDTH - spacing[5]),
-      top: Math.max(spacing[2], windowHeight - SPEED_MENU_HEIGHT - spacing[5]),
-    });
+    setSpeedMenuOpen(true);
     onSeekInteractionChange?.(true);
-    measureSpeedButton(true);
   }
 
   function selectSpeed(index: number) {
@@ -553,7 +534,6 @@ export function StudyAudioPlayer({
       accessibilityLabel={`播放速度 ${speeds[speedIndex]} 倍`}
       accessibilityState={{ disabled: integrated && !audioControllable, expanded: Boolean(speedMenuPosition) }}
       disabled={integrated && !audioControllable}
-      onLayout={() => measureSpeedButton(false)}
       onPress={openSpeedMenu}
       ref={speedButtonRef}
       style={[styles.speed, integrated ? styles.integratedSpeed : null, integrated && !audioControllable ? styles.controlDisabled : null]}

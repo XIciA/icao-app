@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
@@ -7,7 +8,7 @@ import { ServiceIcon } from '@/components/visual/ServiceIcon';
 
 export function ProfileLayout({ identity, children }: { identity: ReactNode; children: ReactNode }) {
   const {width} = useLayoutDimensions();
-  const wide = width >= 740;
+  const wide = isWideLayout(width);
   return <Screen canvas="#ffffff" scroll bottomInset contentStyle={wide ? styles.wideContent : styles.content}>
     <View style={[styles.inner, wide && {maxWidth: Math.min(920,width*.88)}]}>
       <AppText variant="pageTitle" style={styles.title}>我的</AppText>
