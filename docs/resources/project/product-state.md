@@ -1,5 +1,7 @@
 # 项目管理概览与产品状态
 
+2027-01-02 听你五个 2.1.1 已在[中国区 App Store](https://apps.apple.com/cn/app/id6800583111)、[安卓官网](https://readyoufife.com/download)及[正式网页](https://readyoufife.com/)上线。两端构建号均为 3596201，旧版可跳过更新。正式 API 和网页沿用 1 月 1 日版本。[发布与回退记录](../../records/releases/20270101-2.1.1.md)记录了覆盖安装、跨版本验证与真机验收范围。
+
 2027 年 1 月 1 日 19:56（北京时间），[Gift 活动后台](https://gift.readyoufife.com/admin)已上线元旦单海报、圣诞历史和跨活动去重统计。[独立测试版 5cb38fce](https://github.com/XIciA/icao-app/pull/573) 与[正式版 905e8021](https://github.com/XIciA/icao-app/pull/574)的 Gift 编译目录一致。正式标签 `release/gift/20270101-905e8021`，制品清单 SHA-256 为 `a0a20b7497b1b8c0252d195587750458411f4acb787ee1af97da0998cb73d7d4`，可回退至 `a1e59be3`。沿用 002，未执行迁移。已核对正式站资源、匿名访问拦截、只读汇总与每日到账，管理交互在本地隔离数据上通过 Chromium 和 WebKit 验证。未用真实用户或管理员账号操作。
 
 2027 年 1 月 1 日 19:42（北京时间），[Gift 正式页](https://gift.readyoufife.com/)已发布[手机音乐和海报排版](https://github.com/XIciA/icao-app/pull/570)及[iOS 中文字体](https://github.com/XIciA/icao-app/pull/571)补丁，标签 `release/gift/20270101-a1e59be3`。未迁移数据库，客户端包、发现页及主站版本不变。正式站已验证音频分段、发现页至领券表单及圣诞查券入口，iOS 26.3 模拟器允许自动播放时音频与动效同时运行。WebKit 受限首播、主动静音及微信就绪事件在本地验证，真机微信扫码尚未验证，浏览器可能要求首次点按。
