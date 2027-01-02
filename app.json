@@ -70,6 +70,12 @@
           "cameraPermission": "允许拍摄作业、批改和课堂笔记照片，确认后随内容提交。"
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "granularPermissions": []
+        }
+      ],
       "./plugins/with-android-release-signing",
       "./plugins/with-ios-release-integrity"
     ],
