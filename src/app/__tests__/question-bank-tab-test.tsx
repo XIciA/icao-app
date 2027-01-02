@@ -1,6 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { DEFAULT_PROFILE, type ExamGoal } from '@/features/account/profile-model';
 
+import { getEmbeddedQuestionBanks, loadQuestionBank } from '@/features/question-bank/data/repository.native';
 import QuestionBankTab from '../(tabs)';
 
 const mockPush = jest.fn();
@@ -8,6 +9,13 @@ let mockCanAccessApp = true;
 const mockRememberPendingPath = jest.fn();
 const mockUseProfile = jest.fn(() => mockProfile);
 let mockProfile = { ...DEFAULT_PROFILE };
+
+// The release runner has live API URLs. Keep the initial catalogue deterministic
+// and exercise a newer server count separately, without contacting either backend.
+jest.mock('@/features/question-bank/data/repository.native', () => ({
+  ...jest.requireActual('@/features/question-bank/data/repository.native'),
+  loadQuestionBank: jest.fn(),
+}));
 
 jest.mock('@/features/account/profile-store.native', () => ({ useProfile: () => mockUseProfile() }));
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ canAccessApp: mockCanAccessApp, rememberPendingPath: mockRememberPendingPath }) }));
@@ -44,6 +52,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 describe('<QuestionBankTab />', () => {
   beforeEach(() => {
+    jest.mocked(loadQuestionBank).mockReset().mockResolvedValue(undefined);
     mockPush.mockClear();
     mockCanAccessApp = true;
     mockRememberPendingPath.mockClear();
@@ -94,6 +103,26 @@ describe('<QuestionBankTab />', () => {
     expect(screen.queryByText('ICAO 4 首考')).toBeNull();
     expect(screen.queryByText('ICAO 5 首考')).toBeNull();
     expect(screen.queryByText('跟着课程计划，逐个攻克核心模块。')).toBeNull();
+  });
+
+  it('updates the cover and total together when a refreshed catalogue changes the embedded count', async () => {
+    const bank = getEmbeddedQuestionBanks().find(item => item.id === 'listening')!;
+    const [first, ...rest] = bank.categories;
+    const topic = first.topics[0];
+    const scope = topic.scopeCardIds!;
+    const refreshed = {
+      ...bank, declaredCardCount: 1501,
+      categories: [{
+        ...first, declaredCardCount: 596,
+        topics: [{ ...topic, declaredCardCount: 596, scopeCardIds: { ...scope, all: scope.all.slice(0, 596) } }],
+      }, ...rest],
+    };
+    jest.mocked(loadQuestionBank).mockImplementation(async id =>
+      id === bank.id ? { source: 'remote', dataset: refreshed } : undefined);
+    const screen = await render(<QuestionBankTab />);
+    expect(await screen.findByLabelText('10 秒航空英语，596 题')).toBeTruthy();
+    expect(screen.queryByLabelText('10 秒航空英语，597 题')).toBeNull();
+    expect(screen.getByLabelText('听力，打开').props.accessibilityHint).toBe('4 题组 / 1501 题');
   });
 
   it('opens the stable scoped topic directly from a cover and keeps settings accessible', async () => {
