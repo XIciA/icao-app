@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import {
   teachingLessonTypes,
   teachingRecordTitle,
@@ -133,7 +134,7 @@ export function TeachingLessonDetail({
   onNotesEditingChange: (open: boolean) => void;
   initialHistoryOpen?: boolean;
 }) {
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const lesson = readLessonData(item);
   const canEdit = teacher && Boolean(onEdit) && item.status === 'completed';
 

@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { isRadioSeries } from '@/features/radio-player/types';
 import { useDiscoveryCatalog } from '@/features/discovery-next/catalog';
@@ -64,7 +65,7 @@ export function RadioPlayerScreen() {
   const { catalog: directory, loaded: directoryLoaded } = useDiscoveryCatalog();
   const router = useRouter();
   const { height, width } = useAppViewportDimensions();
-  const wide = width >= 740;
+  const wide = isWideLayout(width);
   const { bankId, queue, play } = useLocalSearchParams<{ bankId?: string; queue?: string; play?: string }>();
   const requested = useRef({ bank: false, queue: false, play: false });
   const [queueOpen, setQueueOpen] = useState(false);

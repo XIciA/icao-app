@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
@@ -12,7 +13,7 @@ export function computeDiscoveryCardWidth(
   variant: 'media' | 'editorial',
   viewportWidth: number,
 ): number {
-  const isWide = viewportWidth >= 740;
+  const isWide = isWideLayout(viewportWidth);
   const isNarrow = viewportWidth <= 380;
   if (isWide) {
     const inner = Math.min(viewportWidth - 36, 1140);

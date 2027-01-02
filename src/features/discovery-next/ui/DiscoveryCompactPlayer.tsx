@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type GestureResponderEvent,
@@ -82,7 +83,7 @@ export function DiscoveryCompactPlayer({
 
   const shouldRender = visible !== undefined ? visible : mode === 'listen' || hasStartedAudio;
 
-  const isWide = width >= 740;
+  const isWide = isWideLayout(width);
   const isNarrow = width <= 380;
   const isShort = height <= 540;
   const isShortLandscape = isShort && width >= 560;

@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import {
   teachingRecordTitle,
   type TeachingDashboard,
@@ -34,7 +35,7 @@ export function TeachingLessonNotes({
   onOpenLesson: (item: TeachingItem) => void;
   onOpenSchedule?: () => void;
 }) {
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const lessons = studentNotedLessons(dashboard);
   const totalImages = lessons.reduce((sum, item) => sum + getLessonImageIds(item).length, 0);
 

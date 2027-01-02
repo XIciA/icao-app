@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { useLocalBack } from '@/components/navigation/useLocalBack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
@@ -64,7 +65,7 @@ export function TeachingStudentSpace(props: StudentSpaceProps) {
   return <StudentSpace key={`${props.dashboard.profile?.userId ?? ''}:${props.studentId}`} {...props} />;
 }
 function StudentSpace({ dashboard, studentId, onBack, onRefresh }: StudentSpaceProps) {
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const [catalog, setCatalog] = useState<CollaborationStudyCatalog<QuestionBankDataset>>();
   const [bankId, setBankId] = useState<string>();
   const [selectedTopic, setSelectedTopic] = useState<{ category: QuestionBankCategory; topic: QuestionBankTopic }>();

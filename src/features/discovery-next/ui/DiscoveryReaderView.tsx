@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { Image } from 'expo-image';
 import {
   forwardRef,
@@ -355,7 +356,7 @@ export const DiscoveryReaderView = forwardRef<DiscoveryReaderViewHandle, Discove
   ) {
     const insets = useSafeAreaInsets();
     const { width, height } = useAppViewportDimensions();
-    const isWide = width >= 740;
+    const isWide = isWideLayout(width);
     const isUltraNarrow = width <= 360;
     const isShort = height <= 540;
     const isPhoneLandscape = height <= 440;

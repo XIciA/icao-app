@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { colors } from '@/theme';import { WordLookup } from '@/features/discovery-next/WordLookup';
 import type { SelectedWord } from '@/features/question-bank/static-word-lookup/context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -82,7 +83,7 @@ type ListProps = {
 export function VocabularyWordListView({offline = false, book, state, initialWordId, onBack, onToggleFavorite, onStart,
   stats, order, onOrderChange, onReset, onSearchBack}: ListProps) {
   const insets = useSafeAreaInsets();
-  const wide = useLayoutDimensions().width >= 740;
+  const wide = isWideLayout(useLayoutDimensions().width);
   const extensions = discoveryExtensions();
   const extras = useMemo(() => extensions.filter(word => word.bookId === book.id), [extensions, book.id]);
   const [extensionBook, setExtensionBook] = useState<VocabularyBook['id']>();

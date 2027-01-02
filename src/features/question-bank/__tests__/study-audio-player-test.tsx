@@ -488,6 +488,26 @@ describe('StudyAudioPlayer', () => {
     expect(mockPlayer.seekTo.mock.invocationCallOrder[0]).toBeLessThan(mockPlayer.play.mock.invocationCallOrder[0]);
   });
 
+  it('keeps speed controls in window coordinates across iPad split view without replacing audio', async () => {
+    const rn = jest.requireActual<typeof import('react-native')>('react-native');
+    const dimensions = jest.spyOn(rn, 'useWindowDimensions');
+    try {
+      dimensions.mockReturnValue({ width: 1366, height: 1024, scale: 2, fontScale: 1 });
+      const player = () => <StudyAudioPlayer label="练习" playbackKey="ipad" uri="https://example.test/card.mp3" />;
+      const screen = await render(player());
+      await fireEvent.press(screen.getByLabelText(/播放速度 .* 倍/));
+      const position = () => StyleSheet.flatten(screen.getByTestId('speed-menu').props.style);
+      expect(position().left + position().width).toBeGreaterThan(1366 * 0.88);
+      const loads = mockPlayer.replace.mock.calls.length;
+      dimensions.mockReturnValue({ width: 375, height: 744, scale: 2, fontScale: 1 });
+      await screen.rerender(player());
+      expect(position().left + position().width).toBeLessThanOrEqual(375);
+      expect(mockPlayer.replace).toHaveBeenCalledTimes(loads);
+    } finally {
+      dimensions.mockRestore();
+    }
+  });
+
   it('shows all explicit speed choices instead of cycling blindly', async () => {
     mockStatus = { ...mockStatus, isBuffering: false, isLoaded: true, playbackState: 'readyToPlay', playing: false };
     const screen = await render(

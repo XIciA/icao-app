@@ -1,10 +1,14 @@
 import { render } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
-import { AppContentFrame } from '../AppContentFrame.web';
+import { AppContentFrame } from '../AppContentFrame';
 
-jest.mock('../web-layout', () => ({
-  useWebLayout: () => ({ contentWidth: 1280 }),
+jest.mock('react-native/Libraries/Utilities/Platform', () => ({
+  ...jest.requireActual('react-native/Libraries/Utilities/Platform'), OS: 'web',
+}));
+
+jest.mock('../useLayoutDimensions', () => ({
+  useLayoutDimensions: () => ({ width: 1920 }),
 }));
 
 describe('<AppContentFrame /> on web', () => {

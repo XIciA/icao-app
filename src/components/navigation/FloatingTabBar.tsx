@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import type { MaterialTopTabBarProps } from '@react-navigation/material-top-tabs';
 import { Compass, LayoutGrid, Library, Search, UserRound, type LucideIcon } from '@/components/ui/icons';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
@@ -23,7 +24,7 @@ export function FloatingTabBar({ state, descriptors, navigation, position }: Mat
   const inputRange = state.routes.map((_, i) => i);
   return (
     <View pointerEvents="box-none" style={[styles.outer, { bottom: Math.max(bottom, 12) }]}>
-      <View style={[styles.row, { width: Math.min(width - 32, width >= 740 ? 392 : 356) }]}>
+      <View style={[styles.row, { width: Math.min(width - 32, isWideLayout(width) ? 392 : 356) }]}>
         <View style={styles.pill}>
           <GlassSurface />
           {state.routes.map((route, index) => {

@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
@@ -211,7 +212,7 @@ export function SceneVideo({ item, items, onSelect, onBack, refreshMedia }: Scen
   const prevItem = hasPrev ? list[currentIndex - 1] : undefined;
   const nextItem = hasNext ? list[currentIndex + 1] : undefined;
 
-  const isWide = viewportWidth >= 740;
+  const isWide = isWideLayout(viewportWidth);
   const isNarrow = viewportWidth <= 365;
   const isShortLandscape = viewportWidth > viewportHeight && viewportHeight <= 520;
 
@@ -1295,7 +1296,7 @@ export function SceneVideo({ item, items, onSelect, onBack, refreshMedia }: Scen
 
   const frameSize = useMemo(() => {
     const measuredW = stageLayout.width > 0 ? stageLayout.width : viewportWidth;
-    const isFrameWide = measuredW >= 740;
+    const isFrameWide = isWideLayout(measuredW);
     const padX = isCinema ? 0 : isFrameWide ? 56 : 0;
     const padY = isCinema ? 0 : isFrameWide ? 20 : 12;
     const fallbackH = Math.max(160, viewportHeight - (isCinema ? 0 : 252));

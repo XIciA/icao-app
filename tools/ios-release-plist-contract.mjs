@@ -43,3 +43,21 @@ export async function verifyGeneratedIosWechatPlist(projectRoot) {
   assertIosReleaseWechatPlist(info, app.expo.scheme, release);
   return infoPath;
 }
+
+// Inspect the final app, after Expo plugins and Xcode have resolved the target.
+export function assertUniversalIosLayout(info) {
+  const phone = info['UISupportedInterfaceOrientations~iphone'] ?? info.UISupportedInterfaceOrientations;
+  const tablet = info['UISupportedInterfaceOrientations~ipad'];
+  const portrait = 'UIInterfaceOrientationPortrait';
+  const landscape = ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'];
+  if (!Array.isArray(info.UIDeviceFamily) || ![1, 2].every(id => info.UIDeviceFamily.includes(id))) {
+    throw new Error('candidate_ios_device_families_missing');
+  }
+  if (!Array.isArray(phone) || !phone.includes(portrait) || landscape.some(value => phone.includes(value))) {
+    throw new Error('candidate_iphone_portrait_required');
+  }
+  if (info.UIRequiresFullScreen || !Array.isArray(tablet)
+      || ![portrait, portrait + 'UpsideDown', ...landscape].every(value => tablet.includes(value))) {
+    throw new Error('candidate_ipad_multitasking_required');
+  }
+}

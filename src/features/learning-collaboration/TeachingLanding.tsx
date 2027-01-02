@@ -1,8 +1,10 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { teachingSummary } from './teaching-summary';
 import { teachingExam, type TeachingDashboard } from '@icao/contracts/learning-collaboration';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { TopBar } from '@/components/navigation/TopBar';
+import { useLayoutDimensions } from '@/components/platform/useLayoutDimensions';
 import { AppModal } from '@/components/platform/AppModal';
 import { useAppViewportDimensions } from '@/components/platform/useAppViewportDimensions';
 import { AppText, BottomSheet, Screen } from '@/components/ui';
@@ -116,6 +118,7 @@ function LearningSyncTile({ dashboard, open }: Pick<Props, 'dashboard' | 'open'>
 }
 
 function Menu({ onRefresh, loading, open }: Pick<Props, 'onRefresh' | 'loading' | 'open'>) {
+  const { width, height } = useLayoutDimensions();
   const anchor = useRef<View>(null);
   const [position, setPosition] = useState<{ left: number; top: number }>();
   const close = () => setPosition(undefined);
@@ -125,7 +128,10 @@ function Menu({ onRefresh, loading, open }: Pick<Props, 'onRefresh' | 'loading' 
       style={s.more}>{loading ? <ActivityIndicator size="small" color={colors.primary}/> : <AppText style={s.menuSymbol}>•••</AppText>}</Pressable>
     {position && <AppModal visible transparent animationType="fade" onRequestClose={close}>
       <Pressable accessibilityLabel="关闭菜单" accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={close}/>
-      <View style={[s.menu, position]}>
+      <View style={[s.menu, {
+        left: Math.max(8, Math.min(position.left, width - 184)),
+        top: Math.max(8, Math.min(position.top, height - 120)),
+      }]}>
         <Pressable accessibilityRole="button" style={s.menuItem} onPress={() => { close(); open('account'); }}><GraduationCap size={18} color={colors.foreground}/><AppText>我的身份</AppText></Pressable>
         <View style={s.divider}/>
         <Pressable accessibilityRole="button" style={s.menuItem} disabled={loading} onPress={() => { close(); onRefresh(); }}><RefreshCw size={17} color={colors.foreground}/><AppText>刷新课程</AppText></Pressable>
@@ -135,7 +141,7 @@ function Menu({ onRefresh, loading, open }: Pick<Props, 'onRefresh' | 'loading' 
 }
 
 export function TeachingLanding({ dashboard, loading, open, onBack, onRefresh, onTraining }: Props) {
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const teacher = dashboard.profile?.role === 'teacher';
   const { homeworkUnread, questionUnread, homeworkCount, questionCount } = teachingSummary(dashboard);
   const notedLessons = teacher ? [] : studentNotedLessons(dashboard);

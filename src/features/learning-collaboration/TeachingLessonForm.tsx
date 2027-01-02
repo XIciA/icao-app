@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import {
   countsAsRegularLesson,
   teachingLessonTypes,
@@ -145,7 +146,7 @@ export function TeachingLessonForm({
   initial?: TeachingItem;
   defaultStudentId?: string;
 }) {
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const initialData = initial ? readLessonData(initial) : undefined;
   const [id] = useState(() => initial?.id ?? randomUUID());
   const [studentId, setStudentId] = useState(

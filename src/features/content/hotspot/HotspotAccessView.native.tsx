@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { hotspotCenters, hotspotSources } from '@icao/contracts/app-content';
 import { Artwork } from '@/components/visual/Artwork';
 import { PhotoShade } from '@/components/visual/PhotoShade';
@@ -14,7 +15,7 @@ type UnavailableResult = Exclude<HotspotAccessResult, { status: 'ready' }>;
 
 export function HotspotBriefCard({ brief }: { brief: OpiHotspotBrief }) {
   const totalQuestions = brief.topics.reduce((sum, topic) => sum + topic.cardIds.length, 0);
-  const wide = useLayoutDimensions().width >= 740;
+  const wide = isWideLayout(useLayoutDimensions().width);
   return (
     <View style={[styles.heroCard, wide && styles.wide]}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>

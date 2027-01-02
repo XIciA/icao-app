@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { teachingStyles } from './TeachingControls';
 import { studentColor } from './TeachingCalendarMarker';
 import { FeedbackDateField } from '@/features/feedback/FeedbackDateField';
@@ -30,7 +31,7 @@ type Props = {
   onRefresh: () => Promise<void>; onSpace: () => void;
 };
 export function TeachingDossierScreen({ dashboard, studentId, onBack, onRefresh, onSpace }: Props) {
-  const wide = useAppViewportDimensions().width >= 740;
+  const wide = isWideLayout(useAppViewportDimensions().width);
   const profile = dashboard.profile;
   const teacher = profile?.role === 'teacher';
   const allowed = profile?.status === 'approved' && !profile.accessSuspended && (teacher || profile.userId === studentId);

@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { Image } from 'expo-image';
 import { useEffect, useId, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type ImageStyle } from 'react-native';
@@ -30,7 +31,7 @@ export function DiscoveryOpiCard({
   testID,
 }: DiscoveryOpiCardProps) {
   const { width } = useAppViewportDimensions();
-  const isWide = width >= 740;
+  const isWide = isWideLayout(width);
   const isNarrow = width <= 380;
   const isList = layout === 'list';
 

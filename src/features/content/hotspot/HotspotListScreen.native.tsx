@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { CenteredState } from '@/components/states/CenteredState';
 import { EmptyState, InlineLoadingState } from '@/components/states/EmptyState';
 import { useAppRouter as useRouter } from '@/components/navigation/useAppRouter';
@@ -30,7 +31,7 @@ export function HotspotListScreen() {
 }
 
 function HotspotListContent() {
-  const wide = useLayoutDimensions().width >= 768;
+  const wide = isWideLayout(useLayoutDimensions().width);
   const router = useRouter();
   const [selection, setSelection] = useState('all');
   const [briefs, setBriefs] = useState(loadHotspotBriefs);

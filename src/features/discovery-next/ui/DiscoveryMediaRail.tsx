@@ -1,3 +1,4 @@
+import { isWideLayout } from '@/components/platform/adaptive-layout';
 import { Children, useCallback, useEffect, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
@@ -53,7 +54,7 @@ export function DiscoveryMediaRail({
   testID,
 }: DiscoveryMediaRailProps) {
   const { width } = useAppViewportDimensions();
-  const isWide = width >= 740;
+  const isWide = isWideLayout(width);
   const isOpi = railKind === 'opi';
 
   const scrollRef = useRef<ScrollView>(null);

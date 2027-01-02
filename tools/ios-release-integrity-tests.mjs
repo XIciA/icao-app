@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { assertIosReleaseWechatPlist, verifyGeneratedIosWechatPlist } from './ios-release-plist-contract.mjs';
+import { assertIosReleaseWechatPlist, assertUniversalIosLayout, verifyGeneratedIosWechatPlist } from './ios-release-plist-contract.mjs';
 
 const require = createRequire(import.meta.url);
 const fromExpo = createRequire(require.resolve('expo/package.json'));
@@ -121,4 +121,19 @@ test('existing candidate-config invokes generated plist verification before the 
   assert.ok(invocation > source.indexOf('if (candidateConfiguration)'));
   assert.ok(invocation < source.indexOf('const aasaResponse = await fetch'));
   assert.match(source, /process\.argv\.includes\('--candidate-config'\)\) \{\s*await verifyGeneratedIosWechatPlist\(ROOT\)/u);
+});
+
+test('iOS archives keep iPhone portrait and offer all iPad window orientations', () => {
+  assert.equal(app.orientation, 'portrait');
+  assert.equal(app.ios.supportsTablet, true);
+  assert.equal(app.ios.requireFullScreen, false);
+  const portrait = ['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationPortraitUpsideDown'];
+  const tablet = [...portrait, 'UIInterfaceOrientationLandscapeRight', 'UIInterfaceOrientationLandscapeLeft'];
+  const info = { UIDeviceFamily: [1, 2], UISupportedInterfaceOrientations: portrait, 'UISupportedInterfaceOrientations~ipad': tablet };
+  assertUniversalIosLayout(info);
+  for (const change of [
+    { UIDeviceFamily: [1] }, { UIDeviceFamily: [2] }, { UIRequiresFullScreen: true },
+    { UISupportedInterfaceOrientations: tablet }, { 'UISupportedInterfaceOrientations~iphone': tablet },
+    { 'UISupportedInterfaceOrientations~ipad': portrait }, { 'UISupportedInterfaceOrientations~ipad': undefined },
+  ]) assert.throws(() => assertUniversalIosLayout({ ...info, ...change }), /candidate_/);
 });
