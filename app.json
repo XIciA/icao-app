@@ -26,7 +26,7 @@
       "icon": "./assets/images/icon-native.png",
       "predictiveBackGestureEnabled": false,
       "package": "com.readyoufife.app",
-      "versionCode": 3596200
+      "versionCode": 3596201
     },
     "web": {
       "output": "single",
